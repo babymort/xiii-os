@@ -1,0 +1,12 @@
+[Unit]
+Description=OS XIII — contrôle parental (horaires, temps d'écran, filtrage web des comptes enfants)
+After=network.target systemd-logind.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xiii-parental --service
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

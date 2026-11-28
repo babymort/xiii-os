@@ -2780,6 +2780,46 @@ class Parametres(Gtk.Application):
             c.append(r)
         c.append(reglage("user-plus", "Ajouter un compte", "Pour un membre de la famille, de l'équipe, ou un compte invité", droite=bouton("Ajouter", None, "pilule", rappel=self.nouveau_compte)))
 
+    def p_famille(self, c, cle):
+        from . import parental as PA
+        moi = pwd.getpwuid(os.getuid()).pw_name
+        admins = set(grp.getgrnam("sudo").gr_mem) if "sudo" in [g.gr_name for g in grp.getgrall()] else set()
+        L = [u for u in pwd.getpwall() if 1000 <= u.pw_uid < 60000 and u.pw_shell not in ("/usr/sbin/nologin", "/bin/false") and u.pw_name != moi and u.pw_name not in admins]
+        if S.DEMO: L = [pwd.struct_passwd(("lea", "x", 1001, 1001, "Léa", "/home/lea", "/bin/bash"))]
+        c.append(info("Pour les comptes standard (non administrateurs) : heures où l'ordinateur peut être utilisé, temps maximum par jour (5 min de préavis, "
+                      "puis la session se ferme), sites pour adultes bloqués et recherche sûre imposée. Seul un administrateur peut changer ces réglages."))
+        c.append(reglage("user-plus", "Créer un compte enfant", "Un compte standard, puis activez le contrôle parental ci-dessous", droite=bouton("Créer", None, "pilule", rappel=self.nouveau_compte)))
+        if not L: c.append(info("Aucun compte standard pour l'instant.")); return
+        conf = PA.charger()
+        for u in L:
+            nom = u.pw_gecos.split(",")[0] or u.pw_name; r = json.loads(json.dumps(PA.DEFAUT)); r.update(conf.get(u.pw_name, {})); actif = u.pw_name in conf and r.get("on", True)
+            c.append(groupe_titre(nom))
+            auj = PA.usage().get(u.pw_name, 0)
+            zone = boite(True, 6)
+            def enregistrer(u=u, r=r, on=None):
+                if on is not None: r["on"] = on
+                S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/bin/xiii-parental", "--regler", u.pw_name, json.dumps(r)]).returncode,
+                          lambda code: (self.toast("Contrôle parental enregistré" if code == 0 else "Non enregistré"), self.aller("famille", False)))
+            c.append(reglage("shield", "Contrôle parental", "Aujourd'hui : %s devant l'écran" % PA.duree(auj) + ((" · reste %s" % PA.duree(PA.restant(u.pw_name))) if actif and PA.restant(u.pw_name) else ""),
+                             droite=interrupteur(actif, lambda on, enregistrer=enregistrer: enregistrer(on=on))))
+            if not actif: continue
+            for k, nomk in (("semaine", "Du lundi au vendredi"), ("weekend", "Samedi et dimanche")):
+                hb = boite(False, 6); de = Gtk.Entry(text=r["horaires"][k][0], width_chars=5, max_length=5); fi = Gtk.Entry(text=r["horaires"][k][1], width_chars=5, max_length=5)
+                def poser(*_, k=k, de=de, fi=fi, r=r):
+                    if re.fullmatch(r"\d\d:\d\d", de.get_text()) and re.fullmatch(r"\d\d:\d\d", fi.get_text()): r["horaires"][k] = [de.get_text(), fi.get_text()]
+                de.connect("changed", poser); fi.connect("changed", poser); hb.append(de); hb.append(label("→", "attenue")); hb.append(fi)
+                c.append(reglage("clock", nomk, "Heures où l'ordinateur peut être utilisé", droite=hb))
+            dd = deroulant([("0", "Sans limite"), ("30", "30 min"), ("60", "1 h"), ("90", "1 h 30"), ("120", "2 h"), ("180", "3 h"), ("240", "4 h")], str(r.get("limite", 120)),
+                           lambda v, r=r: r.__setitem__("limite", int(v)), 160)
+            c.append(reglage("hourglass", "Temps d'écran par jour", "Cinq minutes de préavis, puis la session se ferme", droite=dd))
+            ck = Gtk.Switch(active=r.get("web", True), valign=Gtk.Align.CENTER); ck.connect("notify::active", lambda s_, _p, r=r: r.__setitem__("web", s_.get_active()))
+            c.append(reglage("globe", "Filtrage web", "Sites pour adultes bloqués, recherche Google / Bing / YouTube en mode sûr (résolveur familial CleanBrowsing)", droite=ck))
+            sem = []
+            for k_ in range(6, -1, -1):
+                j = datetime.date.today() - datetime.timedelta(days=k_); sem.append("%s %s" % (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"][j.weekday()], PA.duree(PA.usage(j).get(u.pw_name, 0))))
+            c.append(info("Activité des 7 derniers jours : " + " · ".join(sem)))
+            c.append(reglage("check", "Enregistrer ces réglages pour %s" % nom, "Un mot de passe administrateur est demandé", droite=bouton("Enregistrer", None, "pilule", rappel=enregistrer)))
+
     def nouveau_compte(self):
         d = Gtk.Window(transient_for=self.win, modal=True, title="Nouveau compte", default_width=440); d.add_css_class("parametres")
         v = boite(True, 10, margin_top=20, margin_bottom=20, margin_start=24, margin_end=24)

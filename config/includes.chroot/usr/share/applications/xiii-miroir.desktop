@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Téléphone Android
+Comment=Afficher et piloter l'écran d'un Android, sa caméra comme webcam du PC
+Exec=xiii-miroir %F
+Icon=xiii-miroir
+Type=Application
+Categories=Utility;Network;XIII;
+Keywords=android;téléphone;miroir;scrcpy;webcam;caméra;écran du téléphone;lien avec le téléphone;continuité;

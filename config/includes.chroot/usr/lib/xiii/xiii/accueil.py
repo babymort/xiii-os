@@ -301,6 +301,7 @@ class Accueil(Gtk.Application):
         bio = m != "motdepasse"
         self.r_mdp.set_visible(not bio); self.attente.set_visible(bio)
         self.msg({"empreinte": "Posez votre doigt sur le lecteur d'empreinte…", "visage": "Regardez la caméra…"}.get(m, ""))
+        self._dernier_msg = ""
         self.g.authenticate(self.u.get_name())
 
     def prompt(self, g, texte, sorte):
@@ -314,7 +315,7 @@ class Accueil(Gtk.Application):
         self.e.set_sensitive(True); self.b_ok.set_sensitive(True); self.e.grab_focus()
 
     def message_pam(self, g, texte, sorte):
-        if texte: self.msg(texte, sorte == 1)
+        if texte: self.msg(texte, sorte == 1); self._dernier_msg = texte.strip()
 
     def envoyer(self, *_):
         if not self.e.get_sensitive(): return
@@ -326,8 +327,9 @@ class Accueil(Gtk.Application):
         if g.get_is_authenticated():
             self.msg("Bienvenue"); self.mem["dernier"] = self.u.get_name(); self.memoriser()
             GLib.timeout_add(200, self.ouvrir_session); return
+        raison = getattr(self, "_dernier_msg", ""); self._dernier_msg = ""
         self.montrer_methode("motdepasse"); self.demarrer("motdepasse", memoriser=False)
-        self.msg("Mot de passe incorrect. Réessayez.", True)
+        self.msg(raison or "Mot de passe incorrect. Réessayez.", True)     # ex. contrôle parental : « Hors des horaires autorisés »
 
     def ouvrir_session(self):
         try: open(os.path.join(MAISON, "xiii-session-ouverte"), "w").write("1")       # le lanceur ne doit pas se replier sur l'autre écran

@@ -11,6 +11,7 @@ swappy
 cliphist
 qrencode
 ufw
+iptables
 accountsservice
 xdg-utils
 libglib2.0-bin

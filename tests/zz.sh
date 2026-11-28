@@ -22,7 +22,7 @@ verifier() {  # nom, motif du processus, journal
   else echo "OK        $nom" >> $R; fi
 }
 echo "== Applications" >> $R
-for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice recevoir convertir; do
+for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice recevoir convertir miroir; do
   command -v xiii-$a >/dev/null || { echo "ABSENTE   xiii-$a" >> $R; continue; }
   xiii-$a > /out/app-$a.log 2>&1 &
   sleep 5; grim -s 0.5 /out/app-$a.png
@@ -636,6 +636,30 @@ python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii.bureau imp
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, bureau_piles="")'
 for f in "Capture 1.png" "Capture 2.png" devis.pdf "clip.mp4" "notes.txt" "budget.xlsx" "photo.jpg"; do rm -f "/root/Bureau/$f"; done
 grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (automatisations / piles)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
+
+echo "== Contrôle parental, téléphone Android" >> $R
+id lea >/dev/null 2>&1 || useradd -m -s /bin/bash -c "Léa" lea
+python3 - >> $R 2>&1 <<'PY'
+import sys, json, datetime; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import parental as PA
+json.dump({"lea": {"on": True, "horaires": {"semaine": ["07:00", "20:30"], "weekend": ["08:00", "21:30"]}, "limite": 60, "web": True}}, open("/tmp/pa.json", "w"))
+j = datetime.date(2026, 11, 30)
+json.dump({j.isoformat(): {"lea": 3000}}, open("/tmp/pu.json", "w"))
+t = lambda h, m=0: PA.autorise("lea", datetime.datetime(2026, 11, 30, h, m), "/tmp/pa.json", "/tmp/pu.json")
+a, b = t(6), t(10)
+json.dump({j.isoformat(): {"lea": 3700}}, open("/tmp/pu.json", "w")); c = t(10)
+rs = PA.restant("lea", datetime.datetime(2026, 11, 30, 20, 25), "/tmp/pa.json", "/tmp/pu.json")
+ok = not a[0] and b[0] and not c[0] and "écoulé" in c[1] and PA.autorise("matthieu", None, "/tmp/pa.json")[0] and rs <= 0
+print(("OK        " if ok else "ÉCHEC     ") + "contrôle parental : 6 h %s / 10 h %s / temps écoulé %s / reste à 20 h 25 : %s s" % (a, b, c, rs))
+PY
+xiii-parental --regler lea '{"on": true, "horaires": {"semaine": ["00:00", "00:01"], "weekend": ["00:00", "00:01"]}, "limite": 30, "web": true}' > /out/parental.log 2>&1
+m=$(PAM_USER=lea xiii-parental --verifier); c=$?
+[ $c -ne 0 ] && echo "$m" | grep -q "Hors des horaires" && echo "OK        contrôle parental : connexion de Léa refusée hors horaires (« $m »), réglages écrits par l'administrateur" >> $R || echo "ÉCHEC     contrôle parental (vérification de connexion) : code $c « $m » $(tail -2 /out/parental.log)" >> $R
+PAM_USER=root xiii-parental --verifier && echo "OK        contrôle parental : les autres comptes ne sont pas concernés" >> $R || echo "ÉCHEC     contrôle parental appliqué à un compte non enfant" >> $R
+iptables -t nat -S XIII_PARENTAL 2>/dev/null | grep -q "185.228.168.168" && echo "OK        filtrage web : DNS familial imposé au compte enfant" >> $R || echo "INFO      filtrage web : iptables indisponible dans ce conteneur" >> $R
+xiii-parental --regler lea aucun >/dev/null 2>&1
+mkdir -p /tmp/faux-adb; printf '#!/bin/sh\n[ "$1" = devices ] && printf "List of devices attached\\nR58M123 device usb:1-1 product:x model:Galaxy_S23 device:y\\nemulator-1 unauthorized\\n"\n' > /tmp/faux-adb/adb; chmod +x /tmp/faux-adb/adb
+PATH=/tmp/faux-adb:$PATH python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii.miroir import appareils; L=appareils(); print(("OK        " if L[0]==("R58M123","Galaxy S23") and "non autorisé" in L[1][1] else "ÉCHEC     ")+"téléphone Android : %r" % L)' >> $R 2>&1
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png

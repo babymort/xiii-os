@@ -1,0 +1,13 @@
+#!/bin/sh
+# xiii-maj: relancer (mise à jour d'OS XIII : ce script est relancé quand il change)
+# Contrôle parental : un compte enfant ne peut pas ouvrir de session hors de ses horaires ou une fois son temps du jour écoulé
+# (message affiché sur l'écran de connexion) ; le service surveille les sessions ouvertes et le filtrage web.
+L='account required pam_exec.so quiet stdout /usr/local/bin/xiii-parental --verifier'
+for P in /etc/pam.d/lightdm /etc/pam.d/lightdm-autologin; do
+  [ -f "$P" ] || continue
+  grep -q "xiii-parental" "$P" && continue
+  awk -v l="$L" '!f && /^@include common-account/ {print "# OS XIII : contrôle parental (horaires, temps d'\''écran)"; print l; f=1} {print}' "$P" > "$P.xiii" && mv "$P.xiii" "$P"
+done
+mkdir -p /etc/xiii /var/lib/xiii/parental
+systemctl enable xiii-parental.service >/dev/null 2>&1 || true
+exit 0

@@ -57,6 +57,7 @@ PAGES = [
     ("comptes", "Comptes", "circle-user-round", None, "Vos informations, connexion", "utilisateur"),
     ("compte", "Vos informations", "user", "comptes", "Nom, photo", "avatar photo nom"),
     ("connexion", "Options de connexion", "lock", "comptes", "Mot de passe, empreinte, connexion automatique", "mot de passe autologin empreinte digitale fingerprint biometrie sans mot de passe"),
+    ("famille", "Contrôle parental", "shield", "comptes", "Comptes enfants : horaires, temps d'écran, filtrage web, activité", "controle parental enfant famille horaires limite temps d'ecran filtrage web sites adultes"),
     ("utilisateurs", "Autres utilisateurs", "users", "comptes", "Ajouter ou supprimer des comptes", "utilisateur compte profil famille invite ajouter supprimer administrateur"),
     ("heurelangue", "Heure et langue", "clock", None, "Date, fuseau horaire, langue", "temps"),
     ("heure", "Date et heure", "calendar", "heurelangue", "Fuseau horaire, synchronisation", "date heure fuseau horloge"),
