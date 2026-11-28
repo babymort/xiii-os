@@ -238,7 +238,7 @@ class Accueil(Gtk.Application):
             pos(self.h, A.CENTER, A.START, top=46); self.l_heure.add_css_class("heure-mac"); self.h.reorder_child_after(self.l_heure, self.l_date)
             pos(self.c, A.CENTER, A.END, bottom=60); self.c.add_css_class("carte-mac")
         elif m == "studio":
-            pos(self.h, A.START, A.CENTER, start=90); self.l_heure.add_css_class("heure-studio"); self.l_heure.set_xalign(0); self.l_date.set_xalign(0)
+            pos(self.h, A.START, A.START, start=90, top=70); self.l_heure.add_css_class("heure-studio"); self.l_heure.set_xalign(0); self.l_date.set_xalign(0)
             self.wg.set_orientation(Gtk.Orientation.VERTICAL); self.wg.set_halign(A.START); self.wg.set_margin_top(28)
             pos(self.c, A.END, A.CENTER, end=110); self.c.add_css_class("carte-studio")
         elif m == "minimal":
