@@ -26,6 +26,11 @@ CSS = """
 window.accueil { background: #0d0c0b; }
 .voile { background: alpha(black, .38); }
 .heure { font-family: "IBM Plex Sans"; font-size: 96px; font-weight: 200; color: white; text-shadow: 0 2px 12px alpha(black, .5); }
+.heure-onze { font-size: 120px; font-weight: 600; } .heure-mac { font-size: 112px; font-weight: 300; letter-spacing: -2px; }
+.heure-studio { font-family: "IBM Plex Mono", monospace; font-size: 104px; font-weight: 300; color: #f0b378; }
+.carte-studio, .carte-mac { background: alpha(black, .35); border-radius: 26px; padding: 30px 36px; border: 1px solid alpha(white, .12); }
+.widget { background: alpha(black, .32); border-radius: 16px; padding: 10px 16px; border: 1px solid alpha(white, .10); }
+.widget-titre { color: white; font-weight: 600; font-size: 15px; } .widget-sous { color: alpha(white, .75); font-size: 12px; }
 .date { font-size: 22px; color: alpha(white, .9); text-shadow: 0 1px 6px alpha(black, .6); }
 .nom { font-size: 26px; font-weight: 600; color: white; text-shadow: 0 1px 6px alpha(black, .6); }
 .message { color: alpha(white, .92); font-size: 14px; } .message.erreur { color: #ffb4a8; }
@@ -70,6 +75,32 @@ class GreeterDemo:
     def get_in_authentication(self): return self.u is not None
     def cancel_authentication(self): self.u = None
     def start_session_sync(self, s): print("SESSION", self.u, s); sys.stdout.flush(); return True
+
+
+def reglages_ecran(nom):
+    """Modèle et widgets choisis par le compte (publiés par sa session) ; XIII_ACCUEIL_ECRAN force un fichier (aperçu)."""
+    d = {"modele": "xiii", "widgets": ["meteo", "batterie"], "message": "", "secondes": False, "fond": "compte"}
+    for f in (os.environ.get("XIII_ACCUEIL_ECRAN"), os.path.join(PUBLIC, nom, "ecran.json")):
+        if f and os.path.isfile(f):
+            try: d.update(json.load(open(f))); break
+            except Exception: pass
+    return d
+
+
+def batterie():
+    import glob
+    for b in glob.glob("/sys/class/power_supply/BAT*"):
+        try: return int(open(b + "/capacity").read()), open(b + "/status").read().strip() in ("Charging", "Full")
+        except Exception: pass
+    return (76, False) if DEMO else None
+
+
+def ip_locale():
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try: s.connect(("10.255.255.255", 1)); return s.getsockname()[0]
+    except OSError: return ""
+    finally: s.close()
 
 
 def comptes():
@@ -120,11 +151,13 @@ class Accueil(Gtk.Application):
         self.fond = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True); ov.set_child(self.fond)
         voile = Gtk.Box(); voile.add_css_class("voile"); ov.add_overlay(voile)
         # horloge (haut, centrée)
-        h = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=70)
+        h = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=70); self.h = h
         self.l_heure = Gtk.Label(); self.l_heure.add_css_class("heure"); self.l_date = Gtk.Label(); self.l_date.add_css_class("date")
-        h.append(self.l_heure); h.append(self.l_date); ov.add_overlay(h)
+        h.append(self.l_heure); h.append(self.l_date)
+        self.wg = Gtk.Box(spacing=10); h.append(self.wg)          # widgets XIII (météo, agenda, batterie, message…)
+        ov.add_overlay(h)
         # compte choisi (centre)
-        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=120)
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=120); self.c = c
         self.av = Gtk.Box(halign=Gtk.Align.CENTER); c.append(self.av)
         self.l_nom = Gtk.Label(); self.l_nom.add_css_class("nom"); c.append(self.l_nom)
         self.b_meth = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER); c.append(self.b_meth)
@@ -152,7 +185,8 @@ class Accueil(Gtk.Application):
         else: self.l_nom.set_text("Aucun compte"); self.r_mdp.set_visible(False)
 
     def tic(self):
-        n = datetime.datetime.now(); self.l_heure.set_text(n.strftime("%H:%M"))
+        n = datetime.datetime.now(); self.l_heure.set_text(n.strftime("%H:%M:%S" if getattr(self, "ecran", {}).get("secondes") else "%H:%M"))
+        if n.second == 0 and getattr(self, "ecran", None): self.remplir_widgets()
         self.l_date.set_text("%s %d %s" % (JOURS[n.weekday()].capitalize(), n.day, MOIS[n.month - 1])); return True
 
     def avatar(self, u, taille):
@@ -171,8 +205,13 @@ class Accueil(Gtk.Application):
         self.u = u
         while self.av.get_first_child(): self.av.remove(self.av.get_first_child())
         self.av.append(self.avatar(u, 132)); self.l_nom.set_text(u.get_display_name() or u.get_name())
-        f = image_compte(u, "fond") or FOND
-        try: self.fond.set_filename(f)
+        self.ecran = reglages_ecran(u.get_name()); self.appliquer_modele(); self.remplir_widgets()
+        f = (image_compte(u, "fond") if self.ecran.get("fond") != "xiii" else None) or FOND
+        try:
+            if self.ecran.get("fond") == "flou" or self.ecran.get("modele") == "minimal":
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 96, 54, False).scale_simple(480, 270, GdkPixbuf.InterpType.BILINEAR).scale_simple(1920, 1080, GdkPixbuf.InterpType.BILINEAR)
+                self.fond.set_paintable(Gdk.Texture.new_for_pixbuf(pb))
+            else: self.fond.set_filename(f)
         except Exception: pass
         while self.b_comptes.get_first_child(): self.b_comptes.remove(self.b_comptes.get_first_child())
         if len(self.L) > 1:
@@ -182,6 +221,51 @@ class Accueil(Gtk.Application):
                 bx = Gtk.Box(spacing=10); bx.append(self.avatar(x, 40)); bx.append(Gtk.Label(label=x.get_display_name() or x.get_name())); b.set_child(bx)
                 b.connect("clicked", lambda _b, x=x: self.choisir(x)); self.b_comptes.append(b)
         self.poser_methodes(self.mem.get("methodes", {}).get(u.get_name(), "motdepasse"))
+
+    # ---------------------------------------------------------------- modèles et widgets (Paramètres › Écran de connexion)
+    def appliquer_modele(self):
+        m = self.ecran.get("modele", "xiii"); A = Gtk.Align
+        def pos(w, ha, va, **mg):
+            w.set_halign(ha); w.set_valign(va)
+            for k in ("top", "bottom", "start", "end"): getattr(w, "set_margin_" + k)(mg.get(k, 0))
+        for cl in ("heure-onze", "heure-mac", "heure-studio"): self.l_heure.remove_css_class(cl)
+        for cl in ("carte-studio", "carte-mac"): self.c.remove_css_class(cl)
+        self.h.set_visible(m != "minimal"); self.wg.set_orientation(Gtk.Orientation.HORIZONTAL); self.wg.set_halign(A.CENTER); self.wg.set_margin_top(18)
+        self.h.reorder_child_after(self.l_date, self.l_heure)
+        if m == "onze":
+            pos(self.h, A.CENTER, A.START, top=90); self.l_heure.add_css_class("heure-onze"); pos(self.c, A.CENTER, A.END, bottom=110)
+        elif m == "macos":
+            pos(self.h, A.CENTER, A.START, top=46); self.l_heure.add_css_class("heure-mac"); self.h.reorder_child_after(self.l_heure, self.l_date)
+            pos(self.c, A.CENTER, A.END, bottom=60); self.c.add_css_class("carte-mac")
+        elif m == "studio":
+            pos(self.h, A.START, A.CENTER, start=90); self.l_heure.add_css_class("heure-studio"); self.l_heure.set_xalign(0); self.l_date.set_xalign(0)
+            self.wg.set_orientation(Gtk.Orientation.VERTICAL); self.wg.set_halign(A.START); self.wg.set_margin_top(28)
+            pos(self.c, A.END, A.CENTER, end=110); self.c.add_css_class("carte-studio")
+        elif m == "minimal":
+            pos(self.c, A.CENTER, A.CENTER)
+        else:
+            pos(self.h, A.CENTER, A.START, top=70); pos(self.c, A.CENTER, A.CENTER, top=120)
+        if m != "studio": self.l_heure.set_xalign(.5); self.l_date.set_xalign(.5)
+
+    def remplir_widgets(self):
+        while self.wg.get_first_child(): self.wg.remove(self.wg.get_first_child())
+        e = self.ecran; W = e.get("widgets") or []
+        def carte(ic, titre, sous=None):
+            b = Gtk.Box(spacing=10); b.add_css_class("widget"); b.append(icone(ic, 22))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); l = Gtk.Label(label=titre, xalign=0); l.add_css_class("widget-titre"); v.append(l)
+            if sous: s_ = Gtk.Label(label=sous, xalign=0); s_.add_css_class("widget-sous"); v.append(s_)
+            b.append(v); self.wg.append(b)
+        for w in W:
+            if w == "meteo" and e.get("meteo"): carte(e["meteo"].get("icone", "cloud"), "%d°C" % e["meteo"].get("t", 0), "%s · %s" % (e["meteo"].get("ville", ""), e["meteo"].get("ciel", "")))
+            elif w == "agenda":
+                ev = [x for x in e.get("agenda", []) if x.get("debut", "") >= datetime.datetime.now().isoformat()[:16]][:2]
+                carte("calendar", ev[0]["titre"][:34] if ev else "Rien à l'agenda", ev[0]["quand"] if ev else "aujourd'hui")
+            elif w == "batterie":
+                b = batterie()
+                if b: carte("battery-charging" if b[1] else ("battery-low" if b[0] < 20 else "battery-full"), "%d %%" % b[0], "en charge" if b[1] else "sur batterie")
+            elif w == "message" and e.get("message"): carte("message-square", e["message"][:60])
+            elif w == "machine": carte("monitor", os.uname().nodename, ip_locale())
+        self.wg.set_visible(bool(self.wg.get_first_child()))
 
     def poser_methodes(self, m):
         while self.b_meth.get_first_child(): self.b_meth.remove(self.b_meth.get_first_child())

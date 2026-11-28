@@ -37,6 +37,7 @@ PAGES = [
     ("duo", "XIII Duo", "network", "reseau", "Plusieurs liens ensemble : secours, répartition, Plexo", "agregation plexo double bande passante secours repartition 4g partage"),
     ("perso", "Personnalisation", "palette", None, "Thème, couleurs, fond, barre des tâches", "personnaliser apparence"),
     ("theme", "Thème et couleurs", "palette", "perso", "Sombre, clair, sobre, couleur d'accent", "couleur accent sombre clair sobre transparence"),
+    ("ecranconnexion", "Écran de connexion", "log-in", "perso", "Modèles, widgets, message, fond de l'écran de connexion", "ecran de connexion verrouillage login greeter modele widgets horloge message accueil"),
     ("fond", "Arrière-plan", "image", "perso", "Fond d'écran", "fond d'ecran wallpaper image"),
     ("verrou", "Écran de verrouillage", "lock", "perso", "Image, délai", "verrouillage"),
     ("barre", "Barre des tâches", "panel-bottom", "perso", "Alignement, épingles, météo", "taskbar epingler alignement"),

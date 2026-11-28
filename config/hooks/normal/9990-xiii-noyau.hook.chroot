@@ -19,5 +19,9 @@ done
 for m in autofs4 zram squashfs overlay; do
   find "/usr/lib/modules/$DERNIER" -name "$m.ko*" | grep -q . || { echo "[xiii] ERREUR : module $m absent pour $DERNIER"; exit 1; }
 done
+# applis Android (.apk) : le pilote binder du noyau Debian doit être là (sinon on le signale, sans bloquer)
+if find "/usr/lib/modules/$DERNIER" -name 'binder_linux.ko*' | grep -q .; then echo "[xiii] binder_linux présent : applis Android natives possibles"
+elif grep -q '^CONFIG_ANDROID_BINDER_IPC=y' "/boot/config-$DERNIER" 2>/dev/null; then echo "[xiii] binder intégré au noyau"
+else echo "[xiii] ATTENTION : pas de pilote binder dans le noyau $DERNIER (applis Android impossibles)"; fi
 [ -f "/boot/initrd.img-$DERNIER" ] || update-initramfs -c -k "$DERNIER"
 echo "[xiii] modules du noyau $DERNIER présents ($(find /usr/lib/modules/$DERNIER -name '*.ko*' | wc -l) modules)"

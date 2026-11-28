@@ -1041,6 +1041,42 @@ class Parametres(Gtk.Application):
             b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: (enregistrer(), self.toast("Remplacements enregistrés")))); zone.append(b)
         remplir()
 
+    def p_ecranconnexion(self, c, cle):
+        cfg = self.cfg
+        MOD = [("xiii", "XIII", "Grande horloge en haut, compte au centre"), ("onze", "Façon Windows 11", "Horloge large et grasse, compte en bas"),
+               ("macos", "Façon macOS", "Date puis heure fine en haut, compte dans une carte en bas"), ("studio", "Studio", "Horloge façon timecode à gauche, widgets en colonne, compte à droite"),
+               ("minimal", "Minimal", "Rien que le compte, sur le fond flouté")]
+        c.append(info("L'écran qui s'affiche au démarrage. Chaque compte a le sien : celui-ci apparaît quand votre compte est choisi."))
+        def apercu():
+            import json, tempfile
+            f = os.path.join(tempfile.gettempdir(), "xiii-ecran-apercu.json")
+            json.dump({"modele": self.cfg.get("connexion_modele", "xiii"), "widgets": self.cfg.get("connexion_widgets", ["meteo", "batterie"]), "message": self.cfg.get("connexion_message", ""),
+                       "secondes": self.cfg.get("connexion_secondes", False), "fond": self.cfg.get("connexion_fond", "compte"),
+                       "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": self.cfg.get("meteo_ville", "Paris")},
+                       "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}, open(f, "w"), ensure_ascii=False)
+            subprocess.Popen(["env", "XIII_DEMO=1", "XIII_ACCUEIL_ECRAN=" + f, "xiii-accueil"])
+        c.append(reglage("monitor", "Aperçu", "Voir l'écran de connexion avec ces réglages (Échap pour quitter)", droite=bouton("Aperçu", None, "pilule", rappel=apercu)))
+        c.append(groupe_titre("Modèle"))
+        for k, nom, desc in MOD:
+            c.append(reglage("layout-template" if os.path.exists(theme.LUCIDE + "/layout-template.svg") else "layout-dashboard", nom, desc,
+                             droite=bouton("Choisi" if cfg.get("connexion_modele", "xiii") == k else "Choisir", None,
+                                                       "pilule" if cfg.get("connexion_modele", "xiii") == k else "fantome", rappel=lambda k=k: (self.regler(connexion_modele=k), self.aller("ecranconnexion", False)))))
+        c.append(groupe_titre("Widgets XIII"))
+        W = list(cfg.get("connexion_widgets", ["meteo", "batterie"]))
+        def bascule(w, on):
+            L = [x for x in self.cfg.get("connexion_widgets", ["meteo", "batterie"]) if x != w] + ([w] if on else []); self.regler(connexion_widgets=L)
+        for w, ic, nom, desc in (("meteo", "cloud-sun", "Météo", "Température et ciel de votre ville"), ("batterie", "battery-full", "Batterie", "Charge et branchement"),
+                                 ("agenda", "calendar", "Prochain rendez-vous", "Visible par toute personne devant l'écran : à éviter sur un PC partagé"),
+                                 ("message", "message-square", "Message", "Le texte ci-dessous (ex. « Studio B — régie »)"), ("machine", "monitor", "Nom et adresse du PC", "Pratique en régie ou en salle machine")):
+            c.append(reglage(ic, nom, desc, droite=interrupteur(w in W, lambda on, w=w: bascule(w, on))))
+        e = Gtk.Entry(text=cfg.get("connexion_message", ""), placeholder_text="Message affiché sur l'écran de connexion", width_chars=30)
+        e.connect("activate", lambda *_: (self.regler(connexion_message=e.get_text().strip()), self.toast("Message enregistré")))
+        c.append(reglage("message-square", "Texte du message", "Puis Entrée", droite=e))
+        c.append(groupe_titre("Horloge et fond"))
+        c.append(reglage("clock", "Afficher les secondes", None, droite=interrupteur(cfg.get("connexion_secondes", False), lambda on: self.regler(connexion_secondes=on))))
+        c.append(reglage("image", "Fond", None, droite=deroulant([("compte", "Mon fond d'écran"), ("flou", "Mon fond d'écran, flouté"), ("xiii", "Fond XIII")],
+                                                                    cfg.get("connexion_fond", "compte"), lambda v: self.regler(connexion_fond=v), 200)))
+
     def p_android(self, c, cle):
         from . import android as AN
         h = boite(False, 16, "hero"); h.append(ico("smartphone", 40, "c"))

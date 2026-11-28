@@ -1384,6 +1384,32 @@ class Shell(Gtk.Application):
         items += [("settings", "Régler les modes de concentration", lambda: self.parametres("notifications"))]
         popover_menu(parent, items)
 
+    def publier_ecran(self):
+        """Modèle, widgets et leurs données (météo, prochains rendez-vous) pour l'écran de connexion (Paramètres › Écran de connexion)."""
+        import pwd, json
+        d = os.path.join("/var/lib/xiii/connexion", pwd.getpwuid(os.getuid()).pw_name)
+        if not os.access("/var/lib/xiii/connexion", os.W_OK): return
+        c = self.cfg; e = {"modele": c.get("connexion_modele", "xiii"), "widgets": c.get("connexion_widgets", ["meteo", "batterie"]),
+                           "message": c.get("connexion_message", ""), "secondes": c.get("connexion_secondes", False), "fond": c.get("connexion_fond", "compte")}
+        m = getattr(self, "_meteo", None)
+        if m:
+            ic, nom = P.METEO.get(m.get("code"), ("cloud", "")); e["meteo"] = {"t": m.get("t", 0), "icone": ic, "ciel": nom, "ville": c.get("meteo_ville", "")}
+        if "agenda" in e["widgets"]:
+            try:
+                from . import agenda
+                n = datetime.datetime.now().astimezone(); L = agenda.evenements(n, n + datetime.timedelta(days=3))
+                J = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+                def quand(x):
+                    t = datetime.datetime.fromisoformat(x["debut"])
+                    return ("aujourd'hui" if t.date() == n.date() else J[t.weekday()]) + ("" if x.get("journee") else " à " + t.strftime("%H:%M"))
+                e["agenda"] = [{"titre": x["titre"], "debut": x["debut"][:16], "quand": quand(x)} for x in L if not x.get("journee") or x["debut"][:10] >= n.date().isoformat()][:3]
+            except Exception: e["agenda"] = []
+        try:
+            os.makedirs(d, exist_ok=True); os.chmod(d, 0o755)
+            json.dump(e, open(os.path.join(d, "ecran.json.tmp"), "w"), ensure_ascii=False); os.replace(os.path.join(d, "ecran.json.tmp"), os.path.join(d, "ecran.json"))
+            os.chmod(os.path.join(d, "ecran.json"), 0o644)
+        except Exception as x: print("écran de connexion :", x, file=sys.stderr)
+
     def publier_connexion(self, fond):
         """Photo du compte et fond d'écran, copiés pour l'écran de connexion (il ne peut pas lire le dossier personnel)."""
         import pwd, json
@@ -1492,6 +1518,7 @@ class Shell(Gtk.Application):
         if n.minute != getattr(self, "_minute_alarme", None):          # alarmes d'Horloge XIII : la barre veille, appli fermée ou non
             self._minute_alarme = n.minute
             self.maj_concentration(n)
+            if n.minute % 15 == 0: self.publier_ecran()
             if self.cfg.get("fond_dynamique") and n.minute % 5 == 0:
                 from . import fonds_dynamiques as FD
                 if FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)) != getattr(self, "_phase_fond", None): self.services()
@@ -1656,6 +1683,7 @@ class Shell(Gtk.Application):
             else:
                 self.processus("fond", ["swaybg", "-m", c["fond_mode"], "-i", c["fond"]])
         S.en_fond(self.publier_connexion, None, c["fond"])
+        GLib.idle_add(lambda: (self.publier_ecran(), False)[1])
         if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
         else: self.arreter("presse_sync")
         if c["lumiere_nocturne"]:

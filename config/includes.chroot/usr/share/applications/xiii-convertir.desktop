@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Convertisseur XIII
+Comment=Convertir images, sons, vidéos et documents (JPEG, PNG, MP3, MP4, PDF…)
+Exec=xiii-convertir %F
+Icon=xiii-convertir
+Type=Application
+Categories=AudioVideo;Graphics;Utility;XIII;
+Keywords=convertir;conversion;format factory;jpeg;png;webp;mp3;mp4;pdf;wav;flac;gif;prores;convertisseur;

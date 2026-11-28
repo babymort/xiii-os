@@ -22,7 +22,7 @@ verifier() {  # nom, motif du processus, journal
   else echo "OK        $nom" >> $R; fi
 }
 echo "== Applications" >> $R
-for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice recevoir; do
+for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice recevoir convertir; do
   command -v xiii-$a >/dev/null || { echo "ABSENTE   xiii-$a" >> $R; continue; }
   xiii-$a > /out/app-$a.log 2>&1 &
   sleep 5; grim -s 0.5 /out/app-$a.png
@@ -577,6 +577,38 @@ xiii-photos /tmp/photos-texte/paysage.jpg > /out/photos-retouche.log 2>&1 & slee
 verifier "XIII Photos › retouche" "xiii.photos" /out/photos-retouche.log; pkill -f "xiii.photos"; sleep 0.5
 sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémanentes : script d'activation (keyd)" >> $R || echo "ÉCHEC     script des touches rémanentes" >> $R
 grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
+
+echo "== Modèles d'écran de connexion, convertisseur, Android natif" >> $R
+for m in xiii onze macos studio minimal; do
+  printf '{"modele": "%s", "widgets": ["meteo", "agenda", "batterie", "message", "machine"], "message": "Studio B — régie", "secondes": true, "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": "Paris"}, "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}' $m > /tmp/ecran-$m.json
+  XIII_DEMO=1 XIII_ACCUEIL_ECRAN=/tmp/ecran-$m.json xiii-accueil > /out/accueil-$m.log 2>&1 & sleep 3.5; grim -s 0.5 /out/connexion-modele-$m.png
+  grep -q Traceback /out/accueil-$m.log && { echo "PLANTAGE  écran de connexion, modèle $m"; grep -A6 Traceback /out/accueil-$m.log | tail -7; } >> $R || echo "OK        écran de connexion, modèle $m" >> $R
+  pkill -f "xiii.accueil import"; sleep 0.5
+done
+mkdir -p /tmp/conv; cd /tmp/conv
+python3 -c 'from PIL import Image; Image.new("RGBA",(320,200),(240,179,120,200)).save("logo.png")'
+ffmpeg -loglevel error -y -f lavfi -i testsrc=duration=2:size=640x360:rate=25 -f lavfi -i sine=frequency=440:duration=2 -shortest -pix_fmt yuv420p clip.mov
+ffmpeg -loglevel error -y -f lavfi -i sine=frequency=440:duration=2 son.wav
+cp /tmp/photos-texte/affiche.jpg affiche.jpg 2>/dev/null; python3 -c 'from PIL import Image; Image.open("affiche.jpg").save("affiche.pdf")'
+cd /
+python3 - >> $R 2>&1 <<'PY'
+import sys, os; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import convertir as C
+T = [("/tmp/conv/logo.png", "jpg"), ("/tmp/conv/logo.png", "webp"), ("/tmp/conv/logo.png", "ico"), ("/tmp/conv/son.wav", "mp3"), ("/tmp/conv/son.wav", "flac"),
+     ("/tmp/conv/clip.mov", "mp4"), ("/tmp/conv/clip.mov", "mp3"), ("/tmp/conv/clip.mov", "gif"), ("/tmp/conv/clip.mov", "mp4-leger"), ("/tmp/conv/affiche.pdf", "png"), ("/tmp/conv/affiche.pdf", "txt")]
+ok, faits = True, []
+for f, k in T:
+    try:
+        d = C.convertir(f, k)[0]; good = os.path.exists(d) and (os.path.isdir(d) or os.path.getsize(d) > 0); faits.append("%s→%s" % (os.path.splitext(f)[1], os.path.basename(d)))
+        ok &= good
+    except Exception as e:
+        ok = False; faits.append("%s→%s : %s" % (os.path.basename(f), k, e))
+F = C.formats_pour(["/tmp/conv/logo.png"]); ok &= "png" not in F and "jpg" in F and C.formats_pour(["/tmp/conv/logo.png", "/tmp/conv/son.wav"]) == []
+print(("OK        " if ok else "ÉCHEC     ") + "convertisseur : " + ", ".join(faits))
+PY
+xiii-convertir /tmp/conv/clip.mov /tmp/conv/son.wav > /out/convertir2.log 2>&1 & sleep 3; grim -s 0.5 /out/convertisseur-melange.png; pkill -f "xiii.convertir import"
+xiii-convertir /tmp/conv/clip.mov > /out/convertir3.log 2>&1 & sleep 3; grim -s 0.5 /out/convertisseur-video.png; pkill -f "xiii.convertir import"; sleep 0.4
+grep -q "devices=binder,hwbinder,vndbinder" /etc/modprobe.d/xiii-android.conf && grep -q binder_linux /etc/modules-load.d/xiii-android.conf && echo "OK        Android natif : pilote binder chargé au démarrage avec ses 3 interfaces" >> $R || echo "ÉCHEC     configuration du pilote binder" >> $R
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png

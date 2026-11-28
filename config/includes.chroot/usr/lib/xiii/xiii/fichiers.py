@@ -715,6 +715,13 @@ class Fichiers(Gtk.Application):
             items += [None, ("cloud-off" if os.path.exists("/usr/share/xiii/lucide/cloud-off.svg") else "cloud", "Libérer de l'espace (n'est plus synchronisé)", lambda: self.liberer(e))]
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic)$", q, re.I) for q in L):
             items += [("image-down" if os.path.exists("/usr/share/xiii/lucide/image-down.svg") else "image", "Redimensionner %s…" % ("les %d images" % len(L) if len(L) > 1 else "l'image"), lambda: self.redimensionner(L))]
+        from . import convertir as CV                                  # Convertir (façon Format Factory)
+        fmts = CV.formats_pour(L) if not any(os.path.isdir(q) for q in L) else []
+        if fmts:
+            pref = {"image": ["jpg", "png", "webp"], "audio": ["mp3", "m4a"], "video": ["mp4", "mp3", "mp4-leger"], "pdf": ["png", "txt"], "document": ["pdf"]}
+            cat = CV.categorie(L[0]); rapides = [k for k in pref.get(cat, []) if k in fmts][:2]
+            items += [None] + [("repeat", "Convertir en %s" % CV.FORMATS[k][2], lambda k=k: S.detacher(["xiii-convertir", "--vers", k] + L)) for k in rapides]
+            items += [("repeat", "Convertir en…", lambda: S.detacher(["xiii-convertir"] + L)), None]
         if len(L) == 1 and p.lower().endswith(".pdf"):           # comme Aperçu (macOS) / Edge (Windows) : surligner, écrire, dessiner, signer, remplir
             items += [("signature" if os.path.exists("/usr/share/xiii/lucide/signature.svg") else "pen-line", "Annoter, remplir ou signer",
                        lambda: S.detacher(["firefox-esr", "--new-window", p] if shutil.which("firefox-esr") else ["xdg-open", p]))]
