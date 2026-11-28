@@ -733,6 +733,7 @@ class Parametres(Gtk.Application):
         if not os.path.exists("/run/xiii/gestes"):
             c.append(info("Le service des gestes n'est pas actif sur cet ordinateur (pas de pavé tactile détecté, ou redémarrage nécessaire après la mise à jour)."))
     def p_clavier(self, c, cle):
+        self.p_extraits(c)
         env = os.path.join(GLib.get_user_config_dir(), "labwc", "environment")
         try: lay = re.search(r"XKB_DEFAULT_LAYOUT=(\S+)", open(env).read()).group(1)
         except Exception: lay = "fr"
@@ -1019,6 +1020,55 @@ class Parametres(Gtk.Application):
                 c.append(reglage(None, n, None, droite=label(i[k] or "—", "mono", selectable=True)))
         for i in L:
             c.append(reglage("settings-2", "Régler %s (IP fixe, rôle Internet…)" % i["dev"], "", clic=lambda d=i["dev"]: (setattr(self, "iface_sel", d), self.aller("iface"))))
+
+    def p_extraits(self, c):
+        from .outils import EXTRAITS_DEFAUT
+        c.append(groupe_titre("Remplacement de texte (Super + Maj + E)"))
+        c.append(info("Tapez une abréviation dans la liste qui s'ouvre puis Entrée : le texte est saisi dans l'appli. Champs : {date}, {heure}, {jour}, {presse} (texte copié)."))
+        L = [dict(x) for x in (self.cfg.get("extraits") or EXTRAITS_DEFAUT)]
+        zone = boite(True, 6); c.append(zone)
+        def enregistrer(): self.regler(extraits=[x for x in L if x["a"].strip() and x["t"].strip()])
+        def remplir():
+            vider(zone)
+            for x in L:
+                r = boite(False, 6)
+                a = Gtk.Entry(text=x["a"], width_chars=10, placeholder_text="abréviation"); t = Gtk.Entry(text=x["t"], hexpand=True, placeholder_text="texte")
+                a.connect("changed", lambda e, x=x: x.__setitem__("a", e.get_text())); t.connect("changed", lambda e, x=x: x.__setitem__("t", e.get_text()))
+                for e in (a, t): e.connect("activate", lambda *_: (enregistrer(), self.toast("Enregistré")))
+                r.append(a); r.append(t); r.append(bouton(None, "trash-2", "plat", tip="Supprimer", rappel=lambda x=x: (L.remove(x), enregistrer(), remplir())))
+                zone.append(r)
+            b = boite(False, 6); b.append(bouton("Ajouter", "plus", "fantome", rappel=lambda: (L.append({"a": "", "t": ""}), remplir())))
+            b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: (enregistrer(), self.toast("Remplacements enregistrés")))); zone.append(b)
+        remplir()
+
+    def p_temps(self, c, cle):
+        from . import temps_ecran as TE
+        d = TE.charger(); auj = TE.jour(d=d); total = sum(v for _, v in auj)
+        h = boite(False, 16, "hero"); h.append(ico("hourglass", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label(TE.duree(total), "hero-grand")); v.append(label("devant l'écran aujourd'hui", "attenue")); h.append(v); c.append(h)
+        c.append(reglage("hourglass", "Compter le temps d'écran", "Toutes les 30 s, l'appli au premier plan ; écran verrouillé exclu. Tout reste sur ce PC",
+                         droite=interrupteur(self.cfg.get("temps_ecran", True), lambda on: self.regler(temps_ecran=on))))
+        c.append(groupe_titre("Les 7 derniers jours"))
+        sem = TE.semaine(d); mx = max([t for _, t in sem] + [1])
+        g = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=6)
+        JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
+        for jj, t in sem:
+            col = boite(True, 4, valign=Gtk.Align.END)
+            b = Gtk.LevelBar(orientation=Gtk.Orientation.VERTICAL, inverted=True, min_value=0, max_value=1, value=t / mx); b.set_size_request(22, 110)
+            col.append(label(TE.duree(t) if t else "—", "petit", "attenue", xalign=.5)); col.append(b); col.append(label(JOURS[jj.weekday()], "petit", xalign=.5)); g.append(col)
+        c.append(g)
+        c.append(groupe_titre("Aujourd'hui, par appli — limite quotidienne (une alerte, rien n'est bloqué)"))
+        if not auj: c.append(info("Rien encore aujourd'hui."))
+        lim = dict(self.cfg.get("temps_limites") or {})
+        for nom, t in auj[:15]:
+            def poser(v, nom=nom):
+                L = dict(self.cfg.get("temps_limites") or {})
+                if v == "0": L.pop(nom, None)
+                else: L[nom] = int(v)
+                self.regler(temps_limites=L)
+            dd = deroulant([("0", "Sans limite"), ("15", "15 min"), ("30", "30 min"), ("60", "1 h"), ("120", "2 h"), ("180", "3 h"), ("240", "4 h")],
+                           str(lim.get(nom, 0)), poser, 140)
+            c.append(reglage("app-window", nom, TE.duree(t) + (" · limite %s" % TE.duree(lim[nom] * 60) if nom in lim else ""), droite=dd))
 
     def p_presse(self, c, cle):
         """Presse-papiers partagé : téléphone (QR code, sans appli) et autres PC OS XIII (code de groupe chiffré)."""
@@ -1522,6 +1572,23 @@ class Parametres(Gtk.Application):
             b.set_child(im); b.set_tooltip_text(os.path.basename(p)); b.connect("clicked", lambda _b, p=p: self.regler(fond=p)); fl.append(b)
         c.append(fl)
         c.append(reglage("image", "Choisir une photo", "JPG, PNG, WebP…", droite=bouton("Parcourir les photos", None, "pilule", rappel=lambda: self.choisir_image("fond"))))
+        c.append(groupe_titre("Fond dynamique"))
+        from . import fonds_dynamiques as FD
+        th = cfg.get("fond_dynamique") or ""
+        c.append(reglage("sunrise" if os.path.exists(theme.LUCIDE + "/sunrise.svg") else "sun", "Fond qui suit le soleil",
+                         "Le même paysage à l'aube, le jour, au crépuscule et la nuit, selon le lever et le coucher du soleil à %s" % (cfg.get("meteo_ville") or "votre ville"),
+                         droite=deroulant([("", "Désactivé")] + list(FD.THEMES.items()), th, lambda v: self.regler(fond_dynamique=v), 180)))
+        if th:
+            fl2 = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, homogeneous=True)
+            actuelle = FD.phase(lat=cfg.get("meteo_lat", 48.85), lon=cfg.get("meteo_lon", 2.35))
+            for ph in FD.PHASES:
+                v = boite(True, 4); im = Gtk.Picture(); im.set_size_request(150, 84); im.set_content_fit(Gtk.ContentFit.COVER); v.append(im)
+                v.append(label(FD.NOMS[ph] + ("  ● maintenant" if ph == actuelle else ""), "petit", "accent" if ph == actuelle else "attenue", xalign=.5)); fl2.append(v)
+                S.en_fond(lambda ph=ph: FD.image(ph, th), lambda f, im=im: im.set_filename(f) if isinstance(f, str) else None)
+            c.append(fl2)
+            lev, cou = FD.soleil(datetime.date.today(), cfg.get("meteo_lat", 48.85), cfg.get("meteo_lon", 2.35))
+            if lev is not None:
+                c.append(info("Aujourd'hui : lever vers %dh%02d, coucher vers %dh%02d. La ville se règle dans Widgets › Météo." % (int(lev), int(lev % 1 * 60), int(cou), int(cou % 1 * 60))))
         c.append(groupe_titre("Animation"))
         leger = theme._leger()
         c.append(reglage("wind", "Fond animé", ("L'image dérive très lentement sous une lueur de l'accent. " +

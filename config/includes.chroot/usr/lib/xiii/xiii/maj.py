@@ -152,6 +152,7 @@ def completer_comptes(src):
                     elif rel == ".config/labwc/rc.xml":
                         n = fusion_xml(os.path.join(r, f), d, "keybind", "key") + migrer_raccourcis(d)
                         fusion_xml(os.path.join(r, f), d, "windowRule", "title")
+                        fusion_xml(os.path.join(r, f), d, "context", "name")
                         os.chown(d, u.pw_uid, u.pw_gid)
                         if n: log("%s : %d raccourci(s) ajouté(s)" % (u.pw_name, n))
                     elif rel == ".config/Thunar/uca.xml":
@@ -206,8 +207,10 @@ def fusion_xml(nouveau, actuel, balise, cle, texte=False):
         for e in list(p):
             if loc(e.tag) == balise and val(e) not in deja and not (balise == "keybind" and sig(e) in sigs):
                 cible = parents_a.get(loc(p.tag))
-                if cible is None:          # bloc absent chez l'utilisateur (ex. <windowRules>) : on le crée
-                    cible = ET.SubElement(a.getroot(), p.tag); parents_a[loc(p.tag)] = cible
+                if cible is None:          # bloc sans cet élément chez l'utilisateur (ex. <mouse>) ou absent (ex. <windowRules>) : réutilisé ou créé
+                    cible = next((x for x in a.getroot() if loc(x.tag) == loc(p.tag)), None)
+                    if cible is None: cible = ET.SubElement(a.getroot(), p.tag)
+                    parents_a[loc(p.tag)] = cible
                 cible.append(e); deja.add(val(e)); ajout += 1
     if ajout:
         shutil.copy2(actuel, actuel + ".avant-maj"); a.write(actuel, encoding="UTF-8", xml_declaration=True)

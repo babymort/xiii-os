@@ -473,6 +473,42 @@ ok = 1.8 < d < 2.3 and 0.7 < nv <= 1
 print(("OK        " if ok else "ÉCHEC     ") + "dictaphone : fichier M4A de %.2f s, niveau du micro %.2f" % (d, nv))
 PY
 
+echo "== Fonds dynamiques, temps d'écran, remplacement de texte, mises à jour de rc.xml" >> $R
+TZ=Europe/Paris python3 - >> $R 2>&1 <<'PY'
+import sys, datetime, os, json; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import fonds_dynamiques as FD, temps_ecran as TE, outils, maj
+lev, cou = FD.soleil(datetime.date(2026, 6, 21), 48.85, 2.35)
+ph = [FD.phase(datetime.datetime(2026, 11, 28, h, 0)) for h in (3, 8, 13, 16, 22)]
+f = FD.dessiner("nuit", "/tmp/fd-nuit.png", W=640, H=360)
+from PIL import Image; t = Image.open(f).size
+ok = abs(lev - 5.8) < .4 and abs(cou - 21.95) < .4 and ph == ["nuit", "aube", "jour", "crepuscule", "nuit"] and t == (640, 360)
+print(("OK        " if ok else "ÉCHEC     ") + "fond dynamique : Paris le 21 juin lever %.2f h coucher %.2f h ; 28/11 à 3/8/13/16/22 h : %s" % (lev, cou, ph))
+TE.FICHIER = "/tmp/temps-ecran.json"
+for _ in range(4): TE.ajouter("Firefox", 30)
+TE.ajouter("Mousepad", 30, jour=datetime.date.today() - datetime.timedelta(days=1))
+j = TE.jour(); s = TE.semaine()
+ok = j == [("Firefox", 120)] and s[-1][1] == 120 and s[-2][1] == 30 and TE.duree(3900) == "1 h 05"
+print(("OK        " if ok else "ÉCHEC     ") + "temps d'écran : aujourd'hui %s, semaine %s" % (j, [t for _, t in s]))
+d = outils.developper("Le {date} à {heure}")
+ok = d.startswith("Le " + datetime.date.today().strftime("%d/%m/%Y") + " à ")
+print(("OK        " if ok else "ÉCHEC     ") + "remplacement de texte : « %s »" % d)
+ancien = """<?xml version="1.0"?><labwc_config><desktops number="2"/><keyboard><keybind key="C-W-t"><action name="ToggleAlwaysOnTop" /></keybind>
+<keybind key="W-A-2"><action name="GoToDesktop" to="2" /></keybind></keyboard><mouse><default /></mouse></labwc_config>"""
+open("/tmp/rc-ancien.xml", "w").write(ancien)
+n = maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "keybind", "key") + maj.migrer_raccourcis("/tmp/rc-ancien.xml")
+maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "windowRule", "title"); maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "context", "name")
+x = open("/tmp/rc-ancien.xml").read()
+ok = x.count("<mouse") == 1 and 'name="Maximize"' in x and "xiii-ctl epingle" in x and "bureau-est-2" in x and "Picture-in-Picture" in x and "xiii-outil extraits" in x
+print(("OK        " if ok else "ÉCHEC     ") + "mise à jour d'un ancien rc.xml : %d raccourcis ajoutés, épingle, bureaux, vignettes, clic droit sur Agrandir" % n)
+PY
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="collines")'; sleep 8; grim -s 0.5 /out/fond-dynamique.png
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="")'; sleep 1
+xiii-parametres --page fond > /out/p-fond-dyn.log 2>&1 & sleep 3; python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="dunes")'; sleep 1
+pkill -f xiii.parametres; sleep 0.5; xiii-parametres --page fond > /out/p-fond-dyn.log 2>&1 & sleep 6; grim -s 0.5 /out/parametres-fond-dynamique.png
+verifier "Paramètres › fond dynamique" "xiii.parametres" /out/p-fond-dyn.log; pkill -f xiii.parametres
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="")'; sleep 1
+grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après fond dynamique)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

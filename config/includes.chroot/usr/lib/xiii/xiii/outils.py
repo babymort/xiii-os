@@ -2,6 +2,7 @@
 #   xiii-outil pipette      prendre une couleur à l'écran (Super + Maj + P) : code HEX copié, RGB et HSL en notification
 #   xiii-outil lire         lire à voix haute le texte sélectionné (Super + Maj + L) ; un 2e appui arrête la lecture
 #   xiii-outil pip [FICHIER|URL] vidéo en vignette flottante, toujours au premier plan (Super + Maj + V)
+#   xiii-outil extraits     remplacement de texte : abréviation → texte saisi (Super + Maj + E)
 #   xiii-outil redimensionner [--largeur N] [--format jpg|png|garder] FICHIERS…   redimensionner des images en lot
 # Application développée par Matthieu Lamotte.
 import os, sys, subprocess, shutil, colorsys
@@ -130,6 +131,38 @@ def lire():
     return 0
 
 
+EXTRAITS_DEFAUT = [{"a": "date", "t": "{date}"}, {"a": "heure", "t": "{heure}"}, {"a": "merci", "t": "Merci beaucoup, bonne journée !"},
+                   {"a": "adr", "t": "(votre adresse postale — à régler dans Paramètres › Clavier)"}]
+
+
+def developper(t):
+    """Champs dynamiques : {date} {heure} {jour} {presse} (le texte copié)."""
+    import datetime
+    n = datetime.datetime.now()
+    J = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    M = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    rep = {"{date}": n.strftime("%d/%m/%Y"), "{heure}": n.strftime("%H:%M"), "{jour}": "%s %d %s %d" % (J[n.weekday()], n.day, M[n.month - 1], n.year)}
+    for k, v in rep.items(): t = t.replace(k, v)
+    if "{presse}" in t: t = t.replace("{presse}", subprocess.run(["wl-paste", "--no-newline"], capture_output=True, text=True).stdout)
+    return t
+
+
+def extraits():
+    """Remplacement de texte (Super + Maj + E) : on tape l'abréviation dans la liste, Entrée, le texte est saisi là où était le curseur."""
+    import json
+    try: L = json.load(open(os.path.expanduser("~/.config/xiii/reglages.json"))).get("extraits") or EXTRAITS_DEFAUT
+    except Exception: L = EXTRAITS_DEFAUT
+    lignes = ["%s  —  %s" % (e["a"], e["t"].replace("\n", " ")[:60]) for e in L]
+    r = subprocess.run(["fuzzel", "--dmenu", "--prompt", "Texte › ", "--width", "60", "--lines", str(min(12, len(lignes)))],
+                       input="\n".join(lignes), capture_output=True, text=True).stdout.strip()
+    if not r: return 1
+    cle = r.split("  —  ")[0]
+    e = next((x for x in L if x["a"] == cle), None)
+    t = developper(e["t"]) if e else r
+    import time; time.sleep(0.25)                       # le temps que la liste se ferme et rende le clavier à l'appli
+    subprocess.run(["wtype", t]); return 0
+
+
 def pip(cible=None):
     """Vignette vidéo flottante (image dans l'image) : un fichier, ou l'adresse copiée (YouTube… si yt-dlp est là)."""
     cible = cible or subprocess.run(["wl-paste", "--no-newline"], capture_output=True, text=True).stdout.strip()
@@ -180,6 +213,7 @@ def main():
     if a[0] == "pipette": sys.exit(pipette())
     if a[0] == "lire": sys.exit(lire())
     if a[0] == "pip": sys.exit(pip(a[1] if len(a) > 1 else None))
+    if a[0] == "extraits": sys.exit(extraits())
     if a[0] == "redimensionner":
         larg, fmt, L = 1920, "garder", []
         i = 1

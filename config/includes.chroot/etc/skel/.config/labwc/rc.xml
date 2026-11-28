@@ -38,6 +38,7 @@
     <keybind key="W-S-p"><action name="Execute" command="xiii-outil pipette" /></keybind>
     <keybind key="W-S-l"><action name="Execute" command="xiii-outil lire" /></keybind>
     <keybind key="W-S-v"><action name="Execute" command="xiii-outil pip" /></keybind>
+    <keybind key="W-S-e"><action name="Execute" command="xiii-outil extraits" /></keybind>
     <keybind key="C-W-t"><action name="ToggleAlwaysOnTop" /><action name="Execute" command="xiii-ctl epingle" /></keybind>
     <keybind key="W-S-s"><action name="Execute" command="xiii-outil-capture" /></keybind>
     <keybind key="Print"><action name="Execute" command="xiii-outil-capture" /></keybind>
@@ -119,6 +120,9 @@
     <windowRule title="Image dans l'image" serverDecoration="no"><action name="ToggleAlwaysOnTop" /><action name="ToggleOmnipresent" /><action name="ResizeTo" width="480" height="270" /><action name="MoveToEdge" direction="right" snapWindows="no" /><action name="MoveToEdge" direction="down" snapWindows="no" /></windowRule>
     <windowRule title="Vignette XIII*" serverDecoration="no"><action name="ToggleAlwaysOnTop" /><action name="ToggleOmnipresent" /><action name="MoveToEdge" direction="right" snapWindows="no" /><action name="MoveToEdge" direction="down" snapWindows="no" /></windowRule>
   </windowRules>
-  <mouse><default /></mouse>
+  <mouse><default />
+    <!-- clic droit sur le bouton Agrandir : les dispositions (moitiés, tiers, quarts), comme le survol sous Windows 11 -->
+    <context name="Maximize"><mousebind button="Right" action="Click"><action name="Execute" command="xiii-ctl dispositions" /></mousebind></context>
+  </mouse>
   <libinput><device category="touchpad"><tap>yes</tap><naturalScroll>yes</naturalScroll></device></libinput>
 </labwc_config>

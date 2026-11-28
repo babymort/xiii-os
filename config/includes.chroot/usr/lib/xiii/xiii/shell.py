@@ -127,6 +127,7 @@ class Shell(Gtk.Application):
         if not S.DEMO: GLib.timeout_add_seconds(25, _fiab)
         GLib.timeout_add_seconds(5, self.surveiller_dnd)
         from . import bureaux as BX; self.bureau_courant = BX.courant()
+        GLib.timeout_add_seconds(30, self.compter_temps)
         self.ecouter_gestes()
         # son d'ouverture de session (une fois)
         if not S.DEMO:
@@ -1383,6 +1384,22 @@ class Shell(Gtk.Application):
         items += [("settings", "Régler les modes de concentration", lambda: self.parametres("notifications"))]
         popover_menu(parent, items)
 
+    def compter_temps(self):
+        """Temps d'écran : 30 s de plus pour l'appli au premier plan (pas quand l'écran est verrouillé)."""
+        if not self.cfg.get("temps_ecran", True) or not self.fenetres or not self.fenetres.ok: return True
+        f = next((f for f in self.fenetres.liste() if f.active), None)
+        if f is None or f.reduite: return True
+        if subprocess.run(["pgrep", "-x", "swaylock"], capture_output=True).returncode == 0: return True
+        a = apps.pour_fenetre(f.app_id); nom = a.get_display_name() if a else (f.app_id or "Autre")
+        from . import temps_ecran as TE
+        try: total = TE.ajouter(nom, 30)
+        except Exception: return True
+        lim = (self.cfg.get("temps_limites") or {}).get(nom)
+        if lim and total >= lim * 60 and total - 30 < lim * 60:
+            S.detacher(["notify-send", "-a", "Temps d'écran", "-i", "hourglass", "-u", "critical", "Limite atteinte : " + nom,
+                        "Vous avez passé %s dans %s aujourd'hui (limite : %s)." % (TE.duree(total), nom, TE.duree(lim * 60))])
+        return True
+
     def maj_enregistrement(self):
         f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-enregistrement")
         try: t0, *mode = open(f).read().split()
@@ -1406,7 +1423,17 @@ class Shell(Gtk.Application):
 
     def fond_actuel(self):
         f = (self.cfg.get("fonds_bureaux") or {}).get(str(getattr(self, "bureau_courant", 1)))
-        return f if f and os.path.exists(f) else self.cfg["fond"]
+        if f and os.path.exists(f): return f
+        th = self.cfg.get("fond_dynamique")
+        if th:                                  # fond dynamique : l'image de la phase du jour (générée une fois, en arrière-plan)
+            from . import fonds_dynamiques as FD
+            ph = FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)); self._phase_fond = ph
+            img = os.path.join(FD.CACHE, "%s-%s.png" % (th, ph))
+            if os.path.exists(img): return img
+            if not getattr(self, "_fd_en_cours", False):
+                self._fd_en_cours = True
+                S.en_fond(lambda: FD.image(ph, th), lambda _r: (setattr(self, "_fd_en_cours", False), self.services()))
+        return self.cfg["fond"]
 
     def surveiller_dnd(self):
         """Ne pas déranger automatique (Paramètres › Notifications) : une fenêtre en plein écran (film, jeu, présentation),
@@ -1442,6 +1469,9 @@ class Shell(Gtk.Application):
         if n.minute != getattr(self, "_minute_alarme", None):          # alarmes d'Horloge XIII : la barre veille, appli fermée ou non
             self._minute_alarme = n.minute
             self.maj_concentration(n)
+            if self.cfg.get("fond_dynamique") and n.minute % 5 == 0:
+                from . import fonds_dynamiques as FD
+                if FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)) != getattr(self, "_phase_fond", None): self.services()
             try:
                 from . import horloge
                 for a in horloge.alarmes_dues(n): S.detacher(["xiii-horloge", "--sonner", a.get("nom") or "Alarme"])
