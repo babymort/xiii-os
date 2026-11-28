@@ -14,6 +14,8 @@ thunar
 gnome-network-displays
 # Capture : lire les QR codes et codes-barres à l'écran
 zbar-tools
+# découverte réseau (imprimantes, Recevoir un écran AirPlay)
+avahi-daemon
 thunar-volman
 gvfs
 gvfs-backends

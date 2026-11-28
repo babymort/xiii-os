@@ -1,0 +1,26 @@
+#!/bin/sh
+# OS XIII — touches rémanentes (accessibilité) : Maj, Ctrl, Alt et Super restent « appuyées » jusqu'à la touche suivante,
+# pour faire Ctrl + C, Ctrl + Alt + T… une touche après l'autre. Service keyd (Debian), installé au premier usage.
+#   xiii-touches-remanentes on | off       (lancé par Paramètres › Accessibilité › Clavier via pkexec)
+set -e
+C=/etc/keyd/xiii-remanentes.conf
+if [ "$1" = on ]; then
+  command -v keyd >/dev/null || { export DEBIAN_FRONTEND=noninteractive; apt-get update -qq || true; apt-get install -y --no-install-recommends keyd; }
+  mkdir -p /etc/keyd
+  cat > "$C" <<'K'
+# OS XIII — touches rémanentes (Paramètres › Accessibilité)
+[ids]
+*
+
+[main]
+shift = oneshot(shift)
+control = oneshot(control)
+alt = oneshot(alt)
+meta = oneshot(meta)
+K
+  systemctl enable keyd >/dev/null 2>&1 || true
+  systemctl restart keyd
+else
+  rm -f "$C"
+  command -v keyd >/dev/null && systemctl restart keyd 2>/dev/null || true
+fi

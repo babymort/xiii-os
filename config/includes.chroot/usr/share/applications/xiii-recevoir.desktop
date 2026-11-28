@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Recevoir un écran
+Comment=Afficher ici l'écran d'un iPhone, d'un iPad ou d'un Mac (Recopie de l'écran / AirPlay)
+Exec=xiii-recevoir %F
+Icon=xiii-recevoir
+Type=Application
+Categories=AudioVideo;Network;XIII;
+Keywords=airplay;recopie;projection;miroir;mirroring;iphone;ipad;recevoir;écran;cast;

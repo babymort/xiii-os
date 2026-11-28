@@ -2788,6 +2788,11 @@ class Parametres(Gtk.Application):
     def p_saisie(self, c, cle):
         from . import acces as AC
         e = AC.etat()
+        c.append(groupe_titre("Clavier"))
+        rem = os.path.exists("/etc/keyd/xiii-remanentes.conf")
+        c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante : Ctrl puis C fait Ctrl + C, une touche après l'autre",
+                         droite=interrupteur(rem, lambda on: S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-touches-remanentes", "on" if on else "off"]).returncode,
+                                                                       lambda r: self.toast(("Touches rémanentes activées" if on else "Touches rémanentes désactivées") if r == 0 else "Non modifié")))))
         c.append(groupe_titre("Dictée partout"))
         c.append(reglage("mic", "Écrire en parlant", "Super + Alt + H dans n'importe quelle application : parlez, le texte s'écrit là où est le curseur. "
                          "Dites « virgule », « point », « à la ligne », « point d'interrogation ». Hors ligne.",

@@ -136,7 +136,8 @@ class Photos(Gtk.Application):
         self.titre = label("", "gras", hexpand=True, ellipsize=True); barre.append(self.titre)
         for ic, tip, f in (("chevron-left", "Précédente (←)", lambda: self.aller(-1)), ("chevron-right", "Suivante (→)", lambda: self.aller(1)),
                            ("columns-2", "Comparer côte à côte (C)", self.basculer_comparer), ("scan", "100 % / ajuster (Z ou double-clic)", self.basculer_zoom),
-                           ("info", "Infos de prise de vue (I)", self.basculer_infos), ("scan-text", "Texte dans la photo : sélectionner, copier, liens (T)", self.basculer_texte), ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
+                           ("info", "Infos de prise de vue (I)", self.basculer_infos), ("scan-text", "Texte dans la photo : sélectionner, copier, liens (T)", self.basculer_texte),
+                           ("sliders-horizontal", "Retoucher : recadrer, redresser, lumière, filtres (E)", self.basculer_retouche), ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
                            ("external-link", "Ouvrir avec… (darktable, GIMP…)", self.ouvrir_avec), ("maximize", "Plein écran (F)", self.plein_ecran)):
             barre.append(bouton(None, ic, "plat", tip=tip, rappel=f))
         v.append(barre)
@@ -151,6 +152,8 @@ class Photos(Gtk.Application):
         self.p_texte = boite(True, 8, "ph-infos", "ph-panneau-texte", halign=Gtk.Align.END, valign=Gtk.Align.FILL, margin_top=12, margin_end=12, margin_bottom=12)
         self.p_texte.set_size_request(340, -1); self.p_texte.set_visible(False); ov.add_overlay(self.p_texte)
         gt = Gtk.GestureClick(); gt.connect("released", self.clic_texte); self.a.w.add_controller(gt)
+        self.p_retouche = boite(True, 8, "ph-infos", "ph-panneau-texte", halign=Gtk.Align.END, valign=Gtk.Align.FILL, margin_top=12, margin_end=12, margin_bottom=12)
+        self.p_retouche.set_size_request(320, -1); self.p_retouche.set_visible(False); ov.add_overlay(self.p_retouche); self.retouche = None
         mt = Gtk.EventControllerMotion(); mt.connect("motion", self.survol_texte); self.a.w.add_controller(mt)
         v.append(ov)
         self.bande = boite(False, 4, "ph-bande"); bs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER); bs.set_child(self.bande); bs.set_size_request(-1, 96); self.bs = bs
@@ -175,6 +178,7 @@ class Photos(Gtk.Application):
 
     def ranger(self, p, t):
         if t is None: return False
+        if self.retouche is not None and p == getattr(self, "ret_p", None): self.cache[p] = t; return False     # l'aperçu de la retouche reste affiché
         self.cache[p] = t
         while len(self.cache) > 12: self.cache.popitem(last=False)
         if self.L and self.L[self.i] == p: self.a.montrer(t, p, self.note(p))
@@ -214,6 +218,7 @@ class Photos(Gtk.Application):
 
     def aller(self, d):
         if not self.L: return
+        if self.retouche is not None: self.retouche = None; self.p_retouche.set_visible(False)
         self.i = max(0, min(len(self.L) - 1, self.i + d)); self.afficher()
 
     def touche(self, c, kv, code, st):
@@ -226,6 +231,7 @@ class Photos(Gtk.Application):
         elif kv in (Gdk.KEY_c, Gdk.KEY_C): self.basculer_comparer()
         elif kv in (Gdk.KEY_i, Gdk.KEY_I): self.basculer_infos()
         elif kv in (Gdk.KEY_t, Gdk.KEY_T): self.basculer_texte()
+        elif kv in (Gdk.KEY_e, Gdk.KEY_E): self.basculer_retouche()
         elif kv in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_F11): self.plein_ecran()
         elif kv == Gdk.KEY_Delete: self.supprimer()
         elif kv in (Gdk.KEY_z, Gdk.KEY_Z): self.basculer_zoom()
@@ -261,6 +267,75 @@ class Photos(Gtk.Application):
                 except Exception: return
                 GLib.idle_add(lambda: (self.a.pic.set_paintable(t), False)[1])
             threading.Thread(target=fond, daemon=True).start()
+
+    # ---------------------------------------------------------------- retouche (recadrer, redresser, lumière, filtres)
+    def basculer_retouche(self):
+        if self.retouche is not None:
+            self.retouche = None; self.p_retouche.set_visible(False); self.afficher(); return
+        if not self.L: return
+        from . import retouche as RT
+        p = self.L[self.i]
+        try: self.ret_img, _ex = RT.ouvrir(source_affichable(p), 1600)
+        except Exception as e: self.titre.set_text("Retouche impossible : %s" % e); return
+        self.retouche = dict(RT.DEFAUT); self.ret_p = p; self.p_texte.set_visible(False); self.texte_on = False
+        self.construire_retouche(); self.p_retouche.set_visible(True); self.apercu_retouche()
+
+    def construire_retouche(self):
+        from . import retouche as RT
+        v = self.p_retouche; vider(v); r = self.retouche
+        h = boite(False, 8); h.append(ico("sliders-horizontal", 18, "c")); h.append(label("Retoucher", "gras", hexpand=True))
+        h.append(bouton(None, "x", "plat", tip="Fermer sans enregistrer (E)", rappel=self.basculer_retouche)); v.append(h)
+        c = boite(True, 8); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(c); v.append(sc)
+        rr = boite(False, 6); c.append(rr)
+        rr.append(bouton(None, "rotate-ccw", "fantome", tip="Pivoter à gauche", rappel=lambda: self.regler_retouche(rotation=(r["rotation"] - 90) % 360)))
+        rr.append(bouton(None, "rotate-cw", "fantome", tip="Pivoter à droite", rappel=lambda: self.regler_retouche(rotation=(r["rotation"] + 90) % 360)))
+        fm = Gtk.DropDown.new_from_strings([n for _k, n, _v in RT.FORMATS]); fm.set_selected([k for k, _n, _v in RT.FORMATS].index(r["format"])); fm.set_hexpand(True)
+        fm.connect("notify::selected", lambda d, _p: self.regler_retouche(format=RT.FORMATS[d.get_selected()][0])); rr.append(fm)
+        for cle, nom, mini, maxi in (("redresser", "Redresser", -15, 15), ("lumiere", "Lumière", -1, 1), ("contraste", "Contraste", -1, 1), ("saturation", "Saturation", -1, 1),
+                                     ("chaleur", "Chaleur", -1, 1), ("nettete", "Netteté / flou", -1, 1), ("vignette", "Vignettage", 0, 1)):
+            c.append(label(nom, "petit", "attenue"))
+            s_ = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, mini, maxi, (maxi - mini) / 100); s_.set_value(r[cle]); s_.set_draw_value(False)
+            if mini < 0: s_.add_mark(0, Gtk.PositionType.BOTTOM, None)
+            s_.connect("value-changed", lambda s_, cle=cle: self.regler_retouche(**{cle: round(s_.get_value(), 3)})); c.append(s_)
+        c.append(label("Filtre", "petit", "attenue"))
+        fl = Gtk.FlowBox(max_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, row_spacing=4, column_spacing=4)
+        for k, n in RT.FILTRES:
+            b = Gtk.ToggleButton(label=n, active=r["filtre"] == k); b.connect("toggled", lambda b, k=k: b.get_active() and self.regler_retouche(filtre=k, _refaire=True)); fl.append(b)
+        c.append(fl)
+        b = boite(False, 6); b.append(bouton("Réinitialiser", None, "fantome", rappel=lambda: (self.retouche.update(RT.DEFAUT), self.construire_retouche(), self.apercu_retouche())))
+        b.append(bouton("Enregistrer une copie", "check", "pilule", rappel=self.enregistrer_retouche)); v.append(b)
+        v.append(label("L'original n'est pas modifié.", "attenue", "petit"))
+
+    def regler_retouche(self, _refaire=False, **kw):
+        if self.retouche is None: return
+        self.retouche.update(kw)
+        if _refaire: self.construire_retouche()
+        if getattr(self, "_ret_src", None): GLib.source_remove(self._ret_src)
+        self._ret_src = GLib.timeout_add(90, lambda: (setattr(self, "_ret_src", None), self.apercu_retouche(), False)[2])
+
+    def apercu_retouche(self):
+        from . import retouche as RT
+        r = dict(self.retouche); img = self.ret_img; self._ret_n = getattr(self, "_ret_n", 0) + 1; n = self._ret_n
+        def fond():
+            try: im = RT.appliquer(img, r)
+            except Exception as e: return GLib.idle_add(self.titre.set_text, "Retouche : %s" % e)
+            pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(im.tobytes()), GdkPixbuf.Colorspace.RGB, False, 8, im.width, im.height, im.width * 3)
+            GLib.idle_add(lambda: (self.a.pic.set_paintable(Gdk.Texture.new_for_pixbuf(pb)) if n == self._ret_n and self.retouche is not None else None, False)[1])
+        threading.Thread(target=fond, daemon=True).start()
+
+    def enregistrer_retouche(self):
+        from . import retouche as RT
+        p, r = self.ret_p, dict(self.retouche); self.titre.set_text("Enregistrement…")
+        def fond():
+            try: d = RT.enregistrer_copie(source_affichable(p), r)
+            except Exception as e: return GLib.idle_add(self.titre.set_text, "Enregistrement impossible : %s" % e)
+            def fini():
+                self.retouche = None; self.p_retouche.set_visible(False)
+                if os.path.dirname(d) == os.path.dirname(p) and d not in self.L:
+                    self.L.insert(self.i + 1, d); self.construire_bande()
+                self.i = self.L.index(d) if d in self.L else self.i; self.afficher(); self.titre.set_text("✓ Copie enregistrée : " + os.path.basename(d))
+            GLib.idle_add(fini)
+        threading.Thread(target=fond, daemon=True).start()
 
     # ---------------------------------------------------------------- texte dans la photo (Texte en direct)
     def basculer_texte(self):

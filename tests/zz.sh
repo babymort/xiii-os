@@ -22,7 +22,7 @@ verifier() {  # nom, motif du processus, journal
   else echo "OK        $nom" >> $R; fi
 }
 echo "== Applications" >> $R
-for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice; do
+for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice recevoir; do
   command -v xiii-$a >/dev/null || { echo "ABSENTE   xiii-$a" >> $R; continue; }
   xiii-$a > /out/app-$a.log 2>&1 &
   sleep 5; grim -s 0.5 /out/app-$a.png
@@ -560,6 +560,23 @@ PATH=/tmp/faux-waydroid:$PATH python3 -c 'import sys; sys.path.insert(0,"/usr/li
 grep -q "^application/vnd.android.package-archive=xiii-android.desktop" /etc/xdg/mimeapps.list && echo "OK        double-clic sur un .apk → Applications Android" >> $R || echo "ÉCHEC     association des .apk" >> $R
 printf 'PK' > /tmp/appli-test.apk; xiii-android /tmp/appli-test.apk > /out/android.log 2>&1 & sleep 4; grim -s 0.5 /out/android-premier-apk.png
 verifier "Applications Android (premier .apk)" "xiii.android" /out/android.log; pkill -f "xiii.android import"; sleep 0.4
+
+echo "== Retouche photo, PDF, touches rémanentes" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os; sys.path.insert(0, "/usr/lib/xiii")
+from PIL import Image
+from xiii import retouche as RT
+im = Image.new("RGB", (1200, 800), (120, 140, 160)); im.save("/tmp/photos-texte/paysage.jpg", quality=90)
+tailles = {f: RT.appliquer(im, dict(RT.DEFAUT, filtre=f, redresser=4, format="16:9", vignette=.4, chaleur=.3, nettete=.5)).size for f, _ in RT.FILTRES}
+d = RT.enregistrer_copie("/tmp/photos-texte/paysage.jpg", dict(RT.DEFAUT, rotation=90, format="1:1", filtre="nb"))
+c = Image.open(d)
+ok = os.path.exists("/tmp/photos-texte/paysage.jpg") and d.endswith("paysage (retouchée).jpg") and c.size[0] == c.size[1] and len(set(tailles.values())) == 1
+print(("OK        " if ok else "ÉCHEC     ") + "retouche photo : 7 filtres, redresser, recadrer ; copie %s %s, original intact" % (os.path.basename(d), c.size))
+PY
+xiii-photos /tmp/photos-texte/paysage.jpg > /out/photos-retouche.log 2>&1 & sleep 3; wtype e; sleep 2.5; grim -s 0.5 /out/photos-retouche.png
+verifier "XIII Photos › retouche" "xiii.photos" /out/photos-retouche.log; pkill -f "xiii.photos"; sleep 0.5
+sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémanentes : script d'activation (keyd)" >> $R || echo "ÉCHEC     script des touches rémanentes" >> $R
+grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
