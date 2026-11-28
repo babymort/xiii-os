@@ -66,7 +66,7 @@ class BarreJeu(Gtk.Application):
         # ---- jeu
         jeu = boite(True, 6, "bj-carte"); jeu.append(label("JEU", "bj-titre"))
         r = boite(False, 8); r.append(label("Compteur d'images (MangoHud)", hexpand=True))
-        r.append(interrupteur(jeux.env_lire().get("MANGOHUD") == "1", lambda on: jeux.mangohud(on))); jeu.append(r)
+        r.append(interrupteur("MANGOHUD=1" in jeux.env_lire(), lambda on: jeux.mangohud(on))); jeu.append(r)
         jeu.append(label("Pour les jeux lancés ensuite", "attenue", "petit"))
         r = boite(False, 8); r.append(label("Ne pas déranger", hexpand=True))
         r.append(interrupteur(self.cfg.get("ne_pas_deranger"), lambda on: config.modifier(ne_pas_deranger=on))); jeu.append(r)
