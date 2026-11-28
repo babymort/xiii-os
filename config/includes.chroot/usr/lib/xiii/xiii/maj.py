@@ -153,6 +153,7 @@ def completer_comptes(src):
                         n = fusion_xml(os.path.join(r, f), d, "keybind", "key") + migrer_raccourcis(d)
                         fusion_xml(os.path.join(r, f), d, "windowRule", "title")
                         fusion_xml(os.path.join(r, f), d, "context", "name")
+                        ajouter_bloc(os.path.join(r, f), d, "xiii")
                         os.chown(d, u.pw_uid, u.pw_gid)
                         if n: log("%s : %d raccourci(s) ajouté(s)" % (u.pw_name, n))
                     elif rel == ".config/Thunar/uca.xml":
@@ -183,6 +184,16 @@ def migrer_raccourcis(rc):
             if e in list(p): p.remove(e); n += 1; break
     if n: a.write(rc, encoding="UTF-8", xml_declaration=True)
     return n
+
+def ajouter_bloc(nouveau, actuel, balise):
+    """Copie le bloc <balise> de premier niveau du nouveau fichier s'il manque chez l'utilisateur (réglages labwc-XIII)."""
+    import xml.etree.ElementTree as ET, copy
+    loc = lambda t: t.split("}")[-1]
+    a, n = ET.parse(actuel), ET.parse(nouveau)
+    if any(loc(e.tag) == balise for e in a.getroot()): return 0
+    b = [e for e in n.getroot() if loc(e.tag) == balise]
+    if not b: return 0
+    a.getroot().append(copy.deepcopy(b[0])); a.write(actuel, encoding="UTF-8", xml_declaration=True); return 1
 
 def fusion_xml(nouveau, actuel, balise, cle, texte=False):
     """Ajoute à l'actuel les éléments <balise> du nouveau fichier qui n'y sont pas (comparés par attribut ou sous-élément « cle »)."""

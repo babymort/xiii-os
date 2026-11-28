@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# OS XIII — applique les ajouts XIII au code de labwc 0.8.3 (dossier passé en argument) : copie xiii.c / xiii.h et branche
+# quelques appels dans le code d'origine. Chaque insertion est vérifiée : si labwc change, la construction s'arrête net.
+#   python3 appliquer.py /chemin/vers/labwc-0.8.3
+# Application développée par Matthieu Lamotte.
+import os, sys, shutil
+
+D = sys.argv[1]
+ICI = os.path.dirname(os.path.abspath(__file__))
+shutil.copy(os.path.join(ICI, "xiii.c"), os.path.join(D, "src", "xiii.c"))
+shutil.copy(os.path.join(ICI, "xiii.h"), os.path.join(D, "include", "xiii.h"))
+
+
+def modifier(fichier, avant, apres, une_fois=True):
+    p = os.path.join(D, fichier); s = open(p).read()
+    if apres in s: return
+    if avant not in s: sys.exit("labwc-xiii : repère introuvable dans %s :\n%s" % (fichier, avant))
+    s = s.replace(avant, apres, 1 if une_fois else -1); open(p, "w").write(s)
+
+
+def inclure(fichier, apres_ligne):
+    modifier(fichier, apres_ligne, apres_ligne + '\n#include "xiii.h"')
+
+
+# réglages <xiii>…</xiii> de rc.xml
+modifier("include/config/rcxml.h", "\tint gap;\n", "\tint gap;\n\n\t/* OS XIII */\n\tbool xiii_animations;\n\tint xiii_anim_ms;\n\tbool xiii_ontop_frame;\n"
+         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n")
+modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
+         '\t} else if (!strcasecmp(nodename, "animations.xiii")) {\n\t\tset_bool(content, &rc.xiii_animations);\n'
+         '\t} else if (!strcasecmp(nodename, "animationDuration.xiii")) {\n\t\trc.xiii_anim_ms = atoi(content);\n'
+         '\t} else if (!strcasecmp(nodename, "ontopFrame.xiii")) {\n\t\tset_bool(content, &rc.xiii_ontop_frame);\n'
+         '\t} else if (!strcasecmp(nodename, "ontopColor.xiii")) {\n\t\txstrdup_replace(rc.xiii_ontop_color, content);\n'
+         '\t} else if (!strcasecmp(nodename, "shake.xiii")) {\n\t\tset_bool(content, &rc.xiii_shake);\n'
+         '\t} else if (!strcasecmp(nodename, "maximizeHoverCommand.xiii")) {\n\t\txstrdup_replace(rc.xiii_maximize_hover_cmd, content);\n'
+         '\t} else if (!strcmp(nodename, "gap.core")) {')
+modifier("src/config/rcxml.c", "\trc.gap = 0;\n", '\trc.gap = 0;\n\trc.xiii_animations = true;\n\trc.xiii_anim_ms = 200;\n\trc.xiii_ontop_frame = true;\n'
+         '\txstrdup_replace(rc.xiii_ontop_color, "#f0b378");\n\trc.xiii_shake = true;\n\tzfree(rc.xiii_maximize_hover_cmd);\n')
+modifier("src/meson.build", "  'workspaces.c',\n", "  'workspaces.c',\n  'xiii.c',\n")
+
+# animations : ouverture (et retour d'une fenêtre réduite), réduction
+inclure("src/view-impl-common.c", '#include "view-impl-common.h"')
+modifier("src/view-impl-common.c", '\twlr_log(WLR_DEBUG, "[map] identifier=%s, title=%s",', '\txiii_anim_ouverture(view);\n\n\twlr_log(WLR_DEBUG, "[map] identifier=%s, title=%s",')
+inclure("src/view.c", '#include "view.h"')
+modifier("src/view.c", "view_minimize(struct view *view, bool minimized)\n{\n\tassert(view);\n",
+         "view_minimize(struct view *view, bool minimized)\n{\n\tassert(view);\n\tif (minimized && xiii_anim_reduction(view)) {\n\t\treturn;\n\t}\n")
+modifier("src/view.c", "\tsnap_constraints_invalidate(view);\n\n\tif (view->mappable.connected) {",
+         "\tsnap_constraints_invalidate(view);\n\txiii_view_oubliee(view);\n\n\tif (view->mappable.connected) {")
+# cadre des fenêtres « toujours au premier plan »
+modifier("src/view.c", "\t} else {\n\t\twlr_scene_node_reparent(&view->scene_tree->node,\n\t\t\tview->server->view_tree_always_on_top);\n\t}\n}",
+         "\t} else {\n\t\twlr_scene_node_reparent(&view->scene_tree->node,\n\t\t\tview->server->view_tree_always_on_top);\n\t}\n\txiii_cadre_maj(view);\n}")
+modifier("src/view.c", "\twlr_scene_node_set_position(&view->scene_tree->node,\n\t\tview->current.x, view->current.y);\n\t/*\n\t * Only floating views change output when moved.",
+         "\twlr_scene_node_set_position(&view->scene_tree->node,\n\t\tview->current.x, view->current.y);\n\txiii_cadre_maj(view);\n\t/*\n\t * Only floating views change output when moved.")
+inclure("src/ssd/ssd-border.c", '#include "view.h"')
+modifier("src/ssd/ssd-border.c", "\tstruct view *view = ssd->view;\n\tif (view->maximized == VIEW_AXIS_BOTH\n\t\t\t&& ssd->border.tree->node.enabled) {",
+         "\tstruct view *view = ssd->view;\n\txiii_cadre_maj(view);\n\tif (view->maximized == VIEW_AXIS_BOTH\n\t\t\t&& ssd->border.tree->node.enabled) {")
+# secouer une fenêtre pour réduire les autres
+inclure("src/input/cursor.c", '#include "view.h"')
+modifier("src/input/cursor.c", "\tstruct view *view = server->grabbed_view;\n\n\tint x = server->grab_box.x + (server->seat.cursor->x - server->grab_x);",
+         "\tstruct view *view = server->grabbed_view;\n\txiii_secouer(view, server->seat.cursor->x, time);\n\n\tint x = server->grab_box.x + (server->seat.cursor->x - server->grab_x);")
+# survol du bouton Agrandir
+inclure("src/ssd/ssd-titlebar.c", '#include "view.h"')
+modifier("src/ssd/ssd-titlebar.c", "\tif (button) {\n\t\tupdate_button_state(button, LAB_BS_HOVERD, true);\n\t\thover_state->view = button->view;\n\t\thover_state->button = button;\n\t}\n}",
+         "\tif (button) {\n\t\tupdate_button_state(button, LAB_BS_HOVERD, true);\n\t\thover_state->view = button->view;\n\t\thover_state->button = button;\n\t}\n"
+         "\txiii_survol_bouton(button ? button->view : NULL, button ? (int)button->type : 0);\n}")
+# version : « labwc 0.8.3 (OS XIII) »
+modifier("meson.build", "version: '0.8.3',", "version: '0.8.3-xiii',")
+print("labwc-xiii : ajouts appliqués")

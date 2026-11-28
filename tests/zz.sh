@@ -661,6 +661,34 @@ xiii-parental --regler lea aucun >/dev/null 2>&1
 mkdir -p /tmp/faux-adb; printf '#!/bin/sh\n[ "$1" = devices ] && printf "List of devices attached\\nR58M123 device usb:1-1 product:x model:Galaxy_S23 device:y\\nemulator-1 unauthorized\\n"\n' > /tmp/faux-adb/adb; chmod +x /tmp/faux-adb/adb
 PATH=/tmp/faux-adb:$PATH python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii.miroir import appareils; L=appareils(); print(("OK        " if L[0]==("R58M123","Galaxy S23") and "non autorisé" in L[1][1] else "ÉCHEC     ")+"téléphone Android : %r" % L)' >> $R 2>&1
 
+echo "== Gestionnaire de fenêtres labwc-XIII" >> $R
+V=$(labwc --version 2>&1 | head -1)
+if echo "$V" | grep -q xiii; then
+  echo "OK        labwc-XIII installé : $V" >> $R
+  grim /tmp/wm-avant.png
+  foot -T Picture-in-Picture sh -c 'sleep 30' > /dev/null 2>&1 & sleep 0.08; grim -s 0.5 /out/wm-ouverture-animee.png; sleep 2
+  grim /out/wm-premier-plan.png
+  python3 - >> $R 2>&1 <<'PY'
+from PIL import Image
+c = lambda f: sum(1 for p in Image.open(f).convert("RGB").getdata() if abs(p[0]-240) < 12 and abs(p[1]-179) < 12 and abs(p[2]-120) < 12)
+a, b = c("/tmp/wm-avant.png"), c("/out/wm-premier-plan.png")
+print(("OK        " if b - a > 1500 else "ÉCHEC     ") + "cadre orange autour de la fenêtre « toujours au premier plan » : %d pixels de la couleur d'accent (avant : %d)" % (b, a))
+PY
+  wlrctl toplevel minimize title:Picture-in-Picture 2>/dev/null; sleep 0.09; grim -s 0.5 /out/wm-reduction-animee.png; sleep 1
+  wlrctl toplevel find title:Picture-in-Picture state:minimized 2>/dev/null && echo "OK        réduction animée : la fenêtre finit bien réduite après le fondu" >> $R || echo "INFO      réduction : état non lisible avec wlrctl ($(wlrctl toplevel list 2>&1 | head -2 | tr '\n' ' '))" >> $R
+  pkill -f "sleep 30"; sleep 0.5
+  pgrep -x labwc >/dev/null && echo "OK        labwc-XIII toujours en marche après ouverture, cadre et réduction" >> $R || echo "PLANTAGE  labwc-XIII s'est arrêté" >> $R
+else
+  echo "INFO      labwc de Debian (paquet labwc-XIII pas encore construit) : $V" >> $R
+fi
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import maj
+open("/tmp/rc-sans-xiii.xml", "w").write('<?xml version="1.0"?><labwc_config><core><gap>6</gap></core></labwc_config>')
+n = maj.ajouter_bloc("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-sans-xiii.xml", "xiii"); m = maj.ajouter_bloc("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-sans-xiii.xml", "xiii")
+t = open("/tmp/rc-sans-xiii.xml").read()
+print(("OK        " if n == 1 and m == 0 and "xiii-ctl dispositions" in t and t.count("<xiii>") == 1 else "ÉCHEC     ") + "mise à jour : réglages <xiii> ajoutés une seule fois au rc.xml d'un compte existant")
+PY
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

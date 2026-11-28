@@ -1,0 +1,63 @@
+name: labwc-XIII (gestionnaire de fenêtres)
+# Reconstruit le paquet Debian de labwc (version de Debian 13) avec les ajouts d'OS XIII (labwc-xiii/) :
+# animations des fenêtres, cadre des fenêtres au premier plan, secouer pour réduire les autres, survol du bouton Agrandir.
+# Le .deb obtenu est rangé dans config/includes.chroot/usr/share/xiii/paquets/ (installé par le hook 0090-xiii-labwc).
+on:
+  push:
+    branches: [beta]
+    paths: ['labwc-xiii/**', '.github/workflows/labwc-xiii.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Outils et dépendances de labwc
+        run: |
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential dpkg-dev fakeroot git python3 ca-certificates >/dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get build-dep -y -qq labwc >/dev/null
+      - name: Source Debian de labwc + ajouts XIII
+        run: |
+          mkdir -p /tmp/b && cd /tmp/b && apt-get source -qq labwc
+          S=$(ls -d /tmp/b/labwc-*/ | head -1); echo "SRC=$S" >> $GITHUB_ENV
+          python3 $GITHUB_WORKSPACE/labwc-xiii/appliquer.py "$S"
+          V=$(cd "$S" && dpkg-parsechangelog -S Version)
+          N="$V+xiii$(cat $GITHUB_WORKSPACE/labwc-xiii/REVISION)"
+          echo "VER=$N" >> $GITHUB_ENV
+          { printf 'labwc (%s) trixie; urgency=medium\n\n  * OS XIII : animations, cadre au premier plan, secouer, survol du bouton Agrandir.\n\n -- OS XIII <xiii@localhost>  %s\n\n' "$N" "$(date -R)"; cat "$S/debian/changelog"; } > /tmp/cl && mv /tmp/cl "$S/debian/changelog"
+      - name: Construction
+        run: |
+          cd "$SRC" && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -us -uc -nc 2>&1 | tail -40
+          ls -la /tmp/b/*.deb
+      - name: Vérification rapide
+        run: |
+          D=$(ls /tmp/b/labwc_*_amd64.deb | head -1)
+          dpkg -i "$D" || (apt-get -f install -y -qq && dpkg -i "$D")
+          labwc --version
+          labwc --version | grep -q xiii
+      - name: Ranger le paquet dans le dépôt (beta)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          P=config/includes.chroot/usr/share/xiii/paquets; mkdir -p $P
+          rm -f $P/labwc-xiii_*.deb; cp $(ls /tmp/b/labwc_*_amd64.deb | head -1) $P/labwc-xiii_amd64.deb
+          H=$(sha256sum $P/labwc-xiii_amd64.deb | cut -c1-16)
+          sed -i "s/^# paquet : .*/# paquet : $VER ($H)/" config/hooks/normal/0090-xiii-labwc.hook.chroot
+          git config user.name "OS XIII (construction)"; git config user.email "xiii@localhost"
+          git add $P config/hooks/normal/0090-xiii-labwc.hook.chroot
+          git commit -qm "labwc-XIII $VER construit (animations, cadre au premier plan, secouer, survol d'Agrandir)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin beta && git push -q origin HEAD:beta && break; sleep 5; done
+      - name: Relancer la vérification ZZ avec ce labwc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apt-get install -y -qq --no-install-recommends curl >/dev/null
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/zz.yml/dispatches -d '{"ref":"beta"}' || true

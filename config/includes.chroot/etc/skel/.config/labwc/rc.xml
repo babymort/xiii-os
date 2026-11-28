@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core><gap>6</gap></core>
+  <!-- OS XIII (labwc-XIII) : animations, cadre des fenêtres au premier plan, secouer pour réduire les autres, dispositions au survol d'Agrandir -->
+  <xiii><animations>yes</animations><animationDuration>200</animationDuration><ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake><maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand></xiii>
   <snapping><range>10</range><cornerRange>60</cornerRange><overlay enabled="yes"><delay inner="300" outer="300" /></overlay><topMaximize>yes</topMaximize></snapping>
   <desktops number="2"><popupTime>600</popupTime></desktops>
   <windowSwitcher show="yes" preview="yes" outlines="yes" />

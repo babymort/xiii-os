@@ -1,0 +1,11 @@
+#!/bin/sh
+# xiii-maj: relancer
+# OS XIII — installe labwc-XIII (labwc de Debian + animations, cadre au premier plan, secouer, survol d'Agrandir)
+# paquet : (pas encore construit)
+D=/usr/share/xiii/paquets/labwc-xiii_amd64.deb
+[ -f "$D" ] || exit 0
+[ "$(dpkg --print-architecture)" = amd64 ] || exit 0
+V=$(dpkg-deb -f "$D" Version)
+[ "$(dpkg-query -W -f='${Version}' labwc 2>/dev/null)" = "$V" ] && exit 0
+dpkg -i "$D" >/dev/null 2>&1 || { apt-get -f install -y -qq >/dev/null 2>&1; dpkg -i "$D" >/dev/null 2>&1; } || exit 0
+apt-mark hold labwc >/dev/null 2>&1 || true
