@@ -15,7 +15,7 @@ SECRET = "wl-paste --list-types 2>/dev/null | grep -q x-kde-passwordManagerHint 
 
 
 def cle_de(code):
-    return hashlib.sha256(("xiii-presse:" + code.strip().upper().replace(" ", "")).encode()).digest()
+    return hashlib.sha256(("xiii-presse:" + "".join(c for c in code.upper() if c.isalnum())).encode()).digest()    # tirets, espaces, casse : sans effet
 
 
 def groupe_de(code):
