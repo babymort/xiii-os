@@ -36,7 +36,6 @@
     <keybind key="W-i"><action name="Execute" command="xiii-parametres" /></keybind>
     <keybind key="W-S-i"><action name="Execute" command="xiii-ctl ile" /></keybind>
     <keybind key="W-S-p"><action name="Execute" command="xiii-outil pipette" /></keybind>
-    <keybind key="W-S-l"><action name="Execute" command="xiii-outil lire" /></keybind>
     <keybind key="W-S-v"><action name="Execute" command="xiii-outil pip" /></keybind>
     <keybind key="W-S-e"><action name="Execute" command="xiii-outil extraits" /></keybind>
     <keybind key="W-g"><action name="Execute" command="xiii-barre-jeu" /></keybind>

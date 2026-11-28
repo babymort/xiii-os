@@ -16,7 +16,7 @@ DEFAUTS = {
     "densite": "normal",
     "accent": "#f0b378",
     "transparence": True,
-    "animations": True, "animations_fenetres": True, "voix_naturelle": True,
+    "animations": True, "animations_fenetres": True,
     "vieux_pc": False, "allegement_fait": False,     # mode léger : effets coupés, icônes moins souvent relues
     "fond": FONDS + "/xiii-sombre.png",
     "fond_mode": "fill",

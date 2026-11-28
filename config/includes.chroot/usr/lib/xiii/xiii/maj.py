@@ -165,7 +165,7 @@ MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "x
 
 def migrer_raccourcis(rc):
     import xml.etree.ElementTree as ET
-    loc = lambda t: t.split("}")[-1]; a = ET.parse(rc); n = 0
+    loc = lambda t: t.split("}")[-1]; a = ET.parse(rc); n = 0; retirer = []
     for e in a.getroot().iter():
         if loc(e.tag) != "keybind": continue
         for x in e:
@@ -174,8 +174,13 @@ def migrer_raccourcis(rc):
         acts = [x for x in e if loc(x.tag) == "action"]
         if e.get("key") == "C-W-t" and [x.get("name") for x in acts] == ["ToggleAlwaysOnTop"]:     # la barre signale la fenêtre épinglée
             ET.SubElement(e, "action", name="Execute", command="xiii-ctl epingle"); n += 1
+        if e.get("key") == "W-S-l" and any(x.get("command") == "xiii-outil lire" for x in acts):         # lecture à voix haute retirée
+            retirer.append(e); continue
         if [x.get("name") for x in acts] == ["GoToDesktop"] and acts[0].get("to"):           # la barre suit le bureau affiché
             ET.SubElement(e, "action", name="Execute", command="xiii-ctl bureau-est-" + acts[0].get("to")); n += 1
+    for e in retirer:
+        for p in a.getroot().iter():
+            if e in list(p): p.remove(e); n += 1; break
     if n: a.write(rc, encoding="UTF-8", xml_declaration=True)
     return n
 
