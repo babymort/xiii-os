@@ -129,7 +129,7 @@ class Photos(Gtk.Application):
         preparer(".ph-fond { background: #0c0b0a; } .ph-etoiles { font-size: 26px; color: #f0b378; text-shadow: 0 1px 4px black; }"
                  " .ph-nom { background: alpha(black, .55); color: white; border-radius: 6px; padding: 3px 8px; font-weight: 600; }"
                  " .ph-bande { background: #141210; padding: 6px; } .ph-mini { padding: 2px; border-radius: 6px; border: 2px solid transparent; background: transparent; }"
-                 " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; color: #eee9e3; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
+                 " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; color: #eee9e3; } .ph-panneau-texte { background: #1d1b19; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
         w = Gtk.ApplicationWindow(application=self, title="XIII Photos", default_width=1400, default_height=900); self.win = w
         v = boite(True, 0)
         barre = boite(False, 6, margin_start=10, margin_end=10, margin_top=6, margin_bottom=6)
@@ -148,7 +148,7 @@ class Photos(Gtk.Application):
         self.texte_on = False; self.ocr = {}; self.ligne_survol = None
         self.calque = Gtk.DrawingArea(hexpand=True, vexpand=True); self.calque.set_draw_func(self.dessiner_texte); self.calque.set_can_target(False)
         self.a.w.add_overlay(self.calque)
-        self.p_texte = boite(True, 8, "ph-infos", halign=Gtk.Align.END, valign=Gtk.Align.FILL, margin_top=12, margin_end=12, margin_bottom=12)
+        self.p_texte = boite(True, 8, "ph-infos", "ph-panneau-texte", halign=Gtk.Align.END, valign=Gtk.Align.FILL, margin_top=12, margin_end=12, margin_bottom=12)
         self.p_texte.set_size_request(340, -1); self.p_texte.set_visible(False); ov.add_overlay(self.p_texte)
         gt = Gtk.GestureClick(); gt.connect("released", self.clic_texte); self.a.w.add_controller(gt)
         mt = Gtk.EventControllerMotion(); mt.connect("motion", self.survol_texte); self.a.w.add_controller(mt)
