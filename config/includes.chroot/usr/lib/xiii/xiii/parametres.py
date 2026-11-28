@@ -1020,6 +1020,47 @@ class Parametres(Gtk.Application):
         for i in L:
             c.append(reglage("settings-2", "Régler %s (IP fixe, rôle Internet…)" % i["dev"], "", clic=lambda d=i["dev"]: (setattr(self, "iface_sel", d), self.aller("iface"))))
 
+    def p_presse(self, c, cle):
+        """Presse-papiers partagé : téléphone (QR code, sans appli) et autres PC OS XIII (code de groupe chiffré)."""
+        from . import presse_sync as PS
+        h = boite(False, 16, "hero"); h.append(ico("clipboard-copy", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Presse-papiers partagé", "hero-grand"))
+        v.append(label("Copier sur un appareil, coller sur l'autre — même Wi-Fi ou même réseau", "attenue")); h.append(v); c.append(h)
+        c.append(groupe_titre("Avec un téléphone (iPhone ou Android)"))
+        c.append(reglage("smartphone", "Ouvrir le partage avec le téléphone", "Un QR code à scanner : texte et photos dans les deux sens, sans appli à installer",
+                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-presse-telephone"))))
+        c.append(groupe_titre("Avec mes autres PC OS XIII"))
+        cfg = self.cfg
+        c.append(reglage("monitor-smartphone" if os.path.exists(theme.LUCIDE + "/monitor-smartphone.svg") else "monitor", "Synchroniser le presse-papiers",
+                         "Chaque texte copié ici est aussitôt prêt à coller sur les PC qui ont le même code (et inversement)",
+                         droite=interrupteur(cfg.get("presse_sync"), lambda on: self.regler(presse_sync=on, presse_sync_code=self.cfg.get("presse_sync_code") or PS.nouveau_code()))))
+        code = cfg.get("presse_sync_code") or ""
+        e = Gtk.Entry(text=code, width_chars=16, placeholder_text="XXXX-XXXX-XXXX"); e.add_css_class("chiffre")
+        def poser(*_):
+            t = e.get_text().strip().upper()
+            if len(t.replace("-", "")) >= 8: self.regler(presse_sync_code=t); self.toast("Code du groupe enregistré")
+            else: self.toast("Le code doit faire au moins 8 caractères")
+        e.connect("activate", poser)
+        r = boite(False, 6); r.append(e); r.append(bouton("Nouveau", None, "fantome", rappel=lambda: (e.set_text(PS.nouveau_code()), poser())))
+        c.append(reglage("key-round", "Code du groupe", "Tapez le même code sur chaque PC (puis Entrée). Il sert aussi de clé de chiffrement : gardez-le pour vous", droite=r))
+        ne = Gtk.Entry(text=cfg.get("presse_sync_nom") or "", placeholder_text=__import__("socket").gethostname(), width_chars=16)
+        ne.connect("activate", lambda *_: (self.regler(presse_sync_nom=ne.get_text().strip()), self.toast("Nom enregistré")))
+        c.append(reglage("tag", "Nom de ce PC dans le groupe", None, droite=ne))
+        z = label("", "attenue", wrap=True); c.append(z)
+        def etat():
+            if not z.get_root(): return False
+            try: d = json.load(open(PS.etat_fichier()))
+            except Exception: d = None
+            if not self.cfg.get("presse_sync"): z.set_text("Désactivé.")
+            elif not d: z.set_text("Démarrage…")
+            else: z.set_text(("PC du groupe trouvés : " + ", ".join(d["pairs"])) if d["pairs"] else "Aucun autre PC du groupe trouvé pour l'instant (même réseau, même code ?)")
+            return True
+        etat(); GLib.timeout_add_seconds(3, etat)
+        if S.pare_feu():
+            c.append(reglage("flame", "Pare-feu actif", "Autoriser les autres PC à envoyer leur presse-papiers (port UDP 8743)",
+                             droite=bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "ufw", "allow", "8743/udp"]))))
+        c.append(info("Texte seulement (jusqu'à 32 Ko), chiffré. Les mots de passe copiés depuis le Coffre XIII ou un gestionnaire de mots de passe ne sont jamais envoyés."))
+
     def p_telephone(self, c, cle):
         """Téléphone connecté (KDE Connect) : notifications du téléphone sur l'ordinateur, SMS, presse-papiers partagé, fichiers, sonnerie."""
         h = boite(False, 16, "hero"); h.append(ico("smartphone", 40, "c"))

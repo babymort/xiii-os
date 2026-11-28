@@ -22,7 +22,7 @@ verifier() {  # nom, motif du processus, journal
   else echo "OK        $nom" >> $R; fi
 }
 echo "== Applications" >> $R
-for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone; do
+for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone; do
   command -v xiii-$a >/dev/null || { echo "ABSENTE   xiii-$a" >> $R; continue; }
   xiii-$a > /out/app-$a.log 2>&1 &
   sleep 5; grim -s 0.5 /out/app-$a.png
@@ -422,6 +422,56 @@ except Exception as e:
   print("ÉCHEC     presse-papiers avec le téléphone : %s" % e)
 PY
 grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après bureaux / enregistrement)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
+
+echo "== Texte dans les photos, presse-papiers entre PC, dictaphone" >> $R
+mkdir -p /tmp/photos-texte
+python3 - <<'PY'
+from PIL import Image, ImageDraw, ImageFont
+import subprocess
+F = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+im = Image.new("RGB", (1400, 700), (236, 228, 214)); d = ImageDraw.Draw(im)
+d.text((60, 60), "Tournage du clip — vendredi 4 décembre", fill="black", font=F)
+d.text((60, 140), "Rendez-vous à 8 h 30 au studio B", fill="black", font=F)
+d.text((60, 220), "Infos : www.os-xiii.fr et contact@os-xiii.fr", fill="black", font=F)
+d.text((60, 300), "Téléphone : 06 12 34 56 78", fill="black", font=F)
+subprocess.run(["qrencode", "-o", "/tmp/qr-photo.png", "-s", "8", "https://os-xiii.fr/plan"])
+q = Image.open("/tmp/qr-photo.png").convert("RGB"); im.paste(q, (1050, 380)); im.save("/tmp/photos-texte/affiche.jpg", quality=92)
+PY
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import texte_image as T
+r = T.analyser("/tmp/photos-texte/affiche.jpg")
+act = dict((k, v) for k, v in r["actions"])
+ok = len(r["lignes"]) >= 4 and "studio" in r["texte"].lower() and "lien" in act and "mail" in act and "tel" in act and act.get("qr") == "https://os-xiii.fr/plan"
+print(("OK        " if ok else "ÉCHEC     ") + "texte dans la photo : %d lignes, actions %s" % (len(r["lignes"]), sorted(act.items())))
+PY
+xiii-photos /tmp/photos-texte/affiche.jpg > /out/photos-texte.log 2>&1 & sleep 3; wtype t; sleep 6; grim -s 0.5 /out/photos-texte.png
+verifier "XIII Photos › texte dans la photo" "xiii.photos" /out/photos-texte.log; pkill -f "xiii.photos"; sleep 0.5
+python3 - >> $R 2>&1 <<'PY'
+import sys, time; sys.path.insert(0, "/usr/lib/xiii")
+try:
+  from xiii.presse_sync import Sync
+  recu = {"a": [], "b": [], "c": []}
+  a = Sync("ABCD-EFGH-JKLM", "PC-A", 18801, ecrire=recu["a"].append, lire_flux=False)
+  b = Sync("abcd efgh jklm", "PC-B", 18802, ecrire=recu["b"].append, lire_flux=False)
+  c = Sync("AUTRE-CODE-9999", "Intrus", 18803, ecrire=recu["c"].append, lire_flux=False)
+  for x in (a, b, c): x.demarrer()
+  a.annoncer(("127.0.0.1", 18802)); b.annoncer(("127.0.0.1", 18801)); c.annoncer(("127.0.0.1", 18801)); time.sleep(0.6)
+  n = a.envoyer("Copié sur le PC A"); a.pairs[("127.0.0.1", 18803)] = ("intrus", time.time()); a.envoyer("Deuxième copie"); time.sleep(0.6)
+  ok = n == 1 and recu["b"] == ["Copié sur le PC A", "Deuxième copie"] and recu["c"] == [] and [v[0] for v in b.pairs.values()] == ["PC-A"]
+  print(("OK        " if ok else "ÉCHEC     ") + "presse-papiers entre PC : B a reçu %s, PC sans le code : %s" % (recu["b"], recu["c"] or "rien"))
+except Exception as e:
+  print("ÉCHEC     presse-papiers entre PC : %r" % e)
+PY
+python3 - >> $R 2>&1 <<'PY'
+import sys, io, math, struct, subprocess; sys.path.insert(0, "/usr/lib/xiii")
+from xiii.dictaphone import Enregistrement, TAUX, duree, niveau
+son = b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / TAUX))) for i in range(TAUX * 2))
+e = Enregistrement("/tmp/dicta.m4a", entree=io.BytesIO(son)); e.arreter()
+d = duree("/tmp/dicta.m4a"); nv = niveau(son[:9600])
+ok = 1.8 < d < 2.3 and 0.7 < nv <= 1
+print(("OK        " if ok else "ÉCHEC     ") + "dictaphone : fichier M4A de %.2f s, niveau du micro %.2f" % (d, nv))
+PY
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png

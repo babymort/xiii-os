@@ -29,6 +29,8 @@ wireguard-tools
 python3-dateutil
 python3-numpy
 python3-pykeepass
+# chiffrement du presse-papiers partagé entre PC (AES-GCM)
+python3-pycryptodome
 restic
 tesseract-ocr
 tesseract-ocr-fra

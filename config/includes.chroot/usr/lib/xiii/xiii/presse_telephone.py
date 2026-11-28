@@ -27,6 +27,7 @@ def lire_pc():
     """(texte, type d'image ou None) du presse-papiers du PC."""
     try: types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, timeout=2).stdout.split()
     except Exception: types = []
+    if "x-kde-passwordManagerHint" in types: return "(mot de passe — non affiché)", None
     img = next((t for t in TYPES_IMG if t in types), None)
     txt = ""
     if any(t.startswith("text/") or t in ("UTF8_STRING", "STRING", "TEXT") for t in types):

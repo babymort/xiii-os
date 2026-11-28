@@ -1,7 +1,7 @@
 # OS XIII — XIII Photos : visionneuse rapide. Navigation instantanée (images voisines préchargées), RAW (aperçu intégré
 # au fichier : Canon, Nikon, Sony, Fujifilm, DNG…), notation 0 à 5 étoiles (fichier .xmp lu par darktable, Lightroom,
 # Bridge, Capture One), comparaison côte à côte, infos de prise de vue, bande de miniatures.
-# ← → : photo précédente / suivante · 0-5 : note · C : comparer (↑ ↓ : photo de droite) · Z : 100 % · I : infos · F : plein écran · Suppr : corbeille
+# ← → : photo précédente / suivante · 0-5 : note · C : comparer (↑ ↓ : photo de droite) · Z : 100 % · I : infos · T : texte dans la photo · F : plein écran · Suppr : corbeille
 # Application développée par Matthieu Lamotte.
 import os, sys, json, subprocess, threading, hashlib, collections
 import gi
@@ -9,6 +9,10 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf
 from .ui import *
 from .appli import preparer
+
+
+def S_detacher(cmd):
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif")
 RAW = (".cr2", ".cr3", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".raf", ".dng", ".orf", ".rw2", ".pef", ".srw", ".x3f", ".3fr", ".iiq", ".rwl")
@@ -125,14 +129,14 @@ class Photos(Gtk.Application):
         preparer(".ph-fond { background: #0c0b0a; } .ph-etoiles { font-size: 26px; color: #f0b378; text-shadow: 0 1px 4px black; }"
                  " .ph-nom { background: alpha(black, .55); color: white; border-radius: 6px; padding: 3px 8px; font-weight: 600; }"
                  " .ph-bande { background: #141210; padding: 6px; } .ph-mini { padding: 2px; border-radius: 6px; border: 2px solid transparent; background: transparent; }"
-                 " .ph-mini.actif { border-color: #f0b378; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
+                 " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; color: #eee9e3; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
         w = Gtk.ApplicationWindow(application=self, title="XIII Photos", default_width=1400, default_height=900); self.win = w
         v = boite(True, 0)
         barre = boite(False, 6, margin_start=10, margin_end=10, margin_top=6, margin_bottom=6)
         self.titre = label("", "gras", hexpand=True, ellipsize=True); barre.append(self.titre)
         for ic, tip, f in (("chevron-left", "Précédente (←)", lambda: self.aller(-1)), ("chevron-right", "Suivante (→)", lambda: self.aller(1)),
                            ("columns-2", "Comparer côte à côte (C)", self.basculer_comparer), ("scan", "100 % / ajuster (Z ou double-clic)", self.basculer_zoom),
-                           ("info", "Infos de prise de vue (I)", self.basculer_infos), ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
+                           ("info", "Infos de prise de vue (I)", self.basculer_infos), ("scan-text", "Texte dans la photo : sélectionner, copier, liens (T)", self.basculer_texte), ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
                            ("external-link", "Ouvrir avec… (darktable, GIMP…)", self.ouvrir_avec), ("maximize", "Plein écran (F)", self.plein_ecran)):
             barre.append(bouton(None, ic, "plat", tip=tip, rappel=f))
         v.append(barre)
@@ -140,6 +144,14 @@ class Photos(Gtk.Application):
         self.zone = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True, vexpand=True); self.zone.set_start_child(self.a.w); self.zone.set_resize_start_child(True)
         ov = Gtk.Overlay(); ov.set_child(self.zone)
         self.p_infos = boite(True, 4, "ph-infos", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=12, margin_end=12); self.p_infos.set_visible(False); ov.add_overlay(self.p_infos)
+        # texte dans la photo : cadres des lignes reconnues par-dessus l'image + panneau du texte sélectionnable
+        self.texte_on = False; self.ocr = {}; self.ligne_survol = None
+        self.calque = Gtk.DrawingArea(hexpand=True, vexpand=True); self.calque.set_draw_func(self.dessiner_texte); self.calque.set_can_target(False)
+        self.a.w.add_overlay(self.calque)
+        self.p_texte = boite(True, 8, "ph-infos", halign=Gtk.Align.END, valign=Gtk.Align.FILL, margin_top=12, margin_end=12, margin_bottom=12)
+        self.p_texte.set_size_request(340, -1); self.p_texte.set_visible(False); ov.add_overlay(self.p_texte)
+        gt = Gtk.GestureClick(); gt.connect("released", self.clic_texte); self.a.w.add_controller(gt)
+        mt = Gtk.EventControllerMotion(); mt.connect("motion", self.survol_texte); self.a.w.add_controller(mt)
         v.append(ov)
         self.bande = boite(False, 4, "ph-bande"); bs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER); bs.set_child(self.bande); bs.set_size_request(-1, 96); self.bs = bs
         v.append(bs)
@@ -197,6 +209,7 @@ class Photos(Gtk.Application):
             if t2: self.b.montrer(t2, q, self.note(q))
             else: self.precharger(q)
         if self.p_infos.get_visible(): self.remplir_infos()
+        if self.texte_on: self.analyser_texte()
         self.marquer_bande()
 
     def aller(self, d):
@@ -212,6 +225,7 @@ class Photos(Gtk.Application):
         elif ch and chr(ch) in "012345" and not (st & Gdk.ModifierType.CONTROL_MASK): self.noter(int(chr(ch)))
         elif kv in (Gdk.KEY_c, Gdk.KEY_C): self.basculer_comparer()
         elif kv in (Gdk.KEY_i, Gdk.KEY_I): self.basculer_infos()
+        elif kv in (Gdk.KEY_t, Gdk.KEY_T): self.basculer_texte()
         elif kv in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_F11): self.plein_ecran()
         elif kv == Gdk.KEY_Delete: self.supprimer()
         elif kv in (Gdk.KEY_z, Gdk.KEY_Z): self.basculer_zoom()
@@ -247,6 +261,95 @@ class Photos(Gtk.Application):
                 except Exception: return
                 GLib.idle_add(lambda: (self.a.pic.set_paintable(t), False)[1])
             threading.Thread(target=fond, daemon=True).start()
+
+    # ---------------------------------------------------------------- texte dans la photo (Texte en direct)
+    def basculer_texte(self):
+        self.texte_on = not self.texte_on
+        self.p_texte.set_visible(self.texte_on); self.calque.queue_draw()
+        if self.texte_on: self.analyser_texte()
+
+    def analyser_texte(self):
+        if not self.L: return
+        p = self.L[self.i]; vider(self.p_texte)
+        h = boite(False, 8); h.append(ico("scan-text", 18, "c")); h.append(label("Texte dans la photo", "gras", hexpand=True))
+        h.append(bouton(None, "x", "plat", tip="Fermer (T)", rappel=self.basculer_texte)); self.p_texte.append(h)
+        if p in self.ocr: return self.remplir_texte(p)
+        self.p_texte.append(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER)); self.p_texte.append(label("Lecture du texte…", "attenue", "petit", xalign=.5))
+        def fond():
+            from . import texte_image
+            try:
+                src = source_affichable(p)
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(src, 2600, 2600, True); pb = pb.apply_embedded_orientation() or pb   # même orientation qu'à l'écran
+                tmp = os.path.join(CACHE, "ocr-%d.png" % os.getpid()); os.makedirs(CACHE, exist_ok=True); pb.savev(tmp, "png", [], [])
+                r = texte_image.analyser(tmp)
+                if r is not None: r["taille"] = (pb.get_width(), pb.get_height())
+            except Exception as e:
+                r = {"erreur": str(e)}
+            GLib.idle_add(fini, r)
+        def fini(r):
+            self.ocr[p] = r
+            if self.texte_on and self.L and self.L[self.i] == p: vider(self.p_texte); self.p_texte.append(h); self.remplir_texte(p)
+        threading.Thread(target=fond, daemon=True).start()
+
+    def remplir_texte(self, p):
+        r = self.ocr.get(p); self.calque.queue_draw()
+        if r is None: self.p_texte.append(label("La reconnaissance de texte (tesseract) n'est pas installée.", "attenue", wrap=True)); return
+        if r.get("erreur"): self.p_texte.append(label("Lecture impossible : " + r["erreur"], "attenue", wrap=True)); return
+        for sorte, v in r["actions"]:
+            ic, t, f = {"lien": ("external-link", "Ouvrir " + v[:40], lambda v=v: S_detacher(["xdg-open", v])),
+                        "mail": ("mail", "Écrire à " + v, lambda v=v: S_detacher(["xdg-open", "mailto:" + v])),
+                        "tel": ("phone", "Copier le numéro " + v, lambda v=v: self.copier(v, "Numéro copié")),
+                        "qr": ("qr-code", "QR code : " + v[:40], lambda v=v: S_detacher(["xdg-open", v]) if v.startswith("http") else self.copier(v, "Contenu du QR code copié"))}[sorte]
+            self.p_texte.append(bouton(t, ic, "fantome", rappel=f))
+        if not r["texte"]:
+            self.p_texte.append(label("Aucun texte trouvé dans cette photo.", "attenue", wrap=True)); return
+        tv = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, vexpand=True); tv.get_buffer().set_text(r["texte"])
+        tv.add_css_class("ph-texte"); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(tv); self.p_texte.append(sc)
+        self.p_texte.append(bouton("Tout copier", "copy", "pilule", rappel=lambda: self.copier(r["texte"], "Texte copié")))
+        self.p_texte.append(label("Sélectionnez une partie du texte (Ctrl + C), ou cliquez sur une ligne dans la photo pour la copier.", "attenue", "petit", wrap=True))
+
+    def copier(self, t, msg):
+        Gdk.Display.get_default().get_clipboard().set_text(t)
+        ancien = self.titre.get_text(); self.titre.set_text("✓ " + msg)
+        GLib.timeout_add(1600, lambda: (self.titre.set_text(ancien) if self.titre.get_text() == "✓ " + msg else None, False)[1])
+
+    def geometrie(self, r):
+        """Échelle et décalage de l'image affichée (ajustée) dans la vue."""
+        W, H = self.a.w.get_width(), self.a.w.get_height(); iw, ih = r["taille"]
+        if not iw or not ih or self.a.reel: return None
+        e = min(W / iw, H / ih); return e, (W - iw * e) / 2, (H - ih * e) / 2
+
+    def dessiner_texte(self, _a, cr, W, H):
+        if not self.texte_on or not self.L: return
+        r = self.ocr.get(self.L[self.i])
+        if not r or not r.get("lignes"): return
+        g = self.geometrie(r)
+        if not g: return
+        e, ox, oy = g
+        for k, (t, (x, y, w, h)) in enumerate(r["lignes"]):
+            cr.rectangle(ox + x * e - 3, oy + y * e - 2, w * e + 6, h * e + 4)
+            cr.set_source_rgba(0.94, 0.70, 0.47, 0.42 if k == self.ligne_survol else 0.16); cr.fill_preserve()
+            cr.set_source_rgba(0.94, 0.70, 0.47, 0.85); cr.set_line_width(1.2); cr.stroke()
+
+    def ligne_sous(self, x, y):
+        if not self.texte_on or not self.L: return None
+        r = self.ocr.get(self.L[self.i])
+        if not r or not r.get("lignes"): return None
+        g = self.geometrie(r)
+        if not g: return None
+        e, ox, oy = g
+        for k, (t, (lx, ly, w, h)) in enumerate(r["lignes"]):
+            if ox + lx * e - 3 <= x <= ox + (lx + w) * e + 3 and oy + ly * e - 2 <= y <= oy + (ly + h) * e + 2: return k
+        return None
+
+    def survol_texte(self, c, x, y):
+        k = self.ligne_sous(x, y)
+        if k != self.ligne_survol: self.ligne_survol = k; self.calque.queue_draw()
+
+    def clic_texte(self, g, n, x, y):
+        k = self.ligne_sous(x, y)
+        if k is not None:
+            self.copier(self.ocr[self.L[self.i]]["lignes"][k][0], "Ligne copiée"); g.set_state(Gtk.EventSequenceState.CLAIMED)
 
     def basculer_infos(self):
         self.p_infos.set_visible(not self.p_infos.get_visible())

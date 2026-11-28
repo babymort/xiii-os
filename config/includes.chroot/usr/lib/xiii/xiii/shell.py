@@ -1602,6 +1602,8 @@ class Shell(Gtk.Application):
                 self.processus("fond", ["xiii-fond-anime", c["fond"], theme.palette(c)["accent"]])   # nouvel accent → relancé avec la bonne lueur
             else:
                 self.processus("fond", ["swaybg", "-m", c["fond_mode"], "-i", c["fond"]])
+        if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
+        else: self.arreter("presse_sync")
         if c["lumiere_nocturne"]:
             t = int(c["nocturne_temp"]); self.processus("nuit", ["wlsunset", "-t", str(t), "-T", str(t + 1), "-S", "00:00", "-s", "23:59", "-d", "60"])
         else:
