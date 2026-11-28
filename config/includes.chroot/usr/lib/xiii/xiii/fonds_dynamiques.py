@@ -13,7 +13,7 @@ PALETTES = {   # ciel (haut, milieu, bas), astre (couleur, x, y, rayon de lueur,
     "aube": (("#3b4a7a", "#c98aa0", "#f6c7a0"), ("#ffe2b8", .22, .62, .45, .9), ("#8c6f8f", "#6e5a80", "#53496d", "#3c375a", "#2a2745")),
     "jour": (("#5d9fe0", "#9cc8f0", "#e4f0fa"), ("#fff8e6", .62, .22, .5, .8), ("#9fc28a", "#7fae73", "#5f945f", "#47794d", "#31603c")),
     "crepuscule": (("#2b2350", "#a3507a", "#f29a63"), ("#ffb36b", .78, .58, .55, .95), ("#9a4f5e", "#7a3f58", "#5c3150", "#402546", "#2a1a38")),
-    "nuit": (("#05070f", "#0d1430", "#1d2752"), ("#e8eeff", .7, .2, .18, .6), ("#1d2446", "#171d3a", "#12172f", "#0d1124", "#080b19")),
+    "nuit": (("#05070f", "#0d1430", "#1d2752"), ("#e8eeff", .7, .2, .16, .35), ("#1d2446", "#171d3a", "#12172f", "#0d1124", "#080b19")),
 }
 
 
@@ -36,9 +36,13 @@ def dessiner(phase, chemin, theme="collines", W=2560, H=1440):
     lu = cairo.RadialGradient(W * sx, H * sy, 0, W * sx, H * sy, H * sr)
     lu.add_color_stop_rgba(0, *_rgb(ca, so)); lu.add_color_stop_rgba(.12, *_rgb(ca, so * .55)); lu.add_color_stop_rgba(1, *_rgb(ca, 0))
     cr.set_source(lu); cr.paint()
-    cr.arc(W * sx, H * sy, H * (.035 if phase != "nuit" else .028), 0, 2 * math.pi); cr.set_source_rgba(*_rgb(ca, .95)); cr.fill()
-    if phase == "nuit":                                    # croissant de lune
-        cr.arc(W * sx + H * .012, H * sy - H * .006, H * .026, 0, 2 * math.pi); cr.set_source_rgba(*_rgb(ciel[0])); cr.fill()
+    if phase == "nuit":                                    # croissant de lune : disque dont on retire un disque décalé (transparent, pas noir)
+        cr.push_group()
+        cr.arc(W * sx, H * sy, H * .028, 0, 2 * math.pi); cr.set_source_rgba(*_rgb(ca, .95)); cr.fill()
+        cr.set_operator(cairo.OPERATOR_CLEAR); cr.arc(W * sx + H * .013, H * sy - H * .007, H * .025, 0, 2 * math.pi); cr.fill()
+        cr.set_operator(cairo.OPERATOR_OVER); cr.pop_group_to_source(); cr.paint()
+    else:
+        cr.arc(W * sx, H * sy, H * .035, 0, 2 * math.pi); cr.set_source_rgba(*_rgb(ca, .95)); cr.fill()
     for i, c in enumerate(couches):
         base = H * (.56 + i * .095); amp = H * ((.07 if theme == "collines" else .035) - i * .006); ph = i * 1.9 + (0 if theme == "collines" else 2.4)
         cr.move_to(0, H)
