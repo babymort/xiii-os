@@ -610,6 +610,33 @@ xiii-convertir /tmp/conv/clip.mov /tmp/conv/son.wav > /out/convertir2.log 2>&1 &
 xiii-convertir /tmp/conv/clip.mov > /out/convertir3.log 2>&1 & sleep 3; grim -s 0.5 /out/convertisseur-video.png; pkill -f "xiii.convertir import"; sleep 0.4
 grep -q "devices=binder,hwbinder,vndbinder" /etc/modprobe.d/xiii-android.conf && grep -q binder_linux /etc/modules-load.d/xiii-android.conf && echo "OK        Android natif : pilote binder chargé au démarrage avec ses 3 interfaces" >> $R || echo "ÉCHEC     configuration du pilote binder" >> $R
 
+echo "== Automatisations, piles sur le bureau, tableau blanc" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os, shutil, datetime; sys.path.insert(0, "/usr/lib/xiii")
+from PIL import Image
+from xiii import automatisations as AU
+shutil.rmtree("/tmp/auto", ignore_errors=True); os.makedirs("/tmp/auto/in")
+Image.new("RGB", (200, 100), (10, 120, 200)).save("/tmp/auto/in/capture.png")
+r = {"nom": "Test", "faire": [{"type": "convertir", "format": "jpg"}, {"type": "renommer", "modele": "{date} {nom}"}, {"type": "ranger"}, {"type": "deplacer", "vers": "/tmp/auto/out/{mois}"}]}
+f, j = AU.executer(r, "/tmp/auto/in/capture.png")
+m = datetime.date.today().strftime("%Y-%m"); attendu = "/tmp/auto/out/%s/%s capture.jpg" % (m, datetime.date.today().isoformat())
+ok = f == attendu and os.path.exists(f) and not j and os.path.exists("/tmp/auto/in/capture.png")
+print(("OK        " if ok else "ÉCHEC     ") + "automatisation : convertir, renommer, ranger, déplacer → %s %s" % (f, j or ""))
+print(("OK        " if AU.correspond("/x/a.PNG", "*.jpg;*.png") and not AU.correspond("/x/a.part", "*") else "ÉCHEC     ") + "automatisation : filtre des fichiers (*.png, fichiers en cours de téléchargement ignorés)")
+PY
+mkdir -p /tmp/auto/surveille /tmp/auto/sortie
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, automatisations=[{"id": "77", "on": True, "nom": "ZZ", "quand": {"type": "dossier", "chemin": "/tmp/auto/surveille", "motif": "*.png"}, "faire": [{"type": "convertir", "format": "webp"}, {"type": "deplacer", "vers": "/tmp/auto/sortie"}]}])'
+sleep 2; python3 -c 'from PIL import Image; Image.new("RGB",(64,64),(200,80,20)).save("/tmp/auto/surveille/photo.png")'; sleep 9
+[ -f /tmp/auto/sortie/photo.webp ] && echo "OK        automatisation en direct : un PNG déposé dans le dossier surveillé ressort en WebP rangé ailleurs" >> $R || { echo "ÉCHEC     automatisation en direct (dossier surveillé)"; ls -la /tmp/auto/surveille /tmp/auto/sortie; tail -3 /root/.local/share/xiii/automatisations.log 2>/dev/null; } >> $R
+xiii-parametres --page automatisations > /out/p-auto.log 2>&1 & sleep 3; grim -s 0.5 /out/parametres-automatisations.png; pkill -f xiii.parametres
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, automatisations=[])'
+for f in "Capture 1.png" "Capture 2.png" devis.pdf "clip.mp4" "notes.txt" "budget.xlsx" "photo.jpg"; do touch "/root/Bureau/$f"; done
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, bureau_piles="type")'; sleep 2; grim -s 0.5 /out/bureau-piles.png
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii.bureau import pile_de; L=[pile_de("/root/Bureau/"+f,"type") for f in ("Capture 1.png","devis.pdf","clip.mp4","budget.xlsx","photo.jpg")]; print(("OK        " if L==["captures","pdf","videos","tableurs","images"] else "ÉCHEC     ")+"piles sur le bureau : %s" % L)' >> $R
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, bureau_piles="")'
+for f in "Capture 1.png" "Capture 2.png" devis.pdf "clip.mp4" "notes.txt" "budget.xlsx" "photo.jpg"; do rm -f "/root/Bureau/$f"; done
+grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (automatisations / piles)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

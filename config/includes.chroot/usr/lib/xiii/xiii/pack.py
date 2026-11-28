@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 22 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 23 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -42,6 +42,8 @@ PACK = [
      ["rclone", "rclone-browser"], "#3f79ad", "cloud"),
     ("xournalpp", "Xournal++", "Annoter, dessiner et signer des PDF au stylet ou à la souris", "apt:xournalpp", "xournalpp", "Office;Graphics;",
      ["com.github.xournalpp.xournalpp", "xournalpp"], "#3d6dd8", "pen-tool"),
+    ("rnote", "Rnote", "Tableau blanc infini : notes manuscrites, formes, schémas, images (stylet ou souris)", "flatpak:com.github.flxzt.rnote", None, "Office;Graphics;",
+     ["com.github.flxzt.rnote", "rnote"], "#2e7d6b", "presentation"),
     ("czkawka", "Czkawka", "Trouver les doublons, fichiers vides et photos semblables", "flatpak:com.github.qarmin.czkawka", None, "Utility;",
      ["com.github.qarmin.czkawka", "czkawka"], "#e26d1c", "copy"),
     ("upscayl", "Upscayl", "Agrandir et nettoyer des images par IA, hors ligne", "flatpak:org.upscayl.Upscayl", None, "Graphics;",

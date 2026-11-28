@@ -6,7 +6,7 @@ import gi
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
 from gi.repository import Gtk4LayerShell as LS
-from . import apps, systeme as S
+from . import apps, config, systeme as S
 from .ui import *
 
 def dossier_bureau():
@@ -14,6 +14,30 @@ def dossier_bureau():
     if p == os.path.expanduser("~"): p = os.path.expanduser("~/Bureau")
     os.makedirs(p, exist_ok=True)
     return p
+
+PILES_TYPE = [("dossiers", "Dossiers", "folder"), ("captures", "Captures d'écran", "camera"), ("images", "Images", "image"), ("videos", "Vidéos", "video"),
+              ("audio", "Audio", "music"), ("pdf", "PDF", "file-text"), ("documents", "Documents", "file-text"), ("tableurs", "Tableurs", "sheet"),
+              ("presentations", "Présentations", "presentation"), ("archives", "Archives", "archive"), ("autres", "Autres", "file")]
+PILES_DATE = [("auj", "Aujourd'hui", "calendar"), ("hier", "Hier", "calendar"), ("semaine", "7 derniers jours", "calendar"), ("mois", "30 derniers jours", "calendar"),
+              ("ancien", "Plus ancien", "calendar")]
+
+
+def pile_de(p, mode):
+    import time
+    if mode == "date":
+        a = (time.time() - os.path.getmtime(p)) / 86400; d = time.localtime(os.path.getmtime(p)); n = time.localtime()
+        if d.tm_yday == n.tm_yday and d.tm_year == n.tm_year: return "auj"
+        return "hier" if a < 2 else "semaine" if a < 7 else "mois" if a < 30 else "ancien"
+    if os.path.isdir(p): return "dossiers"
+    n = os.path.basename(p).lower(); e = os.path.splitext(n)[1]
+    if n.startswith(("capture", "screenshot")): return "captures"
+    for k, L in (("images", (".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".svg", ".bmp", ".tif", ".tiff", ".raw", ".cr2", ".nef", ".arw", ".dng")),
+                 ("videos", (".mp4", ".mov", ".mkv", ".avi", ".webm", ".mxf", ".mts")), ("audio", (".mp3", ".wav", ".flac", ".m4a", ".ogg", ".opus", ".aif", ".aiff")),
+                 ("pdf", (".pdf",)), ("documents", (".doc", ".docx", ".odt", ".txt", ".md", ".rtf", ".pages")), ("tableurs", (".xls", ".xlsx", ".ods", ".csv")),
+                 ("presentations", (".ppt", ".pptx", ".odp", ".key")), ("archives", (".zip", ".7z", ".rar", ".tar", ".gz", ".xz", ".iso"))):
+        if e in L: return k
+    return "autres"
+
 
 class Bureau:
     def __init__(self, shell):
@@ -49,8 +73,38 @@ class Bureau:
             noms = sorted((n for n in os.listdir(self.dossier) if not n.startswith(".")), key=lambda n: (not os.path.isdir(os.path.join(self.dossier, n)), n.lower()))
         except OSError:
             noms = []
+        mode = self.shell.cfg.get("bureau_piles", "")
+        if not mode:
+            for n in noms: self.grille.append(self.icone(os.path.join(self.dossier, n)))
+            return
+        # piles (comme macOS) : les fichiers rangés tout seuls par type ou par date ; clic sur une pile = l'ouvrir / la refermer
+        groupes = {}
         for n in noms:
-            self.grille.append(self.icone(os.path.join(self.dossier, n)))
+            p = os.path.join(self.dossier, n)
+            k = pile_de(p, mode) if not n.endswith(".desktop") else None
+            groupes.setdefault(k, []).append(p)
+        for p in groupes.pop(None, []): self.grille.append(self.icone(p))
+        ordre = [k for k, *_ in (PILES_TYPE if mode == "type" else PILES_DATE) if k in groupes]
+        ouverte = getattr(self, "pile_ouverte", None)
+        for k in ordre:
+            L = groupes[k]
+            if len(L) == 1 and mode == "type": self.grille.append(self.icone(L[0])); continue
+            self.grille.append(self.icone_pile(k, L, mode, k == ouverte))
+            if k == ouverte:
+                for p in L: self.grille.append(self.icone(p))
+
+    def icone_pile(self, k, L, mode, ouverte):
+        nom, ic = next((n, i) for kk, n, i in (PILES_TYPE if mode == "type" else PILES_DATE) if kk == k)
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); b.add_css_class("icone-bureau"); b.add_css_class("pile-bureau"); b.set_size_request(92, 84)
+        if ouverte: b.add_css_class("pile-ouverte")
+        ov = Gtk.Overlay(); ov.set_halign(Gtk.Align.CENTER)
+        fond = Gtk.Box(); fond.add_css_class("pile-dos"); fond.set_size_request(48, 48); ov.set_child(fond)
+        im = gicon_image(apps.icone_fichier(L[0]), 40); im.set_halign(Gtk.Align.CENTER); im.set_valign(Gtk.Align.CENTER); ov.add_overlay(im)
+        n_ = label(str(len(L)), "badge", xalign=.5); n_.set_halign(Gtk.Align.END); n_.set_valign(Gtk.Align.START); ov.add_overlay(n_)
+        b.append(ov); l = label(nom, "app-nom", xalign=0.5, wrap=True, ellipsize=True, largeur=12); b.append(l)
+        b.set_tooltip_text("%s — %d éléments · clic : %s" % (nom, len(L), "refermer" if ouverte else "ouvrir la pile"))
+        g = Gtk.GestureClick(); g.connect("released", lambda *_: (setattr(self, "pile_ouverte", None if ouverte else k), self.remplir())); b.add_controller(g)
+        return b
 
     def icone(self, p):
         b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); b.add_css_class("icone-bureau"); b.set_size_request(92, 84)
@@ -135,8 +189,12 @@ class Bureau:
             i = 1; f = os.path.join(self.dossier, "Nouveau document.txt")
             while os.path.exists(f): i += 1; f = os.path.join(self.dossier, "Nouveau document %d.txt" % i)
             open(f, "w").close()
+        mode = self.shell.cfg.get("bureau_piles", "")
+        piles = lambda m: (setattr(self, "pile_ouverte", None), config.modifier(bureau_piles=m), self.shell.cfg.__setitem__("bureau_piles", m), self.remplir())
         pop = popover_menu(ancre, [("folder", "Nouveau dossier", nouveau_dossier), ("file-text", "Nouveau document texte", nouveau_texte),
                                    ("refresh-cw", "Actualiser", self.remplir), None,
+                                   ("layers", ("● " if mode == "type" else "") + "Piles par type", lambda: piles("" if mode == "type" else "type")),
+                                   ("layers", ("● " if mode == "date" else "") + "Piles par date", lambda: piles("" if mode == "date" else "date")), None,
                                    ("layout-dashboard", "Vue des tâches", lambda: self.shell.basculer("vue")),
                                    ("layout-panel-left", "Disposer les fenêtres", lambda: self.shell.basculer("dispositions")), None,
                                    ("image", "Changer de fond d'écran", lambda: S.detacher("xiii-fonds")),

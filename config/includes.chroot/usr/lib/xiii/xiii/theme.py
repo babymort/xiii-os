@@ -454,6 +454,8 @@ button.dispo-zone {{ background: alpha({p['accent']},0.22); border: 1px solid al
 button.dispo-zone:hover {{ background: {p['accent']}; }}
 .icone-bureau {{ border-radius: {p['rayon_petit']}; padding: 6px 2px; }}
 .icone-bureau:hover {{ background: rgba(255,255,255,0.10); }}
+.pile-dos {{ background: rgba(255,255,255,0.16); border-radius: 12px; box-shadow: 4px -4px 0 rgba(255,255,255,0.10), 8px -8px 0 rgba(255,255,255,0.06); }}
+.pile-ouverte {{ background: alpha({p['accent']},0.20); }}
 .icone-bureau label {{ color: {'#1d1b19' if p['clair'] else '#ffffff'}; text-shadow: 0 1px 3px {'rgba(255,255,255,0.95)' if p['clair'] else 'rgba(0,0,0,0.9)'}; }}
 button.emoji {{ font-size: 22px; padding: 2px; min-width: 36px; min-height: 36px; }}
 """ + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "")

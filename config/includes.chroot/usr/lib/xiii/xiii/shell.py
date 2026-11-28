@@ -128,6 +128,9 @@ class Shell(Gtk.Application):
         GLib.timeout_add_seconds(5, self.surveiller_dnd)
         from . import bureaux as BX; self.bureau_courant = BX.courant()
         GLib.timeout_add_seconds(30, self.compter_temps)
+        try:
+            from .automatisations import Moteur; self.auto = Moteur(self)
+        except Exception as e: print("automatisations :", e, file=sys.stderr)
         self.ecouter_gestes()
         # son d'ouverture de session (une fois)
         if not S.DEMO:
@@ -347,6 +350,10 @@ class Shell(Gtk.Application):
                 S.detacher(["notify-send", "-a", "OS XIII", "-i", "layout-dashboard", "-t", "2000", "Nouveau bureau", "Bureau %d — Ctrl+Super+← / → pour passer de l'un à l'autre" % n])
             elif nom == "bureau-retirer":
                 BX.retirer(); self.bureau_change(BX.courant())
+            return
+        if nom.startswith("auto-"):            # xiii-ctl auto-<id> : lancer une automatisation (raccourci clavier, Stream Deck…)
+            r = next((x for x in (self.cfg.get("automatisations") or []) if str(x.get("id")) == nom[5:]), None)
+            if r and getattr(self, "auto", None): self.auto.lancer(r)
             return
         if nom == "epingle":                # Ctrl+Super+T : labwc a basculé « toujours au premier plan » sur la fenêtre active ; on la signale
             fen = self.fenetres.liste() if self.fenetres and self.fenetres.ok else []
@@ -1519,6 +1526,7 @@ class Shell(Gtk.Application):
             self._minute_alarme = n.minute
             self.maj_concentration(n)
             if n.minute % 15 == 0: self.publier_ecran()
+            if getattr(self, "auto", None): self.auto.minute(n)
             if self.cfg.get("fond_dynamique") and n.minute % 5 == 0:
                 from . import fonds_dynamiques as FD
                 if FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)) != getattr(self, "_phase_fond", None): self.services()
@@ -1617,6 +1625,8 @@ class Shell(Gtk.Application):
             GLib.timeout_add(400, lambda: (self.mica.tout(), False)[1])
         if getattr(self, "ecrans", None) and any(ancien.get(k) != cfg.get(k) for k in ("ecran_principal", "barre_tous_ecrans", "modes_ecrans", "barre_applis_ecrans", "barre_masquee", "barre_modes_masquee", "theme", "barre_taille")):
             self.ecrans.maj()
+        if ancien.get("automatisations") != cfg.get("automatisations") and getattr(self, "auto", None): GLib.idle_add(lambda: (self.auto.configurer(), False)[1])
+        if ancien.get("bureau_piles") != cfg.get("bureau_piles") and hasattr(self, "bureau"): GLib.idle_add(lambda: (self.bureau.remplir(), False)[1])
         if any(ancien.get(k) != cfg.get(k) for k in ("concentration", "concentration_fin", "concentration_modes")):
             GLib.idle_add(lambda: (self.maj_concentration(), False)[1])
         if hasattr(self, "ile") and any(ancien.get(k) != cfg.get(k) for k in ("ile_survol", "ile_minuteur", "ile_tally", "ile_media", "ile_meteo")): self.ile.maj()

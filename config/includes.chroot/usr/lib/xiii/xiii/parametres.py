@@ -1126,6 +1126,101 @@ class Parametres(Gtk.Application):
         c.append(info("Pour repartir d'un ordinateur vide (vente, don), démarrez sur la clé USB d'OS XIII et choisissez « Installer » en effaçant le disque. "
                       "Pensez d'abord à une sauvegarde (Paramètres › Sauvegarde)."))
 
+    def p_automatisations(self, c, cle):
+        from . import automatisations as AU
+        R = [dict(r) for r in (self.cfg.get("automatisations") or [])]
+        c.append(info("Une automatisation fait le travail répétitif à votre place : « quand une capture arrive, la convertir en JPEG et la ranger par mois », "
+                      "« chaque soir à 19 h, lancer la sauvegarde »… Elles tournent tant que vous êtes connecté."))
+        c.append(reglage("plus", "Nouvelle automatisation", None, droite=bouton("Créer", None, "pilule", rappel=lambda: self.editer_auto(None))))
+        if R: c.append(groupe_titre("Mes automatisations"))
+        for r in R:
+            def bascule(on, r=r):
+                L = [dict(x, on=on) if x.get("id") == r.get("id") else x for x in (self.cfg.get("automatisations") or [])]; self.regler(automatisations=L)
+            d = boite(False, 6)
+            d.append(bouton(None, "play", "plat", tip="Exécuter maintenant (xiii-ctl auto-%s)" % r.get("id"), rappel=lambda r=r: S.detacher(["xiii-ctl", "auto-%s" % r.get("id")])))
+            d.append(bouton(None, "pencil", "plat", tip="Modifier", rappel=lambda r=r: self.editer_auto(r)))
+            d.append(bouton(None, "trash-2", "plat", tip="Supprimer", rappel=lambda r=r: (self.regler(automatisations=[x for x in (self.cfg.get("automatisations") or []) if x.get("id") != r.get("id")]),
+                                                                                         self.aller("automatisations", False))))
+            d.append(interrupteur(r.get("on", True), bascule))
+            c.append(reglage(next((i for k, _n, i in AU.DECLENCHEURS if k == r.get("quand", {}).get("type")), "bot"), r.get("nom", "Automatisation"), AU.resume(r), droite=d))
+        c.append(groupe_titre("Modèles prêts à l'emploi"))
+        for m in AU.MODELES:
+            c.append(reglage("sparkles", m["nom"], AU.resume(m), droite=bouton("Ajouter", None, "fantome", rappel=lambda m=m: self.editer_auto(dict(m, id=None)))))
+        try: j = open(AU.JOURNAL).read().splitlines()[-6:]
+        except OSError: j = []
+        if j: c.append(groupe_titre("Dernières exécutions")); c.append(info("\n".join(reversed(j))))
+
+    def editer_auto(self, r):
+        from . import automatisations as AU, convertir as CV, profils as PR
+        neuf = not r or not r.get("id"); r = json.loads(json.dumps(r or {"nom": "", "quand": {"type": "dossier", "chemin": "~/Bureau", "motif": "*"}, "faire": []}))
+        d = Gtk.Window(transient_for=self.win, modal=True, title="Automatisation", default_width=620, default_height=640); d.add_css_class("parametres")
+        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=22, margin_end=22); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(v)
+        nom = Gtk.Entry(text=r.get("nom", ""), placeholder_text="Nom de l'automatisation"); v.append(label("Nom", "groupe-titre")); v.append(nom)
+        v.append(label("Quand…", "groupe-titre"))
+        dq = Gtk.DropDown.new_from_strings([n for _k, n, _i in AU.DECLENCHEURS]); ks = [k for k, *_ in AU.DECLENCHEURS]
+        dq.set_selected(ks.index(r["quand"].get("type", "dossier")) if r["quand"].get("type") in ks else 0); v.append(dq)
+        zq = boite(True, 6); v.append(zq)
+        def remplir_q(*_):
+            vider(zq); q = r["quand"]; q["type"] = ks[dq.get_selected()]
+            if q["type"] == "dossier":
+                e = Gtk.Entry(text=q.get("chemin", "~/Bureau"), hexpand=True); e.connect("changed", lambda e: q.__setitem__("chemin", e.get_text()))
+                rr = boite(False, 6); rr.append(e)
+                def choisir():
+                    fd = Gtk.FileDialog(title="Dossier surveillé")
+                    def fini(dd, res):
+                        try: e.set_text(dd.select_folder_finish(res).get_path())
+                        except Exception: pass
+                    fd.select_folder(d, None, fini)
+                rr.append(bouton("Choisir…", None, "fantome", rappel=choisir)); zq.append(rr)
+                m = Gtk.Entry(text=q.get("motif", "*"), placeholder_text="Quels fichiers : *.png;*.jpg  (« * » = tous)"); m.connect("changed", lambda e: q.__setitem__("motif", e.get_text()))
+                zq.append(m)
+            elif q["type"] == "heure":
+                rr = boite(False, 6); h = Gtk.Entry(text=q.get("heure", "19:00"), width_chars=6, max_length=5); h.connect("changed", lambda e: q.__setitem__("heure", e.get_text())); rr.append(h)
+                for j, jn in enumerate(["L", "M", "M", "J", "V", "S", "D"]):
+                    t = Gtk.ToggleButton(label=jn, active=j in q.get("jours", list(range(7))))
+                    def tj(t, j=j):
+                        js = set(q.get("jours", list(range(7)))); (js.add if t.get_active() else js.discard)(j); q["jours"] = sorted(js)
+                    t.connect("toggled", tj); rr.append(t)
+                zq.append(rr)
+        dq.connect("notify::selected", remplir_q); remplir_q()
+        v.append(label("Alors…", "groupe-titre")); za = boite(True, 6); v.append(za)
+        def remplir_a():
+            vider(za)
+            for i, a in enumerate(r["faire"]):
+                rr = boite(False, 6, "reglage"); rr.append(label("%d. %s" % (i + 1, AU.NOMS_A.get(a["type"], a["type"]).rstrip("…")), "gras"))
+                t = a["type"]
+                def champ(cle, defaut, ph="", a=a):
+                    e = Gtk.Entry(text=str(a.get(cle, defaut)), placeholder_text=ph, hexpand=True); a.setdefault(cle, defaut); e.connect("changed", lambda e: a.__setitem__(cle, e.get_text())); return e
+                if t == "convertir":
+                    F = list(CV.FORMATS); dd = Gtk.DropDown.new_from_strings([CV.FORMATS[k][2] for k in F]); a.setdefault("format", "jpg")
+                    dd.set_selected(F.index(a["format"]) if a["format"] in F else 0); dd.connect("notify::selected", lambda x, _p, a=a: a.__setitem__("format", F[x.get_selected()])); rr.append(dd)
+                    ck = Gtk.CheckButton(label="Mettre l'original à la corbeille", active=a.get("supprimer", False)); ck.connect("toggled", lambda x, a=a: a.__setitem__("supprimer", x.get_active())); rr.append(ck)
+                elif t == "redimensionner": rr.append(champ("largeur", 1920, "largeur en pixels"))
+                elif t == "renommer": rr.append(champ("modele", "{date} {nom}", "{date} {heure} {mois} {nom}"))
+                elif t in ("deplacer", "copier"): rr.append(champ("vers", "~/Images", "dossier ({mois} possible)"))
+                elif t == "notifier": rr.append(champ("texte", "{nom}", "texte ({nom} = le fichier)"))
+                elif t == "ouvrir": rr.append(champ("cible", "", "appli (ex. xiii-photos) ou fichier / dossier"))
+                elif t == "commande": rr.append(champ("cmd", "", "commande ($1 = le fichier)"))
+                elif t == "profil":
+                    P = [k for k, *_ in PR.PROFILS]; dd = Gtk.DropDown.new_from_strings([n for _k, n, *_r in PR.PROFILS]); a.setdefault("profil", "tournage")
+                    dd.set_selected(P.index(a["profil"]) if a["profil"] in P else 0); dd.connect("notify::selected", lambda x, _p, a=a: a.__setitem__("profil", P[x.get_selected()])); rr.append(dd)
+                if not rr.get_last_child() or isinstance(rr.get_last_child(), Gtk.Label): rr.append(Gtk.Box(hexpand=True))
+                rr.append(bouton(None, "x", "plat", tip="Retirer", rappel=lambda i=i: (r["faire"].pop(i), remplir_a())))
+                za.append(rr)
+            ra = boite(False, 6); dd = Gtk.DropDown.new_from_strings([n for _k, n, _i in AU.ACTIONS]); ra.append(dd)
+            ra.append(bouton("Ajouter l'action", "plus", "fantome", rappel=lambda: (r["faire"].append({"type": AU.ACTIONS[dd.get_selected()][0]}), remplir_a()))); za.append(ra)
+        remplir_a()
+        def ok():
+            r["nom"] = nom.get_text().strip() or AU.NOMS_D.get(r["quand"]["type"], "Automatisation")
+            if not r["faire"]: self.toast("Ajoutez au moins une action"); return
+            L = list(self.cfg.get("automatisations") or [])
+            if neuf: r["id"] = str(int(time.time() * 1000) % 10 ** 9); r["on"] = True; L.append(r)
+            else: L = [r if x.get("id") == r.get("id") else x for x in L]
+            self.regler(automatisations=L); d.close(); self.aller("automatisations", False)
+        b = boite(False, 8, halign=Gtk.Align.END, margin_top=6, margin_end=22, margin_bottom=14)
+        b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Enregistrer", "check", "pilule", rappel=ok))
+        racine = boite(True, 0); racine.append(sc); racine.append(b); d.set_child(racine); d.present()
+
     def p_temps(self, c, cle):
         from . import temps_ecran as TE
         d = TE.charger(); auj = TE.jour(d=d); total = sum(v for _, v in auj)

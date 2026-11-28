@@ -10,6 +10,7 @@ PAGES = [
     ("stockage", "Stockage", "hard-drive", "systeme", "Espace utilisé, nettoyage", "disque espace nettoyer corbeille"),
     ("multitache", "Multitâche", "app-window", "systeme", "Ancrage des fenêtres, bureaux virtuels", "fenetres snap bureaux virtuels alt tab"),
     ("profils", "Profils de travail", "clapperboard", "systeme", "Tournage, montage, voyage, présentation, jeu", "profil tournage montage voyage presentation jeu mode"),
+    ("automatisations", "Automatisations", "bot", "systeme", "Quand un fichier arrive, à une heure, une clé branchée… alors convertir, ranger, sauvegarder", "automatisation raccourcis power automate regle dossier surveille convertir ranger automatique quand alors"),
     ("temps", "Temps d'écran", "hourglass", "systeme", "Temps passé dans chaque appli, limites quotidiennes", "temps d'ecran bien-etre numerique usage limites applis heures"),
     ("historique", "Historique des réglages", "undo-2", "systeme", "Annuler un changement", "annuler historique retour arriere"),
     ("evenements", "Ce qui s'est passé", "scroll-text", "systeme", "Démarrages, mises à jour, plantages, retours arrière, santé du disque", "journal evenements plantage crash rapport demarrage disque smart sante arret brutal"),
