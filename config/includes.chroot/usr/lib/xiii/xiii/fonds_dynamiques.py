@@ -4,7 +4,7 @@
 # Application développée par Matthieu Lamotte.
 import os, math, datetime, random
 
-CACHE = os.path.expanduser("~/.cache/xiii/fonds-dynamiques")
+CACHE = os.path.expanduser("~/.cache/xiii/fonds-dynamiques-2")      # -2 : dessins revus, l'ancien cache est ignoré
 PHASES = ("aube", "jour", "crepuscule", "nuit")
 NOMS = {"aube": "Aube", "jour": "Jour", "crepuscule": "Crépuscule", "nuit": "Nuit"}
 THEMES = {"collines": "Collines XIII", "dunes": "Dunes XIII"}
