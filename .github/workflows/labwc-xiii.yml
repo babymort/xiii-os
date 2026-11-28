@@ -16,6 +16,8 @@ jobs:
     container: debian:trixie
     timeout-minutes: 40
     steps:
+      - name: git (pour que le dépôt soit un vrai clone)
+        run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
       - uses: actions/checkout@v5
       - name: Outils et dépendances de labwc
         run: |
