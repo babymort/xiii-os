@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=OS XIII
+Comment=Écran de connexion d'OS XIII
+Exec=xiii-accueil
+Type=Application

@@ -48,6 +48,7 @@ PAGES = [
     ("curseur", "Curseur", "mouse-pointer-2", "perso", "Taille du pointeur", "pointeur souris"),
     ("demarrage", "Animation de démarrage", "clapperboard", "perso", "Choisir ou importer", "boot plymouth animation"),
     ("applications", "Applications", "layout-grid", None, "Installées, par défaut, démarrage", "logiciels"),
+    ("android", "Applis Android", "smartphone", "applications", "Installer des .apk, Google Play, démarrer ou arrêter Android", "android apk waydroid play store google applis telephone"),
     ("apps", "Applications installées", "package", "applications", "Désinstaller", "desinstaller logiciels"),
     ("defaut", "Applications par défaut", "star", "applications", "Navigateur, lecteur vidéo…", "navigateur defaut ouvrir avec"),
     ("autostart", "Démarrage", "rocket", "applications", "Applications lancées à l'ouverture", "autostart demarrage"),

@@ -533,6 +533,34 @@ xiii-barre-jeu > /out/barre-jeu.log 2>&1 & sleep 3; grim -s 0.5 /out/barre-jeu.p
 verifier "Barre de jeu (Super + G)" "xiii.barre_jeu" /out/barre-jeu.log; xiii-barre-jeu; sleep 1
 pgrep -f "xiii.barre_jeu" >/dev/null && echo "ÉCHEC     barre de jeu : un 2e Super + G ne la referme pas" >> $R || echo "OK        barre de jeu : un 2e Super + G la referme" >> $R
 
+echo "== Écran de connexion, applis Android" >> $R
+XIII_DEMO=1 xiii-accueil > /out/accueil.log 2>&1 & sleep 4; grim -s 0.5 /out/connexion.png
+wtype xiii; sleep 0.3; wtype -k Return; sleep 2.5
+grep -q "SESSION matthieu xiii" /out/accueil.log && echo "OK        écran de connexion : compte, mot de passe, ouverture de la session" >> $R || { echo "ÉCHEC     écran de connexion (mot de passe)"; tail -5 /out/accueil.log; } >> $R
+grep -q Traceback /out/accueil.log && { echo "PLANTAGE  écran de connexion"; grep -A6 Traceback /out/accueil.log | tail -7; } >> $R
+pkill -f "xiii.accueil import"; sleep 0.5
+rm -f /tmp/xiii-accueil-demo/xiii-accueil.json; echo '{"methodes": {"matthieu": "visage"}}' > /tmp/xiii-accueil-demo/xiii-accueil.json
+XIII_DEMO=1 xiii-accueil > /out/accueil2.log 2>&1 & sleep 5; grim -s 0.5 /out/connexion-visage-repli.png
+wtype xiii; sleep 0.3; wtype -k Return; sleep 2.5
+grep -q "SESSION matthieu xiii" /out/accueil2.log && echo "OK        écran de connexion : visage non reconnu → repli sur le mot de passe" >> $R || { echo "ÉCHEC     écran de connexion (repli visage → mot de passe)"; tail -5 /out/accueil2.log; } >> $R
+pkill -f "xiii.accueil import"; sleep 0.5
+mkdir -p /var/lib/lightdm; echo visage > /var/lib/lightdm/xiii-methode; rm -f /var/lib/lightdm/xiii-resultat
+PAM_USER=root /usr/local/lib/xiii/connexion-biometrie; c=$?
+[ $c -ne 0 ] && grep -q "Aucun visage" /var/lib/lightdm/xiii-resultat && echo "OK        connexion par visage sans visage enregistré : refus net + raison affichée ($(cat /var/lib/lightdm/xiii-resultat))" >> $R || echo "ÉCHEC     script PAM de connexion (code $c)" >> $R
+echo motdepasse > /var/lib/lightdm/xiii-methode; PAM_USER=root timeout 5 /usr/local/lib/xiii/connexion-biometrie && echo "ÉCHEC     méthode mot de passe acceptée sans mot de passe" >> $R || echo "OK        méthode mot de passe : PAM demande bien le mot de passe" >> $R
+mkdir -p /tmp/faux-waydroid; cat > /tmp/faux-waydroid/waydroid <<'W'
+#!/bin/sh
+case "$1 $2" in
+  "status ") printf 'Session:\tRUNNING\nContainer:\tRUNNING\n' ;;
+  "app list") printf 'Name: Signal\npackageName: org.thoughtcrime.securesms\ncategories:\n\nName: VLC\npackageName: org.videolan.vlc\n' ;;
+esac
+W
+chmod +x /tmp/faux-waydroid/waydroid
+PATH=/tmp/faux-waydroid:$PATH python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import android as A; L=A.applis(); e=A.etat(); print(("OK        " if L==[("Signal","org.thoughtcrime.securesms"),("VLC","org.videolan.vlc")] and e["session"] else "ÉCHEC     ")+"applis Android : %r, session %s" % (L, e["session"]))' >> $R 2>&1
+grep -q "^application/vnd.android.package-archive=xiii-android.desktop" /etc/xdg/mimeapps.list && echo "OK        double-clic sur un .apk → Applications Android" >> $R || echo "ÉCHEC     association des .apk" >> $R
+printf 'PK' > /tmp/appli-test.apk; xiii-android /tmp/appli-test.apk > /out/android.log 2>&1 & sleep 4; grim -s 0.5 /out/android-premier-apk.png
+verifier "Applications Android (premier .apk)" "xiii.android" /out/android.log; pkill -f "xiii.android import"; sleep 0.4
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

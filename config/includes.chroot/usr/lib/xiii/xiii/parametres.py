@@ -1041,6 +1041,30 @@ class Parametres(Gtk.Application):
             b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: (enregistrer(), self.toast("Remplacements enregistrés")))); zone.append(b)
         remplir()
 
+    def p_android(self, c, cle):
+        from . import android as AN
+        h = boite(False, 16, "hero"); h.append(ico("smartphone", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Applis Android", "hero-grand"))
+        v.append(label("Double-cliquez sur un .apk : il s'installe et s'ouvre dans sa fenêtre, avec son raccourci dans le menu", "attenue")); h.append(v); c.append(h)
+        if not AN.installe() or not AN.initialise():
+            c.append(info("La prise en charge Android s'installe au premier .apk (≈ 1 Go, avec ou sans Google Play)."))
+            c.append(reglage("download", "Installer maintenant", None, droite=bouton("Installer", None, "pilule", rappel=lambda: S.detacher("xiii-android"))))
+            return
+        zone = boite(True, 6); c.append(zone); zone.append(Gtk.Spinner(spinning=True, halign=Gtk.Align.START))
+        def rendu(e):
+            vider(zone)
+            on = isinstance(e, dict) and e.get("session")
+            zone.append(reglage("power", "Android", "En marche" if on else "Arrêté (il démarre tout seul à l'ouverture d'une appli)",
+                                droite=bouton("Arrêter" if on else "Démarrer", None, "fantome", rappel=lambda: S.en_fond(
+                                    (lambda: subprocess.run(["waydroid", "session", "stop"], timeout=60)) if on else AN.demarrer_session, lambda _r: self.aller("android", False)))))
+            zone.append(reglage("app-window", "Mes applis Android", "Ouvrir, installer un .apk, désinstaller", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-android"))))
+            zone.append(reglage("maximize", "Android en plein écran", "Comme une tablette (Play Store, réglages d'Android)", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["waydroid", "show-full-ui"]))))
+            zone.append(reglage("trash-2", "Retirer Android", "Supprime Android et toutes ses applis et données",
+                                droite=bouton("Retirer", None, "fantome", rappel=lambda: confirmer(self.win, "Retirer Android ?", "Toutes les applis Android et leurs données seront supprimées.", "Retirer",
+                                    lambda _: S.en_fond(lambda: subprocess.run(["pkexec", "sh", "-c", "waydroid session stop; systemctl disable --now waydroid-container; "
+                                                                                 "apt-get purge -y waydroid; rm -rf /var/lib/waydroid"]), lambda _r: (shutil.rmtree(os.path.expanduser("~/.local/share/waydroid"), True), self.aller("android", False)))))))
+        S.en_fond(AN.etat, rendu)
+
     def p_reinitialiser(self, c, cle):
         from . import reinitialiser as RZ
         h = boite(False, 16, "hero"); h.append(ico("rotate-ccw", 40, "c"))
@@ -2478,7 +2502,12 @@ class Parametres(Gtk.Application):
             try:
                 if re.search(r"^autologin-user=%s" % u, open(f).read(), re.M): auto = True
             except OSError: pass
-        c.append(reglage("log-out", "Connexion automatique", "Ouvrir la session sans mot de passe au démarrage",
+        c.append(groupe_titre("Écran de connexion"))
+        c.append(info("Au démarrage, choisissez votre compte puis connectez-vous au choix par mot de passe, empreinte ou visage "
+                      "(enregistrés plus bas). Le mot de passe marche toujours. L'écran affiche votre fond d'écran et votre photo de compte."))
+        c.append(reglage("monitor", "Voir l'écran de connexion", "Aperçu avec des comptes fictifs (mot de passe « xiii »), Échap ou une connexion pour quitter",
+                         droite=bouton("Aperçu", None, "fantome", rappel=lambda: subprocess.Popen(["env", "XIII_DEMO=1", "xiii-accueil"]))))
+        c.append(reglage("log-out", "Connexion automatique", "Ouvrir la session sans passer par l'écran de connexion au démarrage",
                          droite=interrupteur(auto, lambda on: S.en_fond(S.admin, lambda r: self.toast("Enregistré"),
                                                                        ("printf '[Seat:*]\\nautologin-user=%s\\nautologin-session=xiii\\n' > /etc/lightdm/lightdm.conf.d/60-autologin.conf" % u) if on
                                                                        else "rm -f /etc/lightdm/lightdm.conf.d/60-autologin.conf"))))

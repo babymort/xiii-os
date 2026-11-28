@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Applications Android
+Comment=Installer et ouvrir des applis Android (.apk), comme sur un téléphone
+Exec=xiii-android %f
+Icon=xiii-android
+Type=Application
+Categories=System;PackageManager;XIII;
+Keywords=android;apk;appli;application;waydroid;play store;téléphone;
+MimeType=application/vnd.android.package-archive;

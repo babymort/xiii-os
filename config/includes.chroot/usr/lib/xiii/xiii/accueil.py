@@ -1,0 +1,286 @@
+# OS XIII — écran de connexion (greeter LightDM), façon Windows 11 / macOS : grande horloge sur le fond d'écran du compte,
+# choix du compte, puis connexion au choix par mot de passe, empreinte ou visage (le mot de passe reste toujours possible).
+# La vérification biométrique est faite par PAM (/usr/local/lib/xiii/connexion-biometrie) selon la méthode choisie ici ;
+# l'écran ne fait que transmettre le choix (fichier xiii-methode dans le dossier de LightDM) et afficher les messages.
+# Éteindre, redémarrer, mettre en veille. Les fonds et photos des comptes sont publiés par la session dans /var/lib/xiii/connexion.
+#   XIII_DEMO=1 xiii-accueil    aperçu sans LightDM (comptes fictifs, mot de passe « xiii »)
+# Application développée par Matthieu Lamotte.
+import os, sys, json, time, datetime
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+
+DEMO = os.environ.get("XIII_DEMO") == "1"
+MAISON = os.path.expanduser("~") if not DEMO else "/tmp/xiii-accueil-demo"
+METHODE = os.path.join(MAISON, "xiii-methode")              # lu par PAM (connexion-biometrie)
+RESULTAT = os.path.join(MAISON, "xiii-resultat")            # écrit par PAM : raison d'un échec biométrique
+MEMOIRE = os.path.join(MAISON, "xiii-accueil.json")         # dernier compte, méthode préférée de chacun
+PUBLIC = "/var/lib/xiii/connexion"
+FOND = "/usr/share/xiii/wallpapers/xiii-connexion.png"
+SESSION = "xiii"
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+METHODES = [("motdepasse", "key-round", "Mot de passe"), ("empreinte", "fingerprint", "Empreinte"), ("visage", "scan-face", "Visage")]
+
+CSS = """
+window.accueil { background: #0d0c0b; }
+.voile { background: alpha(black, .38); }
+.heure { font-family: "IBM Plex Sans"; font-size: 96px; font-weight: 200; color: white; text-shadow: 0 2px 12px alpha(black, .5); }
+.date { font-size: 22px; color: alpha(white, .9); text-shadow: 0 1px 6px alpha(black, .6); }
+.nom { font-size: 26px; font-weight: 600; color: white; text-shadow: 0 1px 6px alpha(black, .6); }
+.message { color: alpha(white, .92); font-size: 14px; } .message.erreur { color: #ffb4a8; }
+.avatar-grand { border-radius: 999px; background: alpha(#f0b378, .9); color: #1c1a18; font-size: 58px; font-weight: 700; min-width: 132px; min-height: 132px; }
+.avatar-petit { border-radius: 999px; background: alpha(#f0b378, .85); color: #1c1a18; font-weight: 700; min-width: 40px; min-height: 40px; }
+entry.mdp { min-width: 300px; min-height: 40px; border-radius: 10px; background: alpha(white, .16); color: white; border: 1px solid alpha(white, .25); font-size: 15px; }
+button.methode { border-radius: 99px; padding: 6px 14px; background: alpha(white, .10); color: white; border: 1px solid alpha(white, .18); }
+button.methode:checked { background: alpha(#f0b378, .92); color: #1c1a18; }
+button.compte { border-radius: 12px; padding: 6px 12px 6px 6px; background: alpha(black, .25); color: white; }
+button.compte:hover, button.compte.choisi { background: alpha(white, .18); }
+button.rond { border-radius: 999px; min-width: 42px; min-height: 42px; background: alpha(white, .14); color: white; }
+button.rond:hover { background: alpha(white, .26); }
+"""
+
+
+# ------------------------------------------------------------------ comptes (LightDM ou aperçu)
+class CompteDemo:
+    def __init__(self, n, d): self.n, self.d = n, d
+    def get_name(self): return self.n
+    def get_display_name(self): return self.d
+    def get_image(self): return None
+    def get_background(self): return None
+    def get_logged_in(self): return False
+
+
+class GreeterDemo:
+    """Imite LightDM.Greeter pour les tests : mot de passe « xiii », visage refusé, empreinte acceptée."""
+    def __init__(self): self.rappels = {}; self.u = None; self.ok = False
+    def connect(self, sig, f): self.rappels[sig] = f
+    def connect_to_daemon_sync(self): return True
+    def authenticate(self, u):
+        self.u = u; m = open(METHODE).read().strip() if os.path.exists(METHODE) else "motdepasse"
+        def suite():
+            if m == "empreinte":
+                self.ok = True; self.rappels["authentication-complete"](self); return False
+            if m == "visage": open(RESULTAT, "w").write("Visage non reconnu")
+            self.rappels["show-prompt"](self, "Mot de passe :", 1); return False
+        GLib.timeout_add(1500 if m != "motdepasse" else 50, suite)
+    def respond(self, t):
+        self.ok = t == "xiii"; GLib.timeout_add(300, lambda: (self.rappels["authentication-complete"](self), False)[1])
+    def get_is_authenticated(self): return self.ok
+    def get_in_authentication(self): return self.u is not None
+    def cancel_authentication(self): self.u = None
+    def start_session_sync(self, s): print("SESSION", self.u, s); sys.stdout.flush(); return True
+
+
+def comptes():
+    if DEMO: return [CompteDemo("matthieu", "Matthieu Lamotte"), CompteDemo("invite", "Invité"), CompteDemo("regie", "Régie Studio B")]
+    from gi.repository import LightDM
+    return list(LightDM.UserList.get_instance().get_users())
+
+
+def image_compte(u, quoi):
+    """Photo ou fond publiés par la session (/var/lib/xiii/connexion/<compte>/), sinon ceux d'AccountsService."""
+    for f in (os.path.join(PUBLIC, u.get_name(), quoi), (u.get_image() if quoi == "photo" else u.get_background())):
+        if f and os.path.isfile(f) and os.access(f, os.R_OK): return f
+    return None
+
+
+def icone(nom, taille=16, couleur="#ffffff"):
+    f = "/usr/share/xiii/lucide/%s.svg" % nom
+    try:
+        svg = open(f).read().replace('stroke="currentColor"', 'stroke="%s"' % couleur)
+        im = Gtk.Image.new_from_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(svg.encode()))); im.set_pixel_size(taille); return im
+    except Exception:
+        return Gtk.Image.new_from_icon_name("dialog-password-symbolic")
+
+
+# ------------------------------------------------------------------ écran
+class Accueil(Gtk.Application):
+    def __init__(self): super().__init__(application_id="fr.xiii.accueil"); self.u = None; self.methode = "motdepasse"
+
+    def do_activate(self):
+        if DEMO: os.makedirs(MAISON, exist_ok=True)
+        try: self.mem = json.load(open(MEMOIRE))
+        except Exception: self.mem = {}
+        prov = Gtk.CssProvider(); prov.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, 900)
+        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
+        if DEMO:
+            self.g = GreeterDemo()
+        else:
+            gi.require_version("LightDM", "1"); from gi.repository import LightDM
+            self.g = LightDM.Greeter()
+        self.g.connect("show-prompt", self.prompt); self.g.connect("show-message", self.message_pam); self.g.connect("authentication-complete", self.fin_auth)
+        self.g.connect_to_daemon_sync()
+        self.L = comptes()
+        w = Gtk.ApplicationWindow(application=self, title="OS XIII"); w.add_css_class("accueil"); self.w = w
+        mon = Gdk.Display.get_default().get_monitors().get_item(0)
+        if mon: g = mon.get_geometry(); w.set_default_size(g.width, g.height)
+        ov = Gtk.Overlay(); w.set_child(ov)
+        self.fond = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True); ov.set_child(self.fond)
+        voile = Gtk.Box(); voile.add_css_class("voile"); ov.add_overlay(voile)
+        # horloge (haut, centrée)
+        h = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=70)
+        self.l_heure = Gtk.Label(); self.l_heure.add_css_class("heure"); self.l_date = Gtk.Label(); self.l_date.add_css_class("date")
+        h.append(self.l_heure); h.append(self.l_date); ov.add_overlay(h)
+        # compte choisi (centre)
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=120)
+        self.av = Gtk.Box(halign=Gtk.Align.CENTER); c.append(self.av)
+        self.l_nom = Gtk.Label(); self.l_nom.add_css_class("nom"); c.append(self.l_nom)
+        self.b_meth = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER); c.append(self.b_meth)
+        r = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        self.e = Gtk.PasswordEntry(show_peek_icon=True, placeholder_text="Mot de passe"); self.e.add_css_class("mdp"); self.e.connect("activate", self.envoyer)
+        self.b_ok = Gtk.Button(icon_name="go-next-symbolic"); self.b_ok.add_css_class("rond"); self.b_ok.connect("clicked", self.envoyer)
+        r.append(self.e); r.append(self.b_ok); c.append(r); self.r_mdp = r
+        self.attente = Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER); c.append(self.attente)
+        self.l_msg = Gtk.Label(wrap=True, max_width_chars=50, justify=Gtk.Justification.CENTER); self.l_msg.add_css_class("message"); c.append(self.l_msg)
+        ov.add_overlay(c)
+        # autres comptes (bas gauche) et alimentation (bas droite)
+        self.b_comptes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=28, margin_bottom=28)
+        ov.add_overlay(self.b_comptes)
+        p = Gtk.Box(spacing=10, halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=28, margin_bottom=28)
+        for ic, tip, f in (("weather-clear-night-symbolic", "Mettre en veille", "suspend"), ("view-refresh-symbolic", "Redémarrer", "restart"),
+                           ("system-shutdown-symbolic", "Éteindre", "shutdown")):
+            b = Gtk.Button(icon_name=ic, tooltip_text=tip); b.add_css_class("rond"); b.connect("clicked", lambda _b, f=f: self.alim(f)); p.append(b)
+        ov.add_overlay(p)
+        k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); w.add_controller(k)
+        self.tic(); GLib.timeout_add_seconds(1, self.tic)
+        dernier = self.mem.get("dernier")
+        u = next((x for x in self.L if x.get_name() == dernier), self.L[0] if self.L else None)
+        w.present(); w.fullscreen()
+        if u: self.choisir(u)
+        else: self.l_nom.set_text("Aucun compte"); self.r_mdp.set_visible(False)
+
+    def tic(self):
+        n = datetime.datetime.now(); self.l_heure.set_text(n.strftime("%H:%M"))
+        self.l_date.set_text("%s %d %s" % (JOURS[n.weekday()].capitalize(), n.day, MOIS[n.month - 1])); return True
+
+    def avatar(self, u, taille):
+        f = image_compte(u, "photo")
+        if f:
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, taille, taille, False); pic = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(pb))
+                pic.set_size_request(taille, taille); fr = Gtk.Frame(); fr.set_child(pic); fr.set_overflow(Gtk.Overflow.HIDDEN)
+                pr = Gtk.CssProvider(); pr.load_from_string("frame { border-radius: 999px; border: 2px solid alpha(white,.6); }"); fr.get_style_context().add_provider(pr, 900)
+                return fr
+            except Exception: pass
+        l = Gtk.Label(label=(u.get_display_name() or u.get_name())[:1].upper()); l.add_css_class("avatar-grand" if taille > 60 else "avatar-petit"); return l
+
+    def choisir(self, u):
+        if self.g.get_in_authentication(): self.g.cancel_authentication()
+        self.u = u
+        while self.av.get_first_child(): self.av.remove(self.av.get_first_child())
+        self.av.append(self.avatar(u, 132)); self.l_nom.set_text(u.get_display_name() or u.get_name())
+        f = image_compte(u, "fond") or FOND
+        try: self.fond.set_filename(f)
+        except Exception: pass
+        while self.b_comptes.get_first_child(): self.b_comptes.remove(self.b_comptes.get_first_child())
+        if len(self.L) > 1:
+            for x in self.L:
+                b = Gtk.Button(); b.add_css_class("compte")
+                if x is u: b.add_css_class("choisi")
+                bx = Gtk.Box(spacing=10); bx.append(self.avatar(x, 40)); bx.append(Gtk.Label(label=x.get_display_name() or x.get_name())); b.set_child(bx)
+                b.connect("clicked", lambda _b, x=x: self.choisir(x)); self.b_comptes.append(b)
+        self.poser_methodes(self.mem.get("methodes", {}).get(u.get_name(), "motdepasse"))
+
+    def poser_methodes(self, m):
+        while self.b_meth.get_first_child(): self.b_meth.remove(self.b_meth.get_first_child())
+        groupe = None
+        for cle, ic, nom in METHODES:
+            b = Gtk.ToggleButton(); b.add_css_class("methode"); bx = Gtk.Box(spacing=6)
+            im = icone(ic)
+            bx.append(im); bx.append(Gtk.Label(label=nom)); b.set_child(bx)
+            if groupe: b.set_group(groupe)
+            else: groupe = b
+            b.set_active(cle == m); b._cle = cle; b.connect("toggled", lambda b, cle=cle: b.get_active() and not self._muet and self.demarrer(cle))
+            self.b_meth.append(b)
+        self.demarrer(m)
+
+    _muet = False
+
+    def montrer_methode(self, m):
+        """Coche le bouton de la méthode m sans relancer l'authentification."""
+        self._muet = True
+        for b in self._enfants(self.b_meth): b.set_active(b._cle == m)
+        self._muet = False
+
+    def demarrer(self, m, memoriser=True):
+        """Lance l'authentification PAM du compte choisi avec la méthode m."""
+        self.methode = m
+        if self.g.get_in_authentication(): self.g.cancel_authentication()
+        try:
+            open(METHODE, "w").write(m)
+            if os.path.exists(RESULTAT): os.remove(RESULTAT)
+        except OSError: pass
+        if memoriser: self.mem.setdefault("methodes", {})[self.u.get_name()] = m; self.memoriser()
+        self.e.set_text(""); self.e.set_sensitive(False); self.b_ok.set_sensitive(False)
+        bio = m != "motdepasse"
+        self.r_mdp.set_visible(not bio); self.attente.set_visible(bio)
+        self.msg({"empreinte": "Posez votre doigt sur le lecteur d'empreinte…", "visage": "Regardez la caméra…"}.get(m, ""))
+        self.g.authenticate(self.u.get_name())
+
+    def prompt(self, g, texte, sorte):
+        # demande de PAM : mot de passe (méthode choisie, ou repli après un échec biométrique)
+        if self.methode != "motdepasse":
+            raison = ""
+            try: raison = open(RESULTAT).read().strip()
+            except OSError: pass
+            self.r_mdp.set_visible(True); self.attente.set_visible(False)
+            self.msg((raison or "Non reconnu") + " — entrez votre mot de passe, ou choisissez une autre méthode.", True)
+        self.e.set_sensitive(True); self.b_ok.set_sensitive(True); self.e.grab_focus()
+
+    def message_pam(self, g, texte, sorte):
+        if texte: self.msg(texte, sorte == 1)
+
+    def envoyer(self, *_):
+        if not self.e.get_sensitive(): return
+        self.e.set_sensitive(False); self.b_ok.set_sensitive(False); self.attente.set_visible(True); self.msg("")
+        self.g.respond(self.e.get_text())
+
+    def fin_auth(self, g):
+        self.attente.set_visible(False)
+        if g.get_is_authenticated():
+            self.msg("Bienvenue"); self.mem["dernier"] = self.u.get_name(); self.memoriser()
+            GLib.timeout_add(200, self.ouvrir_session); return
+        self.montrer_methode("motdepasse"); self.demarrer("motdepasse", memoriser=False)
+        self.msg("Mot de passe incorrect. Réessayez.", True)
+
+    def ouvrir_session(self):
+        try: open(os.path.join(MAISON, "xiii-session-ouverte"), "w").write("1")       # le lanceur ne doit pas se replier sur l'autre écran
+        except OSError: pass
+        try:
+            if not self.g.start_session_sync(SESSION): self.msg("Impossible d'ouvrir la session.", True)
+        except Exception as e:
+            self.msg("Impossible d'ouvrir la session : %s" % e, True)
+        if DEMO: self.quit()
+        return False
+
+    def msg(self, t, erreur=False):
+        self.l_msg.set_text(t); (self.l_msg.add_css_class if erreur else self.l_msg.remove_css_class)("erreur")
+
+    def memoriser(self):
+        try: json.dump(self.mem, open(MEMOIRE, "w"))
+        except OSError: pass
+
+    def alim(self, f):
+        if DEMO: print("ALIM", f); return
+        from gi.repository import LightDM
+        try: getattr(LightDM, f)()
+        except Exception as e: self.msg("Impossible : %s" % e, True)
+
+    def touche(self, c, kv, *_):
+        if kv == Gdk.KEY_Escape and self.methode != "motdepasse":          # Échap : arrêter la biométrie, taper le mot de passe
+            self.montrer_methode("motdepasse"); self.demarrer("motdepasse", memoriser=False); return True
+        if kv == Gdk.KEY_Escape and DEMO: self.quit(); return True
+        if kv in (Gdk.KEY_Up, Gdk.KEY_Down) and len(self.L) > 1 and not self.e.has_focus():
+            i = self.L.index(self.u) + (1 if kv == Gdk.KEY_Down else -1); self.choisir(self.L[i % len(self.L)]); return True
+        return False
+
+    @staticmethod
+    def _enfants(w):
+        c = w.get_first_child()
+        while c: yield c; c = c.get_next_sibling()
+
+
+def main():
+    sys.exit(Accueil().run(sys.argv[:1]))

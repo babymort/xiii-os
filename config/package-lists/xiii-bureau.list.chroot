@@ -57,6 +57,8 @@ dbus-bin
 # Écran de connexion
 lightdm
 lightdm-gtk-greeter
+# écran de connexion XIII (greeter en Python : bibliothèque LightDM)
+gir1.2-lightdm-1
 xserver-xorg
 # Fichiers XIII : miniatures vidéo et RAW, informations des rushes, recherche dans les PDF, sommes xxHash
 ffmpegthumbnailer

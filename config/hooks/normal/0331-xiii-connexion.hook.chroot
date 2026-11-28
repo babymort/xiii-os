@@ -1,0 +1,16 @@
+#!/bin/sh
+# xiii-maj: relancer (mise à jour d'OS XIII : ce script est relancé quand il change)
+# Écran de connexion XIII : connexion au choix par mot de passe, empreinte ou visage (méthode choisie à l'écran).
+# PAM de LightDM : la méthode biométrique choisie est essayée d'abord ; sinon, ou en cas d'échec, le mot de passe.
+P=/etc/pam.d/lightdm
+L='auth    [success=done default=ignore]  pam_exec.so quiet /usr/local/lib/xiii/connexion-biometrie'
+if [ -f "$P" ] && ! grep -q connexion-biometrie "$P"; then
+  awk -v l="$L" '!f && /^@include common-auth/ {print "# OS XIII : empreinte ou visage choisis sur l'\''écran de connexion"; print l; f=1} {print}' "$P" > "$P.xiii" && mv "$P.xiii" "$P"
+fi
+# l'empreinte n'est plus demandée d'office avant chaque mot de passe (sudo, connexion) : c'est un choix à l'écran de connexion
+pam-auth-update --disable fprintd 2>/dev/null || true
+# photos et fonds d'écran des comptes, publiés par chaque session pour l'écran de connexion (les dossiers personnels sont privés)
+mkdir -p /var/lib/xiii/connexion && chmod 1777 /var/lib/xiii/connexion
+grep -q '^greeter-session=xiii-accueil' /etc/lightdm/lightdm.conf.d/50-xiii.conf 2>/dev/null || sed -i 's/^greeter-session=.*/greeter-session=xiii-accueil/' /etc/lightdm/lightdm.conf.d/50-xiii.conf 2>/dev/null || true
+grep -n connexion-biometrie "$P" || true
+exit 0

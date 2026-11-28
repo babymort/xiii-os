@@ -1,0 +1,29 @@
+#!/bin/sh
+# OS XIII — installe la prise en charge des applis Android (Waydroid), une seule fois. Lancé par xiii-android via pkexec.
+#   xiii-android-installer [gapps]      gapps : avec Google Play
+set -e
+export DEBIAN_FRONTEND=noninteractive
+TYPE=VANILLA; [ "$1" = gapps ] && TYPE=GAPPS
+echo "== Pilote Android du noyau (binder)"
+modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null || echo "binder_linux : module absent (peut-être intégré au noyau)"
+if ! command -v waydroid >/dev/null; then
+  echo "== Dépôt Waydroid"
+  apt-get update -qq || true
+  apt-get install -y --no-install-recommends curl ca-certificates
+  CODE=$(. /etc/os-release; echo "${VERSION_CODENAME:-trixie}")
+  curl -fsSL --retry 3 https://repo.waydro.id/waydroid.gpg -o /usr/share/keyrings/waydroid.gpg
+  echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ $CODE main" > /etc/apt/sources.list.d/waydroid.list
+  if ! apt-get update -qq 2>&1 | tee /tmp/waydroid-apt.log | grep -q "waydro.id.*404"; then :; fi
+  if ! apt-cache policy waydroid | grep -q 'Candidate: [0-9]'; then
+    echo "Pas de paquet Waydroid pour « $CODE » : dépôt « bookworm » à la place"
+    echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ bookworm main" > /etc/apt/sources.list.d/waydroid.list; apt-get update -qq
+  fi
+  echo "== Installation de Waydroid"
+  apt-get install -y waydroid
+fi
+systemctl enable --now waydroid-container
+if [ ! -f /var/lib/waydroid/images/system.img ]; then
+  echo "== Téléchargement d'Android ($TYPE, ≈ 1 Go)"
+  waydroid init -s $TYPE
+fi
+echo "== Android est prêt"

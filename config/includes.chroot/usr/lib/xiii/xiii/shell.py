@@ -1384,6 +1384,29 @@ class Shell(Gtk.Application):
         items += [("settings", "Régler les modes de concentration", lambda: self.parametres("notifications"))]
         popover_menu(parent, items)
 
+    def publier_connexion(self, fond):
+        """Photo du compte et fond d'écran, copiés pour l'écran de connexion (il ne peut pas lire le dossier personnel)."""
+        import pwd, json
+        d = os.path.join("/var/lib/xiii/connexion", pwd.getpwuid(os.getuid()).pw_name)
+        if not os.access("/var/lib/xiii/connexion", os.W_OK): return
+        os.makedirs(d, exist_ok=True); os.chmod(d, 0o755)
+        face = os.path.expanduser("~/.face")
+        sig = json.dumps([fond, os.path.getmtime(fond) if os.path.exists(fond) else 0, os.path.getmtime(face) if os.path.exists(face) else 0])
+        try:
+            if open(os.path.join(d, ".sig")).read() == sig: return
+        except OSError: pass
+        from gi.repository import GdkPixbuf
+        try:
+            if os.path.exists(fond) and not fond.lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(fond, 1920, 1920, True); pb.savev(os.path.join(d, "fond.tmp"), "jpeg", ["quality"], ["88"])
+                os.replace(os.path.join(d, "fond.tmp"), os.path.join(d, "fond")); os.chmod(os.path.join(d, "fond"), 0o644)
+            if os.path.exists(face):
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(face, 256, 256, True); pb.savev(os.path.join(d, "photo.tmp"), "png", [], [])
+                os.replace(os.path.join(d, "photo.tmp"), os.path.join(d, "photo")); os.chmod(os.path.join(d, "photo"), 0o644)
+            open(os.path.join(d, ".sig"), "w").write(sig)
+        except Exception as e:
+            print("connexion :", e, file=sys.stderr)
+
     def compter_temps(self):
         """Temps d'écran : 30 s de plus pour l'appli au premier plan (pas quand l'écran est verrouillé)."""
         if not self.cfg.get("temps_ecran", True) or not self.fenetres or not self.fenetres.ok: return True
@@ -1632,6 +1655,7 @@ class Shell(Gtk.Application):
                 self.processus("fond", ["xiii-fond-anime", c["fond"], theme.palette(c)["accent"]])   # nouvel accent → relancé avec la bonne lueur
             else:
                 self.processus("fond", ["swaybg", "-m", c["fond_mode"], "-i", c["fond"]])
+        S.en_fond(self.publier_connexion, None, c["fond"])
         if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
         else: self.arreter("presse_sync")
         if c["lumiere_nocturne"]:

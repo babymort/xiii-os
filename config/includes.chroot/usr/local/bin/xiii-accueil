@@ -1,0 +1,13 @@
+#!/bin/sh
+# OS XIII — écran de connexion (lancé par LightDM). Filet de sécurité : s'il ne démarre pas, l'écran GTK standard prend le relais.
+export GSK_RENDERER=cairo XCURSOR_THEME=XIII-curseur XCURSOR_SIZE=24
+xsetroot -cursor_name left_ptr 2>/dev/null
+[ "$XIII_DEMO" = 1 ] && exec python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.accueil import main; main()'
+# Python en tâche de fond pour relayer l'arrêt demandé par LightDM ; repli seulement si l'écran XIII n'a pas pu démarrer
+rm -f "${HOME:-/tmp}/xiii-session-ouverte"
+python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.accueil import main; main()' 2>>"${HOME:-/tmp}/xiii-accueil.log" &
+pid=$!
+trap 'kill -TERM $pid 2>/dev/null; wait $pid; exit 0' TERM INT HUP
+wait $pid; r=$?
+if [ $r -ne 0 ] && [ ! -f "${HOME:-/tmp}/xiii-session-ouverte" ]; then exec lightdm-gtk-greeter; fi
+exit $r

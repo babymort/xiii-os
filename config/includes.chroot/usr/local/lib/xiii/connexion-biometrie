@@ -1,0 +1,21 @@
+#!/bin/sh
+# OS XIII — connexion par empreinte ou visage, selon la méthode choisie sur l'écran de connexion (appelé par PAM, /etc/pam.d/lightdm).
+# 0 = reconnu (connexion sans mot de passe) ; sinon PAM demande le mot de passe, qui marche toujours.
+# Chaque vérification est bornée dans le temps : l'écran de connexion ne peut pas rester bloqué.
+U="${PAM_USER:-}"; [ -n "$U" ] || exit 1
+L=$(getent passwd lightdm | cut -d: -f6); L=${L:-/var/lib/lightdm}
+M=$(head -c 20 "$L/xiii-methode" 2>/dev/null)
+R="$L/xiii-resultat"; raison() { printf '%s' "$1" > "$R"; chown lightdm "$R" 2>/dev/null; }
+H=$(getent passwd "$U" | cut -d: -f6)
+case "$M" in
+  visage)
+    [ -f "$H/.local/share/xiii/visage.npy" ] && [ -x /usr/local/bin/xiii-visage ] || { raison "Aucun visage enregistré pour ce compte (Paramètres › Options de connexion)"; exit 1; }
+    timeout -k 1 8 /usr/local/bin/xiii-visage verifier && exit 0
+    raison "Visage non reconnu"; exit 1 ;;
+  empreinte)
+    command -v fprintd-verify >/dev/null || { raison "Pas de lecteur d'empreinte"; exit 1; }
+    timeout 3 fprintd-list "$U" 2>/dev/null | grep -q '^ *- ' || { raison "Aucune empreinte enregistrée pour ce compte (Paramètres › Options de connexion)"; exit 1; }
+    timeout -k 1 15 fprintd-verify "$U" >/dev/null 2>&1 && exit 0
+    raison "Empreinte non reconnue"; exit 1 ;;
+esac
+exit 1
