@@ -22,7 +22,7 @@ verifier() {  # nom, motif du processus, journal
   else echo "OK        $nom" >> $R; fi
 }
 echo "== Applications" >> $R
-for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone; do
+for a in regie prompteur mesure-audio mires lut multiview recuperer premiers-pas archives paquets acquisition bilan blackmagic console debit demarrage fichiers ia lecteurs logiciels qrwifi retour scanip somme store-github suite synthese taches tally timecode transferts windows bienvenue phonebox horloge assistance presse-telephone dictaphone calculatrice; do
   command -v xiii-$a >/dev/null || { echo "ABSENTE   xiii-$a" >> $R; continue; }
   xiii-$a > /out/app-$a.log 2>&1 &
   sleep 5; grim -s 0.5 /out/app-$a.png
@@ -498,7 +498,8 @@ open("/tmp/rc-ancien.xml", "w").write(ancien)
 n = maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "keybind", "key") + maj.migrer_raccourcis("/tmp/rc-ancien.xml")
 maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "windowRule", "title"); maj.fusion_xml("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-ancien.xml", "context", "name")
 x = open("/tmp/rc-ancien.xml").read()
-ok = x.count("<mouse") == 1 and 'name="Maximize"' in x and "xiii-ctl epingle" in x and "bureau-est-2" in x and "Picture-in-Picture" in x and "xiii-outil extraits" in x
+import re
+ok = len(re.findall(r"<mouse[\s>]", x)) == 1 and 'name="Maximize"' in x and "xiii-ctl epingle" in x and "bureau-est-2" in x and "Picture-in-Picture" in x and "xiii-outil extraits" in x
 print(("OK        " if ok else "ÉCHEC     ") + "mise à jour d'un ancien rc.xml : %d raccourcis ajoutés, épingle, bureaux, vignettes, clic droit sur Agrandir" % n)
 PY
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="collines")'; sleep 8; grim -s 0.5 /out/fond-dynamique.png
@@ -508,6 +509,29 @@ pkill -f xiii.parametres; sleep 0.5; xiii-parametres --page fond > /out/p-fond-d
 verifier "Paramètres › fond dynamique" "xiii.parametres" /out/p-fond-dyn.log; pkill -f xiii.parametres
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="")'; sleep 1
 grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après fond dynamique)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
+
+echo "== Calculatrice, barre de jeu, réinitialiser ce PC" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os, json, shutil; sys.path.insert(0, "/usr/lib/xiii")
+from xiii.calculatrice import evaluer, joli, bases
+r = [joli(evaluer(x)) for x in ("12 × (3 + 4)", "sin(30)", "2^10", "5!", "√(16)", "1/3")] + [evaluer("255 AND 15", entier=True), evaluer("5 XOR 3", entier=True), bases(255)["HEX"]]
+try: evaluer("__import__('os').system('true')"); sur = False
+except Exception: sur = True
+ok = r == ["84", "0,5", "1 024", "120", "4", "0,333333333333", 15, 6, "FF"] and sur
+print(("OK        " if ok else "ÉCHEC     ") + "calculatrice : %s, code Python refusé %s" % (r, sur))
+from xiii import reinitialiser as RZ
+h = "/tmp/maison-test"; shutil.rmtree(h, ignore_errors=True); os.makedirs(h + "/.config/xiii"); os.makedirs(h + "/Documents")
+json.dump({"theme": "violet", "meteo_ville": "Lyon"}, open(h + "/.config/xiii/reglages.json", "w")); open(h + "/Documents/devis.txt", "w").write("garder")
+d = RZ.reinitialiser(h)
+n = json.load(open(h + "/.config/xiii/reglages.json"))
+ok1 = os.path.exists(h + "/Documents/devis.txt") and n.get("theme") != "violet" and n.get("meteo_ville") == "Lyon" and os.path.exists(h + "/.config/labwc/rc.xml") and os.path.exists(d + "/.config/xiii/reglages.json")
+RZ.restaurer(d, h); n2 = json.load(open(h + "/.config/xiii/reglages.json"))
+ok = ok1 and n2.get("theme") == "violet"
+print(("OK        " if ok else "ÉCHEC     ") + "réinitialiser ce PC : fichiers gardés, réglages d'origine, ville gardée, puis anciens réglages remis (%s)" % n2.get("theme"))
+PY
+xiii-barre-jeu > /out/barre-jeu.log 2>&1 & sleep 3; grim -s 0.5 /out/barre-jeu.png
+verifier "Barre de jeu (Super + G)" "xiii.barre_jeu" /out/barre-jeu.log; xiii-barre-jeu; sleep 1
+pgrep -f "xiii.barre_jeu" >/dev/null && echo "ÉCHEC     barre de jeu : un 2e Super + G ne la referme pas" >> $R || echo "OK        barre de jeu : un 2e Super + G la referme" >> $R
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png

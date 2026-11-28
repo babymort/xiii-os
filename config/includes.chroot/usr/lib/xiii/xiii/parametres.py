@@ -1041,6 +1041,31 @@ class Parametres(Gtk.Application):
             b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: (enregistrer(), self.toast("Remplacements enregistrés")))); zone.append(b)
         remplir()
 
+    def p_reinitialiser(self, c, cle):
+        from . import reinitialiser as RZ
+        h = boite(False, 16, "hero"); h.append(ico("rotate-ccw", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Réinitialiser ce PC", "hero-grand"))
+        v.append(label("Vos fichiers, projets et logiciels restent ; les réglages reviennent à ceux d'origine", "attenue")); h.append(v); c.append(h)
+        c.append(info("Thème, barre, raccourcis, fonds, panneaux, préférences des applis XIII… tout revient comme au premier démarrage. "
+                      "Rien n'est effacé : les réglages actuels sont rangés et peuvent être remis d'un clic ci-dessous."))
+        def go(_):
+            d = RZ.reinitialiser(); self.toast("Réglages d'origine remis — le bureau redémarre")
+            RZ.relancer_bureau(); GLib.timeout_add(1500, lambda: (self.win.close(), False)[1])
+        c.append(reglage("rotate-ccw", "Remettre les réglages d'origine", "Le bureau redémarre (les fenêtres ouvertes restent)",
+                         droite=bouton("Réinitialiser", None, "pilule", rappel=lambda: confirmer(self.win, "Remettre les réglages d'origine ?",
+                                       "Vos fichiers ne bougent pas. Les réglages actuels sont rangés et pourront être remis.", "Réinitialiser", go))))
+        L = RZ.sauvegardes()
+        if L:
+            c.append(groupe_titre("Réglages rangés lors d'une réinitialisation"))
+            for d in L[:8]:
+                n = os.path.basename(d)
+                def remettre(_, d=d): RZ.restaurer(d); self.toast("Réglages remis — le bureau redémarre"); RZ.relancer_bureau(); GLib.timeout_add(1500, lambda: (self.win.close(), False)[1])
+                c.append(reglage("history", n.replace(" ", " à ", 1)[:22], d, droite=bouton("Remettre ces réglages", None, "fantome",
+                                 rappel=lambda d=d, n=n, remettre=remettre: confirmer(self.win, "Remettre les réglages du %s ?" % n[:10], "Les réglages actuels seront rangés à leur tour.", "Remettre", remettre))))
+        c.append(groupe_titre("Tout effacer"))
+        c.append(info("Pour repartir d'un ordinateur vide (vente, don), démarrez sur la clé USB d'OS XIII et choisissez « Installer » en effaçant le disque. "
+                      "Pensez d'abord à une sauvegarde (Paramètres › Sauvegarde)."))
+
     def p_temps(self, c, cle):
         from . import temps_ecran as TE
         d = TE.charger(); auj = TE.jour(d=d); total = sum(v for _, v in auj)

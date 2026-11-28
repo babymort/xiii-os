@@ -13,6 +13,7 @@ PAGES = [
     ("temps", "Temps d'écran", "hourglass", "systeme", "Temps passé dans chaque appli, limites quotidiennes", "temps d'ecran bien-etre numerique usage limites applis heures"),
     ("historique", "Historique des réglages", "undo-2", "systeme", "Annuler un changement", "annuler historique retour arriere"),
     ("evenements", "Ce qui s'est passé", "scroll-text", "systeme", "Démarrages, mises à jour, plantages, retours arrière, santé du disque", "journal evenements plantage crash rapport demarrage disque smart sante arret brutal"),
+    ("reinitialiser", "Réinitialiser ce PC", "rotate-ccw", "systeme", "Réglages d'origine, en gardant vos fichiers et logiciels", "reinitialiser remettre a zero usine origine reset defaut parametres d'origine"),
     ("apropos", "À propos", "info", "systeme", "Nom de l'appareil, caractéristiques, version", "version materiel nom pc processeur memoire"),
     ("appareils", "Bluetooth et appareils", "bluetooth", None, "Bluetooth, imprimantes, souris, clavier", "peripheriques"),
     ("bluetooth", "Bluetooth", "bluetooth", "appareils", "Appareils appairés, ajouter un appareil", "casque enceinte appairer"),

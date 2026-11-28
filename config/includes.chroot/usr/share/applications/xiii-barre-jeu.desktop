@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Barre de jeu
+Comment=Par-dessus le jeu : performances, capture, son, compteur d'images (Super + G)
+Exec=xiii-barre-jeu %F
+Icon=xiii-barre-jeu
+Type=Application
+Categories=Game;Utility;XIII;
+Keywords=barre de jeu;game bar;fps;performances;capture;jeu;
