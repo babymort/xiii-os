@@ -29,7 +29,7 @@ class Ile:
         self.pilule.append(self.compacte)
         # partie dépliée
         self.rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, transition_duration=220)
-        self.grand = boite(True, 10, "ile-grande"); self.rev.set_child(self.grand); self.pilule.append(self.rev)
+        self.grand = boite(True, 10, "ile-grande"); self.rev.set_child(self.grand); self.pilule.append(self.rev); self.rev.set_visible(False)
         self.pilule.set_halign(Gtk.Align.CENTER)
         # une fois repliée, la surface doit reprendre la taille de la pilule (GTK ne rétrécit pas seul une fenêtre)
         self.rev.connect("notify::child-revealed", lambda r, _p: GLib.idle_add(self._retrecir) if not r.get_child_revealed() else None)
@@ -50,7 +50,9 @@ class Ile:
         if haut and enf is self.rev: self.pilule.reorder_child_after(self.rev, self.compacte)
 
     def _retrecir(self):
-        if self.ouverte or not self.w.get_visible(): return False
+        if self.ouverte: return False
+        self.rev.set_visible(False)        # un Revealer replié garde la largeur de son contenu : on le retire
+        if not self.w.get_visible(): return False
         self.w.set_default_size(1, 1); self.w.queue_resize()
         def verifier():
             if self.ouverte or not self.w.get_visible(): return False
@@ -77,7 +79,7 @@ class Ile:
     def ouvrir(self):
         self._src = 0
         if self.ouverte: return
-        self.ouverte = True; self.remplir(); self.pilule.add_css_class("ile-ouverte"); self.rev.set_reveal_child(True)
+        self.ouverte = True; self.remplir(); self.pilule.add_css_class("ile-ouverte"); self.rev.set_visible(True); self.rev.set_reveal_child(True)
         LS.set_keyboard_mode(self.w, LS.KeyboardMode.ON_DEMAND)
 
     def fermer(self):
