@@ -834,6 +834,37 @@ E[0]["hz"] = 60.01; s = S.frequence_dynamique(False, E, appliquer=False)
 print(("OK        " if b == [("eDP-1", 60.01)] and s == [("eDP-1", 144.0)] else "ÉCHEC     ") + "fréquence dynamique : batterie %s, secteur %s (l'écran à 60 Hz n'est pas touché)" % (b, s))
 PY
 
+echo "== Contrôle vocal, reconnaissance des sons, alerte visuelle" >> $R
+foot -T zz-vocal sh -c 'printf "\n\n   BOUTON MAGIQUE\n"; sleep 25' >/dev/null 2>&1 & sleep 2
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import controle_vocal as CV
+ok = all(CV.interpreter(p) is not None for p in ("clique sur enregistrer", "double clic sur le dossier", "défile vers le bas", "tape bonjour virgule à tous",
+                                                  "appuie sur entrée", "copier", "ferme la fenêtre", "bureau suivant", "arrête l'écoute"))
+mots = [("Fichier", 10, 10, 50, 14), ("Enregistrer", 300, 200, 90, 16), ("sous", 395, 200, 30, 16)]
+print(("OK        " if ok and CV.trouver("enregistrer sous", mots) == (362, 208) and CV.trouver("bouton annuler", mots) is None else "ÉCHEC     ")
+      + "contrôle vocal : phrases comprises, « enregistrer sous » trouvé à l'écran %s" % (CV.trouver("enregistrer sous", mots),))
+m = CV.mots_ecran(); p = CV.trouver("magique", m)
+print(("OK        " if p else "ÉCHEC     ") + "contrôle vocal : « clique sur magique » → texte lu à l'écran en %s (%d mots lus)" % (p, len(m)))
+if p: CV.pointeur_vers(*p)
+PY
+pkill -f "sleep 25"
+if [ -s /usr/share/xiii/sons/yamnet.onnx ]; then
+  espeak-ng -v fr -w /tmp/parole.wav "Bonjour, nous tournons demain matin sur le plateau numéro trois." 2>/dev/null
+  ffmpeg -loglevel quiet -y -f lavfi -i "sine=frequency=3100:duration=3,volume=0.8" -af "apulsator=hz=3:amount=1" /tmp/alarme.wav
+  for f in parole alarme; do echo "INFO      sons : $f → $(xiii-ecoute-sons --fichier /tmp/$f.wav 2>&1 | head -c 300)" >> $R; done
+  xiii-ecoute-sons --fichier /tmp/parole.wav 2>/dev/null | grep -q '"Speech"' && echo "OK        reconnaissance des sons : la parole est reconnue (modèle YAMNet sur ce PC)" >> $R || echo "ÉCHEC     reconnaissance des sons : parole non reconnue" >> $R
+else
+  echo "ÉCHEC     reconnaissance des sons : modèle YAMNet absent ($(tail -2 /tmp/sons.log 2>/dev/null))" >> $R
+fi
+xiii-ctl flash; sleep 0.25; grim -s 0.5 /out/flash-ecran.png; sleep 1.5
+python3 - >> $R 2>&1 <<'PY'
+from PIL import Image
+im = Image.open("/out/flash-ecran.png").convert("RGB"); px = list(im.getdata())
+r = sum(1 for p in px if p[0] > p[2] + 40) / len(px)
+print(("OK        " if r > 0.5 else "ÉCHEC     ") + "alerte visuelle : l'écran clignote couleur d'accent (%.0f %% de l'écran)" % (100 * r))
+PY
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

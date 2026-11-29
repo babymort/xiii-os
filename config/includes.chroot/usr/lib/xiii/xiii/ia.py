@@ -105,10 +105,18 @@ class IA(Gtk.Application):
                        "Il demande un PC récent avec au moins 8 Go de mémoire.", "attenue", wrap=True))
         ok = shutil.which("jarvis") or os.path.exists(os.path.expanduser("~/.local/bin/jarvis"))
         if ok:
-            v.append(bouton("Ouvrir OpenJarvis", "terminal", "pilule", rappel=lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-e", "jarvis"])))
+            # foot n'a pas d'option -e (le terminal s'arrêtait aussitôt) ; jarvis est dans ~/.local/bin, absent du PATH du bureau
+            lancer = ('export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"; cd ~; jarvis; c=$?; echo; '
+                      '[ $c -ne 0 ] && echo "OpenJarvis s\'est arrêté (code $c). Diagnostic : jarvis doctor"; echo "Appuyez sur Entrée pour fermer"; read x')
+            v.append(bouton("Ouvrir OpenJarvis", "terminal", "pilule", rappel=lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "--title=OpenJarvis", "sh", "-c", lancer])))
+            v.append(bouton("Diagnostic (jarvis doctor)", "stethoscope" if os.path.exists("/usr/share/xiii/lucide/stethoscope.svg") else "info", "fantome",
+                            rappel=lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "sh", "-c", 'export PATH="$HOME/.local/bin:$PATH"; jarvis doctor; echo; read -p "Entrée pour fermer" x'])))
         else:
             v.append(bouton("Installer OpenJarvis", "download", "pilule",
-                            rappel=lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-e", "sh", "-c", "curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh | bash || curl -fsSL https://raw.githubusercontent.com/open-jarvis/OpenJarvis/main/scripts/install/install.sh | bash; echo; echo 'Terminé : appuyez sur Entrée'; read x"])))
+                            rappel=lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "--title=Installation d'OpenJarvis", "sh", "-c",
+                                    # script téléchargé puis lancé (pas « curl | bash ») : sudo peut demander le mot de passe dans ce terminal
+                                    "f=$(mktemp); (curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh || curl -fsSL https://raw.githubusercontent.com/open-jarvis/OpenJarvis/main/scripts/install/install.sh) > $f "
+                                    "&& bash $f; rm -f $f; echo; echo 'Terminé : fermez ce terminal puis rouvrez le volet IA'; read x"])))
             v.append(label("L'installation (environ 3 minutes) se fait dans une fenêtre : elle installe aussi Ollama et un petit modèle.", "petit", "attenue", wrap=True))
         return v
 

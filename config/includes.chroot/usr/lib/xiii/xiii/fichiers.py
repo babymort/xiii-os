@@ -31,6 +31,13 @@ def type_txt(info):
 
 def fichier_de(info): return info.get_attribute_object("standard::file")
 
+def journal(t):
+    """~/.cache/xiii/fichiers.log : erreurs et lenteurs de Fichiers XIII (diagnostic à distance)."""
+    try:
+        os.makedirs(os.path.expanduser("~/.cache/xiii"), exist_ok=True)
+        with open(os.path.expanduser("~/.cache/xiii/fichiers.log"), "a") as f: f.write(time.strftime("%F %T ") + t.rstrip() + "\n")
+    except OSError: pass
+
 def icone_info(info, taille=18):
     g = info.get_icon()
     im = Gtk.Image.new_from_gicon(g) if g else Gtk.Image.new_from_icon_name("text-x-generic")
@@ -451,8 +458,13 @@ class Fichiers(Gtk.Application):
         return [self.choix] if getattr(self, "choix", None) else []
 
     def clic_droit_windows(self, g, n, x, y):
-        sel = self.selection()
-        pop = popover_menu(self.cv, self.menu_fichiers(sel) if sel else self.menu_dossier())
+        t0 = time.time()
+        try:
+            sel = self.selection()
+            pop = popover_menu(self.cv, self.menu_fichiers(sel) if sel else self.menu_dossier())
+        except Exception:
+            import traceback; journal("clic droit : " + traceback.format_exc()); return
+        if time.time() - t0 > 0.3: journal("clic droit lent : %.1f s dans %s" % (time.time() - t0, self.dossier))
         if pop:
             r = Gdk.Rectangle(); r.x, r.y, r.width, r.height = int(x), int(y), 1, 1; pop.set_pointing_to(r)
 
@@ -924,6 +936,7 @@ class Fichiers(Gtk.Application):
             self.recharger()
             if fini.etat in ("terminée", "erreurs"):
                 corps = fini.texte(S.humain) + ((" · " + fini.erreurs[0][1]) if fini.erreurs else "")
+                if fini.erreurs: journal("copie : %s → %s : %s" % (fini.erreurs[0][0], fini.dest, fini.erreurs[0][1]))
                 S.detacher(["notify-send", "-a", "Fichiers", "-i", "dialog-error" if fini.erreurs else "folder", "-h", "string:sound-name:" + ("dialog-error" if fini.erreurs else "complete"),
                             fini.titre + (" : erreurs" if fini.erreurs else " : terminé"), corps])
         if actives and not self._src_copies:

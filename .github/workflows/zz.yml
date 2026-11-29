@@ -27,6 +27,7 @@ jobs:
             gir1.2-webkit-6.0 gstreamer1.0-plugins-good libgl1-mesa-dri ca-certificates desktop-file-utils gtk-update-icon-cache qrencode curl python3-serial wtype python3-pil fonts-dejavu-core zip foot gir1.2-manette-0.2 network-manager iputils-ping iproute2 7zip unar wlrctl ffmpeg ffmpegthumbnailer libimage-exiftool-perl poppler-utils mpv tesseract-ocr tesseract-ocr-fra python3-dateutil socat python3-venv python3-pykeepass restic espeak-ng python3-pip unzip fdisk e2fsprogs ufw iptables rclone wf-recorder slurp zbar-tools wl-clipboard fuse3 >/dev/null
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends uxplay >/dev/null 2>&1 || echo "uxplay indisponible"
           D=config/includes.chroot/usr/share/xiii/paquets/labwc-xiii_amd64.deb; [ -f $D ] && dpkg -i $D >/dev/null && echo "labwc-XIII installé"
+          sh config/hooks/normal/0335-xiii-ecoute-sons.hook.chroot > /tmp/sons.log 2>&1 || true; tail -3 /tmp/sons.log
           pip3 install -q --break-system-packages vosk >/dev/null 2>&1 || true
           mkdir -p /usr/share/vosk && curl -fsSL --retry 3 -o /tmp/v.zip https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip && unzip -q /tmp/v.zip -d /tmp/v && mv /tmp/v/vosk-model-small-fr-0.22 /usr/share/vosk/fr || true
       - name: Installation des fichiers XIII

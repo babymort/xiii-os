@@ -81,6 +81,7 @@
     <keybind key="W-Tab"><action name="Execute" command="xiii-ctl vue" /></keybind>
     <keybind key="W-z"><action name="Execute" command="xiii-ctl dispositions" /></keybind>
     <keybind key="C-W-s"><action name="Execute" command="xiii-ctl scene" /></keybind>
+    <keybind key="W-A-v"><action name="Execute" command="xiii-controle-vocal" /></keybind>
     <keybind key="W-C-A-F11"><action name="VirtualOutputAdd" output_name="XIII-Tablette" /></keybind>
     <keybind key="W-C-A-F12"><action name="VirtualOutputRemove" output_name="XIII-Tablette" /></keybind>
     <keybind key="W-v"><action name="Execute" command="xiii-ctl presse" /></keybind>

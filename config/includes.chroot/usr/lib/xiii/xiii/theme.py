@@ -356,6 +356,7 @@ window.xiii-surface {{ background: transparent; }}
 .alttab-vide {{ border-radius: 10px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
 .scene-barre {{ background: transparent; }}
+.flash-ecran {{ background: alpha({p['accent']},0.45); }}
 .lanceur {{ padding: 10px; border-radius: 18px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
 .lanceur-liste {{ background: transparent; }} .lanceur-liste row {{ border-radius: 10px; }} .lanceur-liste row:selected {{ background: alpha({p['accent']},0.22); }}
 .scene-carte {{ padding: 8px; border-radius: 14px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}

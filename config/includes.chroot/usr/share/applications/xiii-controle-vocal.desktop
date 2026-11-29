@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Contrôle vocal
+Comment=Piloter tout l'ordinateur à la voix, hors ligne (Super + Alt + V)
+Exec=xiii-controle-vocal %F
+Icon=xiii-controle-vocal
+Type=Application
+Categories=Utility;Accessibility;;XIII;
+Keywords=voix;vocal;contrôle;accès vocal;parler;commandes;

@@ -207,8 +207,33 @@ class Shell(Gtk.Application):
         self.ecrans = Ecrans(self); GLib.idle_add(lambda: (self.ecrans.maj(), False)[1])
         # labwc-XIII : réglages alignés (animations, accent) et Scène reprise si elle était active
         GLib.timeout_add(2500, self._labwc_xiii)
+        GLib.timeout_add_seconds(8, self.maj_ecoute_sons)
         # une appli installée, retirée ou dont le logo a changé (Icônes XIII) : barre des tâches et menu Démarrer à jour
         self._moni_apps = Gio.AppInfoMonitor.get(); self._moni_apps.connect("changed", lambda *_: self.applis_changees())
+
+    def maj_ecoute_sons(self):
+        """Reconnaissance des sons (Accessibilité) : le service d'écoute tourne seulement quand l'option est active."""
+        p = getattr(self, "_proc_sons", None); voulu = bool(self.cfg.get("sons_actif")) and os.path.exists("/usr/share/xiii/sons/yamnet.onnx")
+        if voulu and (p is None or p.poll() is not None):
+            try: self._proc_sons = subprocess.Popen(["xiii-ecoute-sons"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError: self._proc_sons = None
+        elif not voulu and p is not None and p.poll() is None:
+            p.terminate(); self._proc_sons = None
+        return False
+
+    def flash_ecran(self, n=3):
+        """L'écran clignote (alerte visuelle pour les personnes malentendantes) : voile clair plein écran, 3 fois."""
+        if not getattr(self, "_flash", None):
+            w = Gtk.Window(application=self); LS.init_for_window(w); LS.set_namespace(w, "xiii-flash"); LS.set_layer(w, LS.Layer.OVERLAY)
+            for e in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT): LS.set_anchor(w, e, True)
+            LS.set_exclusive_zone(w, -1); LS.set_keyboard_mode(w, LS.KeyboardMode.NONE); w.add_css_class("flash-ecran"); w.set_child(Gtk.Box())
+            w.set_can_target(False); self._flash = w
+        etat = {"k": 0}
+        def pas():
+            etat["k"] += 1
+            if etat["k"] > 2 * n: self._flash.set_visible(False); return False
+            self._flash.set_visible(etat["k"] % 2 == 1); return True
+        GLib.timeout_add(220, pas); pas()
 
     def _labwc_xiii(self):
         from . import labwc_xiii as LX
@@ -336,6 +361,7 @@ class Shell(Gtk.Application):
             self.fermer(); self.dispositions.ouvrir(); return
         if nom.startswith("mode-"):          # xiii-ctl mode-classique : change de mode (utilisé par la console du mode Gaming)
             config.modifier(mode_bureau=nom[5:]); return
+        if nom == "flash": self.flash_ecran(); return
         if nom == "lanceur":                 # Alt + Espace : recherche au centre de l'écran
             if not hasattr(self, "lanceur"):
                 from .lanceur import Lanceur; self.lanceur = Lanceur(self)
@@ -1679,6 +1705,7 @@ class Shell(Gtk.Application):
         if any(ancien.get(k) != cfg.get(k) for k in ("concentration", "concentration_fin", "concentration_modes")):
             GLib.idle_add(lambda: (self.maj_concentration(), False)[1])
         if hasattr(self, "ile") and any(ancien.get(k) != cfg.get(k) for k in ("ile_survol", "ile_minuteur", "ile_tally", "ile_media", "ile_meteo")): self.ile.maj()
+        if ancien.get("sons_actif") != cfg.get("sons_actif"): self.maj_ecoute_sons()
         self.liberer_bientot(22)
         if ancien["barre_alignement"] != cfg["barre_alignement"] or ancien["barre_meteo"] != cfg["barre_meteo"] or ancien["barre_recherche"] != cfg["barre_recherche"]:
             self.placer_barre(); self.aligner_menu()

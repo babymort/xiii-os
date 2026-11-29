@@ -74,6 +74,23 @@ class Tache:
             self.etat = "copie"
         return True
 
+    def _par_rclone(self, s, d, n):
+        """Fichier d'un cloud monté (OneDrive, Drive…) illisible par le montage : copie directe depuis le cloud avec rclone."""
+        try:
+            from . import lecteurs as LEC
+            e = LEC.etat_cloud(s)
+            if not e or e[0] not in ("cloud", "horsligne") or not e[2]: return False
+            import subprocess
+            for f in (d, d + ".xiii-partiel"):
+                if os.path.exists(f) and os.path.getsize(f) == 0: os.remove(f)
+            if os.path.exists(d + ".xiii-partiel"): os.remove(d + ".xiii-partiel")
+            r = subprocess.run(["rclone", "copyto", "%s:%s" % (LEC.ident(e[2]["nom"]), e[3]), d], capture_output=True, text=True, timeout=6 * 3600)
+            if r.returncode == 0 and os.path.exists(d):
+                self.fait += n; self.par_cloud = getattr(self, "par_cloud", 0) + 1; return True
+            self.erreurs.append((s, "copie directe depuis le cloud impossible : " + (r.stderr or r.stdout).strip()[-200:])); return None
+        except Exception as ex:
+            self.erreurs.append((s, "copie directe depuis le cloud impossible : %s" % ex)); return None
+
     def lancer(self):
         self.etat = "préparation"; plan = []
         for p in self.sources:
@@ -102,7 +119,8 @@ class Tache:
                 elif not self._copier_fichier(s, d): break
                 self.nb_fait += 1
             except OSError as e:
-                self.erreurs.append((s, str(e)))
+                if not self._par_rclone(s, d, n): self.erreurs.append((s, str(e)))
+                else: self.nb_fait += 1
         if self.deplacer and not self.annule and not self.erreurs:    # déplacement entre disques : source effacée seulement si tout est bien copié
             for p in self.sources:
                 if os.path.lexists(p):

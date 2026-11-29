@@ -2926,8 +2926,18 @@ class Parametres(Gtk.Application):
             except ValueError:
                 try: d = datetime.datetime.strptime(e_date.get_text().strip() + " " + e_h.get_text().strip(), "%d/%m/%Y %H:%M")
                 except ValueError: self.toast("Format attendu : 27/11/2026 et 14:30 (ou 14:30:00)"); return
-            S.en_fond(S.admin, lambda r: (self.toast("Date et heure réglées : " + d.strftime("%d/%m/%Y %H:%M:%S")) if not isinstance(r, Exception) and r[0] else self.toast("Réglage impossible"), self.aller(cle, False)),
-                      "timedatectl set-ntp false && timedatectl set-time '%s' && (hwclock --systohc 2>/dev/null || true)" % d.strftime("%Y-%m-%d %H:%M:%S"))
+            # la synchronisation automatique met un instant à s'arrêter (sinon « Automatic time synchronization is enabled ») ;
+            # sans timesyncd, « set-ntp » échoue : on continue quand même, et « date -s » prend le relais si timedatectl refuse
+            t = d.strftime("%Y-%m-%d %H:%M:%S")
+            cmd = ("timedatectl set-ntp false 2>/dev/null; systemctl stop systemd-timesyncd chrony ntpsec 2>/dev/null; "
+                   "for i in 1 2 3 4 5; do timedatectl set-time '%s' 2>/tmp/xiii-heure.err && break; sleep 1; done "
+                   "|| date -s '%s' >/dev/null; hwclock --systohc 2>/dev/null; true") % (t, t)
+            def fin(r):
+                ecart = abs((datetime.datetime.now() - d).total_seconds())
+                self.toast("Date et heure réglées : " + datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S") if ecart < 120
+                           else "Réglage impossible : %s" % ((r[1] if not isinstance(r, Exception) else str(r)) or "mot de passe refusé ?")[-120:])
+                self.aller(cle, False)
+            S.en_fond(S.admin, fin, cmd)
         man.append(e_date); man.append(e_h); man.append(bouton("Régler", None, "pilule", rappel=appliquer_heure))
         c.append(reglage("calendar-clock" if os.path.exists(theme.LUCIDE + "/calendar-clock.svg") else "calendar", "Régler la date et l'heure à la main",
                          "Coupe la synchronisation automatique (plateau sans Internet, horloge à caler sur un timecode…)", droite=man))
@@ -2976,6 +2986,22 @@ class Parametres(Gtk.Application):
                          droite=deroulant([("pc", "Le son du PC"), ("micro", "Le micro (personne en face)")], self.cfg.get("soustitres_source", "pc"), lambda v: self.regler(soustitres_source=v), 230)))
         c.append(reglage("type", "Taille des sous-titres", "", droite=dim(curseur(self.cfg.get("soustitres_taille", 28), lambda v: self.regler(soustitres_taille=int(v)), 18, 56, 2, 400), 260)))
         c.append(info("La reconnaissance est en français. Le copier, en haut à droite des sous-titres, met toute la transcription dans le presse-papiers."))
+        # reconnaissance des sons (modèle YAMNet, sur ce PC)
+        from . import ecoute_sons as ES
+        c.append(groupe_titre("Reconnaissance des sons"))
+        if not os.path.exists(ES.MODELE):
+            c.append(info("Le modèle de reconnaissance des sons n'est pas encore installé : faites une mise à jour d'OS XIII (Paramètres › Mises à jour)."))
+        else:
+            c.append(reglage("ear", "Prévenir quand un son est reconnu", "Notification et écran qui clignote : sonnette, bébé, alarme incendie… Le micro écoute en continu ; "
+                             "tout est reconnu sur ce PC, aucun son n'est enregistré ni envoyé", droite=interrupteur(self.cfg.get("sons_actif", False), lambda on: self.regler(sons_actif=on))))
+            actives = set(self.cfg.get("sons_categories") or ES.DEFAUT)
+            g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=4)
+            for k, (nom, _ic, _c) in ES.CATEGORIES.items():
+                cb = Gtk.CheckButton(label=nom, active=k in actives)
+                def bascule(w, k=k):
+                    a = set(self.cfg.get("sons_categories") or ES.DEFAUT); (a.add if w.get_active() else a.discard)(k); self.regler(sons_categories=sorted(a))
+                cb.connect("toggled", bascule); g.append(cb)
+            c.append(g)
         c.append(groupe_titre("Son"))
         c.append(reglage("volume-2", "Son mono, sons d'alerte, volume", "", clic=lambda: self.aller("son")))
         c.append(reglage("bell", "Notifications", "Durée d'affichage, ne pas déranger", clic=lambda: self.aller("notifications")))
@@ -2983,6 +3009,10 @@ class Parametres(Gtk.Application):
     def p_saisie(self, c, cle):
         from . import acces as AC
         e = AC.etat()
+        c.append(groupe_titre("Contrôle vocal"))
+        c.append(reglage("mic-vocal", "Piloter l'ordinateur à la voix", "Super + Alt + V. « Clique sur Enregistrer », « tape bonjour », « défile vers le bas », « ferme la fenêtre », "
+                         "« ouvre Fichiers », « arrête l'écoute »… Reconnu sur ce PC, hors ligne",
+                         droite=bouton("Activer / couper", None, "pilule", rappel=lambda: S.detacher("xiii-controle-vocal"))))
         c.append(groupe_titre("Clavier"))
         rem = os.path.exists("/etc/keyd/xiii-remanentes.conf")
         c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante : Ctrl puis C fait Ctrl + C, une touche après l'autre",
