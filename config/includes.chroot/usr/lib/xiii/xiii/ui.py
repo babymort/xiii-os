@@ -2,7 +2,8 @@
 # Application développée par Matthieu Lamotte.
 import unicodedata
 from gi.repository import Gtk, Gdk, GLib, Pango
-from . import theme
+from . import theme, i18n
+i18n.installer()          # interface en anglais si la langue d'affichage est l'anglais
 
 ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a"}
 

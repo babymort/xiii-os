@@ -2963,6 +2963,8 @@ class Parametres(Gtk.Application):
                                            ("es_ES.UTF-8", "Español"), ("de_DE.UTF-8", "Deutsch"), ("it_IT.UTF-8", "Italiano")], cur,
                                           lambda v: S.en_fond(S.admin, lambda r: self.toast("Langue enregistrée — reconnectez-vous"),
                                                               "sed -i 's/^# *%s/%s/' /etc/locale.gen && locale-gen && localectl set-locale LANG=%s" % (v.replace(".", "\\."), v.replace(".", "\\."), v)), 260)))
+        c.append(reglage("languages", "Interface d'OS XIII", "Anglais : bureau, menus, Fichiers, Paramètres (les textes pas encore traduits restent en français). Au prochain lancement des applis.",
+                         droite=deroulant([("", "Comme la langue du système"), ("fr", "Français"), ("en", "English")], self.cfg.get("langue", ""), lambda v: self.regler(langue=v), 220)))
         c.append(reglage("keyboard", "Clavier", "Disposition et raccourcis", clic=lambda: self.aller("clavier")))
 
     # ---- Phase L : aides (vision, audition, saisie)

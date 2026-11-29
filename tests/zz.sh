@@ -916,6 +916,23 @@ ok = "53:53/udp" in c and "FTLCONF_webserver_api_password=x" in c and all(k in P
 print(("OK        " if ok else "ÉCHEC     ") + "pack : Stirling PDF, Pi-hole, Chatwoot (Podman), VoiceStudio, Dyad (%d logiciels)" % len(P.PACK))
 PY
 
+echo "== Interface en anglais" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"
+from xiii import config; config.modifier(_histo=False, langue="en")
+import gi; gi.require_version("Gtk", "4.0")
+from xiii import ui; from gi.repository import Gtk
+a = Gtk.Label(label="Annuler").get_text(); b = ui.bouton("Toutes les applications").get_child()
+c = Gtk.DropDown.new_from_strings(["Moitiés", "Tiers"]).get_model().get_string(0)
+from xiii.i18n import tr; d = tr("%d élément(s) · %s" % (3, "2 Go"))
+ok = a == "Cancel" and c == "Halves" and d == "3 item(s) · 2 Go"
+print(("OK        " if ok else "ÉCHEC     ") + "anglais : %r, %r, %r" % (a, c, d))
+PY
+xiii-parametres --page systeme > /out/p-en.log 2>&1 & sleep 3; grim -s 0.5 /out/parametres-anglais.png; pkill -f xiii.parametres
+xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/menu-anglais.png; xiii-ctl fermer
+grep -q Traceback /out/p-en.log && { echo "PLANTAGE  Paramètres en anglais"; grep -A6 Traceback /out/p-en.log | tail -6; } >> $R
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, langue="")'
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1
