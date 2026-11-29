@@ -64,7 +64,7 @@ class Lanceur:
             from .pages_index import INDEX
             for cle, t, ic, chemin, mots in INDEX:
                 if q in sans_accents(t + " " + mots):
-                    R.append((ic, None, t, "Paramètres · " + chemin, lambda c=cle: S.detacher(["xiii-parametres", "--page", c])))
+                    R.append((ic, None, t, chemin if chemin.startswith("Paramètres") else "Paramètres · " + chemin, lambda c=cle: S.detacher(["xiii-parametres", "--page", c])))
                     if sum(1 for x in R if x[3].startswith("Paramètres")) >= 3: break
         except Exception: pass
         self._afficher(R)
