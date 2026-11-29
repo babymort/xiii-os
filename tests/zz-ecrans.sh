@@ -35,6 +35,7 @@ if labwc --version 2>&1 | grep -q xiii; then
   foot -T zz-ecran2 sh -c 'sleep 40' >/dev/null 2>&1 & sleep 2; cap 2 b
   pg 600; foot -T zz-ecran1 sh -c 'sleep 40' >/dev/null 2>&1 & sleep 2; cap 1 b
   pg 1900; wtype -M logo -M alt -k 2 -m alt -m logo; sleep 1.2; cap 2 c; cap 1 c; grim -s 0.5 /out/ecrans-bureau2-ecran2.png
+  grep -q "HEADLESS-2 2" ${XDG_RUNTIME_DIR:-/tmp}/xiii-bureau-ecran 2>/dev/null && echo "OK        bureaux par écran : la barre sait que l'écran 2 est passé au bureau 2 (le bureau principal ne change pas)" >> $R || echo "ÉCHEC     bureaux par écran : signal pour la barre « $(cat ${XDG_RUNTIME_DIR:-/tmp}/xiii-bureau-ecran 2>&1) »" >> $R
   pg 1900; wtype -M logo -M alt -k 1 -m alt -m logo; sleep 1.2; cap 2 d
   python3 - >> $R 2>&1 <<'PY'
 from PIL import Image, ImageChops

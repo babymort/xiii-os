@@ -81,6 +81,8 @@
     <keybind key="W-Tab"><action name="Execute" command="xiii-ctl vue" /></keybind>
     <keybind key="W-z"><action name="Execute" command="xiii-ctl dispositions" /></keybind>
     <keybind key="C-W-s"><action name="Execute" command="xiii-ctl scene" /></keybind>
+    <keybind key="W-C-A-F11"><action name="VirtualOutputAdd" output_name="XIII-Tablette" /></keybind>
+    <keybind key="W-C-A-F12"><action name="VirtualOutputRemove" output_name="XIII-Tablette" /></keybind>
     <keybind key="W-v"><action name="Execute" command="xiii-ctl presse" /></keybind>
     <keybind key="W-period"><action name="Execute" command="xiii-ctl emoji" /></keybind>
     <keybind key="W-semicolon"><action name="Execute" command="xiii-ctl emoji" /></keybind>

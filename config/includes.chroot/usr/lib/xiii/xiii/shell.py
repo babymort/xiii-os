@@ -361,6 +361,11 @@ class Shell(Gtk.Application):
         if nom.startswith("bureau-"):          # bureaux virtuels : bureau-est-2|left|right, bureau-nouveau, bureau-retirer
             from . import bureaux as BX
             if nom.startswith("bureau-est-"):
+                # labwc-XIII, bureaux par écran : si le changement concernait un écran secondaire, le bureau principal ne bouge pas
+                try:
+                    fe = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-bureau-ecran")
+                    if time.time() - os.path.getmtime(fe) < 0.8: return
+                except OSError: pass
                 self.bureau_change(BX.noter(nom[11:]))
             elif nom == "bureau-nouveau":
                 n = BX.ajouter()
@@ -1357,6 +1362,7 @@ class Shell(Gtk.Application):
             if sur_batt == getattr(self, "_sur_batt", None): return
             premier = getattr(self, "_sur_batt", None) is None; self._sur_batt = sur_batt
             S.en_fond(S.regler_profil, None, "power-saver" if sur_batt else "balanced")
+            if self.cfg.get("frequence_dynamique", True): S.en_fond(S.frequence_dynamique, None, sur_batt)     # 60 Hz sur batterie
             if not premier: S.detacher(["notify-send", "-a", "OS XIII", "-i", "battery", "Économie d'énergie" if sur_batt else "Sur secteur",
                                        "Sur batterie : performances réduites pour durer plus longtemps." if sur_batt else "Performances normales rétablies."])
         try:

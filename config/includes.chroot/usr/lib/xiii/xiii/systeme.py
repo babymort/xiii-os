@@ -579,3 +579,19 @@ def allegement_auto():
                   "Ce PC a %.1f Go de mémoire : les effets visuels sont coupés pour garder un bureau fluide. "
                   "Paramètres › Effets visuels pour les rallumer." % (tot / 1024 ** 3)])
     return leger
+
+
+# ================================================================ TAUX DE RAFRAÎCHISSEMENT DYNAMIQUE
+def frequence_dynamique(sur_batterie, ecrans_=None, appliquer=True):
+    """Comme Windows 11 : sur batterie, les écrans qui montent au-delà de 60 Hz repassent à 60 Hz (le plus proche) ;
+    sur secteur, chacun reprend sa fréquence la plus haute à la même définition. Renvoie [(écran, Hz choisis)]."""
+    r = []
+    for e in (ecrans_ if ecrans_ is not None else ecrans()):
+        if not e.get("actif") or not e.get("modes") or e["nom"].startswith(("HEADLESS", "XIII-")): continue
+        meme = [m for m in e["modes"] if m[0] == e["w"] and m[1] == e["h"]]
+        if not meme or max(m[2] for m in meme) <= 61: continue          # écran à 60 Hz : rien à faire
+        cible = (min(meme, key=lambda m: abs(m[2] - 60)) if sur_batterie else max(meme, key=lambda m: m[2]))
+        if abs(cible[2] - e["hz"]) < 0.5: continue
+        r.append((e["nom"], cible[2]))
+        if appliquer: sh(["wlr-randr", "--output", e["nom"], "--mode", "%dx%d@%.3fHz" % cible], 8)
+    return r

@@ -811,6 +811,29 @@ PY
 sleep 3; pkill -f "sleep 30"
 grep -q Traceback /out/shell.log && grep -B2 -A8 "Traceback" /out/shell.log | grep -E "perf|lanceur|Lanceur|Performances|semaine|alttab|AltTab" | head -3 | sed 's/^/PLANTAGE  /' >> $R
 
+echo "== Tablette en second écran, fréquence d'écran dynamique" >> $R
+if labwc --version 2>&1 | grep -q xiii; then
+  xiii-tablette --auto > /out/tablette.log 2>&1 & sleep 6
+  wlr-randr | grep -q "^XIII-Tablette" && echo "OK        second écran : écran virtuel « XIII-Tablette » créé ($(wlr-randr | grep -A3 '^XIII-Tablette' | grep -m1 current | tr -s ' '))" >> $R || echo "ÉCHEC     second écran : pas d'écran virtuel ($(tail -2 /out/tablette.log))" >> $R
+  foot -T zz-tablette sh -c 'sleep 20' >/dev/null 2>&1 & sleep 1
+  curl -s -m 4 http://127.0.0.1:8792/image.jpg -o /out/tablette-vue.jpg; [ -s /out/tablette-vue.jpg ] && echo "OK        second écran : la tablette reçoit l'image de l'écran virtuel ($(stat -c %s /out/tablette-vue.jpg) octets)" >> $R || echo "ÉCHEC     second écran : aucune image servie" >> $R
+  grim -o XIII-Tablette -s 0.5 /out/tablette-ecran.png 2>/dev/null
+  pkill -f "from xiii.tablette import"; sleep 1.5; pkill -f "sleep 20"
+  wlr-randr | grep -q "^XIII-Tablette" && { wtype -M logo -M ctrl -M alt -k F12 -m alt -m ctrl -m logo; echo "INFO      second écran : retiré par le raccourci après fermeture brutale de l'appli" >> $R; } || echo "OK        second écran : retiré à la fermeture" >> $R
+  grep -q Traceback /out/tablette.log && { echo "PLANTAGE  Second écran XIII"; grep -A6 Traceback /out/tablette.log | tail -6; } >> $R
+else
+  echo "INFO      second écran : labwc de Debian (sans labwc-XIII)" >> $R
+fi
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import systeme as S
+E = [dict(nom="eDP-1", actif=True, w=1920, h=1080, hz=144.0, modes=[(1920, 1080, 144.0), (1920, 1080, 60.01), (1280, 720, 60.0)]),
+     dict(nom="HDMI-A-1", actif=True, w=1920, h=1080, hz=60.0, modes=[(1920, 1080, 60.0)])]
+b = S.frequence_dynamique(True, E, appliquer=False)
+E[0]["hz"] = 60.01; s = S.frequence_dynamique(False, E, appliquer=False)
+print(("OK        " if b == [("eDP-1", 60.01)] and s == [("eDP-1", 144.0)] else "ÉCHEC     ") + "fréquence dynamique : batterie %s, secteur %s (l'écran à 60 Hz n'est pas touché)" % (b, s))
+PY
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

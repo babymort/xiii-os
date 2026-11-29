@@ -503,6 +503,8 @@ class Parametres(Gtk.Application):
         c.append(reglage("battery-charging" if os.path.exists(theme.LUCIDE + "/battery-charging.svg") else "battery", "Économie automatique sur batterie",
                          "Mode Économie dès que le portable est débranché, retour au mode Équilibré sur secteur",
                          droite=interrupteur(cfg.get("energie_auto", True), lambda v: self.regler(energie_auto=v))))
+        c.append(reglage("monitor", "Fréquence d'écran dynamique", "Sur batterie, un écran à 120 / 144 Hz repasse à 60 Hz ; sur secteur, il reprend sa fréquence la plus haute (comme Windows 11)",
+                         droite=interrupteur(cfg.get("frequence_dynamique", True), lambda v: self.regler(frequence_dynamique=v))))
         c.append(groupe_titre("Démarrage"))
         try:
             L = json.load(open(os.path.expanduser("~/.local/share/xiii/demarrages.json")))

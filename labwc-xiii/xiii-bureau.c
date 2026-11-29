@@ -569,6 +569,15 @@ xiii_bureau_action(struct server *server, struct view *view, struct workspace *c
 		ecran_regler(o, idx);
 	}
 	ecran_appliquer(o);
+	/* la barre d'OS XIII apprend que ce changement de bureau concernait un écran secondaire (pas le bureau principal) */
+	const char *d = getenv("XDG_RUNTIME_DIR");
+	char chemin[512];
+	snprintf(chemin, sizeof(chemin), "%s/xiii-bureau-ecran", d ? d : "/tmp");
+	FILE *f = fopen(chemin, "w");
+	if (f) {
+		fprintf(f, "%s %d\n", o->wlr_output ? o->wlr_output->name : "?", ecran_idx(o, true) + 1);
+		fclose(f);
+	}
 	return true;
 }
 

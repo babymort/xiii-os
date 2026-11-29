@@ -18,6 +18,7 @@ EXCEPTIONS = {
     "ndi": ("NDI", "Sources NDI et retours plateau sur le réseau", [("5959:5990", "tcp"), ("5959:5990", "udp"), ("6960:6990", "tcp"), ("7960:7990", "tcp")], True),
     "tally": ("Tally XIII", "Téléphones et boîtiers de tally (page web, port 8790)", [("8790", "tcp")], True),
     "diffusion": ("Diffusion de l'écran (Diffuser XIII)", "Montrer l'écran dans le navigateur d'une TV ou d'un téléphone (port 8791)", [("8791", "tcp")], True),
+    "tablette": ("Tablette en second écran", "Une tablette du réseau affiche un écran de plus (Second écran XIII, port 8792)", [("8792", "tcp")], True),
     "partage": ("Partage d'un dossier (Transferts XIII)", "Dossier partagé par lien sur le réseau local", [("8800:8819", "tcp")], True),
     "sunshine": ("Sunshine (jeu à distance)", "Diffuser ce PC vers Moonlight", [("47984:47990", "tcp"), ("48010", "tcp"), ("47998:48000", "udp")], False),
     "ssh": ("Connexion à distance (SSH)", "Prendre la main sur ce PC en ligne de commande", [("22", "tcp")], False),

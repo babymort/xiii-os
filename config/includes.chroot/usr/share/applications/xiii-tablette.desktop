@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Second écran XIII
+Comment=Une tablette ou un autre PC devient un second écran (façon Sidecar)
+Exec=xiii-tablette %F
+Icon=xiii-tablette
+Type=Application
+Categories=Utility;System;;XIII;
+Keywords=tablette;second écran;sidecar;duet;écran virtuel;ipad;
