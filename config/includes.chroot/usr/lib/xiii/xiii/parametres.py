@@ -1826,7 +1826,16 @@ class Parametres(Gtk.Application):
         c.append(reglage("image", "Image de l'écran de verrouillage", "", droite=bouton("Parcourir", None, "pilule", rappel=lambda: self.choisir_image("verrou_fond"))))
         c.append(reglage("image", "Utiliser le fond d'écran actuel", "", droite=bouton("Utiliser", None, "fantome", rappel=lambda: self.regler(verrou_fond=cfg["fond"]))))
         c.append(reglage("timer", "Verrouillage automatique", "Délai et options", clic=lambda: self.aller("alimentation")))
-        c.append(reglage("lock", "Verrouiller maintenant", "Super + L", droite=bouton("Verrouiller", None, "fantome", rappel=lambda: S.detacher("swaylock -f"))))
+        c.append(reglage("lock", "Verrouiller maintenant", "Super + L", droite=bouton("Verrouiller", None, "fantome", rappel=lambda: S.detacher("xiii-verrou"))))
+        c.append(groupe_titre("Widgets sur l'écran verrouillé"))
+        dispo = bool(glob.glob("/usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.*"))
+        c.append(reglage("layout-dashboard", "Écran verrouillé XIII", "Horloge, date et widgets ci-dessous" if dispo else "Indisponible sur ce PC : écran verrouillé classique",
+                         droite=interrupteur(cfg.get("verrou_xiii", True) and dispo, lambda v: self.regler(verrou_xiii=v))))
+        from .verrou import WIDGETS as VW
+        choix = cfg.get("verrou_widgets", [k for k, _ in VW])
+        for k, nom in VW:
+            c.append(reglage({"meteo": "cloud-sun", "agenda": "calendar-clock", "batterie": "battery-medium", "media": "music"}[k], nom, None,
+                             droite=interrupteur(k in choix, lambda v, k=k: self.regler(verrou_widgets=[x for x, _ in VW if (x == k and v) or (x != k and x in cfg.get("verrou_widgets", [y for y, _ in VW]))]))))
         # ---- écran de connexion (au démarrage, avant d'ouvrir la session)
         c.append(groupe_titre("Écran de connexion"))
         av = cfg.get("connexion_avatar")

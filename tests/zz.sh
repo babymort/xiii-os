@@ -1127,5 +1127,18 @@ python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import app
 L=[(a.get_display_name(), a.get_id()) for a in apps.toutes()]
 import collections; c=collections.Counter(n.lower() for n,_ in L)
 for n,i in L: print(("DOUBLON   " if c[n.lower()]>1 else "          ")+n+"  ("+i+")")' >> $R 2>&1
+echo "== Écran verrouillé XIII (widgets)" >> $R
+E="${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou-actif"
+if ls /usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.? >/dev/null 2>&1; then
+  echo root:zz | chpasswd; xiii-verrou; sleep 4; grim -s 0.5 /out/verrou-xiii.png
+  [ -e "$E" ] && echo "OK        verrouillage : écran XIII verrouillé (ext-session-lock)" >> $R || { echo "ÉCHEC     verrouillage XIII : $(pgrep -x swaylock >/dev/null && echo 'swaylock a pris le relais' || echo 'rien')"; tail -5 "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log"; } >> $R
+  wtype "faux"; wtype -k Return; sleep 4
+  [ -e "$E" ] && echo "OK        verrouillage : mauvais mot de passe refusé" >> $R || echo "ÉCHEC     verrouillage : mauvais mot de passe accepté ?" >> $R
+  wtype "zz"; wtype -k Return; sleep 4; grim -s 0.5 /out/verrou-apres.png
+  [ ! -e "$E" ] && ! pgrep -f "from xiii.verrou import" >/dev/null && echo "OK        verrouillage : bon mot de passe, session rendue" >> $R || echo "ÉCHEC     verrouillage : toujours verrouillé avec le bon mot de passe" >> $R
+  grep -q Traceback "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" && { echo "PLANTAGE  xiii-verrou"; grep -A6 Traceback "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" | tail -6; } >> $R
+else
+  echo "ABSENT    gtk4-layer-shell 1.3 (workflow « gtk4-layer-shell récent » pas encore passé) : verrouillage classique" >> $R
+fi
 echo "== Fin" >> $R
 labwc --exit

@@ -225,7 +225,7 @@ class Coins:
         a = self.shell.cfg.get("coins", {}).get(c, "rien"); sh = self.shell
         if a == "bureau": sh.afficher_bureau()
         elif a == "vue": sh.basculer("vue")
-        elif a == "verrouiller": S.detacher("swaylock -f")
+        elif a == "verrouiller": S.detacher("xiii-verrou")
         elif a != "rien": sh.basculer(a)
 
 # ================================================================================ PRESSE-PAPIERS

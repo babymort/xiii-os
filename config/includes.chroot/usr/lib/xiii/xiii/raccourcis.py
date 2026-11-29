@@ -37,6 +37,7 @@ COMMANDES = {
     "xiii-ctl emoji": ("Émojis", "Système et bureau"),
     "xiii-ctl bureau": ("Afficher le bureau", "Système et bureau"),
     "xiii-ctl widgets": ("Widgets", "Système et bureau"),
+    "xiii-verrou": ("Verrouiller la session", "Système et bureau"),
     "swaylock -f": ("Verrouiller la session", "Système et bureau"),
     "labwc --reconfigure": ("Recharger la configuration", "Système et bureau"),
     "xiii-parametres": ("Paramètres", "Applications"),

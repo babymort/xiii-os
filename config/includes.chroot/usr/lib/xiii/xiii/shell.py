@@ -963,7 +963,7 @@ class Shell(Gtk.Application):
         pn = Gtk.Button(); pn.add_css_class("hb"); pn.set_tooltip_text("Votre compte")
         pb = boite(False, 0); pb.add_css_class("pastille-nom"); pb.append(label(nomu.split()[0][:14] if nomu else "Moi")); pn.set_child(pb)
         pn.connect("clicked", lambda pn: popover_menu(pn, [("user", "Votre compte", lambda: self.parametres("compte")), ("palette", "Thème et couleurs", lambda: self.parametres("theme")),
-                                                          ("clapperboard", "Profil de travail", lambda: self.menu_profils(pn)), None, ("lock", "Verrouiller", lambda: S.detacher("swaylock -f"))]))
+                                                          ("clapperboard", "Profil de travail", lambda: self.menu_profils(pn)), None, ("lock", "Verrouiller", lambda: S.detacher("xiii-verrou"))]))
         clic_droit(pn, lambda: self.parametres("compte"))
         fin.append(pn)
         self.h_alim = Gtk.Button(); self.h_alim.add_css_class("hb"); self.h_alim.set_tooltip_text("Session — clic droit : paramètres")
@@ -1521,7 +1521,7 @@ class Shell(Gtk.Application):
         if not self.cfg.get("temps_ecran", True) or not self.fenetres or not self.fenetres.ok: return True
         f = next((f for f in self.fenetres.liste() if f.active), None)
         if f is None or f.reduite: return True
-        if subprocess.run(["pgrep", "-x", "swaylock"], capture_output=True).returncode == 0: return True
+        if subprocess.run(["pgrep", "-x", "swaylock"], capture_output=True).returncode == 0 or os.path.exists(os.path.join(GLib.get_user_runtime_dir(), "xiii-verrou-actif")): return True
         a = apps.pour_fenetre(f.app_id); nom = a.get_display_name() if a else (f.app_id or "Autre")
         from . import temps_ecran as TE
         try: total = TE.ajouter(nom, 30)
@@ -1784,8 +1784,8 @@ class Shell(Gtk.Application):
             if c.get("veille_mode", "aucun") != "aucun" and int(c.get("veille_delai", 0)) > 0:
                 cmd += ["timeout", str(int(c["veille_delai"])), "xiii-veille", "resume", "pkill -f xiii.veille"]
             if c["verrou_actif"] and int(c["veille_ecran"]) > 0:
-                cmd += ["timeout", str(int(c["veille_ecran"])), "pkill -f xiii.veille; swaylock -f"]
-            cmd += ["before-sleep", "swaylock -f"]
+                cmd += ["timeout", str(int(c["veille_ecran"])), "pkill -f xiii.veille; xiii-verrou"]
+            cmd += ["before-sleep", "xiii-verrou"]
             self.processus("veille", cmd)
         if premier: self.automontage()
         if premier:
@@ -2015,7 +2015,7 @@ class MenuDemarrer:
             pied.append(bouton(None, ic, "plat", taille=18, tip=tip, rappel=rap))
         self.b_power = bouton(None, "power", "plat", taille=18, role="c", tip="Marche / arrêt")
         self.b_power.connect("clicked", lambda *_: popover_menu(self.b_power, [
-            ("lock", "Verrouiller", lambda: (shell.fermer(), S.detacher("swaylock -f"))), ("moon", "Mettre en veille", lambda: (shell.fermer(), S.detacher("systemctl suspend"))),
+            ("lock", "Verrouiller", lambda: (shell.fermer(), S.detacher("xiii-verrou"))), ("moon", "Mettre en veille", lambda: (shell.fermer(), S.detacher("systemctl suspend"))),
             ("log-out", "Se déconnecter", lambda: S.detacher("labwc --exit")), None,
             ("rotate-ccw", "Redémarrer", lambda: S.detacher("systemctl reboot")), ("power", "Éteindre", lambda: S.detacher("systemctl poweroff"))]))
         pied.append(self.b_power); w.append(pied)

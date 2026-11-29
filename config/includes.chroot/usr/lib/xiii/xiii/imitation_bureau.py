@@ -296,7 +296,7 @@ class MenusMac:
                 ("Forcer à quitter…", "Ctrl Maj Échap", lambda: S.detacher("xiii-taches")), None,
                 ("Suspendre l'activité", "", lambda: S.detacher("systemctl suspend")), ("Redémarrer…", "", lambda: S.detacher("systemctl reboot")),
                 ("Éteindre…", "", lambda: S.detacher("systemctl poweroff")), None,
-                ("Verrouiller l'écran", "Super L", lambda: S.detacher("swaylock -f")), ("Fermer la session de %s…" % nom, "", lambda: S.detacher("labwc --exit"))]
+                ("Verrouiller l'écran", "Super L", lambda: S.detacher("xiii-verrou")), ("Fermer la session de %s…" % nom, "", lambda: S.detacher("labwc --exit"))]
 
     def menu_appli(self):
         sh = self.sh; f = self.active(); n = self.nom_appli()

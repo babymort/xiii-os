@@ -388,7 +388,7 @@ class Alimentation(Panneau):
     def construire(self):
         w = self.widget
         w.append(entete("power", "Session", self.shell, None))
-        for ic, nom, cmd in (("lock", "Verrouiller", "swaylock -f"), ("moon", "Mettre en veille", "systemctl suspend"),
+        for ic, nom, cmd in (("lock", "Verrouiller", "xiii-verrou"), ("moon", "Mettre en veille", "systemctl suspend"),
                              ("log-out", "Se déconnecter", "labwc --exit"), ("rotate-ccw", "Redémarrer", "systemctl reboot"),
                              ("power", "Éteindre", "systemctl poweroff")):
             b = bouton(nom, ic, "ligne", "plat", taille=17, rappel=lambda c=cmd: (self.shell.fermer(), S.detacher(c)))

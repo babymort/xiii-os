@@ -1,0 +1,15 @@
+#!/bin/sh
+# OS XIII — verrouiller l'écran : écran XIII avec widgets (xiii.verrou), sinon swaylock. Rend la main une fois verrouillé.
+pgrep -x swaylock >/dev/null && exit 0
+pgrep -f "from xiii.verrou import" >/dev/null && exit 0
+L=$(ls /usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.? 2>/dev/null | head -1)
+[ -n "$L" ] || exec swaylock -f "$@"
+E="${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou-actif"; rm -f "$E"
+(
+  LD_PRELOAD="$L" GI_TYPELIB_PATH=/usr/lib/xiii/gtk4ls/lib/girepository-1.0 \
+    python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.verrou import main; main()' > "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" 2>&1
+  # 0 = déverrouillé normalement ; sinon (désactivé, refus, plantage) swaylock prend le relais : l'écran reste verrouillé
+  [ $? -eq 0 ] || exec swaylock -f
+) &
+i=0; while [ $i -lt 30 ] && [ ! -e "$E" ] && ! pgrep -x swaylock >/dev/null; do sleep 0.1; i=$((i+1)); done
+exit 0

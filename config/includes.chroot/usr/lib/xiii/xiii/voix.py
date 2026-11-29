@@ -65,7 +65,7 @@ def comprendre(t):
     if re.search(r"resume (ce|le) (fichier|document)", t0): return "resumer", None, None
     m = re.match(r"^(?:demande a l.?ia|demande a claude|question)\s+(.+)$", t0)
     if m: return "ia", t, None
-    if re.search(r"verrouill", t0): return "cmd", ["swaylock", "-f"], "Verrouillage"
+    if re.search(r"verrouill", t0): return "cmd", ["xiii-verrou"], "Verrouillage"
     return "ia", t, "Je transmets à l'IA : « %s »" % t
 
 

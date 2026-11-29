@@ -75,7 +75,7 @@ def message_plein_ecran(t):
 def agir(cmd):
     c = cfg(); t = cmd.strip(); k = t.lower()
     if k.startswith("verrouill") or k == "lock":
-        subprocess.Popen(["swaylock", "-f"], start_new_session=True); envoyer("Session verrouillée ✓", c)
+        subprocess.Popen(["xiii-verrou"], start_new_session=True); envoyer("Session verrouillée ✓", c)
     elif k.startswith("message"):
         msg = t[7:].strip(" :") or "Cet ordinateur a été perdu. Merci de contacter son propriétaire."
         message_plein_ecran(msg); envoyer("Message affiché ✓", c)
