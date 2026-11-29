@@ -1,0 +1,82 @@
+# OS XIII — services auto-hébergés en conteneurs (Podman, sans Docker Desktop), installés à la demande depuis le Pack conseillé :
+#   Stirling PDF (boîte à outils PDF dans le navigateur), Pi-hole (bloqueur de pubs pour tout le réseau de la maison),
+#   Chatwoot (messagerie clients : site, WhatsApp, Instagram, e-mail, dans une seule boîte).
+# Rien ne tourne avant le premier clic ; ensuite le service redémarre avec le PC (podman-restart.service) et s'ouvre dans
+# une fenêtre d'application (Firefox en mode app). Source dans les listes : « conteneur:CLÉ ».
+# Application développée par Matthieu Lamotte.
+import os, shutil, subprocess, secrets, time, urllib.request
+
+DOSSIER = "/var/lib/xiii/conteneurs"
+SERVICES = {
+    "stirling": {"nom": "Stirling PDF", "image": "docker.io/stirlingtools/stirling-pdf:latest", "ports": ["8794:8080"], "url": "http://127.0.0.1:8794",
+                 "env": {"DOCKER_ENABLE_SECURITY": "false", "LANGS": "fr_FR"}, "volumes": ["stirling:/configs"]},
+    "pihole": {"nom": "Pi-hole", "image": "docker.io/pihole/pihole:latest", "ports": ["53:53/tcp", "53:53/udp", "8795:80"], "url": "http://127.0.0.1:8795/admin",
+               "env": {"TZ": "Europe/Paris", "FTLCONF_dns_listeningMode": "all"}, "volumes": ["pihole:/etc/pihole"], "mdp": "FTLCONF_webserver_api_password"},
+    "chatwoot": {"nom": "Chatwoot", "compose": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/docker-compose.production.yaml",
+                 "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "url": "http://127.0.0.1:3000"},
+}
+
+
+def root(cmd, **kw):
+    return subprocess.run(["pkexec", "sh", "-c", cmd], capture_output=True, text=True, **kw)
+
+
+MARQUES = os.path.expanduser("~/.local/share/xiii/conteneurs")
+
+
+def installe(cle):
+    return bool(shutil.which("podman")) and os.path.exists(os.path.join(MARQUES, cle))
+
+
+def commande_run(cle, s, mdp=None):
+    c = ["podman", "run", "-d", "--name", "xiii-" + cle, "--restart=always"]
+    for p in s.get("ports", []): c += ["-p", p]
+    for k, v in dict(s.get("env", {}), **({s["mdp"]: mdp} if s.get("mdp") and mdp else {})).items(): c += ["-e", "%s=%s" % (k, v)]
+    for v in s.get("volumes", []): c += ["-v", "xiii-" + v]
+    return c + [s["image"]]
+
+
+def installer(cle, progres=lambda t: None):
+    s = SERVICES[cle]; q = lambda a: "'" + str(a).replace("'", "'\\''") + "'"
+    progres("Installation de Podman et téléchargement de %s (mot de passe administrateur)…" % s["nom"])
+    pre = "command -v podman >/dev/null || (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y podman%s); systemctl enable --now podman-restart.service 2>/dev/null; " % (
+        " podman-compose" if "compose" in s else "")
+    if cle == "pihole":   # le port 53 doit être libre (résolveur local de systemd-resolved)
+        pre += "mkdir -p /etc/systemd/resolved.conf.d; printf '[Resolve]\\nDNSStubListener=no\\n' > /etc/systemd/resolved.conf.d/xiii-pihole.conf; systemctl restart systemd-resolved 2>/dev/null; "
+    if "compose" in s:
+        d = os.path.join(DOSSIER, cle)
+        cmd = pre + "mkdir -p %s && cd %s && curl -fsSL %s -o docker-compose.yaml && curl -fsSL %s -o .env && " % (q(d), q(d), q(s["compose"]), q(s["env_modele"]))
+        cmd += "sed -i 's/^SECRET_KEY_BASE=.*/SECRET_KEY_BASE=%s/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=%s/; s/^RAILS_ENV=.*/RAILS_ENV=production/' .env && " % (secrets.token_hex(48), secrets.token_hex(12))
+        cmd += "podman-compose run --rm rails bundle exec rails db:chatwoot_prepare && podman-compose up -d"
+        r = root(cmd, timeout=3600)
+    else:
+        mdp = secrets.token_urlsafe(9) if s.get("mdp") else None
+        r = root(pre + " ".join(q(a) for a in commande_run(cle, s, mdp)), timeout=1800)
+        if mdp and r.returncode == 0:
+            os.makedirs(os.path.expanduser("~/.config/xiii"), exist_ok=True)
+            open(os.path.expanduser("~/.config/xiii/%s-mot-de-passe.txt" % cle), "w").write(mdp + "\n")
+            progres("Mot de passe de l'interface %s : %s (gardé dans ~/.config/xiii)" % (s["nom"], mdp))
+    if r.returncode: raise RuntimeError(((r.stderr or "").strip().splitlines() or ["installation annulée"])[-1][:200])
+    os.makedirs(MARQUES, exist_ok=True); open(os.path.join(MARQUES, cle), "w").write(time.strftime("%F %T\n"))
+
+
+def lancer(cle):
+    s = SERVICES[cle]
+    if "compose" in s: root("cd %s && podman-compose up -d" % os.path.join(DOSSIER, cle))
+    else: subprocess.run(["pkexec", "podman", "start", "xiii-" + cle], capture_output=True)
+    for _ in range(40):                                       # le temps que le service réponde
+        try: urllib.request.urlopen(s["url"], timeout=1); break
+        except Exception: time.sleep(.5)
+    nav = ["firefox-esr", "--new-window", s["url"]] if shutil.which("firefox-esr") else ["xdg-open", s["url"]]
+    subprocess.Popen(nav, start_new_session=True)
+
+
+def retirer(cle):
+    s = SERVICES[cle]
+    if "compose" in s: ok = root("cd %s && podman-compose down -v; rm -rf %s" % ((os.path.join(DOSSIER, cle),) * 2)).returncode == 0
+    else: ok = root("podman rm -f xiii-%s" % cle).returncode == 0
+    if cle == "pihole": root("rm -f /etc/systemd/resolved.conf.d/xiii-pihole.conf; systemctl restart systemd-resolved")
+    if ok:
+        try: os.remove(os.path.join(MARQUES, cle))
+        except OSError: pass
+    return ok

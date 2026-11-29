@@ -738,6 +738,8 @@ class Fichiers(Gtk.Application):
         if self.presse and os.path.isdir(p): items.append(("clipboard-paste", "Coller dans ce dossier", lambda: self.coller(p)))
         if len(L) == 1 and re.search(r"\.(zip|rar|7z|tar|tgz|gz|xz|bz2|zst)$", p, re.I):
             items += [("folder-input", "Extraire…", lambda: S.detacher(["xiii-archives", p]))]
+        if len(L) == 1 and re.search(r"deviso.*\.json$", os.path.basename(p), re.I):
+            items += [("receipt", "Facturer avec FACTURO XIII", lambda: S.detacher(["xiii-facturo", p]))]
         if len(L) == 1 and p.lower().endswith(".deb"):
             items += [("package", "Installer ce logiciel", lambda: S.detacher(["xiii-paquets", p]))]
         try: e = LEC.etat_cloud(p) if len(L) == 1 else None
@@ -750,6 +752,8 @@ class Fichiers(Gtk.Application):
             items += [None, ("cloud-off" if os.path.exists("/usr/share/xiii/lucide/cloud-off.svg") else "cloud", "Libérer de l'espace (n'est plus synchronisé)", lambda: self.liberer(e))]
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic)$", q, re.I) for q in L):
             items += [("image-down" if os.path.exists("/usr/share/xiii/lucide/image-down.svg") else "image", "Redimensionner %s…" % ("les %d images" % len(L) if len(L) > 1 else "l'image"), lambda: self.redimensionner(L))]
+        if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic|mp4|mov|mkv|webm|avi|m4v|mxf|mts)$", q, re.I) for q in L):
+            items += [("image-up" if os.path.exists("/usr/share/xiii/lucide/image-up.svg") else "image", "Agrandir (Upscale IA)…", lambda: S.detacher(["xiii-agrandir"] + L))]
         from . import convertir as CV                                  # Convertir (façon Format Factory)
         fmts = CV.formats_pour(L) if not any(os.path.isdir(q) for q in L) else []
         if fmts:
@@ -761,11 +765,12 @@ class Fichiers(Gtk.Application):
             items += [("signature" if os.path.exists("/usr/share/xiii/lucide/signature.svg") else "pen-line", "Annoter, remplir ou signer",
                        lambda: S.detacher(["firefox-esr", "--new-window", p] if shutil.which("firefox-esr") else ["xdg-open", p]))]
             items += [("pen-tool", "Annoter à main levée (Xournal++)", lambda: S.detacher(["xiii-pack", "xournalpp", p]))]
+            items += [("file-stack", "Fusionner, découper, OCR… (Stirling PDF)", lambda: S.detacher(["xiii-pack", "stirling"]))]
         if len(L) == 1 and re.search(r"\.(mp4|mkv|mov|webm|avi|m4v|mxf|mts)$", p, re.I):
             items += [("picture-in-picture", "Lire en vignette flottante", lambda: S.detacher(["xiii-outil", "pip", p]))]
         items += [("tag", "Étiquette de couleur…", lambda: self.menu_etiquette(L))]
         items += [("text-cursor-input", "Renommer %d éléments… (F2)" % len(L) if len(L) > 1 else "Renommer (F2)", lambda: self.renommer_lot(L) if len(L) > 1 else self.renommer(p)), ("archive", "Compresser (.zip)", lambda: self.compresser(L)),
-                  ("smartphone", "Envoyer à un appareil proche", lambda: S.detacher(["xiii-envoi"] + L)),
+                  ("smartphone", "Envoyer à un appareil proche (LocalSend)", lambda: S.detacher(["xiii-envoi"] + L)),
                   ("send", "Envoyer (Transferts XIII)", lambda: S.detacher(["xiii-transferts"] + L)), ("folder-input", "Envoyer à DOSSIER XIII", lambda: S.detacher(["xiii-suite", "--dossier"] + L)),
                   None, ("link", "Copier le chemin", lambda: Gdk.Display.get_default().get_clipboard().set_text("\n".join(L))),
                   ("trash-2", "Mettre à la corbeille (Suppr)", lambda: self.corbeille(L)), None,

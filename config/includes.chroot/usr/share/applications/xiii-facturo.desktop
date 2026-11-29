@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=FACTURO XIII
+Comment=Factures, acomptes et avoirs depuis un devis DEVISO XIII
+Exec=xiii-facturo %F
+Icon=xiii-facturo
+Type=Application
+Categories=Office;Finance;XIII;
+Keywords=facture;invoice;devis;deviso;acompte;avoir;tva;

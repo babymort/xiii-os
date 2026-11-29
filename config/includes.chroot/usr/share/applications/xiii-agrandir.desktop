@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Agrandir XIII
+Comment=Agrandir photos et vidéos ×2 ou ×4 par IA (Real-ESRGAN, comme Upscayl)
+Exec=xiii-agrandir %F
+Icon=xiii-agrandir
+Type=Application
+Categories=Graphics;AudioVideo;XIII;
+Keywords=upscale;upscayl;agrandir;real-esrgan;super résolution;ia;

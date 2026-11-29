@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 24 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 29 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -50,6 +50,16 @@ PACK = [
      ["com.github.qarmin.czkawka", "czkawka"], "#e26d1c", "copy"),
     ("upscayl", "Upscayl", "Agrandir et nettoyer des images par IA, hors ligne", "flatpak:org.upscayl.Upscayl", None, "Graphics;",
      ["org.upscayl.Upscayl", "upscayl"], "#6f3cff", "image-up"),
+    ("stirling", "Stirling PDF", "Boîte à outils PDF : fusionner, découper, OCR, compresser, signer, convertir", "conteneur:stirling", None, "Office;",
+     ["stirling-pdf", "stirlingpdf"], "#c62828", "file-stack"),
+    ("pihole", "Pi-hole", "Bloqueur de pubs et de pisteurs pour tout le réseau de la maison", "conteneur:pihole", None, "Network;",
+     ["pi-hole", "pihole"], "#96060c", "shield-ban"),
+    ("chatwoot", "Chatwoot", "Messagerie clients : site, WhatsApp, Instagram et e-mail dans une seule boîte", "conteneur:chatwoot", None, "Network;Office;",
+     ["chatwoot"], "#1f93ff", "messages-square"),
+    ("voicestudio", "VoiceStudio", "Clonage de voix, doublage vidéo, dictée, livres audio — en local", "github:debpalash/VoiceStudio", None, "AudioVideo;Audio;",
+     ["voicestudio", "omnivoice-studio"], "#7c3aed", "audio-waveform"),
+    ("dyad", "Dyad", "Créer des applications avec l'IA, en local (alternative libre à Lovable / Bolt)", "github:dyad-sh/dyad", None, "Development;",
+     ["dyad"], "#111827", "wand-sparkles"),
     ("heroic", "Heroic", "Jeux Epic Games, GOG et Amazon", "flatpak:com.heroicgameslauncher.hgl", None, "Game;",
      ["com.heroicgameslauncher.hgl", "heroic"], "#1f2933", "gamepad-2"),
     ("pcsx2", "PCSX2", "Émulateur PlayStation 2", "flatpak:net.pcsx2.PCSX2", None, "Game;Emulator;",

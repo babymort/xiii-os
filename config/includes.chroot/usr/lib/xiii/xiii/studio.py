@@ -303,7 +303,7 @@ class Horloge(Gtk.DrawingArea):
 class Studio:
     """Studio XIII en un seul objet : self.page(cle) donne la page à afficher (tableau de bord, organiser, tâches, mémos, objectifs)."""
     PAGES = [("bord", "layout-dashboard", "Tableau de bord"), ("organiser", "square-kanban", "Organiser"), ("taches", "list-checks", "Tâches"),
-             ("memos", "sticky-note", "Mémos"), ("objectifs", "trophy", "Objectifs"), ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget")]
+             ("memos", "sticky-note", "Mémos"), ("objectifs", "trophy", "Objectifs"), ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures")]
 
     def __init__(self, ouvrir_page=None, projet=None, haut_bord=None):
         css(); self.d = Donnees(projet); self.ouvrir_page = ouvrir_page or (lambda k: None); self.haut_bord = haut_bord
@@ -790,6 +790,9 @@ class Studio:
     def p_contacts(self, v): self.p_base(v, "contacts")
     def p_materiel(self, v): self.p_base(v, "materiel")
     def p_budget(self, v): self.p_base(v, "budget")
+    def p_factures(self, v):
+        from . import facturo
+        facturo.page(v, lambda: self.rafraichir("factures"))
 
     def p_base(self, v, nom):
         B = BASES[nom]; L = self.d.lire(nom, [])

@@ -109,6 +109,9 @@ def installe(src):
             from .blackmagic import companion_bin
             return bool(companion_bin())
         if t == "web": return True
+        if t == "conteneur":
+            from . import conteneurs
+            return conteneurs.installe(v)
     except Exception:
         pass
     return False
@@ -147,6 +150,9 @@ def _installer(src, progres):
         f = os.path.join(GLib.get_tmp_dir(), paq + ".deb"); urllib.request.urlretrieve(url, f)
         progres("Installation (mot de passe administrateur)…")
         if subprocess.run(["pkexec", "sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y '%s'" % f]).returncode: raise RuntimeError("installation annulée")
+    elif t == "conteneur":
+        from . import conteneurs
+        conteneurs.installer(v, progres)
     elif src == "companion":
         from .blackmagic import installer_companion
         installer_companion(lambda f, t: progres(t))
@@ -168,6 +174,9 @@ def retirer(src):
     if t == "flatpak": return subprocess.run(["flatpak", "uninstall", "--user", "-y", "--noninteractive", v]).returncode == 0 or subprocess.run(["pkexec", "flatpak", "uninstall", "-y", v]).returncode == 0
     if t == "deb": return subprocess.run(["pkexec", "apt-get", "remove", "-y", v.split("|")[1]]).returncode == 0
     if src == "plexserver": return subprocess.run(["pkexec", "apt-get", "remove", "-y", "plexmediaserver"]).returncode == 0
+    if t == "conteneur":
+        from . import conteneurs
+        return conteneurs.retirer(v)
     if t == "github":
         from .store_github import suivi, desinstaller
         e = suivi().get(v)
@@ -178,6 +187,9 @@ def lancer(src, cmd):
     t, _, v = src.partition(":")
     if t == "web": S.detacher(["xdg-open", v]); return
     if t == "flatpak": S.detacher(["flatpak", "run", v]); return
+    if t == "conteneur":
+        from . import conteneurs
+        import threading; threading.Thread(target=conteneurs.lancer, args=(v,), daemon=True).start(); return
     if cmd: S.detacher(cmd.split())
 
 

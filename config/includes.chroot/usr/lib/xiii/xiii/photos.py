@@ -137,7 +137,8 @@ class Photos(Gtk.Application):
         for ic, tip, f in (("chevron-left", "Précédente (←)", lambda: self.aller(-1)), ("chevron-right", "Suivante (→)", lambda: self.aller(1)),
                            ("columns-2", "Comparer côte à côte (C)", self.basculer_comparer), ("scan", "100 % / ajuster (Z ou double-clic)", self.basculer_zoom),
                            ("info", "Infos de prise de vue (I)", self.basculer_infos), ("scan-text", "Texte dans la photo : sélectionner, copier, liens (T)", self.basculer_texte),
-                           ("sliders-horizontal", "Retoucher : recadrer, redresser, lumière, filtres (E)", self.basculer_retouche), ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
+                           ("sliders-horizontal", "Retoucher : recadrer, redresser, lumière, filtres (E)", self.basculer_retouche), ("image-up", "Agrandir ×2 / ×4 par IA (U)", self.agrandir),
+                           ("trash-2", "Mettre à la corbeille (Suppr)", self.supprimer),
                            ("external-link", "Ouvrir avec… (darktable, GIMP…)", self.ouvrir_avec), ("maximize", "Plein écran (F)", self.plein_ecran)):
             barre.append(bouton(None, ic, "plat", tip=tip, rappel=f))
         v.append(barre)
@@ -232,6 +233,7 @@ class Photos(Gtk.Application):
         elif kv in (Gdk.KEY_i, Gdk.KEY_I): self.basculer_infos()
         elif kv in (Gdk.KEY_t, Gdk.KEY_T): self.basculer_texte()
         elif kv in (Gdk.KEY_e, Gdk.KEY_E): self.basculer_retouche()
+        elif kv in (Gdk.KEY_u, Gdk.KEY_U): self.agrandir()
         elif kv in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_F11): self.plein_ecran()
         elif kv == Gdk.KEY_Delete: self.supprimer()
         elif kv in (Gdk.KEY_z, Gdk.KEY_Z): self.basculer_zoom()
@@ -267,6 +269,9 @@ class Photos(Gtk.Application):
                 except Exception: return
                 GLib.idle_add(lambda: (self.a.pic.set_paintable(t), False)[1])
             threading.Thread(target=fond, daemon=True).start()
+
+    def agrandir(self):
+        if self.L: subprocess.Popen(["xiii-agrandir", self.L[self.i]], start_new_session=True)
 
     # ---------------------------------------------------------------- retouche (recadrer, redresser, lumière, filtres)
     def basculer_retouche(self):
