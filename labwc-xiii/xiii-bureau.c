@@ -46,7 +46,15 @@ init(struct server *server)
 		wl_list_init(&etats);
 		pret = true;
 	}
-	if (!serveur && server) {
+}
+
+/* appelé par server_init(), juste après les signaux de labwc : le signal doit être bloqué avant la création des autres fils
+ * (rendu…), sinon SIGUSR1 arrive à l'un d'eux et arrête labwc */
+void
+xiii_bureau_init(struct server *server)
+{
+	init(server);
+	if (!serveur) {
 		serveur = server;
 		scene_signal_init(server);
 	}

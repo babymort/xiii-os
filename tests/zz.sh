@@ -365,7 +365,9 @@ an.changement([F(1)], lambda: {}, lambda f: "a"); an.changement([F(1), F(2)], la
 ctx = GLib.MainContext.default()
 import time; t = time.time()
 while time.time() - t < .3: ctx.iteration(False)
-print(("OK        " if vus == ["ouvrir", "reduire", "fermer"] else "ÉCHEC     ") + "animations des fenêtres : événements %s" % vus)
+from xiii import labwc_xiii as LX
+if LX.present(): print(("OK        " if vus == [] else "ÉCHEC     ") + "animations des fenêtres : le shell laisse labwc-XIII animer (événements %s)" % vus)
+else: print(("OK        " if vus == ["ouvrir", "reduire", "fermer"] else "ÉCHEC     ") + "animations des fenêtres : événements %s" % vus)
 from xiii.shell import EST_PIP
 print(("OK        " if EST_PIP("Picture-in-Picture") and EST_PIP("Vignette XIII — film.mp4") and not EST_PIP("Firefox") else "ÉCHEC     ") + "vignettes vidéo reconnues (toujours au premier plan)")
 PY

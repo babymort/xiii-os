@@ -80,4 +80,6 @@ modifier("src/view-impl-common.c", "\txiii_anim_ouverture(view);\n", "\txiii_ani
 inclure("src/desktop.c", '#include "view.h"')
 modifier("src/desktop.c", "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n}",
          "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n\txiii_focus(view, raise);\n}")
+inclure("src/server.c", '#include "view.h"')
+modifier("src/server.c", "\tserver->wl_event_loop = event_loop;\n", "\tserver->wl_event_loop = event_loop;\n\txiii_bureau_init(server);\n")
 print("labwc-xiii : ajouts appliqués")
