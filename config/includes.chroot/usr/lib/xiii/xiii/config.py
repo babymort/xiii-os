@@ -21,6 +21,8 @@ DEFAUTS = {
     "fond": FONDS + "/xiii-sombre.png",
     "fond_mode": "fill",
     "verrou_fond": FONDS + "/xiii-connexion.png",
+    "verrou_xiii": True, "verrou_widgets": ["meteo", "agenda", "batterie", "media"],      # écran verrouillé XIII (verrou.py)
+    "langue": "",                                     # interface : "" = langue du système, "fr", "en" (i18n.py)
     "barre_alignement": "centre",   # centre | gauche
     "barre_style": "icones",        # icones | onglets
     "indic_style": "icone",
