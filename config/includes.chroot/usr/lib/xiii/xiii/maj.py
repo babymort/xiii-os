@@ -162,7 +162,8 @@ def completer_comptes(src):
                     log("Compte %s, %s : %s" % (u.pw_name, rel, e))
 
 # raccourcis dont la commande par défaut a changé : mis à jour seulement s'ils ont encore l'ancienne commande
-MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-outil-capture"}
+MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-outil-capture",
+              ("Print", "sh -c 'grim ~/Images/capture-$(date +%F-%H%M%S).png'"): "xiii-outil-capture"}      # toute premières versions : écran entier sans choix
 
 def migrer_raccourcis(rc):
     import xml.etree.ElementTree as ET

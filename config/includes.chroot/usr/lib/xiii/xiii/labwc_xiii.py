@@ -69,3 +69,25 @@ def scene(on):
     try: subprocess.run(["pkill", "-USR1", "-x", "-u", str(os.getuid()), "labwc"], timeout=3)
     except Exception: return False
     return True
+
+
+GROUPES = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-groupes.json")
+
+
+def groupes(fenetres, chemin=GROUPES):
+    """Groupes d'ancrage (écrits par labwc-XIII) traduits en listes de fenêtres de la barre (objets fenetres.Fenetre).
+    Une fenêtre est reconnue par appli + titre, ou par l'appli seule si elle n'a qu'une fenêtre ouverte."""
+    import json
+    try: G = json.load(open(chemin))
+    except Exception: return []
+    r = []
+    for g in G:
+        membres = []
+        for m in g:
+            c = [f for f in fenetres if f.app_id == m.get("app_id") and f.titre == m.get("title")]
+            if not c:
+                c = [f for f in fenetres if f.app_id == m.get("app_id")]
+                c = c if len(c) == 1 else []
+            if c and c[0] not in membres: membres.append(c[0])
+        if len(membres) >= 2: r.append(membres)
+    return r

@@ -691,6 +691,19 @@ class Fichiers(Gtk.Application):
         else: apps.ouvrir_fichier(p)
 
     def menu_fichiers(self, L):
+        try: return self._menu_fichiers(L)
+        except Exception as ex:           # le clic droit ne doit jamais rester sans menu : version réduite + journal
+            import traceback
+            try:
+                os.makedirs(os.path.expanduser("~/.cache/xiii"), exist_ok=True)
+                with open(os.path.expanduser("~/.cache/xiii/fichiers.log"), "a") as f: f.write(time.strftime("%F %T ") + repr(L[:3]) + "\n" + traceback.format_exc() + "\n")
+            except Exception: pass
+            p = L[0] if L else self.dossier
+            return [("folder-open", "Ouvrir", lambda: self.ouvrir(p)), None, ("copy", "Copier (Ctrl+C)", lambda: self.memoriser(L, False)),
+                    ("scissors", "Couper (Ctrl+X)", lambda: self.memoriser(L, True)), ("trash-2", "Mettre à la corbeille (Suppr)", lambda: self.corbeille(L)),
+                    None, ("triangle-alert", "Menu incomplet : %s" % str(ex)[:60], lambda: None)]
+
+    def _menu_fichiers(self, L):
         if not L: return self.menu_dossier()
         p = L[0]; uri = Gio.File.new_for_path(p).get_uri()
         items = [("folder-open", "Ouvrir", lambda: self.ouvrir(p))]
@@ -708,9 +721,12 @@ class Fichiers(Gtk.Application):
             items += [("folder-input", "Extraire…", lambda: S.detacher(["xiii-archives", p]))]
         if len(L) == 1 and p.lower().endswith(".deb"):
             items += [("package", "Installer ce logiciel", lambda: S.detacher(["xiii-paquets", p]))]
-        e = LEC.etat_cloud(p) if len(L) == 1 and os.path.isdir(p) else None
+        try: e = LEC.etat_cloud(p) if len(L) == 1 else None
+        except Exception: e = None
         if e and e[0] == "cloud":
-            items += [None, ("download", "Toujours garder sur cet appareil", lambda: self.garder_hors_ligne(e))]
+            items += [None, ("download", "Toujours garder sur cet appareil", lambda: self.garder_hors_ligne(e, os.path.isfile(p))),
+                      ("hard-drive-download" if os.path.exists("/usr/share/xiii/lucide/hard-drive-download.svg") else "download",
+                       "Copier sur cet ordinateur (Téléchargements)", lambda: self.coller_vers(L, GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~")))]
         elif e and e[0] in ("horsligne", "sync") and any(d["distant"] == e[3] for d in e[2].get("hors_ligne", [])):
             items += [None, ("cloud-off" if os.path.exists("/usr/share/xiii/lucide/cloud-off.svg") else "cloud", "Libérer de l'espace (n'est plus synchronisé)", lambda: self.liberer(e))]
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic)$", q, re.I) for q in L):
@@ -765,9 +781,9 @@ class Fichiers(Gtk.Application):
         r.append(bouton("Redimensionner", "check", "pilule", rappel=go)); d.present()
 
     # =================================================================== cloud : hors ligne / libérer de l'espace
-    def garder_hors_ligne(self, e):
+    def garder_hors_ligne(self, e, fichier=False):
         _, _, l, dist = e; loc = LEC.dossier_hors_ligne_par_defaut(l, dist)
-        LEC.ajouter_hors_ligne(l, dist, loc); LEC._cache_etat["t"] = 0
+        LEC.ajouter_hors_ligne(l, dist, loc, fichier); LEC._cache_etat["t"] = 0
         self.etat.set_text("« %s » sera gardé sur cet appareil (%s) : téléchargement en cours…" % (dist or l["nom"], loc.replace(os.path.expanduser("~"), "~")))
         threading.Thread(target=lambda: (LEC.synchroniser_tout(), GLib.idle_add(self.recharger)), daemon=True).start()
 

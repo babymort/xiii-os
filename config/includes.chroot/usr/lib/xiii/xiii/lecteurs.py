@@ -74,7 +74,7 @@ def monter(l):
         r = subprocess.run(["pkexec", "mount", "-t", "nfs", "-o", "soft,timeo=50,uid=%d,gid=%d" % (os.getuid(), os.getgid()) if False else "soft,timeo=50",
                             "%s:%s" % (l["hote"], l.get("chemin") or "/"), p], capture_output=True, text=True)
         return r.returncode == 0, r.stderr.strip()
-    r = subprocess.run(["rclone", "mount", distant(l), p, "--vfs-cache-mode", "writes", "--dir-cache-time", "30s", "--daemon",
+    r = subprocess.run(["rclone", "mount", distant(l), p, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--dir-cache-time", "30s", "--daemon",
                         "--volname", l["nom"], "--daemon-timeout", "20s"], capture_output=True, text=True, timeout=40)
     time.sleep(.5)
     return monte(l), (r.stderr or "").strip()[-300:]
@@ -108,13 +108,15 @@ def lister_dossiers(l, chemin=""):
     r = subprocess.run(["rclone", "lsf", "--dirs-only", "%s:%s" % (ident(l["nom"]), chemin)], capture_output=True, text=True, timeout=120)
     return sorted(x.rstrip("/") for x in r.stdout.splitlines() if x.strip())
 
-def ajouter_hors_ligne(l, distant_, local):
-    local = os.path.expanduser(local); os.makedirs(local, exist_ok=True)
+def ajouter_hors_ligne(l, distant_, local, fichier=False):
+    """Garde un dossier — ou un seul fichier (fichier=True) — du cloud sur l'ordinateur, synchronisé dans les deux sens."""
+    local = os.path.expanduser(local); os.makedirs(os.path.dirname(local) if fichier else local, exist_ok=True)
     L = lecteurs()
     for x in L:
         if x["nom"] == l["nom"]:
             x.setdefault("hors_ligne", [])
-            if not any(d["distant"] == distant_ for d in x["hors_ligne"]): x["hors_ligne"].append({"distant": distant_, "local": local, "premiere": True})
+            if not any(d["distant"] == distant_ for d in x["hors_ligne"]):
+                x["hors_ligne"].append(dict({"distant": distant_, "local": local, "premiere": True}, **({"fichier": True} if fichier else {})))
     sauver(L)
 
 def retirer_hors_ligne(l, distant_):
@@ -124,7 +126,19 @@ def retirer_hors_ligne(l, distant_):
         if x["nom"] == l["nom"]: x["hors_ligne"] = [d for d in x.get("hors_ligne", []) if d["distant"] != distant_]
     sauver(L)
 
+def _synchro_fichier(l, d, avis):
+    """Un seul fichier gardé hors ligne : le plus récent des deux côtés gagne (rclone copyto --update, dans les deux sens)."""
+    src = "%s:%s" % (ident(l["nom"]), d["distant"]); dst = d["local"]; os.makedirs(os.path.dirname(dst), exist_ok=True)
+    avis("Synchronisation de « %s »…" % d["distant"])
+    r = subprocess.run(["rclone", "copyto", src, dst, "--update"], capture_output=True, text=True, timeout=6 * 3600)
+    if r.returncode == 0 and os.path.exists(dst):
+        r = subprocess.run(["rclone", "copyto", dst, src, "--update"], capture_output=True, text=True, timeout=6 * 3600)
+    return r
+
 def synchroniser_un(l, d, avis=lambda t: None):
+    if d.get("fichier"):
+        r = _synchro_fichier(l, d, avis); ok = r.returncode == 0; premiere = d.get("premiere", True)
+        return _noter_sync(l, d, ok, premiere, r)
     src = "%s:%s" % (ident(l["nom"]), d["distant"]); dst = d["local"]; os.makedirs(dst, exist_ok=True)
     base = ["rclone", "bisync", src, dst, "--create-empty-src-dirs", "--compare", "size,modtime", "--max-delete", "50",
             "--exclude", ".~lock.*", "--exclude", "*.tmp", "--exclude", ".Trash*/**"]
@@ -137,7 +151,9 @@ def synchroniser_un(l, d, avis=lambda t: None):
         r = subprocess.run(["rclone", "bisync", src, dst] + (["--resync"] if premiere else []), capture_output=True, text=True, timeout=6 * 3600)
         if r.returncode != 0 and not premiere:
             r = subprocess.run(["rclone", "bisync", src, dst, "--resync"], capture_output=True, text=True, timeout=6 * 3600)
-    ok = r.returncode == 0
+    return _noter_sync(l, d, r.returncode == 0, premiere, r)
+
+def _noter_sync(l, d, ok, premiere, r):
     if ok and premiere:
         L = lecteurs()
         for x in L:

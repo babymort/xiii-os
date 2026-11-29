@@ -38,6 +38,7 @@ static struct view *scene_active;   /* dernière fenêtre mise au centre */
 static struct server *serveur;
 
 static void scene_signal_init(struct server *server);
+static void groupes_ecrire(void);
 
 static void
 init(struct server *server)
@@ -90,8 +91,12 @@ xiii_bureau_oubliee(struct view *view)
 	}
 	struct etat *e = etat_de(view, false);
 	if (e) {
+		bool groupe = e->groupe;
 		wl_list_remove(&e->link);
 		free(e);
+		if (groupe) {
+			groupes_ecrire();
+		}
 	}
 	if (scene_active == view) {
 		scene_active = NULL;
@@ -153,6 +158,88 @@ xiii_ancrage(struct view *view)
 		ep->groupe = groupe;
 	}
 	ev->groupe = groupe;
+	groupes_ecrire();
+}
+
+/* $XDG_RUNTIME_DIR/xiii-groupes.json : [[{"app_id": …, "title": …}, …], …] — la barre des tâches d'OS XIII montre
+ * les groupes au survol des boutons (comme Windows 11) */
+static void
+json_chaine(char *buf, size_t taille, size_t *n, const char *s)
+{
+	if (*n + 2 >= taille) {
+		return;
+	}
+	buf[(*n)++] = '"';
+	for (; s && *s && *n + 8 < taille; s++) {
+		unsigned char c = (unsigned char)*s;
+		if (c == '"' || c == '\\') {
+			buf[(*n)++] = '\\';
+			buf[(*n)++] = (char)c;
+		} else if (c < 0x20) {
+			*n += (size_t)snprintf(buf + *n, taille - *n, "\\u%04x", c);
+		} else {
+			buf[(*n)++] = (char)c;
+		}
+	}
+	if (*n + 1 < taille) {
+		buf[(*n)++] = '"';
+	}
+}
+
+static void
+groupes_ecrire(void)
+{
+	static char dernier[16384];
+	char buf[16384];
+	size_t n = 0;
+	buf[n++] = '[';
+	bool premier_groupe = true;
+	for (int g = 1; g <= dernier_groupe && n < sizeof(buf) - 512; g++) {
+		int nb = 0;
+		struct etat *e;
+		wl_list_for_each(e, &etats, link) {
+			if (e->groupe == g && e->view->mapped && view_is_tiled(e->view)) {
+				nb++;
+			}
+		}
+		if (nb < 2) {
+			continue;
+		}
+		if (!premier_groupe) {
+			buf[n++] = ',';
+		}
+		premier_groupe = false;
+		buf[n++] = '[';
+		bool premier = true;
+		wl_list_for_each(e, &etats, link) {
+			if (e->groupe != g || !e->view->mapped || !view_is_tiled(e->view) || n > sizeof(buf) - 512) {
+				continue;
+			}
+			n += (size_t)snprintf(buf + n, sizeof(buf) - n, "%s{\"app_id\":", premier ? "" : ",");
+			json_chaine(buf, sizeof(buf), &n, view_get_string_prop(e->view, "app_id"));
+			n += (size_t)snprintf(buf + n, sizeof(buf) - n, ",\"title\":");
+			json_chaine(buf, sizeof(buf), &n, view_get_string_prop(e->view, "title"));
+			buf[n++] = '}';
+			premier = false;
+		}
+		buf[n++] = ']';
+	}
+	buf[n++] = ']';
+	buf[n] = 0;
+	if (!strcmp(buf, dernier)) {
+		return;
+	}
+	memcpy(dernier, buf, n + 1);
+	const char *d = getenv("XDG_RUNTIME_DIR");
+	char chemin[512], tmp[520];
+	snprintf(chemin, sizeof(chemin), "%s/xiii-groupes.json", d ? d : "/tmp");
+	snprintf(tmp, sizeof(tmp), "%s.tmp", chemin);
+	FILE *f = fopen(tmp, "w");
+	if (f) {
+		fputs(buf, f);
+		fclose(f);
+		rename(tmp, chemin);
+	}
 }
 
 /* appelé au début de view_minimize(view, false) : les fenêtres du groupe se rouvrent aussi */
@@ -372,6 +459,9 @@ xiii_ecran_maj(struct view *view)
 		return;
 	}
 	struct etat *e = etat_de(view, false);
+	if (e && e->groupe) {
+		groupes_ecrire();      /* une fenêtre décalée de son ancrage quitte le groupe */
+	}
 	bool secondaire = rc.xiii_desktops_primary_only
 		&& view->output != ecran_principal(view->server);
 	if (secondaire && !view->visible_on_all_workspaces) {

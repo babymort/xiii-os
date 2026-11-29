@@ -706,6 +706,9 @@ PY
   labwc --reconfigure; sleep 1
   foot -T zz-gauche sh -c 'sleep 60' >/dev/null 2>&1 & sleep 1.5; foot -T zz-droite sh -c 'sleep 60' >/dev/null 2>&1 & sleep 1.5
   grim -s 0.5 /out/wm-groupe.png
+  G=${XDG_RUNTIME_DIR:-/tmp}/xiii-groupes.json
+  grep -q zz-gauche "$G" 2>/dev/null && grep -q zz-droite "$G" && echo "OK        groupes d'ancrage : la barre des tâches connaît le groupe ($(head -c 160 "$G"))" >> $R \
+    || echo "ÉCHEC     groupes d'ancrage : fichier des groupes pour la barre « $(head -c 160 "$G" 2>&1) »" >> $R
   est_reduite() { wlrctl toplevel find "title:$1" state:minimized >/dev/null 2>&1; }
   wlrctl toplevel minimize title:zz-gauche; wlrctl toplevel minimize title:zz-droite; sleep 1
   est_reduite zz-droite && av=oui || av=non
@@ -736,6 +739,39 @@ open("/tmp/rc-sans-xiii.xml", "w").write('<?xml version="1.0"?><labwc_config><co
 n = maj.ajouter_bloc("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-sans-xiii.xml", "xiii"); m = maj.ajouter_bloc("/etc/skel/.config/labwc/rc.xml", "/tmp/rc-sans-xiii.xml", "xiii")
 t = open("/tmp/rc-sans-xiii.xml").read()
 print(("OK        " if n == 1 and m == 0 and "xiii-ctl dispositions" in t and t.count("<xiii>") == 1 else "ÉCHEC     ") + "mise à jour : réglages <xiii> ajoutés une seule fois au rc.xml d'un compte existant")
+PY
+
+echo "== Cloud monté (OneDrive simulé : rclone mount) : copier, clic droit, garder un fichier hors ligne" >> $R
+mkdir -p /tmp/faux-cloud/Projet /root/Téléchargements; head -c 6000000 /dev/urandom > "/tmp/faux-cloud/Concert_Khaled (2).xiii"; echo bonjour > /tmp/faux-cloud/Projet/a.txt
+rclone config create xiii-onedrive-zz alias remote /tmp/faux-cloud >/dev/null 2>&1
+python3 - >> $R 2>&1 <<'PY'
+import sys, os, json, time, filecmp, types; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import lecteurs as LEC, copie
+l = {"nom": "OneDrive ZZ", "type": "onedrive", "auto": True}; LEC.sauver([l])
+ok, msg = LEC.monter(l); pt = LEC.point(l); f = os.path.join(pt, "Concert_Khaled (2).xiii")
+if not ok:
+    print("INFO      cloud : montage FUSE impossible dans ce conteneur (%s)" % msg[-120:]); sys.exit()
+print("OK        cloud : OneDrive simulé monté dans %s" % pt)
+t = copie.Tache([f], "/root/Téléchargements"); t.lancer(); c = "/root/Téléchargements/Concert_Khaled (2).xiii"
+print(("OK        " if not t.erreurs and os.path.exists(c) and filecmp.cmp(c, "/tmp/faux-cloud/Concert_Khaled (2).xiii", False) else "ÉCHEC     ")
+      + "cloud : copier-coller d'un fichier du cloud vers Téléchargements (%s, erreurs %s)" % (t.texte(str), t.erreurs[:1]))
+import gi; gi.require_version("Gtk", "4.0")
+from xiii import fichiers as FI
+moi = types.SimpleNamespace(presse=None, dossier=pt)
+for cible in (f, os.path.join(pt, "Projet")):
+    try: m = [x[1] for x in FI.Fichiers._menu_fichiers(moi, [cible]) if x]
+    except Exception as ex: m = ["ERREUR %r" % ex]
+    print(("OK        " if "Toujours garder sur cet appareil" in m and not any("ERREUR" in x for x in m) else "ÉCHEC     ")
+          + "cloud : clic droit sur %s → %d entrées dont « Toujours garder sur cet appareil » %s" % (os.path.basename(cible), len(m), [x for x in m if "garder" in x.lower() or "Copier sur" in x]))
+e = LEC.etat_cloud(f); loc = LEC.dossier_hors_ligne_par_defaut(e[2], e[3])
+LEC.ajouter_hors_ligne(e[2], e[3], loc, True); LEC._cache_etat["t"] = 0; LEC.synchroniser_tout()
+a = os.path.isfile(loc) and filecmp.cmp(loc, "/tmp/faux-cloud/Concert_Khaled (2).xiii", False)
+time.sleep(1.2); open(loc, "ab").write(b"modif locale"); LEC.synchroniser_tout()
+b = open("/tmp/faux-cloud/Concert_Khaled (2).xiii", "rb").read().endswith(b"modif locale")
+LEC._cache_etat["t"] = 0; et = LEC.etat_cloud(loc)
+print(("OK        " if a and b and et and et[0] == "horsligne" else "ÉCHEC     ")
+      + "cloud : un fichier gardé hors ligne (téléchargé %s, modification locale renvoyée au cloud %s, état « %s »)" % (a, b, et and et[1]))
+LEC.demonter(l)
 PY
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R

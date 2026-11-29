@@ -22,6 +22,7 @@ wpasupplicant
 # Outils de base
 nano
 curl
+git
 ca-certificates
 htop
 #if ARCHITECTURES amd64

@@ -50,7 +50,11 @@ class Tache:
             fd.flush(); os.fsync(fd.fileno())
         if self.annule:
             os.remove(d + ".xiii-partiel"); return False
-        os.replace(d + ".xiii-partiel", d); shutil.copystat(s, d, follow_symlinks=False)
+        os.replace(d + ".xiii-partiel", d)
+        try: shutil.copystat(s, d, follow_symlinks=False)
+        except OSError:          # clouds montés (OneDrive, Drive : rclone) : pas d'attributs étendus ; on garde au moins la date
+            try: st = os.stat(s); os.utime(d, ns=(st.st_atime_ns, st.st_mtime_ns))
+            except OSError: pass
         if h:                                  # relecture de la copie (pas depuis le cache : fichier juste écrit, fsync fait)
             self.etat = "vérification"
             h2 = _h()

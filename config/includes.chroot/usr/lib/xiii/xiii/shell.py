@@ -781,6 +781,21 @@ class Shell(Gtk.Application):
                 pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(220, 124); pic.add_css_class("miniature"); c.append(pic)
             g = Gtk.GestureClick(); g.connect("released", lambda gg, *_x, f=f: (gg.get_widget().get_ancestor(Gtk.Popover).popdown(), self.fenetres.activer(f))); c.add_controller(g)
             v.append(c)
+        # groupes d'ancrage (labwc-XIII) : fenêtres ancrées ensemble, rouvertes ensemble d'un clic (comme Windows 11)
+        try:
+            from . import labwc_xiii as LX
+            tous = self.fenetres.liste() if self.fenetres and self.fenetres.ok else []
+            for grp in [g for g in LX.groupes(tous) if any(f in g for f in fs)][:2]:
+                c = boite(True, 6, "carte", "carte-groupe"); c.set_size_request(220, -1)
+                h = boite(False, 4)
+                for f in grp[:4]:
+                    ag = apps.pour_fenetre(f.app_id); h.append(gicon_image(ag.get_icon(), 18) if ag else ico("app-window", 18))
+                h.append(label("Groupe de %d fenêtres" % len(grp), "petit", "gras", hexpand=True, ellipsize=True, largeur=22)); c.append(h)
+                c.append(label(" + ".join((f.titre or f.app_id or "")[:24] for f in grp[:3]), "petit", "attenue", ellipsize=True, largeur=30))
+                c.set_tooltip_text("Rouvrir les fenêtres ancrées ensemble")
+                g = Gtk.GestureClick(); g.connect("released", lambda gg, *_x, f=grp[0]: (gg.get_widget().get_ancestor(Gtk.Popover).popdown(), self.fenetres.activer(f))); c.add_controller(g)
+                v.append(c)
+        except Exception: pass
         pop.set_child(v); pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup()
         return pop
 
