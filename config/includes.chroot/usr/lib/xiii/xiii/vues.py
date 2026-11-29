@@ -471,14 +471,18 @@ class Scene:
         groupes = {}                       # une vignette par application, la plus récente devant (comme macOS)
         for f in autres:
             a = apps.pour_fenetre(f.app_id); groupes.setdefault(a.get_id() if a else "x:" + (f.app_id or f.titre), []).append((f, a))
-        bx = boite(True, 14, "scene-liste", valign=Gtk.Align.CENTER, margin_start=14, margin_end=10)
+        bx = boite(True, 14, "scene-liste", valign=Gtk.Align.CENTER, margin_start=14, margin_end=10); bx.set_size_request(self.LARGEUR - 24, -1)
         for cle, lst in list(groupes.items())[:6]:
             f, a = lst[0]
-            c = boite(True, 6, "scene-carte")
+            c = boite(True, 6, "scene-carte"); c.set_size_request(self.LARGEUR - 24, -1)
             mp = sh.miniatures.chemin(f) if getattr(sh, "miniatures", None) else None
             if mp:
-                pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(180, 104); pic.add_css_class("miniature"); c.append(pic)
-            else:
+                try:          # vignette réduite d'avance : la barre garde sa largeur quelle que soit la taille de la capture
+                    from gi.repository import GdkPixbuf
+                    pic = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(mp, 180, 112, True)))
+                    pic.set_can_shrink(False); pic.set_halign(Gtk.Align.CENTER); pic.add_css_class("miniature"); c.append(pic)
+                except Exception: mp = None
+            if not mp:
                 ph = boite(True, 0, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(180, 104)
                 ph.append(gicon_image(a.get_icon(), 48) if a else ico("app-window", 40, "c")); c.append(ph)
             h = boite(False, 6); h.append(gicon_image(a.get_icon(), 16) if a else ico("app-window", 16, "c"))
@@ -488,5 +492,5 @@ class Scene:
             g = Gtk.GestureClick(); g.connect("released", lambda *_x, f=f: sh.fenetres.activer(f)); c.add_controller(g)
             bx.append(c)
         if not groupes: bx.append(label("Les autres fenêtres apparaîtront ici", "petit", "attenue", wrap=True, largeur=20, xalign=0.5))
-        q = bouton("Quitter la Scène", "x", "fantome", rappel=lambda: self.basculer(False)); q.set_margin_top(8); bx.append(q)
+        q = bouton("Quitter", "x", "fantome", rappel=lambda: self.basculer(False), tip="Quitter la Scène (Ctrl + Super + S)"); q.set_margin_top(8); q.set_halign(Gtk.Align.CENTER); bx.append(q)
         self.w.set_child(bx)
