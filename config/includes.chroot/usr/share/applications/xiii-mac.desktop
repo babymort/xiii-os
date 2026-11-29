@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Applications Mac
+Comment=Ouvrir un fichier d'appli Mac (.dmg, .pkg, .app) : version Linux, Windows ou équivalent
+Exec=xiii-mac %f
+Icon=xiii-mac
+Type=Application
+Categories=System;XIII;
+Keywords=dmg;pkg;app;mac;macos;apple;
+MimeType=application/x-apple-diskimage;application/x-xar;application/vnd.apple.installer+xml;application/x-newton-compatible-pkg;

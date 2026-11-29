@@ -703,8 +703,10 @@ class Fichiers(Gtk.Application):
     # =================================================================== actions
     def ouvrir(self, p):
         if not p: return
-        if os.path.isdir(p): self.aller(p)
+        if os.path.isdir(p) and p.rstrip("/").lower().endswith(".app") and os.path.exists(os.path.join(p, "Contents", "Info.plist")): S.detacher(["xiii-mac", p])
+        elif os.path.isdir(p): self.aller(p)
         elif p.lower().endswith((".exe", ".msi")): S.detacher(["xiii-windows", p])
+        elif p.lower().endswith((".dmg", ".pkg", ".app.zip")): S.detacher(["xiii-mac", p])          # applis Mac
         else: apps.ouvrir_fichier(p)
 
     def menu_fichiers(self, L):

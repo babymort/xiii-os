@@ -1,0 +1,24 @@
+#!/bin/bash
+# OS XIII — rapport de diagnostic à envoyer à Claude (ou à un proche qui aide) : version, mises à jour, OneDrive / NAS,
+# heure, OpenJarvis, erreurs récentes. Rien de personnel (pas de mots de passe, pas de contenu de fichiers).
+# Résultat : ~/Bureau/diagnostic-xiii-<date>.txt (ouvert ensuite dans l'éditeur de texte).
+D="$(xdg-user-dir DESKTOP 2>/dev/null || echo ~/Bureau)"; mkdir -p "$D"; F="$D/diagnostic-xiii-$(date +%Y%m%d-%H%M).txt"
+s() { echo; echo "===== $1"; }
+{
+  echo "Diagnostic OS XIII — $(date)"
+  s "Version"; cat /usr/share/xiii/VERSION.json 2>/dev/null || echo "inconnue"; uname -r; labwc --version 2>&1 | head -1
+  s "Mises à jour (journal)"; tail -n 25 /var/log/xiii-maj.log 2>/dev/null
+  s "Lecteurs réseau et cloud"; python3 -c 'import json,os;L=json.load(open(os.path.expanduser("~/.config/xiii/lecteurs.json")));print(json.dumps([{k:v for k,v in l.items() if k in ("nom","type","auto","hors_ligne")} for l in L],ensure_ascii=False,indent=1))' 2>&1
+  mount | grep -E "rclone|fuse" ; ls -la ~/Cloud 2>&1 | head
+  for d in ~/Cloud/*/; do echo "--- $d"; timeout 10 ls "$d" 2>&1 | head -5; f=$(timeout 10 find "$d" -maxdepth 2 -type f 2>/dev/null | head -1); [ -n "$f" ] && { echo "lecture de « $(basename "$f") » :"; timeout 30 head -c 1000000 "$f" | wc -c; timeout 10 getfattr -d "$f" 2>&1 | head -2; }; done
+  rclone version 2>&1 | head -1
+  s "Journal de Fichiers XIII"; tail -n 40 ~/.cache/xiii/fichiers.log 2>/dev/null || echo "(vide)"
+  s "Heure"; timedatectl 2>&1; systemctl is-active systemd-timesyncd chrony 2>&1; tail -3 /tmp/xiii-heure.err 2>/dev/null
+  s "OpenJarvis"; ls -la ~/.local/bin/jarvis 2>&1; ls ~/.openjarvis 2>&1 | head; export PATH="$HOME/.local/bin:$PATH"; command -v jarvis && timeout 40 jarvis --version 2>&1 | tail -3; command -v ollama && timeout 10 ollama list 2>&1 | head -5
+  s "Mémoire et disque"; free -h; df -h / ~ 2>/dev/null
+  s "Erreurs du bureau (session)"; grep -h -B2 -A8 Traceback ~/.cache/xiii/*.log 2>/dev/null | tail -60
+  journalctl --user -p err -n 30 --no-pager 2>/dev/null | tail -30
+} > "$F" 2>&1
+notify-send -a "OS XIII" -i document "Diagnostic prêt" "$(basename "$F") sur le Bureau : joignez-le à votre message" 2>/dev/null
+xdg-open "$F" >/dev/null 2>&1 &
+echo "$F"

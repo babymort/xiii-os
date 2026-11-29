@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Diagnostic OS XIII
+Comment=Rapport à envoyer quand quelque chose ne marche pas (version, cloud, heure, erreurs)
+Exec=xiii-diagnostic
+Icon=xiii-diagnostic
+Type=Application
+Categories=System;XIII;
+Keywords=diagnostic;rapport;bug;aide;problème;

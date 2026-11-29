@@ -868,6 +868,25 @@ shutil.copy("/tmp/flash-%d.png" % (L.index(r) + 1), "/out/flash-ecran.png")
 print(("OK        " if r > 0.5 else "ÉCHEC     ") + "alerte visuelle : l'écran clignote couleur d'accent (%.0f %% de l'écran)" % (100 * r))
 PY
 
+echo "== Applications Mac, diagnostic" >> $R
+rm -rf /tmp/mac && mkdir -p "/tmp/mac/Spotify.app/Contents" "/tmp/mac/Final Cut Pro.app/Contents"
+python3 -c '
+import plistlib
+plistlib.dump({"CFBundleName":"Spotify","CFBundleIdentifier":"com.spotify.client","CFBundleShortVersionString":"1.2.50"}, open("/tmp/mac/Spotify.app/Contents/Info.plist","wb"))
+plistlib.dump({"CFBundleName":"Final Cut Pro","CFBundleIdentifier":"com.apple.FinalCut","CFBundleShortVersionString":"11.0"}, open("/tmp/mac/Final Cut Pro.app/Contents/Info.plist","wb"))'
+(cd /tmp/mac && 7z a -bd -y Spotify.app.zip Spotify.app >/dev/null && 7z a -bd -y FinalCut.app.zip "Final Cut Pro.app" >/dev/null)
+python3 - >> $R 2>&1 <<'PY'
+import sys, json, subprocess
+a = json.loads(subprocess.run(["xiii-mac", "--infos", "/tmp/mac/Spotify.app.zip", "--hors-ligne"], capture_output=True, text=True).stdout)
+b = json.loads(subprocess.run(["xiii-mac", "--infos", "/tmp/mac/FinalCut.app.zip", "--hors-ligne"], capture_output=True, text=True).stdout)
+ok = a["id"] == "com.spotify.client" and a["solutions"][0][0] == "linux" and b["nom"] == "Final Cut Pro" and any("Kdenlive" in s[1] for s in b["solutions"])
+print(("OK        " if ok else "ÉCHEC     ") + "applis Mac : Spotify → %s ; Final Cut Pro → %s" % (a["solutions"][0][1], ", ".join(s[1] for s in b["solutions"])))
+PY
+xiii-mac /tmp/mac/FinalCut.app.zip > /out/mac.log 2>&1 & sleep 4; grim -s 0.5 /out/applis-mac.png; pkill -f "from xiii.mac import"
+grep -q Traceback /out/mac.log && { echo "PLANTAGE  Applications Mac"; grep -A6 Traceback /out/mac.log | tail -6; } >> $R
+F=$(timeout 120 xiii-diagnostic 2>/dev/null | tail -1); [ -s "$F" ] && echo "OK        diagnostic : rapport créé ($(wc -l < "$F") lignes, sections : $(grep -c '^=====' "$F"))" >> $R || echo "ÉCHEC     diagnostic : pas de rapport" >> $R
+pkill mousepad
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1
