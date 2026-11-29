@@ -96,7 +96,7 @@ def installe(src):
     t, _, v = src.partition(":")
     try:
         if src == "inclus": return True
-        if t == "apt": return subprocess.run(["dpkg-query", "-W", "-f=${Status}", v], capture_output=True, text=True).stdout.endswith("installed")
+        if t == "apt": return subprocess.run(["dpkg-query", "-W", "-f=${Status}", v.split()[0]], capture_output=True, text=True).stdout.endswith("installed")
         if t == "flatpak": return subprocess.run(["flatpak", "info", v], capture_output=True).returncode == 0
         if t == "deb": return subprocess.run(["dpkg-query", "-W", "-f=${Status}", v.split("|")[1]], capture_output=True, text=True).stdout.endswith("installed")
         if t == "github":
@@ -170,7 +170,7 @@ def _installer(src, progres):
 
 def retirer(src):
     t, _, v = src.partition(":")
-    if t == "apt": return subprocess.run(["pkexec", "apt-get", "remove", "-y", v]).returncode == 0
+    if t == "apt": return subprocess.run(["pkexec", "apt-get", "remove", "-y"] + v.split()).returncode == 0
     if t == "flatpak": return subprocess.run(["flatpak", "uninstall", "--user", "-y", "--noninteractive", v]).returncode == 0 or subprocess.run(["pkexec", "flatpak", "uninstall", "-y", v]).returncode == 0
     if t == "deb": return subprocess.run(["pkexec", "apt-get", "remove", "-y", v.split("|")[1]]).returncode == 0
     if src == "plexserver": return subprocess.run(["pkexec", "apt-get", "remove", "-y", "plexmediaserver"]).returncode == 0

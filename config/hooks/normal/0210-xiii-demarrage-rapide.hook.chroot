@@ -8,6 +8,10 @@ for s in NetworkManager-wait-online.service lm-sensors.service rpcbind.service r
   systemctl disable "$s" 2>/dev/null || true
 done
 systemctl mask NetworkManager-wait-online.service 2>/dev/null || true
+# • blueman-mechanism : lancé par D-Bus au premier usage du Bluetooth (3,5 s au démarrage sinon)
+# • e2scrub_reap : instantanés LVM d'e2scrub (inutile sans LVM) ; nfs-blkmap : pNFS « bloc », jamais sur un PC de bureau
+for s in blueman-mechanism.service e2scrub_reap.service; do systemctl disable "$s" 2>/dev/null || true; done
+systemctl mask nfs-blkmap.service 2>/dev/null || true
 # arrêt plus rapide : un service bloqué n'attend plus 90 s
 mkdir -p /etc/systemd/system.conf.d /etc/systemd/user.conf.d
 printf '[Manager]\nDefaultTimeoutStopSec=10s\n' > /etc/systemd/system.conf.d/xiii-rapide.conf

@@ -4,11 +4,11 @@
 ED=$(cat /etc/xiii/edition 2>/dev/null || echo complete)   # « leger » : ISO allégée, le reste s'installe à la demande
 export DEBIAN_FRONTEND=noninteractive
 echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-set-selections
-LISTE="iperf3 remmina"      # édition légère : Firefox suffit, Chromium s'installe d'un clic (−170 Mo sur l'ISO)
-[ "$ED" = leger ] || LISTE="chromium chromium-l10n wireshark iperf3 kismet remmina input-leap kdeconnect"
+LISTE="iperf3 remmina"      # édition légère : Firefox suffit, Chromium et Thunderbird s'installent d'un clic (−470 Mo sur l'ISO)
+[ "$ED" = leger ] || LISTE="chromium chromium-l10n thunderbird thunderbird-l10n-fr wireshark iperf3 kismet remmina input-leap kdeconnect"
 for p in $LISTE; do apt-get install -y --no-install-recommends "$p" || echo "absent : $p"; done
-# Tailscale (dépôt officiel)
-if curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg; then
+# Tailscale (dépôt officiel) — édition légère : installé d'un clic depuis Paramètres › Tailscale (−75 Mo)
+if [ "$ED" != leger ] && curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg; then
   curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
   apt-get update -qq && apt-get install -y tailscale || echo "Tailscale : non installé"
   # tailscaled démarre quand on se connecte (Paramètres › Tailscale)
@@ -29,7 +29,7 @@ def deb(depot, prefere=()):
         subprocess.run(["apt-get", "install", "-y", "--no-install-recommends", f], check=True); os.unlink(f); print(depot, rel["tag_name"], "installé")
     except Exception as e:
         print(depot, ": non installé", e)
-deb("localsend/localsend")
+# LocalSend : plus préinstallé, Envoi XIII parle son protocole (clic droit › Envoyer à un appareil proche) ; l'appli reste dans le Pack conseillé
 if not (os.path.exists("/etc/xiii/edition") and open("/etc/xiii/edition").read().strip() == "leger"):
     deb("LizardByte/Sunshine", ("debian", "trixie"))
 PY

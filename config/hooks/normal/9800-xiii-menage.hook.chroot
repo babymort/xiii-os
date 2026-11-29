@@ -6,15 +6,24 @@ CANDIDATS="fonts-noto fonts-noto-mono fonts-noto-extra fonts-noto-ui-extra fonts
  firmware-nvidia-tesla-470-gsp firmware-ast firmware-qlogic firmware-bnx2x firmware-cavium firmware-myricom firmware-netxen firmware-siano firmware-ivtv
  pocketsphinx-en-us g++-x86-64-linux-gnu g++-14-x86-64-linux-gnu build-essential dpkg-dev g++ gcc g++-14 gcc-14 libstdc++-14-dev cpp cpp-14 libc6-dev linux-libc-dev
  manpages-dev qemu-system-data xserver-xorg-video-all mlocate texlive-base yelp gnome-user-docs"
-for p in $CANDIDATS; do
-  dpkg -s "$p" >/dev/null 2>&1 || continue
-  n=$(apt-get -s purge "$p" 2>/dev/null | grep -c '^Purg ' || true)
-  if [ "$n" = 1 ]; then
-    DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "$p" >/dev/null && echo "ménage : $p retiré"
-  else
-    echo "ménage : $p gardé ($n paquets en dépendent : $(apt-get -s purge "$p" 2>/dev/null | awk '/^Purg /{print $2}' | grep -vx "$p" | head -6 | tr '\n' ' '))"
-  fi
+# plusieurs passes : un paquet retenu par un autre candidat (g++ par build-essential…) part au tour suivant
+for passe in 1 2 3; do
+  retires=0
+  for p in $CANDIDATS; do
+    dpkg -s "$p" >/dev/null 2>&1 || continue
+    n=$(apt-get -s purge "$p" 2>/dev/null | grep -c '^Purg ' || true)
+    if [ "$n" = 1 ]; then
+      DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "$p" >/dev/null && echo "ménage : $p retiré" && retires=$((retires+1))
+    elif [ $passe = 3 ]; then
+      echo "ménage : $p gardé ($n paquets en dépendent : $(apt-get -s purge "$p" 2>/dev/null | awk '/^Purg /{print $2}' | grep -vx "$p" | head -6 | tr '\n' ' '))"
+    fi
+  done
+  [ $retires = 0 ] && break
 done
+# variantes d'icônes Papirus jamais utilisées par OS XIII (Papirus et Papirus-Dark suffisent)
+rm -rf /usr/share/icons/ePapirus /usr/share/icons/ePapirus-Dark /usr/share/icons/Papirus-Light
+mkdir -p /etc/dpkg/dpkg.cfg.d
+printf 'path-exclude=/usr/share/icons/ePapirus/*\npath-exclude=/usr/share/icons/ePapirus-Dark/*\npath-exclude=/usr/share/icons/Papirus-Light/*\n' > /etc/dpkg/dpkg.cfg.d/91-xiii-icones
 DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --purge -qq >/dev/null || true
 apt-get clean
 rm -rf /usr/share/doc/*/changelog* /var/cache/apt/*.bin /var/lib/apt/lists/*_Packages 2>/dev/null || true

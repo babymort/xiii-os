@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 29 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 30 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -50,6 +50,8 @@ PACK = [
      ["com.github.qarmin.czkawka", "czkawka"], "#e26d1c", "copy"),
     ("upscayl", "Upscayl", "Agrandir et nettoyer des images par IA, hors ligne", "flatpak:org.upscayl.Upscayl", None, "Graphics;",
      ["org.upscayl.Upscayl", "upscayl"], "#6f3cff", "image-up"),
+    ("thunderbird", "Thunderbird", "Courriel, agenda et contacts", "apt:thunderbird thunderbird-l10n-fr", "thunderbird", "Network;Email;",
+     ["thunderbird", "org.mozilla.Thunderbird"], "#0a84ff", "mail"),
     ("stirling", "Stirling PDF", "Boîte à outils PDF : fusionner, découper, OCR, compresser, signer, convertir", "conteneur:stirling", None, "Office;",
      ["stirling-pdf", "stirlingpdf"], "#c62828", "file-stack"),
     ("pihole", "Pi-hole", "Bloqueur de pubs et de pisteurs pour tout le réseau de la maison", "conteneur:pihole", None, "Network;",
