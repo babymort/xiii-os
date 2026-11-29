@@ -665,16 +665,34 @@ echo "== Gestionnaire de fenêtres labwc-XIII" >> $R
 V=$(labwc --version 2>&1 | head -1)
 if echo "$V" | grep -q xiii; then
   echo "OK        labwc-XIII installé : $V" >> $R
-  grim /tmp/wm-avant.png
-  foot -T Picture-in-Picture sh -c 'sleep 30' > /dev/null 2>&1 & sleep 0.08; grim -s 0.5 /out/wm-ouverture-animee.png; sleep 2
-  grim /out/wm-premier-plan.png
+  grim /tmp/wm-avant.png; grim -s 0.25 /tmp/wma-fond.png
+  foot -T Picture-in-Picture sh -c 'sleep 30' > /dev/null 2>&1 &
+  for i in $(seq -w 1 40); do grim -s 0.25 /tmp/wma-o$i.png; done; sleep 1.5
+  grim /out/wm-premier-plan.png; grim -s 0.25 /tmp/wma-fin.png
+  wlrctl toplevel minimize title:Picture-in-Picture 2>/dev/null
+  for i in $(seq -w 1 20); do grim -s 0.25 /tmp/wma-r$i.png; done; sleep 1
   python3 - >> $R 2>&1 <<'PY'
-from PIL import Image
+import glob, shutil
+from PIL import Image, ImageChops
 c = lambda f: sum(1 for p in Image.open(f).convert("RGB").getdata() if abs(p[0]-240) < 12 and abs(p[1]-179) < 12 and abs(p[2]-120) < 12)
 a, b = c("/tmp/wm-avant.png"), c("/out/wm-premier-plan.png")
 print(("OK        " if b - a > 1500 else "ÉCHEC     ") + "cadre orange autour de la fenêtre « toujours au premier plan » : %d pixels de la couleur d'accent (avant : %d)" % (b, a))
+g = lambda f: Image.open(f).convert("L")
+B, F = g("/tmp/wma-fond.png"), g("/tmp/wma-fin.png")
+d = ImageChops.difference(F, B); masque = d.point(lambda v: 255 if v > 25 else 0)
+zone = masque.getbbox()
+def avancee(f):      # 0 = fond seul, 1 = fenêtre complète (moyenne sur la zone où la fenêtre change l'image)
+    if not zone: return None
+    x, y = g(f).crop(zone), B.crop(zone); ref = d.crop(zone); m = masque.crop(zone)
+    num = sum(abs(p - q) for p, q, k in zip(x.getdata(), y.getdata(), m.getdata()) if k)
+    den = sum(r for r, k in zip(ref.getdata(), m.getdata()) if k)
+    return num / den if den else None
+for nom, motif in (("ouverture", "/tmp/wma-o*.png"), ("réduction", "/tmp/wma-r*.png")):
+    L = [(f, avancee(f)) for f in sorted(glob.glob(motif))]
+    mi = [(f, v) for f, v in L if v is not None and 0.12 < v < 0.88]
+    if mi: shutil.copy(mi[len(mi) // 2][0], "/out/wm-%s-animee.png" % ("ouverture" if nom == "ouverture" else "reduction"))
+    print(("OK        " if mi else "INFO      ") + "animation de %s : %d image(s) intermédiaire(s) sur %d (%s)" % (nom, len(mi), len(L), " ".join("%.2f" % v for f, v in L if v is not None)[:160]))
 PY
-  wlrctl toplevel minimize title:Picture-in-Picture 2>/dev/null; sleep 0.09; grim -s 0.5 /out/wm-reduction-animee.png; sleep 1
   wlrctl toplevel find title:Picture-in-Picture state:minimized 2>/dev/null && echo "OK        réduction animée : la fenêtre finit bien réduite après le fondu" >> $R || echo "INFO      réduction : état non lisible avec wlrctl ($(wlrctl toplevel list 2>&1 | head -2 | tr '\n' ' '))" >> $R
   pkill -f "sleep 30"; sleep 0.5
   pgrep -x labwc >/dev/null && echo "OK        labwc-XIII toujours en marche après ouverture, cadre et réduction" >> $R || echo "PLANTAGE  labwc-XIII s'est arrêté" >> $R
