@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=StadiView
+Comment=Stade 3D : vue depuis chaque place (repérage de captation)
+Exec=xiii-stadiview %F
+Icon=xiii-stadiview
+Type=Application
+Categories=Graphics;AudioVideo;XIII;
+Keywords=stade;stadium;3d;repérage;tribune;place;
