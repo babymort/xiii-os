@@ -1,0 +1,16 @@
+# Skills Claude du dépôt OS XIII
+
+Chargés automatiquement par Claude Code dans ce dépôt (`.claude/skills/`). Copies des projets d'origine, licences incluses.
+
+| Skill(s) | Projet | Licence | Usage pour OS XIII |
+|---|---|---|---|
+| skillevaluator | NVIDIA/SkillEvaluator | Apache-2.0 | vérifier la qualité des skills (et des consignes) du dépôt |
+| unslop | theclaymethod/unslop | MIT | textes de l'OS et de la Suite sans tournures « IA » |
+| ui-ux-pro-max, design, design-system, brand, banner-design, slides, ui-styling | nextlevelbuilder/ui-ux-pro-max-skill | MIT | interfaces (GTK, pages de la Suite) |
+| scrapling | D4Vinci/Scrapling | BSD-3 | récupérer des données web (documentation, catalogues) |
+| book-to-skill | virgiliojr94/book-to-skill | MIT | transformer une documentation (GTK, labwc, Debian…) en skill |
+| ponytail, ponytail-* | DietrichGebert/ponytail | MIT | code minimal, sans sur-ingénierie |
+| brainstorming, writing-plans, executing-plans, systematic-debugging, test-driven-development, verification-before-completion… | obra/superpowers | MIT | méthode : plans, débogage, vérification (feuille de route) |
+
+Non intégré : OmniRoute (passerelle qui fait passer les outils d'IA par des comptes et fournisseurs tiers, avec contournement
+des blocages) — pas adapté à un usage avec Claude.
