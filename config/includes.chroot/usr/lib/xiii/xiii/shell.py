@@ -1130,12 +1130,9 @@ class Shell(Gtk.Application):
     def maj_bouton_ia(self):
         from .ia_base import pastille, PAR_CLE
         k = self.cfg.get("ia", "claude"); k = k if k in PAR_CLE else "claude"
-        bx = boite(False, 6); bx.append(pastille(k, 18))
-        rv = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=160)
-        rv.set_child(label(PAR_CLE[k][1], "haut-survol")); bx.append(rv); self.b_ia.set_child(bx)
+        self.b_ia.set_child(pastille(k, 18))
         self.b_ia.set_tooltip_text("%s — clic : volet IA (Super + J) · clic droit : changer d'IA" % PAR_CLE[k][1])
-        if getattr(self, "_mv_ia", None) and self._mv_ia.get_widget() is self.b_ia: self.b_ia.remove_controller(self._mv_ia)
-        self._mv_ia = survol_revele(self.b_ia, rv)
+        if getattr(self, "_mv_ia", None) and self._mv_ia.get_widget() is self.b_ia: self.b_ia.remove_controller(self._mv_ia); self._mv_ia = None
 
     def menu_ia(self, ancre):
         from .ia_base import IAS
@@ -1146,10 +1143,7 @@ class Shell(Gtk.Application):
         """Bouton icône dont le libellé glisse au survol (barre du haut de la suite). droit : [(icône, texte, action)] du clic droit."""
         b = Gtk.Button(); b.add_css_class("hb"); b.set_tooltip_text(texte + (" — clic droit : plus d'options" if droit else ""))
         if droit: clic_droit_w(b, lambda w: popover_menu(w, droit() if callable(droit) else droit))
-        bx = boite(False, 0); bx.append(ico(icone, 16))
-        rv = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=160 if self.cfg.get("animations", True) else 0)
-        rv.set_child(label(texte, "haut-survol")); bx.append(rv); b.set_child(bx)
-        survol_revele(b, rv)
+        b.set_child(ico(icone, 16))      # le nom s'affiche en bulle sous l'icône (la barre ne s'allonge plus au survol)
         b.connect("clicked", lambda *_: rappel())
         return b
 

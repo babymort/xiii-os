@@ -228,7 +228,14 @@ python3 -c "$CFG"'config.modifier(barre_position="bas", barre_forme="dock")'; sl
 xiii-ctl dock; sleep 1; grim -s 0.5 /out/dock-montre.png
 mousepad /root/Bureau/Notes.txt >/dev/null 2>&1 & sleep 2
 python3 -c "$CFG"'config.modifier(barre_position="bas", barre_forme="ile")'; sleep 3; grim -s 0.5 /out/ile-repliee.png
-xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-ouverte.png; xiii-ctl ile; sleep 0.5
+xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-ouverte.png; xiii-ctl ile; sleep 1.5; grim -s 0.5 /out/ile-refermee.png
+python3 - >> $R 2>&1 <<'PY'
+from PIL import Image, ImageChops
+z = (200, 230, 600, 450)          # bas de l'écran, au centre (captures à 50 %)
+a, o, f = [Image.open("/out/ile-%s.png" % n).convert("L").crop(z) for n in ("repliee", "ouverte", "refermee")]
+d = lambda x, y: sum(1 for v in ImageChops.difference(x, y).getdata() if v > 30) / (x.width * x.height)
+print(("OK        " if d(a, o) > 0.05 and d(a, f) < 0.02 else "ÉCHEC     ") + "île dynamique : repliée après ouverture comme avant (écart %.1f %%, ouverte : %.1f %%)" % (100 * d(a, f), 100 * d(a, o)))
+PY
 xiii-ctl minuteur-5; sleep 2.5; grim -s 0.5 /out/ile-minuteur.png
 xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-minuteur-ouverte.png; xiii-ctl ile; xiii-ctl minuteur-zero; sleep 0.5
 # faux Tally XIII sur le port 8790 : caméra 2 au programme, 3 en preview

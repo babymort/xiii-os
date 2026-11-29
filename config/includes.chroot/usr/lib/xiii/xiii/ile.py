@@ -30,6 +30,9 @@ class Ile:
         # partie dépliée
         self.rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, transition_duration=220)
         self.grand = boite(True, 10, "ile-grande"); self.rev.set_child(self.grand); self.pilule.append(self.rev)
+        self.pilule.set_halign(Gtk.Align.CENTER)
+        # une fois repliée, la surface doit reprendre la taille de la pilule (GTK ne rétrécit pas seul une fenêtre)
+        self.rev.connect("notify::child-revealed", lambda r, _p: GLib.idle_add(self._retrecir) if not r.get_child_revealed() else None)
         m = Gtk.EventControllerMotion(); m.connect("enter", lambda *_: self.ouvrir_bientot() if self.shell.cfg.get("ile_survol", True) else None); m.connect("leave", lambda *_: self.fermer_bientot()); w.add_controller(m)
         g = Gtk.GestureClick(); g.connect("released", lambda gg, n, x, y: self.ouvrir() if not self.ouverte else None); self.compacte.add_controller(g)
         GLib.timeout_add_seconds(2, self.tic); self.tic()
@@ -45,6 +48,18 @@ class Ile:
         enf = self.pilule.get_first_child()
         if not haut and enf is self.compacte: self.pilule.reorder_child_after(self.compacte, self.rev)
         if haut and enf is self.rev: self.pilule.reorder_child_after(self.rev, self.compacte)
+
+    def _retrecir(self):
+        if self.ouverte or not self.w.get_visible(): return False
+        self.w.set_default_size(1, 1); self.w.queue_resize()
+        def verifier():
+            if self.ouverte or not self.w.get_visible(): return False
+            _m, nat = self.pilule.get_preferred_size()
+            if self.w.get_height() > nat.height + 12 or self.w.get_width() > nat.width + 12:     # toujours trop grande : on la recrée
+                self.w.set_visible(False); self.w.present(); self.placer()
+            return False
+        GLib.timeout_add(120, verifier)
+        return False
 
     def montrer(self, on):
         if on: self.w.present(); self.placer()     # ré-ancrer une surface visible (jamais une surface cachée)
