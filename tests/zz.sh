@@ -678,20 +678,16 @@ c = lambda f: sum(1 for p in Image.open(f).convert("RGB").getdata() if abs(p[0]-
 a, b = c("/tmp/wm-avant.png"), c("/out/wm-premier-plan.png")
 print(("OK        " if b - a > 1500 else "ÉCHEC     ") + "cadre orange autour de la fenêtre « toujours au premier plan » : %d pixels de la couleur d'accent (avant : %d)" % (b, a))
 g = lambda f: Image.open(f).convert("L")
-B, F = g("/tmp/wma-fond.png"), g("/tmp/wma-fin.png")
-d = ImageChops.difference(F, B); masque = d.point(lambda v: 255 if v > 25 else 0)
-zone = masque.getbbox()
-def avancee(f):      # 0 = fond seul, 1 = fenêtre complète (moyenne sur la zone où la fenêtre change l'image)
-    if not zone: return None
-    x, y = g(f).crop(zone), B.crop(zone); ref = d.crop(zone); m = masque.crop(zone)
-    num = sum(abs(p - q) for p, q, k in zip(x.getdata(), y.getdata(), m.getdata()) if k)
-    den = sum(r for r, k in zip(ref.getdata(), m.getdata()) if k)
-    return num / den if den else None
-for nom, motif in (("ouverture", "/tmp/wma-o*.png"), ("réduction", "/tmp/wma-r*.png")):
-    L = [(f, avancee(f)) for f in sorted(glob.glob(motif))]
-    mi = [(f, v) for f, v in L if v is not None and 0.12 < v < 0.88]
-    if mi: shutil.copy(mi[len(mi) // 2][0], "/out/wm-%s-animee.png" % ("ouverture" if nom == "ouverture" else "reduction"))
-    print(("OK        " if mi else "INFO      ") + "animation de %s : %d image(s) intermédiaire(s) sur %d (%s)" % (nom, len(mi), len(L), " ".join("%.2f" % v for f, v in L if v is not None)[:160]))
+def mesure(depart, arrivee, images):     # avancée de chaque image entre l'état de départ (0) et d'arrivée (1)
+    B, F = g(depart), g(arrivee); d = ImageChops.difference(F, B); m = d.point(lambda v: 255 if v > 25 else 0); z = m.getbbox()
+    if not z: return []
+    B, d, m = B.crop(z), d.crop(z), m.crop(z); den = sum(r for r, k in zip(d.getdata(), m.getdata()) if k) or 1
+    return [sum(abs(p - q) for p, q, k in zip(g(f).crop(z).getdata(), B.getdata(), m.getdata()) if k) / den for f in images]
+O = sorted(glob.glob("/tmp/wma-o*.png")); Rd = sorted(glob.glob("/tmp/wma-r*.png"))
+for nom, dep, arr, L in (("ouverture", "/tmp/wma-fond.png", "/tmp/wma-fin.png", O), ("reduction", "/tmp/wma-fin.png", Rd[-1], Rd[:-1])):
+    v = mesure(dep, arr, L); mi = [f for f, x in zip(L, v) if 0.12 < x < 0.88]
+    if mi: shutil.copy(mi[len(mi) // 2], "/out/wm-%s-animee.png" % nom)
+    print(("OK        " if mi else "INFO      ") + "animation de %s : %d image(s) intermédiaire(s) sur %d (%s)" % (nom.replace("reduction", "réduction"), len(mi), len(L), " ".join("%.2f" % x for x in v)[:120]))
 PY
   wlrctl toplevel find title:Picture-in-Picture state:minimized 2>/dev/null && echo "OK        réduction animée : la fenêtre finit bien réduite après le fondu" >> $R || echo "INFO      réduction : état non lisible avec wlrctl ($(wlrctl toplevel list 2>&1 | head -2 | tr '\n' ' '))" >> $R
   pkill -f "sleep 30"; sleep 0.5
