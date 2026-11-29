@@ -451,7 +451,7 @@ class Scene:
         if on and not LX.present():
             S.detacher(["notify-send", "-a", "OS XIII", "Scène indisponible", "Elle demande le gestionnaire de fenêtres labwc-XIII (mise à jour d'OS XIII)."])
             return
-        self.actif = on; LX.scene(on)
+        self.actif = on
         try: config.modifier(scene=on)
         except Exception: pass
         if on:
@@ -459,7 +459,11 @@ class Scene:
                 self.w = surface(self.shell, "xiii-scene", couche=LS.Layer.TOP, ancres="tbl", clavier=LS.KeyboardMode.NONE, exclusif=self.LARGEUR)
                 self.w.add_css_class("scene-barre")
             self.maj(); self.w.present()
-        elif self.w: self.w.set_visible(False)
+            # la barre réserve d'abord sa place : la fenêtre active est ensuite centrée dans l'espace restant
+            GLib.timeout_add(200, lambda: (LX.scene(self.actif), False)[1])
+        else:
+            LX.scene(False)
+            if self.w: self.w.set_visible(False)
 
     def maj(self, fen=None):
         if not (self.actif and self.w): return
