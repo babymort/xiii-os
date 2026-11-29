@@ -204,8 +204,17 @@ class Shell(Gtk.Application):
         self.mica = Mica(self)
         from .ecrans import Ecrans
         self.ecrans = Ecrans(self); GLib.idle_add(lambda: (self.ecrans.maj(), False)[1])
+        # labwc-XIII : réglages alignés (animations, accent) et Scène reprise si elle était active
+        GLib.timeout_add(2500, self._labwc_xiii)
         # une appli installée, retirée ou dont le logo a changé (Icônes XIII) : barre des tâches et menu Démarrer à jour
         self._moni_apps = Gio.AppInfoMonitor.get(); self._moni_apps.connect("changed", lambda *_: self.applis_changees())
+
+    def _labwc_xiii(self):
+        from . import labwc_xiii as LX
+        if not LX.present(): return False
+        S.en_fond(LX.synchro, lambda *_: None, dict(self.cfg))
+        if self.cfg.get("scene"): self.basculer("scene-on")
+        return False
 
     def aligner_menu(self):
         self.positionner_barre()
@@ -324,6 +333,9 @@ class Shell(Gtk.Application):
             self.fermer(); self.vue_taches.ouvrir(); return
         if nom == "dispositions":
             self.fermer(); self.dispositions.ouvrir(); return
+        if nom in ("scene", "scene-on", "scene-off"):     # Scène façon Stage Manager (labwc-XIII), Super + Alt + S
+            if not hasattr(self, "scene"): self.scene = vues.Scene(self)
+            self.fermer(); self.scene.basculer(None if nom == "scene" else nom == "scene-on"); return
         if nom == "dock":
             self.montrer_dock(); return
         if nom == "ile":
@@ -550,6 +562,7 @@ class Shell(Gtk.Application):
         if hasattr(self, "vue_mode"): self.vue_mode.maj_fenetres(fen)
         if hasattr(self, "ile") and self.ile.w.get_visible(): self.ile.maj()
         self.maj_haut_applis(fen)
+        if hasattr(self, "scene"): self.scene.maj(fen)
         ad = self.__dict__.setdefault("au_dessus", set())
         ids = {f.id for f in fen}; ad &= ids
         for f in fen:          # vignettes vidéo des navigateurs : règle labwc « toujours au premier plan » (rc.xml › windowRules)

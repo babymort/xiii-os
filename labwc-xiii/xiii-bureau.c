@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * labwc-XIII — organisation du bureau (Matthieu Lamotte), voir xiii.h :
+ *   groupes d'ancrage : des fenêtres ancrées côte à côte reviennent ensemble au premier plan, et se rouvrent ensemble ;
+ *   Scène (comme Stage Manager de macOS) : la fenêtre active au centre, les autres réduites et montrées en vignettes
+ *     par la barre latérale d'OS XIII ; activée par SIGUSR1 + fichier $XDG_RUNTIME_DIR/xiii-scene (« 1 » ou « 0 ») ;
+ *   bureaux sur l'écran principal seulement : les fenêtres des autres écrans restent affichées quand on change de bureau.
+ */
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wayland-server-core.h>
+#include <wlr/types/wlr_output_layout.h>
+#include "config/rcxml.h"
+#include "labwc.h"
+#include "ssd.h"
+#include "view.h"
+#include "workspaces.h"
+#include "xiii.h"
+
+struct etat {
+	struct wl_list link;
+	struct view *view;
+	int groupe;               /* 0 = aucun */
+	bool reduite_par_scene;   /* à rouvrir en quittant la Scène */
+	bool geo_sauvee;          /* position d'avant la Scène */
+	struct wlr_box geo;
+	bool omni_par_ecran;      /* « sur tous les bureaux » posé par nous (écran secondaire) */
+};
+
+static struct wl_list etats;
+static bool pret;
+static int dernier_groupe;
+static bool occupe;           /* pas de réaction en chaîne pendant nos propres changements */
+static bool scene;
+static struct view *scene_active;   /* dernière fenêtre mise au centre */
+static struct server *serveur;
+
+static void scene_signal_init(struct server *server);
+
+static void
+init(struct server *server)
+{
+	if (!pret) {
+		wl_list_init(&etats);
+		pret = true;
+	}
+	if (!serveur && server) {
+		serveur = server;
+		scene_signal_init(server);
+	}
+}
+
+static struct etat *
+etat_de(struct view *view, bool creer)
+{
+	init(view->server);
+	struct etat *e;
+	wl_list_for_each(e, &etats, link) {
+		if (e->view == view) {
+			return e;
+		}
+	}
+	if (!creer) {
+		return NULL;
+	}
+	e = calloc(1, sizeof(*e));
+	if (!e) {
+		return NULL;
+	}
+	e->view = view;
+	wl_list_insert(&etats, &e->link);
+	return e;
+}
+
+void
+xiii_bureau_oubliee(struct view *view)
+{
+	if (!pret) {
+		return;
+	}
+	struct etat *e = etat_de(view, false);
+	if (e) {
+		wl_list_remove(&e->link);
+		free(e);
+	}
+	if (scene_active == view) {
+		scene_active = NULL;
+	}
+}
+
+/* ------------------------------------------------------------------ groupes d'ancrage */
+static struct wlr_box
+boite(struct view *v)
+{
+	return v->pending;
+}
+
+static bool
+se_chevauchent(struct wlr_box a, struct wlr_box b)
+{
+	/* quelques pixels de recouvrement tolérés (bordures, écart entre fenêtres) */
+	int m = 8;
+	return a.x + m < b.x + b.width && b.x + m < a.x + a.width
+		&& a.y + m < b.y + b.height && b.y + m < a.y + a.height;
+}
+
+static bool
+partenaire(struct view *v, struct view *p, int groupe)
+{
+	if (p == v || groupe == 0 || !p->mapped || !view_is_tiled(p) || !view_is_tiled(v)) {
+		return false;
+	}
+	struct etat *e = etat_de(p, false);
+	return e && e->groupe == groupe && p->output == v->output && p->workspace == v->workspace;
+}
+
+void
+xiii_ancrage(struct view *view)
+{
+	if (!rc.xiii_snap_groups || !view) {
+		return;
+	}
+	struct etat *ev = etat_de(view, true);
+	if (!ev) {
+		return;
+	}
+	ev->groupe = 0;
+	int groupe = 0;
+	struct view *p;
+	wl_list_for_each(p, &view->server->views, link) {
+		if (p == view || !p->mapped || p->minimized || !view_is_tiled(p)
+				|| p->output != view->output || p->workspace != view->workspace
+				|| se_chevauchent(boite(p), boite(view))) {
+			continue;
+		}
+		struct etat *ep = etat_de(p, true);
+		if (!ep) {
+			continue;
+		}
+		if (!groupe) {
+			groupe = ep->groupe ? ep->groupe : ++dernier_groupe;
+		}
+		ep->groupe = groupe;
+	}
+	ev->groupe = groupe;
+}
+
+/* appelé au début de view_minimize(view, false) : les fenêtres du groupe se rouvrent aussi */
+void
+xiii_restauration(struct view *view)
+{
+	if (occupe || !pret || !rc.xiii_snap_groups) {
+		return;
+	}
+	struct etat *ev = etat_de(view, false);
+	if (!ev || !ev->groupe) {
+		return;
+	}
+	occupe = true;
+	struct view *p;
+	wl_list_for_each(p, &view->server->views, link) {
+		struct etat *ep = etat_de(p, false);
+		if (p != view && p->minimized && ep && ep->groupe == ev->groupe
+				&& p->output == view->output && p->workspace == view->workspace
+				&& view_is_tiled(p)) {
+			view_minimize(p, false);
+		}
+	}
+	occupe = false;
+}
+
+static void
+groupe_au_premier_plan(struct view *view)
+{
+	struct etat *ev = etat_de(view, false);
+	if (!ev || !ev->groupe || !rc.xiii_snap_groups) {
+		return;
+	}
+	struct view *liste[16];
+	int n = 0;
+	struct view *p;
+	wl_list_for_each(p, &view->server->views, link) {
+		if (n < 16 && !p->minimized && partenaire(view, p, ev->groupe)) {
+			liste[n++] = p;
+		}
+	}
+	for (int i = 0; i < n; i++) {
+		view_move_to_front(liste[i]);
+	}
+	if (n) {
+		view_move_to_front(view);
+	}
+}
+
+/* ------------------------------------------------------------------ Scène (Stage Manager) */
+static bool
+scene_concernee(struct view *p, struct view *active)
+{
+	if (p == active || !p->mapped || p->minimized || p->output != active->output
+			|| p->workspace != active->workspace || view_is_always_on_top(p)
+			|| p->visible_on_all_workspaces) {
+		return false;
+	}
+	struct etat *ea = etat_de(active, false);
+	if (ea && ea->groupe && partenaire(active, p, ea->groupe)) {
+		return false;     /* les fenêtres ancrées avec l'active restent sur scène */
+	}
+	/* fenêtres enfants (boîtes de dialogue) de l'active */
+	return view_get_root(p) != view_get_root(active);
+}
+
+static void
+scene_arranger(struct view *active)
+{
+	if (!active || !active->mapped || active->minimized || !output_is_usable(active->output)) {
+		return;
+	}
+	if (view_get_root(active) != active) {
+		return;           /* une boîte de dialogue ne change pas la scène */
+	}
+	occupe = true;
+	struct view *p, *tmp;
+	wl_list_for_each_safe(p, tmp, &active->server->views, link) {
+		if (scene_concernee(p, active)) {
+			struct etat *e = etat_de(p, true);
+			if (e) {
+				e->reduite_par_scene = true;
+			}
+			view_minimize(p, true);
+		}
+	}
+	/* l'active au centre de la zone libre (la barre latérale des vignettes réserve sa place) */
+	bool nouvelle = active != scene_active;
+	scene_active = active;
+	if (nouvelle && !active->fullscreen && active->maximized == VIEW_AXIS_NONE && !view_is_tiled(active)) {
+		struct etat *e = etat_de(active, true);
+		if (e && !e->geo_sauvee) {
+			e->geo = active->pending;
+			e->geo_sauvee = true;
+		}
+		struct wlr_box zone = output_usable_area_in_layout_coords(active->output);
+		struct border m = ssd_get_margin(active->ssd);
+		int lmax = zone.width * 92 / 100 - m.left - m.right;
+		int hmax = zone.height * 94 / 100 - m.top - m.bottom;
+		struct wlr_box g = active->pending;
+		if (g.width > lmax) {
+			g.width = lmax;
+		}
+		if (g.height > hmax) {
+			g.height = hmax;
+		}
+		g.x = zone.x + (zone.width - g.width - m.left - m.right) / 2 + m.left;
+		g.y = zone.y + (zone.height - g.height - m.top - m.bottom) / 2 + m.top;
+		if (g.width > 0 && g.height > 0) {
+			view_move_resize(active, g);
+		}
+	}
+	occupe = false;
+}
+
+static void
+scene_quitter(struct server *server)
+{
+	occupe = true;
+	struct etat *e;
+	wl_list_for_each(e, &etats, link) {
+		struct view *v = e->view;
+		if (e->reduite_par_scene && v->minimized) {
+			view_minimize(v, false);
+		}
+		e->reduite_par_scene = false;
+		if (e->geo_sauvee && v->mapped && !v->fullscreen && v->maximized == VIEW_AXIS_NONE
+				&& !view_is_tiled(v)) {
+			view_move_resize(v, e->geo);
+		}
+		e->geo_sauvee = false;
+	}
+	occupe = false;
+	scene_active = NULL;
+	if (server->active_view) {
+		view_move_to_front(server->active_view);
+	}
+}
+
+static int
+scene_signal(int sig, void *data)
+{
+	struct server *server = data;
+	const char *d = getenv("XDG_RUNTIME_DIR");
+	char chemin[512], c = '0';
+	snprintf(chemin, sizeof(chemin), "%s/xiii-scene", d ? d : "/tmp");
+	FILE *f = fopen(chemin, "r");
+	if (f) {
+		if (fread(&c, 1, 1, f) != 1) {
+			c = '0';
+		}
+		fclose(f);
+	}
+	bool voulu = c == '1';
+	if (voulu == scene) {
+		return 0;
+	}
+	scene = voulu;
+	if (scene) {
+		scene_arranger(server->active_view);
+	} else {
+		scene_quitter(server);
+	}
+	return 0;
+}
+
+static void
+scene_signal_init(struct server *server)
+{
+	wl_event_loop_add_signal(server->wl_event_loop, SIGUSR1, scene_signal, server);
+}
+
+/* appelé à la fin de desktop_focus_view() */
+void
+xiii_focus(struct view *view, bool raise)
+{
+	init(view->server);
+	if (occupe) {
+		return;
+	}
+	if (raise) {
+		occupe = true;
+		groupe_au_premier_plan(view);
+		occupe = false;
+	}
+	if (scene) {
+		scene_arranger(view);
+	}
+}
+
+/* ------------------------------------------------------------------ bureaux sur l'écran principal seulement */
+static struct output *
+ecran_principal(struct server *server)
+{
+	struct output *o, *premier = NULL;
+	wl_list_for_each(o, &server->outputs, link) {
+		if (!output_is_usable(o)) {
+			continue;
+		}
+		struct wlr_box b;
+		wlr_output_layout_get_box(server->output_layout, o->wlr_output, &b);
+		if (b.x <= 0 && b.y <= 0 && b.x + b.width > 0 && b.y + b.height > 0) {
+			return o;
+		}
+		if (!premier) {
+			premier = o;
+		}
+	}
+	return premier;
+}
+
+void
+xiii_ecran_maj(struct view *view)
+{
+	init(view->server);
+	if (!view->mapped || !output_is_usable(view->output)) {
+		return;
+	}
+	struct etat *e = etat_de(view, false);
+	bool secondaire = rc.xiii_desktops_primary_only
+		&& view->output != ecran_principal(view->server);
+	if (secondaire && !view->visible_on_all_workspaces) {
+		e = e ? e : etat_de(view, true);
+		if (e) {
+			view_toggle_visible_on_all_workspaces(view);
+			e->omni_par_ecran = true;
+		}
+	} else if (!secondaire && e && e->omni_par_ecran) {
+		e->omni_par_ecran = false;
+		if (view->visible_on_all_workspaces) {
+			view_toggle_visible_on_all_workspaces(view);
+		}
+	}
+}

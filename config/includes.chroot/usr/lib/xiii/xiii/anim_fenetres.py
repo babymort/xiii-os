@@ -27,6 +27,8 @@ class AnimFenetres:
 
     def actif(self):
         c = self.shell.cfg
+        from . import labwc_xiii
+        if labwc_xiii.present(): return False      # labwc-XIII anime les fenêtres elles-mêmes
         return c.get("animations", True) and c.get("animations_fenetres", True)
 
     def _surface(self):

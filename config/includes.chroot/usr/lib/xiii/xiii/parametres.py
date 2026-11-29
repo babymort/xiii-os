@@ -127,6 +127,9 @@ class Parametres(Gtk.Application):
             c2 = dict(self.cfg); c2.update(kw); kw["fond"] = theme.fond_assorti(c2)
         acc_avant = self.cfg.get("accent")
         self.cfg = config.modifier(**kw)
+        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso"} & set(kw):
+            from . import labwc_xiii as LX
+            if LX.present(): S.en_fond(LX.synchro, lambda *_: None, dict(self.cfg))
         if CLES_THEME & set(kw) or self.cfg.get("accent") != acc_avant:
             Gtk.Settings.get_default().set_property("gtk-icon-theme-name", theme.nom_icones(self.cfg))
             theme.appliquer_systeme(self.cfg)
@@ -565,6 +568,22 @@ class Parametres(Gtk.Application):
                          droite=deroulant([(str(i), str(i)) for i in range(1, 7)], str(n or "1"), bureaux)))
         c.append(reglage("layout-panel-left", "Dispositions des fenêtres", "Moitiés, tiers, quarts… (Super + Z ou clic droit sur la vue des tâches)",
                          droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xiii-ctl", "dispositions"]))))
+        from . import labwc_xiii as LX
+        if LX.present():
+            c.append(groupe_titre("Gestionnaire de fenêtres XIII"))
+            oui = lambda cle, d="yes": (LX.lire(cle, d) or d) == "yes"
+            c.append(reglage("presentation", "Scène", "La fenêtre active au centre, les autres en vignettes à gauche ; un clic les ramène (comme Stage Manager de macOS). Ctrl + Super + S",
+                             droite=interrupteur(LX.scene_active(), lambda on: S.detacher(["xiii-ctl", "scene-on" if on else "scene-off"]))))
+            c.append(reglage("group", "Groupes d'ancrage", "Des fenêtres ancrées côte à côte reviennent ensemble au premier plan et se rouvrent ensemble depuis la barre",
+                             droite=interrupteur(oui("snapGroups"), lambda on: LX.regler(snapGroups=on))))
+            c.append(reglage("move", "Secouer pour réduire les autres", "Secouer une fenêtre par sa barre de titre réduit toutes les autres ; la secouer encore les fait revenir",
+                             droite=interrupteur(oui("shake"), lambda on: LX.regler(shake=on))))
+            c.append(reglage("maximize-2", "Dispositions au survol d'Agrandir", "Laisser la souris sur le bouton Agrandir propose moitiés, tiers et quarts (comme Windows 11)",
+                             droite=interrupteur(bool(LX.lire("maximizeHoverCommand", "")), lambda on: LX.regler(maximizeHoverCommand="xiii-ctl dispositions" if on else ""))))
+            c.append(reglage("monitor", "Bureaux sur l'écran principal seulement", "Avec plusieurs écrans, changer de bureau ne touche que l'écran principal : les fenêtres des autres écrans restent affichées",
+                             droite=interrupteur(oui("desktopsPrimaryOnly", "no"), lambda on: LX.regler(desktopsPrimaryOnly=on))))
+            c.append(reglage("pin", "Cadre des fenêtres au premier plan", "Un cadre de la couleur d'accent entoure les fenêtres épinglées au premier plan (Ctrl + Super + T)",
+                             droite=interrupteur(oui("ontopFrame"), lambda on: LX.regler(ontopFrame=on))))
         c.append(reglage("layout-dashboard", "Vue des tâches", "Toutes les fenêtres en un coup d'œil (Super + Tab)", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xiii-ctl", "vue"]))))
         c.append(reglage("history", "Rouvrir mes applications au démarrage", "Reprend les applications ouvertes lors de la dernière session",
                          droite=interrupteur(self.cfg.get("reprise_session", False), lambda on: self.regler(reprise_session=on))))

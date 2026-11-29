@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core><gap>6</gap></core>
-  <!-- OS XIII (labwc-XIII) : animations, cadre des fenêtres au premier plan, secouer pour réduire les autres, dispositions au survol d'Agrandir -->
-  <xiii><animations>yes</animations><animationDuration>200</animationDuration><ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake><maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand></xiii>
+  <!-- OS XIII (labwc-XIII) : animations, cadre des fenêtres au premier plan, secouer pour réduire les autres, dispositions au survol d'Agrandir, groupes d'ancrage, bureaux sur l'écran principal seulement -->
+  <xiii><animations>yes</animations><animationDuration>200</animationDuration><ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake><maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand><snapGroups>yes</snapGroups><desktopsPrimaryOnly>yes</desktopsPrimaryOnly></xiii>
   <snapping><range>10</range><cornerRange>60</cornerRange><overlay enabled="yes"><delay inner="300" outer="300" /></overlay><topMaximize>yes</topMaximize></snapping>
   <desktops number="2"><popupTime>600</popupTime></desktops>
   <windowSwitcher show="yes" preview="yes" outlines="yes" />
@@ -79,6 +79,7 @@
     <keybind key="W-A-F12"><action name="SnapToRegion" region="centre" /></keybind>
     <keybind key="W-Tab"><action name="Execute" command="xiii-ctl vue" /></keybind>
     <keybind key="W-z"><action name="Execute" command="xiii-ctl dispositions" /></keybind>
+    <keybind key="C-W-s"><action name="Execute" command="xiii-ctl scene" /></keybind>
     <keybind key="W-v"><action name="Execute" command="xiii-ctl presse" /></keybind>
     <keybind key="W-period"><action name="Execute" command="xiii-ctl emoji" /></keybind>
     <keybind key="W-semicolon"><action name="Execute" command="xiii-ctl emoji" /></keybind>

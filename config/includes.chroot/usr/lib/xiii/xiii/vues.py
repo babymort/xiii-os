@@ -435,3 +435,58 @@ class AltTab:
 
     def _relache(self, c, kv, code, st):
         if kv in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_Meta_L, Gdk.KEY_ISO_Level3_Shift): self.choisir()
+
+# ================================================================================ SCÈNE (façon Stage Manager)
+class Scene:
+    """Scène : labwc-XIII garde la fenêtre active au centre et réduit les autres ; cette barre à gauche les montre en vignettes
+    (dernière utilisée en haut, regroupées par application). Clic = la fenêtre revient au centre. Super + Alt + S."""
+    LARGEUR = 214
+
+    def __init__(self, shell):
+        self.shell = shell; self.w = None; self.actif = False
+
+    def basculer(self, on=None):
+        from . import labwc_xiii as LX
+        on = (not self.actif) if on is None else on
+        if on and not LX.present():
+            S.detacher(["notify-send", "-a", "OS XIII", "Scène indisponible", "Elle demande le gestionnaire de fenêtres labwc-XIII (mise à jour d'OS XIII)."])
+            return
+        self.actif = on; LX.scene(on)
+        try: config.modifier(scene=on)
+        except Exception: pass
+        if on:
+            if not self.w:
+                self.w = surface(self.shell, "xiii-scene", couche=LS.Layer.TOP, ancres="tbl", clavier=LS.KeyboardMode.NONE, exclusif=self.LARGEUR)
+                self.w.add_css_class("scene-barre")
+            self.maj(); self.w.present()
+        elif self.w: self.w.set_visible(False)
+
+    def maj(self, fen=None):
+        if not (self.actif and self.w): return
+        sh = self.shell
+        fen = fen if fen is not None else (sh.fenetres.liste() if sh.fenetres and sh.fenetres.ok else [])
+        mru = getattr(getattr(sh, "alttab", None), "mru", [])
+        rang = {x: n for n, x in enumerate(mru)}
+        autres = sorted([f for f in fen if not f.active], key=lambda f: rang.get(f.id, 999))
+        groupes = {}                       # une vignette par application, la plus récente devant (comme macOS)
+        for f in autres:
+            a = apps.pour_fenetre(f.app_id); groupes.setdefault(a.get_id() if a else "x:" + (f.app_id or f.titre), []).append((f, a))
+        bx = boite(True, 14, "scene-liste", valign=Gtk.Align.CENTER, margin_start=14, margin_end=10)
+        for cle, lst in list(groupes.items())[:6]:
+            f, a = lst[0]
+            c = boite(True, 6, "scene-carte")
+            mp = sh.miniatures.chemin(f) if getattr(sh, "miniatures", None) else None
+            if mp:
+                pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(180, 104); pic.add_css_class("miniature"); c.append(pic)
+            else:
+                ph = boite(True, 0, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(180, 104)
+                ph.append(gicon_image(a.get_icon(), 48) if a else ico("app-window", 40, "c")); c.append(ph)
+            h = boite(False, 6); h.append(gicon_image(a.get_icon(), 16) if a else ico("app-window", 16, "c"))
+            h.append(label(a.get_display_name() if a else (f.app_id or f.titre or "Fenêtre"), "petit", hexpand=True, ellipsize=True, largeur=18))
+            if len(lst) > 1: h.append(label("×%d" % len(lst), "petit", "attenue"))
+            c.append(h); c.set_tooltip_text(f.titre or "")
+            g = Gtk.GestureClick(); g.connect("released", lambda *_x, f=f: sh.fenetres.activer(f)); c.add_controller(g)
+            bx.append(c)
+        if not groupes: bx.append(label("Les autres fenêtres apparaîtront ici", "petit", "attenue", wrap=True, largeur=20, xalign=0.5))
+        q = bouton("Quitter la Scène", "x", "fantome", rappel=lambda: self.basculer(False)); q.set_margin_top(8); bx.append(q)
+        self.w.set_child(bx)

@@ -7,7 +7,7 @@ import os, sys, shutil
 
 D = sys.argv[1]
 ICI = os.path.dirname(os.path.abspath(__file__))
-shutil.copy(os.path.join(ICI, "xiii.c"), os.path.join(D, "src", "xiii.c"))
+for f in ("xiii.c", "xiii-bureau.c"): shutil.copy(os.path.join(ICI, f), os.path.join(D, "src", f))
 shutil.copy(os.path.join(ICI, "xiii.h"), os.path.join(D, "include", "xiii.h"))
 
 
@@ -24,7 +24,7 @@ def inclure(fichier, apres_ligne):
 
 # réglages <xiii>…</xiii> de rc.xml
 modifier("include/config/rcxml.h", "\tint gap;\n", "\tint gap;\n\n\t/* OS XIII */\n\tbool xiii_animations;\n\tint xiii_anim_ms;\n\tbool xiii_ontop_frame;\n"
-         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n")
+         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n\tbool xiii_snap_groups;\n\tbool xiii_desktops_primary_only;\n")
 modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "animations.xiii")) {\n\t\tset_bool(content, &rc.xiii_animations);\n'
          '\t} else if (!strcasecmp(nodename, "animationDuration.xiii")) {\n\t\trc.xiii_anim_ms = atoi(content);\n'
@@ -32,10 +32,12 @@ modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "ontopColor.xiii")) {\n\t\txstrdup_replace(rc.xiii_ontop_color, content);\n'
          '\t} else if (!strcasecmp(nodename, "shake.xiii")) {\n\t\tset_bool(content, &rc.xiii_shake);\n'
          '\t} else if (!strcasecmp(nodename, "maximizeHoverCommand.xiii")) {\n\t\txstrdup_replace(rc.xiii_maximize_hover_cmd, content);\n'
+         '\t} else if (!strcasecmp(nodename, "snapGroups.xiii")) {\n\t\tset_bool(content, &rc.xiii_snap_groups);\n'
+         '\t} else if (!strcasecmp(nodename, "desktopsPrimaryOnly.xiii")) {\n\t\tset_bool(content, &rc.xiii_desktops_primary_only);\n'
          '\t} else if (!strcmp(nodename, "gap.core")) {')
 modifier("src/config/rcxml.c", "\trc.gap = 0;\n", '\trc.gap = 0;\n\trc.xiii_animations = true;\n\trc.xiii_anim_ms = 200;\n\trc.xiii_ontop_frame = true;\n'
          '\txstrdup_replace(rc.xiii_ontop_color, "#f0b378");\n\trc.xiii_shake = true;\n\tzfree(rc.xiii_maximize_hover_cmd);\n')
-modifier("src/meson.build", "  'workspaces.c',\n", "  'workspaces.c',\n  'xiii.c',\n")
+modifier("src/meson.build", "  'workspaces.c',\n", "  'workspaces.c',\n  'xiii.c',\n  'xiii-bureau.c',\n")
 
 # animations : ouverture (et retour d'une fenêtre réduite), réduction
 inclure("src/view-impl-common.c", '#include "view-impl-common.h"')
@@ -64,4 +66,18 @@ modifier("src/ssd/ssd-titlebar.c", "\tif (button) {\n\t\tupdate_button_state(but
          "\txiii_survol_bouton(button ? button->view : NULL, button ? (int)button->type : 0);\n}")
 # version : « labwc 0.8.3 (OS XIII) »
 modifier("meson.build", "version: '0.8.3',", "version: '0.8.3-xiii',")
+# groupes d'ancrage, Scène, écrans
+modifier("src/view.c", "\tif (minimized && xiii_anim_reduction(view)) {\n\t\treturn;\n\t}\n",
+         "\tif (minimized && xiii_anim_reduction(view)) {\n\t\treturn;\n\t}\n\tif (!minimized) {\n\t\txiii_restauration(view);\n\t}\n")
+modifier("src/view.c", "\tview->tiled = edge;\n\tview_notify_tiled(view);\n\tview_apply_tiled_geometry(view);\n}",
+         "\tview->tiled = edge;\n\tview_notify_tiled(view);\n\tview_apply_tiled_geometry(view);\n\txiii_ancrage(view);\n}")
+modifier("src/view.c", "\tview->tiled_region = region;\n\tview_notify_tiled(view);\n\tview_apply_region_geometry(view);\n}",
+         "\tview->tiled_region = region;\n\tview_notify_tiled(view);\n\tview_apply_region_geometry(view);\n\txiii_ancrage(view);\n}")
+modifier("src/view.c", "\tif (view_is_floating(view)) {\n\t\tview_discover_output(view, NULL);\n\t}\n",
+         "\tif (view_is_floating(view)) {\n\t\tview_discover_output(view, NULL);\n\t}\n\txiii_ecran_maj(view);\n")
+modifier("src/view.c", "\txiii_view_oubliee(view);\n", "\txiii_view_oubliee(view);\n\txiii_bureau_oubliee(view);\n")
+modifier("src/view-impl-common.c", "\txiii_anim_ouverture(view);\n", "\txiii_anim_ouverture(view);\n\txiii_ecran_maj(view);\n")
+inclure("src/desktop.c", '#include "view.h"')
+modifier("src/desktop.c", "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n}",
+         "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n\txiii_focus(view, raise);\n}")
 print("labwc-xiii : ajouts appliqués")

@@ -5,7 +5,9 @@
  *   secouer une fenêtre pour réduire les autres (comme Aero Shake), survol du bouton Agrandir = dispositions (Windows 11).
  * Réglages dans rc.xml : <xiii><animations>yes</animations><animationDuration>200</animationDuration>
  *   <ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake>
- *   <maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand></xiii>
+ *   <maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand><snapGroups>yes</snapGroups>
+ *   <desktopsPrimaryOnly>yes</desktopsPrimaryOnly></xiii>
+ * La Scène (Stage Manager) : écrire 1 ou 0 dans $XDG_RUNTIME_DIR/xiii-scene puis envoyer SIGUSR1 à labwc.
  */
 #ifndef LABWC_XIII_H
 #define LABWC_XIII_H
@@ -23,6 +25,12 @@ void xiii_cadre_maj(struct view *view);
 void xiii_secouer(struct view *view, double x, uint32_t time_msec);
 void xiii_secouer_reset(void);
 void xiii_survol_bouton(struct view *view, int type_bouton);   /* type_bouton : enum ssd_part_type, 0 = aucun */
+/* xiii-bureau.c : groupes d'ancrage, Scène (Stage Manager), bureaux sur l'écran principal seulement */
+void xiii_ancrage(struct view *view);              /* fin de view_snap_to_edge / view_snap_to_region */
+void xiii_restauration(struct view *view);         /* début de view_minimize(view, false) */
+void xiii_focus(struct view *view, bool raise);    /* fin de desktop_focus_view() */
+void xiii_ecran_maj(struct view *view);            /* view_moved(), affichage */
+void xiii_bureau_oubliee(struct view *view);       /* view_destroy() */
 void xiii_couleur(const char *hex, float *rgba);
 
 #endif

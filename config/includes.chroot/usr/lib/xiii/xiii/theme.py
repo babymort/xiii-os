@@ -355,6 +355,9 @@ window.xiii-surface {{ background: transparent; }}
 .alttab-carte {{ padding: 14px 10px; border-radius: 14px; border: 2px solid transparent; }}
 .alttab-vide {{ border-radius: 10px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
+.scene-barre {{ background: transparent; }}
+.scene-carte {{ padding: 8px; border-radius: 14px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}
+.scene-carte:hover {{ background: alpha({p['accent']},0.16); border-color: alpha({p['accent']},0.6); }}
 .tuile-fenetre.actif {{ border-color: {p['accent']}; }}
 .haut-appli.reduite {{ opacity: .5; }}
 .haut-appli.actif {{ background: alpha({p['accent']},0.18); }}

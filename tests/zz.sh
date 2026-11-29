@@ -691,6 +691,39 @@ for nom, dep, arr, L in (("ouverture", "/tmp/wma-fond.png", "/tmp/wma-fin.png", 
 PY
   wlrctl toplevel find title:Picture-in-Picture state:minimized 2>/dev/null && echo "OK        réduction animée : la fenêtre finit bien réduite après le fondu" >> $R || echo "INFO      réduction : état non lisible avec wlrctl ($(wlrctl toplevel list 2>&1 | head -2 | tr '\n' ' '))" >> $R
   pkill -f "sleep 30"; sleep 0.5
+  # groupes d'ancrage : deux fenêtres ancrées à gauche et à droite (règles de fenêtre), réduites, puis une seule rouverte
+  python3 - <<'PY'
+import xml.etree.ElementTree as ET
+p = "/root/.config/labwc/rc.xml"; t = ET.parse(p); r = t.getroot()
+w = r.find("windowRules")
+if w is None: w = ET.SubElement(r, "windowRules")
+for titre, d in (("zz-gauche", "left"), ("zz-droite", "right")):
+    e = ET.SubElement(w, "windowRule", title=titre); ET.SubElement(e, "action", name="SnapToEdge", direction=d)
+t.write(p, encoding="UTF-8", xml_declaration=True)
+PY
+  labwc --reconfigure; sleep 1
+  foot -T zz-gauche sh -c 'sleep 60' >/dev/null 2>&1 & sleep 1.5; foot -T zz-droite sh -c 'sleep 60' >/dev/null 2>&1 & sleep 1.5
+  grim -s 0.5 /out/wm-groupe.png
+  est_reduite() { wlrctl toplevel find "title:$1" state:minimized >/dev/null 2>&1; }
+  wlrctl toplevel minimize title:zz-gauche; wlrctl toplevel minimize title:zz-droite; sleep 1
+  est_reduite zz-droite && av=oui || av=non
+  wlrctl toplevel focus title:zz-gauche; sleep 1.2
+  est_reduite zz-droite && ap=oui || ap=non
+  [ $av = oui ] && [ $ap = non ] && echo "OK        groupes d'ancrage : rouvrir la fenêtre de gauche rouvre aussi celle ancrée à droite" >> $R \
+    || echo "ÉCHEC     groupes d'ancrage : fenêtre de droite réduite avant : $av, après avoir rouvert la gauche : $ap" >> $R
+  pkill -f "sleep 60"; sleep 1
+  # Scène (Stage Manager) : trois fenêtres, la Scène garde l'active et réduit les autres ; un clic en ramène une
+  for n in 1 2 3; do foot -T zz-scene-$n sh -c 'sleep 60' >/dev/null 2>&1 & sleep 1.2; done
+  xiii-ctl scene-on; sleep 2.5; grim /out/wm-scene.png
+  r=""; for n in 1 2 3; do est_reduite zz-scene-$n && r="$r$n"; done
+  wlrctl toplevel focus title:zz-scene-1; sleep 2.5; grim -s 0.5 /out/wm-scene-2.png
+  r2=""; for n in 1 2 3; do est_reduite zz-scene-$n && r2="$r2$n"; done
+  xiii-ctl scene-off; sleep 2
+  r3=""; for n in 1 2 3; do est_reduite zz-scene-$n && r3="$r3$n"; done
+  [ "$r" = 12 ] && [ "$r2" = 23 ] && [ -z "$r3" ] && echo "OK        Scène : la fenêtre active reste seule au centre (réduites : $r), un clic en ramène une autre (réduites : $r2), en quittant tout revient" >> $R \
+    || echo "ÉCHEC     Scène : réduites à l'activation « $r » (attendu 12), après clic « $r2 » (attendu 23), après la sortie « $r3 » (attendu rien)" >> $R
+  grep -q Traceback /out/shell.log && grep -B2 -A6 "scene\|Scene" /out/shell.log | tail -12 | sed 's/^/          /' >> $R
+  pkill -f "sleep 60"; sleep 0.5
   pgrep -x labwc >/dev/null && echo "OK        labwc-XIII toujours en marche après ouverture, cadre et réduction" >> $R || echo "PLANTAGE  labwc-XIII s'est arrêté" >> $R
 else
   echo "INFO      labwc de Debian (paquet labwc-XIII pas encore construit) : $V" >> $R
