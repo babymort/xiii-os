@@ -53,7 +53,8 @@ class Ile:
         if self.ouverte: return False
         self.rev.set_visible(False)        # un Revealer replié garde la largeur de son contenu : on le retire
         if not self.w.get_visible(): return False
-        self.w.set_default_size(1, 1); self.w.queue_resize()
+        _m, nat = self.pilule.get_preferred_size()          # taille naturelle (pas minimale : le texte resterait réduit à « … »)
+        self.w.set_default_size(max(1, nat.width), max(1, nat.height)); self.w.queue_resize()
         def verifier():
             if self.ouverte or not self.w.get_visible(): return False
             _m, nat = self.pilule.get_preferred_size()

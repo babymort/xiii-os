@@ -234,7 +234,7 @@ from PIL import Image, ImageChops
 z = (200, 230, 600, 450)          # bas de l'écran, au centre (captures à 50 %)
 a, o, f = [Image.open("/out/ile-%s.png" % n).convert("L").crop(z) for n in ("repliee", "ouverte", "refermee")]
 d = lambda x, y: sum(1 for v in ImageChops.difference(x, y).getdata() if v > 30) / (x.width * x.height)
-print(("OK        " if d(a, o) > 0.05 and d(a, f) < 0.02 else "ÉCHEC     ") + "île dynamique : repliée après ouverture comme avant (écart %.1f %%, ouverte : %.1f %%)" % (100 * d(a, f), 100 * d(a, o)))
+print(("OK        " if d(a, o) > 0.05 and d(a, f) < 0.006 else "ÉCHEC     ") + "île dynamique : repliée après ouverture comme avant (écart %.1f %%, ouverte : %.1f %%)" % (100 * d(a, f), 100 * d(a, o)))
 PY
 xiii-ctl minuteur-5; sleep 2.5; grim -s 0.5 /out/ile-minuteur.png
 xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-minuteur-ouverte.png; xiii-ctl ile; xiii-ctl minuteur-zero; sleep 0.5
