@@ -852,16 +852,19 @@ pkill -f "sleep 25"
 if [ -s /usr/share/xiii/sons/yamnet.onnx ]; then
   espeak-ng -v fr -w /tmp/parole.wav "Bonjour, nous tournons demain matin sur le plateau numéro trois." 2>/dev/null
   ffmpeg -loglevel quiet -y -f lavfi -i "sine=frequency=3100:duration=3,volume=0.8" -af "apulsator=hz=3:amount=1" /tmp/alarme.wav
-  for f in parole alarme; do echo "INFO      sons : $f → $(xiii-ecoute-sons --fichier /tmp/$f.wav 2>&1 | head -c 300)" >> $R; done
+  for f in parole alarme; do echo "INFO      sons : $f → $(xiii-ecoute-sons --fichier /tmp/$f.wav 2>/dev/null | head -c 300)" >> $R; done
   xiii-ecoute-sons --fichier /tmp/parole.wav 2>/dev/null | grep -q '"Speech"' && echo "OK        reconnaissance des sons : la parole est reconnue (modèle YAMNet sur ce PC)" >> $R || echo "ÉCHEC     reconnaissance des sons : parole non reconnue" >> $R
 else
   echo "ÉCHEC     reconnaissance des sons : modèle YAMNet absent ($(tail -2 /tmp/sons.log 2>/dev/null))" >> $R
 fi
-xiii-ctl flash; sleep 0.25; grim -s 0.5 /out/flash-ecran.png; sleep 1.5
+xiii-ctl flash; for i in 1 2 3 4 5 6; do grim -s 0.25 /tmp/flash-$i.png; sleep 0.12; done; sleep 1.5
 python3 - >> $R 2>&1 <<'PY'
 from PIL import Image
-im = Image.open("/out/flash-ecran.png").convert("RGB"); px = list(im.getdata())
-r = sum(1 for p in px if p[0] > p[2] + 40) / len(px)
+import shutil
+def part(f):
+    px = list(Image.open(f).convert("RGB").getdata()); return sum(1 for p in px if p[0] > p[2] + 40) / len(px)
+L = [part("/tmp/flash-%d.png" % i) for i in range(1, 7)]; r = max(L)
+shutil.copy("/tmp/flash-%d.png" % (L.index(r) + 1), "/out/flash-ecran.png")
 print(("OK        " if r > 0.5 else "ÉCHEC     ") + "alerte visuelle : l'écran clignote couleur d'accent (%.0f %% de l'écran)" % (100 * r))
 PY
 

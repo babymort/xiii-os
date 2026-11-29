@@ -229,11 +229,12 @@ class Shell(Gtk.Application):
             LS.set_exclusive_zone(w, -1); LS.set_keyboard_mode(w, LS.KeyboardMode.NONE); w.add_css_class("flash-ecran"); w.set_child(Gtk.Box())
             w.set_can_target(False); self._flash = w
         etat = {"k": 0}
-        def pas():
+        def pas():               # allumé 0,4 s, éteint 0,25 s
             etat["k"] += 1
             if etat["k"] > 2 * n: self._flash.set_visible(False); return False
-            self._flash.set_visible(etat["k"] % 2 == 1); return True
-        GLib.timeout_add(220, pas); pas()
+            on = etat["k"] % 2 == 1; self._flash.set_visible(on)
+            GLib.timeout_add(400 if on else 250, pas); return False
+        pas()
 
     def _labwc_xiii(self):
         from . import labwc_xiii as LX
