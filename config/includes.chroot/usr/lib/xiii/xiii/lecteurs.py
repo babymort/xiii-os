@@ -78,11 +78,31 @@ def monter(l):
     try:
         if os.path.getsize(jr) > 2 << 20: os.remove(jr)          # journal gardé petit
     except OSError: pass
-    r = subprocess.run(["rclone", "mount", distant(l), p, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--dir-cache-time", "30s", "--daemon",
-                        "--log-file", jr, "--log-level", "NOTICE",
-                        "--volname", l["nom"], "--daemon-timeout", "20s"], capture_output=True, text=True, timeout=40)
-    time.sleep(.5)
-    return monte(l), (r.stderr or "").strip()[-300:]
+    # rclone récent : « --daemon » attend par défaut jusqu'à 1 min que le montage soit prêt ; on n'attend pas et on surveille nous-mêmes
+    attente = ["--daemon-wait", "0s"] if rclone_recent() else []
+    try:
+        r = subprocess.run(["rclone", "mount", distant(l), p, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--dir-cache-time", "30s", "--daemon",
+                            "--log-file", jr, "--log-level", "NOTICE", "--volname", l["nom"]] + attente, capture_output=True, text=True, timeout=40)
+        err = (r.stderr or "").strip()[-300:]
+    except subprocess.TimeoutExpired: err = "le montage met du temps à répondre"
+    for _ in range(40):
+        if monte(l): break
+        time.sleep(.5)
+    if not monte(l) and not err:
+        try: err = open(jr).read()[-300:]
+        except OSError: pass
+    return monte(l), err
+
+_rclone_v = None
+def rclone_recent():
+    """rclone 1.62 ou plus (options « --daemon-wait »…) — celui du site officiel installé par OS XIII, pas celui de Debian 13."""
+    global _rclone_v
+    if _rclone_v is None:
+        try:
+            m = re.search(r"v1\.(\d+)", subprocess.run(["rclone", "version"], capture_output=True, text=True, timeout=10).stdout)
+            _rclone_v = int(m.group(1)) if m else 0
+        except Exception: _rclone_v = 0
+    return _rclone_v >= 62
 
 def demonter(l):
     p = point(l)
