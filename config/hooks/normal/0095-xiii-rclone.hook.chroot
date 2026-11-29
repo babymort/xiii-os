@@ -1,0 +1,14 @@
+#!/bin/sh
+# xiii-maj: relancer (mise à jour d'OS XIII : ce script est relancé quand il change)
+# rclone récent (site officiel) à la place de la version de Debian 13 (1.60, 2022) : OneDrive et Google Drive ont changé
+# depuis, et l'ancienne version renvoie « Erreur d'entrée/sortie » à la lecture de certains fichiers OneDrive.
+A=$(dpkg --print-architecture)
+case "$A" in amd64|arm64|i386) ;; *) exit 0 ;; esac
+V=$(rclone version 2>/dev/null | head -1 | sed -E 's/^rclone v([0-9]+)\.([0-9]+).*/\1 \2/')
+set -- $V
+if [ -n "$1" ] && { [ "$1" -gt 1 ] || [ "$2" -ge 68 ]; }; then echo "rclone déjà récent : $V"; exit 0; fi
+F=/tmp/rclone-xiii.deb
+curl -fsSL --retry 3 -o "$F" "https://downloads.rclone.org/rclone-current-linux-$A.deb" || { echo "rclone officiel indisponible"; exit 0; }
+dpkg -i "$F" >/dev/null && echo "rclone : $(rclone version | head -1)" || echo "installation de rclone impossible"
+rm -f "$F"
+exit 0

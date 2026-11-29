@@ -158,8 +158,12 @@ DISPOSITIONS = [("Moitiés", ["gauche", "droite"]), ("Quarts", ["haut-gauche", "
 class Dispositions:
     def __init__(self, shell):
         self.shell = shell
-        self.w = surface(shell, "xiii-dispositions", ancres="t", exclusif=None); LS.set_margin(self.w, LS.Edge.TOP, 48)
-        touches(self.w, self.fermer)
+        # clavier « à la demande » : un clic dans une autre fenêtre lui retire le focus, et elle se ferme
+        self.w = surface(shell, "xiii-dispositions", ancres="t", clavier=LS.KeyboardMode.ON_DEMAND, exclusif=None); LS.set_margin(self.w, LS.Edge.TOP, 48)
+        touches(self.w, self.fermer); self._src = 0; self._dedans = False
+        self.w.connect("notify::is-active", lambda w, _p: self.fermer() if not w.is_active() and getattr(self, "_actif_vu", False) and w.get_visible() else setattr(self, "_actif_vu", w.is_active() or getattr(self, "_actif_vu", False)))
+        # souris hors de la fenêtre pendant 2 s : elle se ferme (comme le menu de dispositions de Windows 11)
+        m = Gtk.EventControllerMotion(); m.connect("enter", lambda *_: self._entree()); m.connect("leave", lambda *_: self._sortie()); self.w.add_controller(m)
         p = boite(True, 12, "panneau"); self.w.set_child(p)
         p.append(label("Disposer la fenêtre active", "panneau-titre"))
         g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=14, row_spacing=14)
@@ -176,8 +180,17 @@ class Dispositions:
         p.append(g)
         p.append(label("Astuce : Super + ← / → ancre à gauche / à droite, Super + ↑ agrandit.", "attenue", "petit"))
 
-    def ouvrir(self): self.w.present()
-    def fermer(self): self.w.set_visible(False)
+    def ouvrir(self):
+        self._actif_vu = False; self._dedans = False; self.w.present(); self._sortie()
+    def fermer(self):
+        self._annuler(); self.w.set_visible(False)
+    def _annuler(self):
+        if self._src: GLib.source_remove(self._src); self._src = 0
+    def _entree(self):
+        self._dedans = True; self._annuler()
+    def _sortie(self):
+        self._dedans = False; self._annuler()
+        self._src = GLib.timeout_add(2000, lambda: (setattr(self, "_src", 0), self.fermer() if not self._dedans else None, False)[2])
 
     def appliquer(self, z):
         self.fermer()

@@ -74,7 +74,12 @@ def monter(l):
         r = subprocess.run(["pkexec", "mount", "-t", "nfs", "-o", "soft,timeo=50,uid=%d,gid=%d" % (os.getuid(), os.getgid()) if False else "soft,timeo=50",
                             "%s:%s" % (l["hote"], l.get("chemin") or "/"), p], capture_output=True, text=True)
         return r.returncode == 0, r.stderr.strip()
+    jr = os.path.expanduser("~/.cache/xiii/rclone-%s.log" % ident(l["nom"])); os.makedirs(os.path.dirname(jr), exist_ok=True)
+    try:
+        if os.path.getsize(jr) > 2 << 20: os.remove(jr)          # journal gardé petit
+    except OSError: pass
     r = subprocess.run(["rclone", "mount", distant(l), p, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--dir-cache-time", "30s", "--daemon",
+                        "--log-file", jr, "--log-level", "NOTICE",
                         "--volname", l["nom"], "--daemon-timeout", "20s"], capture_output=True, text=True, timeout=40)
     time.sleep(.5)
     return monte(l), (r.stderr or "").strip()[-300:]

@@ -749,6 +749,7 @@ print(("OK        " if n == 1 and m == 0 and "xiii-ctl dispositions" in t and t.
 PY
 
 echo "== Cloud monté (OneDrive simulé : rclone mount) : copier, clic droit, garder un fichier hors ligne" >> $R
+v=$(rclone version 2>/dev/null | head -1); case "$v" in "rclone v1.6"[0-7]*|"rclone v1.5"*) echo "ÉCHEC     rclone trop ancien pour OneDrive : $v" >> $R ;; *) echo "OK        rclone récent (OneDrive) : $v" >> $R ;; esac
 mkdir -p /tmp/faux-cloud/Projet /root/Téléchargements; head -c 6000000 /dev/urandom > "/tmp/faux-cloud/Concert_Khaled (2).xiii"; echo bonjour > /tmp/faux-cloud/Projet/a.txt
 rclone config create xiii-onedrive-zz alias remote /tmp/faux-cloud >/dev/null 2>&1
 python3 - >> $R 2>&1 <<'PY'
@@ -886,6 +887,15 @@ xiii-mac /tmp/mac/FinalCut.app.zip > /out/mac.log 2>&1 & sleep 4; grim -s 0.5 /o
 grep -q Traceback /out/mac.log && { echo "PLANTAGE  Applications Mac"; grep -A6 Traceback /out/mac.log | tail -6; } >> $R
 F=$(timeout 120 xiii-diagnostic 2>/dev/null | tail -1); [ -s "$F" ] && echo "OK        diagnostic : rapport créé ($(wc -l < "$F") lignes, sections : $(grep -c '^=====' "$F"))" >> $R || echo "ÉCHEC     diagnostic : pas de rapport" >> $R
 pkill mousepad
+
+echo "== Dispositions : fermeture automatique" >> $R
+wlrctl pointer move -6000 -6000; xiii-ctl dispositions; sleep 0.6; grim -s 0.25 /tmp/dispo-a.png; sleep 2.4; grim -s 0.25 /tmp/dispo-b.png
+python3 - >> $R 2>&1 <<'PY'
+from PIL import Image, ImageChops
+a, b = Image.open("/tmp/dispo-a.png").convert("L"), Image.open("/tmp/dispo-b.png").convert("L")
+z = (100, 0, 300, 120); d = sum(1 for v in ImageChops.difference(a.crop(z), b.crop(z)).getdata() if v > 30) / (200 * 120)
+print(("OK        " if d > 0.1 else "ÉCHEC     ") + "dispositions : la fenêtre se ferme seule quand la souris n'y est pas depuis 2 s (écart %.0f %%)" % (100 * d))
+PY
 
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png

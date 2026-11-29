@@ -10,8 +10,14 @@ s() { echo; echo "===== $1"; }
   s "Mises à jour (journal)"; tail -n 25 /var/log/xiii-maj.log 2>/dev/null
   s "Lecteurs réseau et cloud"; python3 -c 'import json,os;L=json.load(open(os.path.expanduser("~/.config/xiii/lecteurs.json")));print(json.dumps([{k:v for k,v in l.items() if k in ("nom","type","auto","hors_ligne")} for l in L],ensure_ascii=False,indent=1))' 2>&1
   mount | grep -E "rclone|fuse" ; ls -la ~/Cloud 2>&1 | head
-  for d in ~/Cloud/*/; do echo "--- $d"; timeout 10 ls "$d" 2>&1 | head -5; f=$(timeout 10 find "$d" -maxdepth 2 -type f 2>/dev/null | head -1); [ -n "$f" ] && { echo "lecture de « $(basename "$f") » :"; timeout 30 head -c 1000000 "$f" | wc -c; timeout 10 getfattr -d "$f" 2>&1 | head -2; }; done
+  for d in ~/Cloud/*/; do echo "--- $d"; timeout 10 ls "$d" 2>&1 | head -5; f=$(timeout 10 find "$d" -maxdepth 2 -type f 2>/dev/null | head -1); [ -n "$f" ] && { echo "lecture de « $(basename "$f") » :"; timeout 30 head -c 1000000 "$f" | wc -c; }; done
   rclone version 2>&1 | head -1
+  for r in $(rclone listremotes 2>/dev/null | grep '^xiii-'); do
+    echo "--- $r (sans le montage)"; timeout 30 rclone lsf "$r" --max-depth 1 2>&1 | head -3
+    f=$(timeout 30 rclone lsf "$r" -R --files-only --max-depth 2 2>/dev/null | head -1)
+    [ -n "$f" ] && { echo "lecture directe de « $f » :"; timeout 60 rclone cat "$r$f" --count 1000000 2>&1 | wc -c; timeout 60 rclone cat "$r$f" --count 100 2>&1 >/dev/null | tail -3; }
+  done
+  echo "--- journaux des montages"; for j in ~/.cache/xiii/rclone-*.log; do [ -f "$j" ] && { echo "$j"; tail -n 15 "$j"; }; done
   s "Journal de Fichiers XIII"; tail -n 40 ~/.cache/xiii/fichiers.log 2>/dev/null || echo "(vide)"
   s "Heure"; timedatectl 2>&1; systemctl is-active systemd-timesyncd chrony 2>&1; tail -3 /tmp/xiii-heure.err 2>/dev/null
   s "OpenJarvis"; ls -la ~/.local/bin/jarvis 2>&1; ls ~/.openjarvis 2>&1 | head; export PATH="$HOME/.local/bin:$PATH"; command -v jarvis && timeout 40 jarvis --version 2>&1 | tail -3; command -v ollama && timeout 10 ollama list 2>&1 | head -5

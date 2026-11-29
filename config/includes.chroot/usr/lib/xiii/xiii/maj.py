@@ -67,7 +67,7 @@ def instantane():
         log("Instantané : " + ("n°" + r.stdout.strip() if r.returncode == 0 else "impossible"))
         if r.returncode == 0: return True
     if not shutil.which("timeshift"): log("Timeshift absent : pas d'instantané"); return False
-    r = subprocess.run(["timeshift", "--create", "--comments", "Avant mise à jour OS XIII", "--tags", "O", "--scripted"], capture_output=True, text=True, timeout=3600)
+    r = subprocess.run(["timeshift", "--create", "--comments", "Avant mise à jour OS XIII", "--scripted"], capture_output=True, text=True, timeout=3600)   # --tags O refusé au premier lancement
     log("Instantané Timeshift : " + ("créé" if r.returncode == 0 else "impossible (%s)" % (r.stdout + r.stderr).strip()[-200:]))
     return r.returncode == 0
 
@@ -111,6 +111,9 @@ def paquets(src):
             if l and not l.startswith("!"): L += l.split()
     if not os.path.isdir("/run/live/medium"):        # PC installé : les paquets de la clé live (installateur…) ne reviennent pas
         L = [p for p in L if not (p.startswith(("live-", "calamares")) or p in ("xorriso", "squashfs-tools"))]
+    arch = subprocess.run(["dpkg", "--print-architecture"], capture_output=True, text=True).stdout.strip() or "amd64"
+    autres = {"amd64", "arm64", "i386", "armhf"} - {arch}            # paquets d'une autre architecture (grub-efi-arm64 sur un PC…) : ignorés
+    L = [p for p in L if not any(a in p.split("-") for a in autres) and not any(p.endswith(":" + a) for a in autres)]
     manquants = [p for p in dict.fromkeys(L) if not subprocess.run(["dpkg-query", "-W", "-f=${Status}", p], capture_output=True, text=True).stdout.endswith("installed")]
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
     subprocess.run(["apt-get", "update", "-qq"], env=env)

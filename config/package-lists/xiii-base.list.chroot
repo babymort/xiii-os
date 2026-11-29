@@ -42,3 +42,4 @@ unzip
 btrfs-progs
 snapper
 whiptail
+systemd-timesyncd
