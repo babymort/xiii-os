@@ -293,7 +293,7 @@ xiii_cadre_maj(struct view *view)
 	if (!view || !view->scene_tree) {
 		return;
 	}
-	bool voulu = rc.xiii_ontop_frame && view_is_always_on_top(view) && view->ssd
+	bool voulu = rc.xiii_ontop_frame && view_is_always_on_top(view)
 		&& !view->fullscreen && view->maximized != VIEW_AXIS_BOTH;
 	struct xiii_cadre *c = cadre_de(view, voulu);
 	if (!c) {
