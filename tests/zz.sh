@@ -781,6 +781,36 @@ print(("OK        " if a and b and et and et[0] == "horsligne" else "ÉCHEC     
 LEC.demonter(l)
 PY
 
+echo "== Capture : barre de l'outil Capture et Impr. écran" >> $R
+mkdir -p /tmp/faux-capture; printf '#!/bin/sh\necho "$@" > /tmp/capture-lancee\n' > /tmp/faux-capture/xiii-capture; chmod +x /tmp/faux-capture/xiii-capture; rm -f /tmp/capture-lancee
+PATH=/tmp/faux-capture:$PATH timeout 8 xiii-outil-capture --clic zone > /out/capture-outil.log 2>&1; sleep 0.5
+[ "$(cat /tmp/capture-lancee 2>/dev/null)" = zone ] && echo "OK        outil Capture : un clic sur « Zone » lance bien la capture (avant : la barre se fermait sans rien faire)" >> $R || echo "ÉCHEC     outil Capture : bouton Zone sans effet ($(cat /tmp/capture-lancee 2>&1)) $(tail -2 /out/capture-outil.log)" >> $R
+grep -q 'key="Print"><action name="Execute" command="xiii-capture zone"' /etc/skel/.config/labwc/rc.xml && echo "OK        Impr. écran : tracer directement un rectangle (xiii-capture zone)" >> $R || echo "ÉCHEC     Impr. écran : raccourci" >> $R
+
+echo "== Barre du haut : Performances, Lanceur (Alt + Espace), menu Démarrer rapide, console Gaming" >> $R
+foot -T zz-perf sh -c 'sleep 30' >/dev/null 2>&1 & sleep 1.5
+xiii-ctl perf; sleep 2.5; grim -s 0.5 /out/panneau-performances.png; xiii-ctl fermer; sleep 0.5
+xiii-ctl lanceur; sleep 0.8; wtype "param"; sleep 1; grim -s 0.5 /out/lanceur.png; wtype -k Escape; sleep 0.5
+xiii-ctl lanceur; sleep 0.5; wtype "12*7"; sleep 0.6; grim -s 0.5 /out/lanceur-calcul.png; wtype -k Escape; sleep 0.4
+for n in 1 2 3; do xiii-ctl demarrer; sleep 1.2; cp ${XDG_RUNTIME_DIR:-/tmp}/xiii-chrono-demarrer /tmp/chrono-$n 2>/dev/null; xiii-ctl fermer; sleep 0.6; done
+echo "INFO      menu Démarrer : ouverture en $(cat /tmp/chrono-1 2>/dev/null) ms, puis $(cat /tmp/chrono-2 2>/dev/null) ms et $(cat /tmp/chrono-3 2>/dev/null) ms (conteneur de test, sans carte graphique)" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, json, types; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import memoire as M, config
+o = M.par_appli("foot")
+print(("OK        " if o and o > 1 << 20 else "ÉCHEC     ") + "mémoire par appli (Alt + Tab, Performances) : foot ≈ %s" % M.texte(o))
+import gi; gi.require_version("Gtk", "4.0")
+from xiii import console as C
+class V:
+    def to_json(self, _n): return json.dumps(json.dumps({"a": "bureau"}))
+moi = types.SimpleNamespace(quit=lambda: None, win=None)
+config.modifier(_histo=False, mode_bureau="gaming")
+C.Console.message(moi, None, V())
+print(("OK        " if config.charger().get("mode_bureau") == "classique" else "ÉCHEC     ") + "console du mode Gaming : « Revenir au bureau » repasse en mode Classique (%s)" % config.charger().get("mode_bureau"))
+PY
+sleep 3; pkill -f "sleep 30"
+grep -q Traceback /out/shell.log && grep -B2 -A8 "Traceback" /out/shell.log | grep -E "perf|lanceur|Lanceur|Performances|semaine|alttab|AltTab" | head -3 | sed 's/^/PLANTAGE  /' >> $R
+
 echo "== Outils du quotidien (redimensionner, listes de raccourcis, pipette)" >> $R
 mkdir -p /tmp/redim; cp /usr/share/xiii/wallpapers/xiii-sombre.png /tmp/redim/photo.png
 xiii-outil redimensionner --largeur 640 --format jpg /tmp/redim/photo.png > /tmp/redim.log 2>&1

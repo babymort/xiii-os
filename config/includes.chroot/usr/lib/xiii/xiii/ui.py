@@ -136,6 +136,16 @@ def curseur(val, rappel, mini=0, maxi=100, pas=1, delai=60):
     s.poser = poser
     return s
 
+def popover_ouvert(fenetre):
+    """Un menu contextuel (Gtk.Popover) est-il ouvert dans cette fenêtre ?"""
+    pile = [fenetre.get_child()] if fenetre.get_child() else []
+    while pile:
+        w = pile.pop()
+        if isinstance(w, Gtk.Popover) and w.get_visible(): return True
+        c = w.get_first_child()
+        while c: pile.append(c); c = c.get_next_sibling()
+    return False
+
 def popover_menu(parent, items):
     """items = [(icone, texte, rappel) | None (séparateur)]"""
     pop = Gtk.Popover(has_arrow=False)

@@ -24,7 +24,7 @@ def inclure(fichier, apres_ligne):
 
 # réglages <xiii>…</xiii> de rc.xml
 modifier("include/config/rcxml.h", "\tint gap;\n", "\tint gap;\n\n\t/* OS XIII */\n\tbool xiii_animations;\n\tint xiii_anim_ms;\n\tbool xiii_ontop_frame;\n"
-         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n\tbool xiii_snap_groups;\n\tbool xiii_desktops_primary_only;\n")
+         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n\tbool xiii_snap_groups;\n\tbool xiii_desktops_primary_only;\n\tbool xiii_desktops_per_output;\n")
 modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "animations.xiii")) {\n\t\tset_bool(content, &rc.xiii_animations);\n'
          '\t} else if (!strcasecmp(nodename, "animationDuration.xiii")) {\n\t\trc.xiii_anim_ms = atoi(content);\n'
@@ -34,9 +34,11 @@ modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "maximizeHoverCommand.xiii")) {\n\t\txstrdup_replace(rc.xiii_maximize_hover_cmd, content);\n'
          '\t} else if (!strcasecmp(nodename, "snapGroups.xiii")) {\n\t\tset_bool(content, &rc.xiii_snap_groups);\n'
          '\t} else if (!strcasecmp(nodename, "desktopsPrimaryOnly.xiii")) {\n\t\tset_bool(content, &rc.xiii_desktops_primary_only);\n'
+         '\t} else if (!strcasecmp(nodename, "desktopsPerOutput.xiii")) {\n\t\tset_bool(content, &rc.xiii_desktops_per_output);\n'
          '\t} else if (!strcmp(nodename, "gap.core")) {')
 modifier("src/config/rcxml.c", "\trc.gap = 0;\n", '\trc.gap = 0;\n\trc.xiii_animations = true;\n\trc.xiii_anim_ms = 200;\n\trc.xiii_ontop_frame = true;\n'
-         '\txstrdup_replace(rc.xiii_ontop_color, "#f0b378");\n\trc.xiii_shake = true;\n\tzfree(rc.xiii_maximize_hover_cmd);\n')
+         '\txstrdup_replace(rc.xiii_ontop_color, "#f0b378");\n\trc.xiii_shake = true;\n\tzfree(rc.xiii_maximize_hover_cmd);\n'
+         '\trc.xiii_snap_groups = true;\n\trc.xiii_desktops_primary_only = false;\n\trc.xiii_desktops_per_output = false;\n')
 modifier("src/meson.build", "  'workspaces.c',\n", "  'workspaces.c',\n  'xiii.c',\n  'xiii-bureau.c',\n")
 
 # animations : ouverture (et retour d'une fenêtre réduite), réduction
@@ -82,4 +84,11 @@ modifier("src/desktop.c", "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n}
          "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n\txiii_focus(view, raise);\n}")
 inclure("src/server.c", '#include "view.h"')
 modifier("src/server.c", "\tserver->wl_event_loop = event_loop;\n", "\tserver->wl_event_loop = event_loop;\n\txiii_bureau_init(server);\n")
+inclure("src/action.c", '#include "view.h"')
+modifier("src/action.c", "\t\t\t\tstruct workspace *target = workspaces_find(\n\t\t\t\t\tserver->workspaces.current, to, wrap);\n\t\t\t\tif (!target) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n",
+         "\t\t\t\tstruct workspace *ancre_xiii = xiii_ancre_bureau(server,\n\t\t\t\t\taction->type == ACTION_TYPE_SEND_TO_DESKTOP ? view : NULL);\n"
+         "\t\t\t\tstruct workspace *target = workspaces_find(\n\t\t\t\t\tancre_xiii ? ancre_xiii : server->workspaces.current, to, wrap);\n\t\t\t\tif (!target) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n"
+         "\t\t\t\tif (xiii_bureau_action(server, view, target,\n\t\t\t\t\t\taction->type == ACTION_TYPE_SEND_TO_DESKTOP)) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n")
+modifier("src/view.c", "\tif (view_wants_focus(view) != VIEW_WANTS_FOCUS_ALWAYS) {\n\t\treturn false;\n\t}\n\treturn (view->mapped || view->minimized);",
+         "\tif (view_wants_focus(view) != VIEW_WANTS_FOCUS_ALWAYS) {\n\t\treturn false;\n\t}\n\tif (xiii_vue_cachee(view)) {\n\t\treturn false;\n\t}\n\treturn (view->mapped || view->minimized);")
 print("labwc-xiii : ajouts appliqués")

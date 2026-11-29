@@ -580,6 +580,9 @@ class Parametres(Gtk.Application):
                              droite=interrupteur(oui("shake"), lambda on: LX.regler(shake=on))))
             c.append(reglage("maximize-2", "Dispositions au survol d'Agrandir", "Laisser la souris sur le bouton Agrandir propose moitiés, tiers et quarts (comme Windows 11)",
                              droite=interrupteur(bool(LX.lire("maximizeHoverCommand", "")), lambda on: LX.regler(maximizeHoverCommand="xiii-ctl dispositions" if on else ""))))
+            c.append(reglage("monitor-smartphone" if os.path.exists("/usr/share/xiii/lucide/monitor-smartphone.svg") else "monitor", "Des bureaux propres à chaque écran",
+                             "Comme macOS : changer de bureau n'agit que sur l'écran où se trouve la souris ; chaque écran garde ses fenêtres sur ses propres bureaux",
+                             droite=interrupteur(oui("desktopsPerOutput", "no"), lambda on: LX.regler(desktopsPerOutput=on))))
             c.append(reglage("monitor", "Bureaux sur l'écran principal seulement", "Avec plusieurs écrans, changer de bureau ne touche que l'écran principal : les fenêtres des autres écrans restent affichées",
                              droite=interrupteur(oui("desktopsPrimaryOnly", "no"), lambda on: LX.regler(desktopsPrimaryOnly=on))))
             c.append(reglage("pin", "Cadre des fenêtres au premier plan", "Un cadre de la couleur d'accent entoure les fenêtres épinglées au premier plan (Ctrl + Super + T)",

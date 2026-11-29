@@ -183,6 +183,7 @@ class Shell(Gtk.Application):
             "son": (P.Son, {T: HH + 8, R: 8}, (T, R)), "wifi": (P.Wifi, {T: HH + 8, R: 8}, (T, R)),
             "bluetooth": (P.Bluetooth, {T: HH + 8, R: 8}, (T, R)), "batterie": (P.Batterie, {T: HH + 8, R: 8}, (T, R)),
             "centre": (P.Centre, {T: HH + 8, R: 8}, (T, R)), "alim": (P.Alimentation, {T: HH + 8, R: 8}, (T, R)),
+            "perf": (P.Performances, {T: HH + 8, R: 8}, (T, R)),
             "volet": (P.Volet, {T: HH + 8, B: HB + 10, R: 8}, (T, B, R)), "widgets": (W.Tableau, {T: HH + 8, B: HB + 10, Lf: 8}, (T, B, Lf)),
             "presse": (vues.PressePapiers, {B: HB + 10}, (B,)), "emoji": (vues.Emojis, {B: HB + 10}, (B,)),
         }
@@ -301,7 +302,7 @@ class Shell(Gtk.Application):
         def go():
             self._apps_src = 0; apps.oublier(); self.maj_taches()
             if hasattr(self, "menu"):
-                try: self.menu.remplir_epingles(); self.menu.remplir_toutes()
+                try: self.menu.remplir_epingles(force=True); self.menu.remplir_toutes()
                 except Exception: pass
             return False
         self._apps_src = GLib.timeout_add(500, go)
@@ -333,6 +334,12 @@ class Shell(Gtk.Application):
             self.fermer(); self.vue_taches.ouvrir(); return
         if nom == "dispositions":
             self.fermer(); self.dispositions.ouvrir(); return
+        if nom.startswith("mode-"):          # xiii-ctl mode-classique : change de mode (utilisé par la console du mode Gaming)
+            config.modifier(mode_bureau=nom[5:]); return
+        if nom == "lanceur":                 # Alt + Espace : recherche au centre de l'écran
+            if not hasattr(self, "lanceur"):
+                from .lanceur import Lanceur; self.lanceur = Lanceur(self)
+            self.fermer(); self.lanceur.basculer(); return
         if nom in ("scene", "scene-on", "scene-off"):     # Scène façon Stage Manager (labwc-XIII), Super + Alt + S
             if not hasattr(self, "scene"): self.scene = vues.Scene(self)
             self.fermer(); self.scene.basculer(None if nom == "scene" else nom == "scene-on"); return
@@ -409,6 +416,7 @@ class Shell(Gtk.Application):
         # filet de sécurité : un panneau qui perd le focus (clic dans une autre fenêtre) se ferme
         def focus(win, _p, n=nom):
             if win.is_active(): win._etait_actif = True
+            elif popover_ouvert(win): return            # un menu contextuel (clic droit) prend le focus : le panneau reste
             elif getattr(win, "_etait_actif", False) and self.ouvert == n:
                 win._etait_actif = False; GLib.idle_add(lambda: (self.fermer() if self.ouvert == n else None, False)[1])
         w.connect("notify::is-active", focus)
@@ -435,6 +443,12 @@ class Shell(Gtk.Application):
 
     def ouvrir(self, nom):
         if nom not in self._defs: return
+        t0 = time.perf_counter()
+        def chrono():          # durée jusqu'à la première image affichée (diagnostic : $XDG_RUNTIME_DIR/xiii-chrono-<panneau>)
+            try: open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-chrono-" + nom), "w").write("%d" % ((time.perf_counter() - t0) * 1000))
+            except OSError: pass
+            return False
+        GLib.idle_add(chrono, priority=GLib.PRIORITY_LOW)
         if nom not in self.panneaux: self.construire_panneau(nom)
         self.fermer(garder_voile=True)
         self.bulles.set_visible(False)
@@ -887,9 +901,10 @@ class Shell(Gtk.Application):
                                          [("search", "Rechercher (Super + Espace)", lambda: self.basculer("demarrer-recherche")), ("sparkles", "Demander à l'IA", lambda: S.detacher("xiii-ia"))]))
         outils.append(self.bouton_survol("layout-grid", "Suite XIII", lambda: S.detacher(["xiii-suite"]),
                                          [("folder-kanban", "DOSSIER du projet", lambda: S.detacher(["xiii-suite", "dossier"])), ("settings", "Réglages de la Suite XIII", lambda: self.parametres("suite"))]))
-        outils.append(self.bouton_survol("folder-open", "Fichiers", lambda: S.detacher(["xiii-fichiers", os.path.join(os.path.expanduser("~/XIII"), self.cfg["projet_actif"]) if self.cfg.get("projet_actif") and os.path.isdir(os.path.join(os.path.expanduser("~/XIII"), self.cfg["projet_actif"])) else os.path.expanduser("~")]),
-                                         [("house", "Dossier personnel", lambda: S.detacher(["xiii-fichiers", os.path.expanduser("~")])),
-                                          ("hard-drive", "Lecteurs réseau et cloud", lambda: S.detacher("xiii-lecteurs")), ("send", "Transferts XIII", lambda: S.detacher("xiii-transferts"))]))
+        # performances (à la place de Fichiers, déjà dans la barre des tâches) : panneau façon Centre de contrôle
+        bp = self.bouton_survol("activity", "Performances", lambda: self.basculer("perf"),
+                                [("list", "Moniteur système (Ctrl + Maj + Échap)", lambda: S.detacher("xiii-taches")), ("sparkles", "Libérer de la mémoire", lambda: self.liberer_memoire())])
+        self.boutons_panneaux.setdefault("perf", []).append(bp); outils.append(bp)
         # IA en cours (pastille au trait, comme la suite) : volet IA XIII · assistant de synthèse · téléphone
         self.b_ia = Gtk.Button(); self.b_ia.add_css_class("hb"); self.maj_bouton_ia()
         self.b_ia.connect("clicked", lambda *_: S.detacher("xiii-ia")); clic_droit(self.b_ia, lambda: self.menu_ia(self.b_ia)); outils.append(self.b_ia)
@@ -993,6 +1008,7 @@ class Shell(Gtk.Application):
             elif avant and PAR_CLE.get(avant, (0, 0, 0, 0, None))[4]: config.modifier(profil="normal", mode_tournage=False)
         if k in ("fiction", "multicam") and not self.cfg.get("timecode"): config.modifier(_histo=False, timecode=True)
         if k == "gaming" and (not premier or avant is None): S.detacher("xiii-console")      # l'interface console plein écran
+        if avant == "gaming" and k != "gaming": S.detacher(["pkill", "-f", "from xiii.console import"])   # on quitte Gaming : la console plein écran se ferme
 
     def maj_haut_applis(self, fen=None):
         """Option : petites icônes des applis ouvertes dans la barre du haut, à gauche de Rechercher (clic = réduire / rouvrir)."""
@@ -1008,7 +1024,12 @@ class Shell(Gtk.Application):
             if f.reduite: b.add_css_class("reduite")
             b.set_child(gicon_image(a.get_icon(), 16) if a else ico("app-window", 16))
             b.set_tooltip_text((f.titre or (a.get_display_name() if a else f.app_id or "")) + (" (réduite)" if f.reduite else ""))
-            b.connect("clicked", lambda *_x, f=f: self.fenetres.clic(f)); z.append(b)
+            b.connect("clicked", lambda *_x, f=f: self.fenetres.clic(f))
+            # clic droit, comme la barre des tâches : rouvrir / réduire, agrandir, fermer
+            clic_droit_w(b, lambda w, f=f, a=a: popover_menu(w, [("app-window", "Afficher", lambda: self.fenetres.activer(f)),
+                ("minus", "Réduire", lambda: self.fenetres.reduire(f)), ("maximize-2", "Agrandir", lambda: self.fenetres.agrandir(f))]
+                + ([("plus", "Nouvelle fenêtre", lambda: apps.lancer(a))] if a else []) + [None, ("x", "Fermer la fenêtre", lambda: self.fenetres.fermer(f))]))
+            z.append(b)
         if fen: z.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4))
 
     def visibilite_barre(self, k=None):
@@ -1999,23 +2020,38 @@ class MenuDemarrer:
         self.remplir_epingles()
         GLib.idle_add(lambda: (self.recherche.grab_focus(), False)[1])
 
-    def remplir_epingles(self):
-        vider(self.grille_ep)
-        for i in self.shell.cfg["menu_epingles"]:
-            a = apps.par_id(i)
-            if a: self.grille_ep.append(self.tuile_app(a))
+    def remplir_epingles(self, force=False):
+        # rapidité : les tuiles épinglées ne sont reconstruites que si la liste a changé ; les fichiers récents sont lus
+        # en arrière-plan (le menu s'affiche tout de suite, la liste arrive juste après)
+        sig = (tuple(self.shell.cfg["menu_epingles"]), getattr(self.shell, "_gen_apps", 0))
+        if force or sig != getattr(self, "_sig_ep", None):
+            self._sig_ep = sig; vider(self.grille_ep)
+            for i in self.shell.cfg["menu_epingles"]:
+                a = apps.par_id(i)
+                if a: self.grille_ep.append(self.tuile_app(a))
+        if not self.shell.cfg["menu_recommandes"]:
+            self.bloc_rec.set_visible(False); return
+        self.bloc_rec.set_visible(True)
+        def lire():
+            L = []
+            for f in apps.recents(6):
+                try: L.append((f, os.path.getmtime(f)))
+                except OSError: L.append((f, None))
+            return L
+        S.en_fond(lire, self._remplir_recents)
+
+    def _remplir_recents(self, rec):
+        if isinstance(rec, Exception): rec = []
+        if rec == getattr(self, "_rec_affiches", None): return
+        self._rec_affiches = rec
         vider(self.grille_rec)
-        rec = apps.recents(6) if self.shell.cfg["menu_recommandes"] else []
-        self.bloc_rec.set_visible(bool(rec) or self.shell.cfg["menu_recommandes"])
         if not rec:
             self.grille_rec.append(label("Vos fichiers récents apparaîtront ici.", "attenue", "petit"))
-        for f in rec:
+        for f, t in rec:
             b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat")
             bx = boite(False, 10); bx.append(gicon_image(apps.icone_fichier(f), 28))
             v = boite(True, 0); v.append(label(os.path.basename(f), ellipsize=True, largeur=26))
-            try: t = os.path.getmtime(f)
-            except OSError: t = time.time()
-            v.append(label(P.depuis(t), "attenue", "petit")); bx.append(v); b.set_child(bx)
+            v.append(label(P.depuis(t or time.time()), "attenue", "petit")); bx.append(v); b.set_child(bx)
             b.connect("clicked", lambda _b, f=f: (self.shell.fermer(), apps.ouvrir_fichier(f)))
             self.grille_rec.append(b)
 

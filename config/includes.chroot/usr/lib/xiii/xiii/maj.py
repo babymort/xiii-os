@@ -162,8 +162,9 @@ def completer_comptes(src):
                     log("Compte %s, %s : %s" % (u.pw_name, rel, e))
 
 # raccourcis dont la commande par défaut a changé : mis à jour seulement s'ils ont encore l'ancienne commande
-MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-outil-capture",
-              ("Print", "sh -c 'grim ~/Images/capture-$(date +%F-%H%M%S).png'"): "xiii-outil-capture"}      # toute premières versions : écran entier sans choix
+MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-capture zone",
+              ("Print", "xiii-outil-capture"): "xiii-capture zone",                                         # Impr. écran : on trace directement le rectangle
+              ("Print", "sh -c 'grim ~/Images/capture-$(date +%F-%H%M%S).png'"): "xiii-capture zone"}      # toute premières versions : écran entier sans choix
 
 def migrer_raccourcis(rc):
     import xml.etree.ElementTree as ET
@@ -191,10 +192,17 @@ def ajouter_bloc(nouveau, actuel, balise):
     import xml.etree.ElementTree as ET, copy
     loc = lambda t: t.split("}")[-1]
     a, n = ET.parse(actuel), ET.parse(nouveau)
-    if any(loc(e.tag) == balise for e in a.getroot()): return 0
     b = [e for e in n.getroot() if loc(e.tag) == balise]
     if not b: return 0
-    a.getroot().append(copy.deepcopy(b[0])); a.write(actuel, encoding="UTF-8", xml_declaration=True); return 1
+    x = next((e for e in a.getroot() if loc(e.tag) == balise), None)
+    if x is None:
+        a.getroot().append(copy.deepcopy(b[0])); a.write(actuel, encoding="UTF-8", xml_declaration=True); return 1
+    # bloc déjà là : seuls les réglages nouveaux sont ajoutés (ceux de l'utilisateur ne sont pas touchés)
+    deja = {loc(e.tag) for e in x}; k = 0
+    for e in b[0]:
+        if loc(e.tag) not in deja: x.append(copy.deepcopy(e)); k += 1
+    if k: a.write(actuel, encoding="UTF-8", xml_declaration=True)
+    return k
 
 def fusion_xml(nouveau, actuel, balise, cle, texte=False):
     """Ajoute à l'actuel les éléments <balise> du nouveau fichier qui n'y sont pas (comparés par attribut ou sous-élément « cle »)."""

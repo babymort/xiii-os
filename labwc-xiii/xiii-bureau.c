@@ -27,6 +27,9 @@ struct etat {
 	bool geo_sauvee;          /* position d'avant la Scène */
 	struct wlr_box geo;
 	bool omni_par_ecran;      /* « sur tous les bureaux » posé par nous (écran secondaire) */
+	int bureau;               /* bureaux propres à chaque écran : bureau (0…) de la fenêtre sur son écran secondaire */
+	struct output *ecran;     /* écran secondaire où ce bureau s'applique */
+	bool cachee;              /* cachée parce que son écran affiche un autre bureau */
 };
 
 static struct wl_list etats;
@@ -39,6 +42,7 @@ static struct server *serveur;
 
 static void scene_signal_init(struct server *server);
 static void groupes_ecrire(void);
+static void ecran_reveler(struct view *view);
 
 static void
 init(struct server *server)
@@ -420,6 +424,7 @@ xiii_focus(struct view *view, bool raise)
 	if (occupe) {
 		return;
 	}
+	ecran_reveler(view);
 	if (raise) {
 		occupe = true;
 		groupe_au_premier_plan(view);
@@ -427,6 +432,165 @@ xiii_focus(struct view *view, bool raise)
 	}
 	if (scene) {
 		scene_arranger(view);
+	}
+}
+
+/* ------------------------------------------------------------------ bureaux propres à chaque écran (comme macOS)
+ * L'écran principal garde les bureaux de labwc ; sur chaque autre écran, les fenêtres sont « sur tous les bureaux » de
+ * labwc et OS XIII les montre ou les cache selon le bureau affiché par CET écran. Aller à un bureau (Ctrl + Super + ←/→,
+ * Super + Alt + 1…) agit sur l'écran où se trouve la souris ; envoyer une fenêtre agit sur son écran. */
+#define ECRANS_MAX 8
+static struct { struct output *o; int idx; } ecrans[ECRANS_MAX];
+static struct output *ecran_principal(struct server *server);
+
+static int
+ecran_idx(struct output *o, bool creer)
+{
+	for (int i = 0; i < ECRANS_MAX; i++) {
+		if (ecrans[i].o == o) {
+			return ecrans[i].idx;
+		}
+	}
+	if (creer) {
+		for (int i = 0; i < ECRANS_MAX; i++) {
+			if (!ecrans[i].o) {
+				ecrans[i].o = o;
+				ecrans[i].idx = 0;
+				break;
+			}
+		}
+	}
+	return 0;
+}
+
+static void
+ecran_regler(struct output *o, int idx)
+{
+	ecran_idx(o, true);
+	for (int i = 0; i < ECRANS_MAX; i++) {
+		if (ecrans[i].o == o) {
+			ecrans[i].idx = idx;
+		}
+	}
+}
+
+static int
+bureau_index(struct server *server, struct workspace *w)
+{
+	int i = 0;
+	struct workspace *x;
+	wl_list_for_each(x, &server->workspaces.all, link) {
+		if (x == w) {
+			return i;
+		}
+		i++;
+	}
+	return 0;
+}
+
+static struct workspace *
+bureau_numero(struct server *server, int idx)
+{
+	int i = 0;
+	struct workspace *x;
+	wl_list_for_each(x, &server->workspaces.all, link) {
+		if (i++ == idx) {
+			return x;
+		}
+	}
+	return server->workspaces.current;
+}
+
+static void
+vue_montrer(struct etat *e, bool visible)
+{
+	e->cachee = !visible;
+	struct view *v = e->view;
+	if (v->mapped && !v->minimized && v->scene_tree) {
+		wlr_scene_node_set_enabled(&v->scene_tree->node, visible);
+	}
+}
+
+static void
+ecran_appliquer(struct output *o)
+{
+	int idx = ecran_idx(o, true);
+	struct etat *e;
+	wl_list_for_each(e, &etats, link) {
+		if (e->omni_par_ecran && e->ecran == o) {
+			vue_montrer(e, e->bureau == idx);
+		}
+	}
+	/* la fenêtre active vient d'être cachée : le focus va à une fenêtre visible */
+	struct server *server = serveur;
+	if (server && server->active_view) {
+		struct etat *ea = etat_de(server->active_view, false);
+		if (ea && ea->cachee) {
+			desktop_focus_topmost_view(server);
+		}
+	}
+}
+
+static bool
+par_ecran(struct output *o, struct server *server)
+{
+	return rc.xiii_desktops_per_output && o && output_is_usable(o) && o != ecran_principal(server);
+}
+
+/* action.c : ancre de « gauche / droite / numéro » quand on agit sur un écran secondaire */
+struct workspace *
+xiii_ancre_bureau(struct server *server, struct view *view)
+{
+	struct output *o = view ? view->output : output_nearest_to_cursor(server);
+	if (!par_ecran(o, server)) {
+		return NULL;
+	}
+	struct etat *e = view ? etat_de(view, false) : NULL;
+	return bureau_numero(server, e ? e->bureau : ecran_idx(o, true));
+}
+
+/* action.c : true si l'action « aller au bureau / envoyer au bureau » a été traitée pour un écran secondaire */
+bool
+xiii_bureau_action(struct server *server, struct view *view, struct workspace *cible, bool envoyer)
+{
+	struct output *o = envoyer && view ? view->output : output_nearest_to_cursor(server);
+	if (!par_ecran(o, server)) {
+		return false;
+	}
+	int idx = bureau_index(server, cible);
+	if (envoyer && view) {
+		struct etat *e = etat_de(view, true);
+		if (!e || !e->omni_par_ecran) {
+			return false;
+		}
+		e->bureau = idx;
+		e->ecran = o;
+	} else {
+		ecran_regler(o, idx);
+	}
+	ecran_appliquer(o);
+	return true;
+}
+
+/* view_is_focusable() : une fenêtre cachée sur son écran ne prend pas le focus d'elle-même */
+bool
+xiii_vue_cachee(struct view *view)
+{
+	if (!pret) {
+		return false;
+	}
+	struct etat *e = etat_de(view, false);
+	return e && e->cachee;
+}
+
+/* une fenêtre cachée qu'on active (barre des tâches, Alt + Tab) : son écran passe à son bureau */
+static void
+ecran_reveler(struct view *view)
+{
+	struct etat *e = etat_de(view, false);
+	if (e && e->cachee && e->ecran) {
+		ecran_regler(e->ecran, e->bureau);
+		ecran_appliquer(e->ecran);
 	}
 }
 
@@ -462,7 +626,7 @@ xiii_ecran_maj(struct view *view)
 	if (e && e->groupe) {
 		groupes_ecrire();      /* une fenêtre décalée de son ancrage quitte le groupe */
 	}
-	bool secondaire = rc.xiii_desktops_primary_only
+	bool secondaire = (rc.xiii_desktops_primary_only || rc.xiii_desktops_per_output)
 		&& view->output != ecran_principal(view->server);
 	if (secondaire && !view->visible_on_all_workspaces) {
 		e = e ? e : etat_de(view, true);
@@ -474,6 +638,18 @@ xiii_ecran_maj(struct view *view)
 		e->omni_par_ecran = false;
 		if (view->visible_on_all_workspaces) {
 			view_toggle_visible_on_all_workspaces(view);
+		}
+		if (e->cachee) {
+			vue_montrer(e, true);
+		}
+		e->ecran = NULL;
+	}
+	/* bureaux par écran : la fenêtre arrivée sur un écran secondaire prend le bureau affiché par cet écran */
+	if (e && e->omni_par_ecran && e->ecran != view->output) {
+		e->ecran = view->output;
+		e->bureau = ecran_idx(view->output, true);
+		if (e->cachee) {
+			vue_montrer(e, true);
 		}
 	}
 }

@@ -430,6 +430,15 @@ class VueMode:
 
     def p_widgets(self, cles):
         sc, v = self.page("Planning et tournage" if "plan" in cles else "En direct")
+        if "plan" in cles:            # le planning de la semaine d'abord, sur toute la largeur (façon Google Agenda)
+            try:
+                from .semaine import Semaine
+                p = getattr(self.shell, "p", None) or {}
+                tx = p.get("texte", "#ebebf0") if isinstance(p, dict) else "#ebebf0"
+                tx = tuple(int(tx.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)) if isinstance(tx, str) and tx.startswith("#") and len(tx) >= 7 else (0.92, 0.92, 0.94)
+                self.semaine = Semaine(accent=self.shell.cfg.get("accent") or "#f0b378", texte=tx); sem = boite(True, 0, "panneau"); sem.append(self.semaine.widget); v.append(sem)
+                cles = [k for k in cles if k != "calendrier"]
+            except Exception as e: v.append(label("Planning indisponible : %s" % e, "attenue", "petit"))
         gw = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=1, selection_mode=Gtk.SelectionMode.NONE, column_spacing=14, row_spacing=14, homogeneous=True)
         for k in cles:
             fn = getattr(self.tb, "w_" + k, None)

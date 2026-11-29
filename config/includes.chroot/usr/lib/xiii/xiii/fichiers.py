@@ -179,7 +179,12 @@ class Fichiers(Gtk.Application):
         hb = boite(False, 0, vexpand=True); hb.append(self.pile)
         self.rev_apercu = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_LEFT, reveal_child=bool(config.charger().get("fichiers_apercu", False)))
         self.volet_apercu = boite(True, 10, "volet-apercu"); self.volet_apercu.set_size_request(320, -1)
-        sa = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER); sa.set_child(self.volet_apercu); self.rev_apercu.set_child(sa)
+        # largeur fixe : un aperçu au nom très long ne doit pas élargir le volet (il mangeait la liste)
+        sa = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, propagate_natural_width=False); sa.set_size_request(330, -1); sa.set_hexpand(False)
+        sa.set_child(self.volet_apercu); self.rev_apercu.set_child(sa); self.rev_apercu.set_hexpand(False)
+        self.rev_apercu.set_visible(self.rev_apercu.get_reveal_child())
+        # une fois refermé, le volet est retiré : il ne garde plus de place à droite
+        self.rev_apercu.connect("notify::child-revealed", lambda r, _p: r.set_visible(False) if not r.get_child_revealed() and not r.get_reveal_child() else None)
         hb.append(self.rev_apercu); d.append(hb)
         self.zone_copies = boite(True, 4, margin_start=10, margin_end=10); self.zone_copies.set_visible(False); d.append(self.zone_copies)
         self.file = copie.File(lambda t=None: GLib.idle_add(self.maj_copies, t)); self._src_copies = 0
@@ -796,7 +801,9 @@ class Fichiers(Gtk.Application):
 
     # =================================================================== volet d'aperçu
     def basculer_apercu(self, on):
+        if on: self.rev_apercu.set_visible(True)
         self.rev_apercu.set_reveal_child(on); config.modifier(_histo=False, fichiers_apercu=on)
+        if self.b_apercu.get_active() != on: self.b_apercu.set_active(on)
         if on: self.maj_apercu()
 
     def apercu_bientot(self):
@@ -807,7 +814,16 @@ class Fichiers(Gtk.Application):
         self._src_ap = GLib.timeout_add(120, go)
 
     def maj_apercu(self):
+        try: self._maj_apercu()
+        except Exception as ex:          # un aperçu impossible (fichier du cloud…) ne laisse pas un volet vide
+            vider(self.volet_apercu)
+            h = boite(False, 6); h.append(label("Aperçu", "gras", hexpand=True)); h.append(bouton(None, "x", "plat", tip="Fermer le volet (Alt + P)", rappel=lambda: self.basculer_apercu(False))); self.volet_apercu.append(h)
+            self.volet_apercu.append(label("Aperçu indisponible : %s" % str(ex)[:120], "petit", "attenue", wrap=True))
+
+    def _maj_apercu(self):
         vider(self.volet_apercu)
+        h = boite(False, 6); h.append(label("Aperçu", "gras", hexpand=True))
+        h.append(bouton(None, "x", "plat", tip="Fermer le volet (Alt + P)", rappel=lambda: self.basculer_apercu(False))); self.volet_apercu.append(h)
         sel = self.selection() if self.vue in ("windows", "galerie") else []
         if len(sel) > 1:
             tot = 0

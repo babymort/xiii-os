@@ -2,7 +2,7 @@
 <labwc_config>
   <core><gap>6</gap></core>
   <!-- OS XIII (labwc-XIII) : animations, cadre des fenêtres au premier plan, secouer pour réduire les autres, dispositions au survol d'Agrandir, groupes d'ancrage, bureaux sur l'écran principal seulement -->
-  <xiii><animations>yes</animations><animationDuration>200</animationDuration><ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake><maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand><snapGroups>yes</snapGroups><desktopsPrimaryOnly>yes</desktopsPrimaryOnly></xiii>
+  <xiii><animations>yes</animations><animationDuration>200</animationDuration><ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake><maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand><snapGroups>yes</snapGroups><desktopsPrimaryOnly>yes</desktopsPrimaryOnly><desktopsPerOutput>yes</desktopsPerOutput></xiii>
   <snapping><range>10</range><cornerRange>60</cornerRange><overlay enabled="yes"><delay inner="300" outer="300" /></overlay><topMaximize>yes</topMaximize></snapping>
   <desktops number="2"><popupTime>600</popupTime></desktops>
   <windowSwitcher show="yes" preview="yes" outlines="yes" />
@@ -33,6 +33,7 @@
     <keybind key="Super_L" onRelease="yes"><action name="Execute" command="xiii-ctl demarrer" /></keybind>
     <keybind key="W-s"><action name="Execute" command="xiii-ctl demarrer-recherche" /></keybind>
     <keybind key="W-space"><action name="Execute" command="xiii-ctl demarrer-recherche" /></keybind>
+    <keybind key="A-space"><action name="Execute" command="xiii-ctl lanceur" /></keybind>
     <keybind key="W-a"><action name="Execute" command="xiii-ctl centre" /></keybind>
     <keybind key="W-n"><action name="Execute" command="xiii-ctl volet" /></keybind>
     <keybind key="W-i"><action name="Execute" command="xiii-parametres" /></keybind>
@@ -43,7 +44,7 @@
     <keybind key="W-g"><action name="Execute" command="xiii-barre-jeu" /></keybind>
     <keybind key="C-W-t"><action name="ToggleAlwaysOnTop" /><action name="Execute" command="xiii-ctl epingle" /></keybind>
     <keybind key="W-S-s"><action name="Execute" command="xiii-outil-capture" /></keybind>
-    <keybind key="Print"><action name="Execute" command="xiii-outil-capture" /></keybind>
+    <keybind key="Print"><action name="Execute" command="xiii-capture zone" /></keybind>
     <keybind key="W-Print"><action name="Execute" command="xiii-capture menu" /></keybind>
     <keybind key="W-S-r"><action name="Execute" command="xiii-capture video ecran" /></keybind>
     <keybind key="W-Left"><action name="SnapToEdge" direction="left" /></keybind>

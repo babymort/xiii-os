@@ -298,8 +298,11 @@ class Console(Gtk.Application):
         self.vue.evaluate_javascript(code, -1, None, None, None, None, None)
 
     def message(self, ucm, val):
-        try: m = json.loads(val.to_json(0))
+        try:
+            m = json.loads(val.to_json(0))
+            if isinstance(m, str): m = json.loads(m)        # la page envoie JSON.stringify(...) : une chaîne à relire (sinon aucun bouton ne marchait)
         except Exception: return
+        if not isinstance(m, dict): return
         a = m.get("a")
         if a == "lancer": self.lancer(m["sys"], m["jeu"])
         elif a == "dossier": subprocess.Popen(["thunar", os.path.join(JEUX, m.get("sys") or "")])
@@ -312,6 +315,7 @@ class Console(Gtk.Application):
             try:
                 from xiii import config; config.modifier(mode_bureau="classique")
             except Exception: pass
+            subprocess.Popen(["xiii-ctl", "mode-classique"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.quit()
         elif a == "eteindre": subprocess.Popen(["systemctl", "poweroff"])
         elif a == "fenetre": self.win.unfullscreen() if self.win.is_fullscreen() else self.win.fullscreen()

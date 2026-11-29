@@ -145,27 +145,32 @@ def ouvrir_fichier(chemin):
     except Exception:
         pass
 
+_cache_recents = {}
 def recents(n=6):
-    """Fichiers récents (recently-used.xbel), plus récents d'abord."""
+    """Fichiers récents (recently-used.xbel), plus récents d'abord. Gardé en cache tant que le fichier ne change pas ;
+    l'existence n'est vérifiée que pour les n premiers, et jamais sur un cloud ou un NAS (un montage réseau lent ou
+    déconnecté bloquait l'ouverture du menu Démarrer plusieurs secondes)."""
     p = os.path.join(GLib.get_user_data_dir(), "recently-used.xbel")
-    try:
-        x = open(p, encoding="utf-8", errors="ignore").read()
-    except OSError:
-        return []
+    try: mt = os.path.getmtime(p)
+    except OSError: return []
+    c = _cache_recents.get(n)
+    if c and c[0] == mt: return list(c[1])
+    try: x = open(p, encoding="utf-8", errors="ignore").read()
+    except OSError: return []
     L = []
     for m in re.finditer(r'<bookmark href="([^"]+)"[^>]*?modified="([^"]+)"', x):
         u = m.group(1)
-        if not u.startswith("file://"): continue
-        chemin = urllib.parse.unquote(u[7:])
-        if os.path.exists(chemin):
-            L.append((m.group(2), chemin))
+        if u.startswith("file://"): L.append((m.group(2), urllib.parse.unquote(u[7:])))
     L.sort(reverse=True)
+    distants = tuple(os.path.expanduser(d) + "/" for d in ("~/Cloud", "~/Réseau")) + ("/media/", "/mnt/", "/run/user/")
     vus, res = set(), []
     for _, c in L:
-        if c not in vus:
-            vus.add(c); res.append(c)
+        if c in vus: continue
+        vus.add(c)
+        if c.startswith(distants) or os.path.exists(c): res.append(c)
         if len(res) >= n: break
-    return res
+    _cache_recents[n] = (mt, res)
+    return list(res)
 
 def recents_de(a, n=6):
     """Fichiers récents ouverts avec l'appli « a » (liste de raccourcis du clic droit, comme Windows)."""
@@ -192,8 +197,9 @@ def recents_de(a, n=6):
     return res
 
 def icone_fichier(chemin):
+    """Icône d'après le nom seul (sans toucher au disque : un fichier sur un cloud ou un NAS ne ralentit pas le menu)."""
     try:
-        info = Gio.File.new_for_path(chemin).query_info("standard::icon", 0, None)
-        return info.get_icon()
+        if os.path.isdir(chemin) and not chemin.startswith((os.path.expanduser("~/Cloud/"), os.path.expanduser("~/Réseau/"))): return Gio.ThemedIcon.new("folder")
+        return Gio.content_type_get_icon(Gio.content_type_guess(chemin, None)[0])
     except Exception:
         return Gio.ThemedIcon.new("text-x-generic")

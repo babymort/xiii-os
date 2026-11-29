@@ -2,7 +2,7 @@
 # alimentation), météo, volet de notifications et bulles.
 # Clic gauche = réglage rapide ; clic droit = page complète des Paramètres.
 # Application développée par Matthieu Lamotte.
-import time, datetime, json, urllib.request, urllib.parse, os, re
+import time, datetime, json, urllib.request, urllib.parse, os, re, shutil
 from gi.repository import Gtk, GLib, Gio, Gdk, Pango
 from . import systeme as S, config, apps, profils, theme
 from .ui import *
@@ -553,3 +553,90 @@ def carte_notif(n, shell, volet=False):
         if any(a[0] == "default" for a in n.actions): shell.serveur.action(n.id, "default")
     g.connect("released", defaut); c.add_controller(g)
     return c
+
+# =================================================================================== PERFORMANCES
+class Performances(Panneau):
+    """Processeur, mémoire, disque, température, et les applis qui consomment le plus — rafraîchi chaque seconde tant
+    que le panneau est ouvert (rien ne tourne une fois fermé). Lecture directe de /proc et /sys : très léger."""
+    largeur = 380
+
+    def construire(self):
+        w = self.widget; self._src = 0; self._cpu_avant = None
+        w.append(entete("activity" if os.path.exists("/usr/share/xiii/lucide/activity.svg") else "gauge", "Performances", self.shell, None,
+                        droite=bouton(None, "list", "plat", taille=16, role="d", tip="Gestionnaire des tâches", rappel=lambda: (self.shell.fermer(), S.detacher("xiii-taches")))))
+        self.grille = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True); w.append(self.grille)
+        self.tuiles = {}
+        for n, (k, ic, nom) in enumerate([("cpu", "cpu", "Processeur"), ("ram", "memory-stick", "Mémoire"), ("disque", "hard-drive", "Disque"), ("temp", "thermometer", "Température")]):
+            b = boite(True, 2, "tuile"); i = ico(ic, 18); i.set_halign(Gtk.Align.START); b.append(i)
+            b.append(label(nom, "petit", "gras")); v = label("…", "panneau-titre", "chiffre"); b.append(v); s = label("", "tuile-sous", ellipsize=True); b.append(s)
+            jauge = Gtk.LevelBar(min_value=0, max_value=1); jauge.set_margin_top(4); b.append(jauge)
+            self.tuiles[k] = (v, s, jauge); self.grille.attach(b, n % 2, n // 2, 1, 1)
+        w.append(label("Applis qui utilisent le plus de mémoire", "section"))
+        self.liste = boite(True, 4); w.append(self.liste)
+        pied = boite(False, 8, "menu-pied"); self.l_dispo = label("", "petit", "attenue", hexpand=True); pied.append(self.l_dispo)
+        pied.append(bouton("Libérer de la mémoire", "sparkles", "plat", taille=15, rappel=lambda: (self.shell.liberer_memoire(), S.detacher(["sync"]), self.rafraichir())))
+        w.append(pied)
+        self.widget.connect("unmap", lambda *_: self._arreter())
+
+    def _arreter(self):
+        if self._src: GLib.source_remove(self._src); self._src = 0
+
+    def rafraichir(self):
+        self._arreter(); self._tic()
+        self._src = GLib.timeout_add(1000, self._tic)
+
+    @staticmethod
+    def _cpu():
+        with open("/proc/stat") as f: v = [int(x) for x in f.readline().split()[1:]]
+        return sum(v), v[3] + (v[4] if len(v) > 4 else 0)
+
+    @staticmethod
+    def _temperature():
+        best = None
+        for z in sorted(os.listdir("/sys/class/thermal")) if os.path.isdir("/sys/class/thermal") else []:
+            try:
+                t = int(open("/sys/class/thermal/%s/temp" % z).read()) / 1000
+                typ = open("/sys/class/thermal/%s/type" % z).read().strip()
+                if 0 < t < 130 and (best is None or "pkg" in typ or "cpu" in typ.lower() or "x86" in typ): best = t
+            except (OSError, ValueError): pass
+        return best
+
+    def _tic(self):
+        if not self.widget.get_mapped() and self._src: self._src = 0; return False
+        try:
+            tot, idle = self._cpu(); p = None
+            if self._cpu_avant:
+                dt, di = tot - self._cpu_avant[0], idle - self._cpu_avant[1]; p = max(0, min(1, 1 - di / dt)) if dt else 0
+            self._cpu_avant = (tot, idle)
+            v, s, j = self.tuiles["cpu"]
+            if p is not None: v.set_text("%d %%" % round(100 * p)); j.set_value(p)
+            try: s.set_text("%d cœurs · charge %.1f" % (os.cpu_count(), os.getloadavg()[0]))
+            except OSError: pass
+            mt, mu, zu, zc = S.memoire(); v, s, j = self.tuiles["ram"]
+            if mt: v.set_text("%d %%" % round(100 * mu / mt)); j.set_value(mu / mt); s.set_text("%s sur %s" % (S.humain(mu), S.humain(mt)))
+            self.l_dispo.set_text("Disponible : %s" % S.humain(max(0, mt - mu)) + (" · compressée : %s" % S.humain(zu) if zu else ""))
+            du = shutil.disk_usage("/"); v, s, j = self.tuiles["disque"]
+            v.set_text("%d %%" % round(100 * du.used / du.total)); j.set_value(du.used / du.total); s.set_text("%s libres" % S.humain(du.free))
+            t = self._temperature(); v, s, j = self.tuiles["temp"]
+            v.set_text("%d °C" % round(t) if t else "—"); j.set_value(min(1, (t or 0) / 100)); s.set_text("processeur" if t else "capteur absent")
+            if not getattr(self, "_n", 0) % 3: self._applis()       # la liste des applis toutes les 3 s seulement
+            self._n = getattr(self, "_n", 0) + 1
+        except Exception: pass
+        return True
+
+    def _applis(self):
+        from . import memoire as MEM
+        sh = self.shell; fen = sh.fenetres.liste() if sh.fenetres and sh.fenetres.ok else []
+        P = MEM.processus(); vus = {}; L = []
+        for f in fen:
+            a = apps.pour_fenetre(f.app_id); cle = a.get_id() if a else f.app_id
+            if cle in vus: continue
+            mo = MEM.par_appli(f.app_id, a.get_executable() if a else None, P); vus[cle] = 1
+            if mo: L.append((mo, f, a))
+        vider(self.liste)
+        for mo, f, a in sorted(L, key=lambda x: -x[0])[:6]:
+            r = boite(False, 8, "ligne-proc"); r.append(gicon_image(a.get_icon(), 18) if a else ico("app-window", 18))
+            r.append(label(a.get_display_name() if a else f.app_id, ellipsize=True, hexpand=True)); r.append(label(MEM.texte(mo), "petit", "attenue", "chiffre"))
+            r.append(bouton(None, "x", "plat", taille=12, role="d", tip="Fermer", rappel=lambda f=f: (sh.fenetres.fermer(f), GLib.timeout_add(800, lambda: (self._applis(), False)[1]))))
+            self.liste.append(r)
+        if not L: self.liste.append(label("Aucune appli ouverte", "petit", "attenue"))

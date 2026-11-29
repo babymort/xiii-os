@@ -1,6 +1,6 @@
 # OS XIII — Outil Capture (façon Outil Capture d'écran de Windows 11) : une petite barre en haut de l'écran pour
 # choisir Zone, Écran, Un écran (plusieurs moniteurs), Vidéo d'une zone ou de l'écran, avec ou sans délai.
-# Touche Impr. écran ou Super + Maj + S. Échap ferme la barre. Le travail est fait par xiii-capture (grim, slurp, wf-recorder).
+# Super + Maj + S (Impr. écran : directement le rectangle à tracer). Échap ferme la barre. Le travail est fait par xiii-capture (grim, slurp, wf-recorder).
 # Application développée par Matthieu Lamotte.
 import sys, subprocess
 import gi
@@ -19,7 +19,8 @@ def main():
     etat = {"delai": 0, "son": False}
 
     def lancer(w, cmd):
-        w.close()
+        # la fenêtre est cachée (pas fermée : fermer la dernière fenêtre arrêtait l'appli avant de lancer la capture)
+        app.hold(); w.set_visible(False)
         args = cmd.split() + (["son"] if etat["son"] and cmd.startswith("video") and not cmd.endswith("gif") else [])
         d = etat["delai"]
         GLib.timeout_add(250, lambda: (subprocess.Popen(["sh", "-c", ("sleep %d; " % d if d else "") + "exec xiii-capture " + " ".join(args)]), app.quit(), False)[2])
@@ -48,5 +49,7 @@ def main():
         dl.connect("notify::selected", lambda d, _p: etat.__setitem__("delai", [0, 3, 5, 10][d.get_selected()])); b.append(dl)
         fermer = Gtk.Button(); fermer.set_child(ico("x", 18)); fermer.set_tooltip_text("Fermer (Échap)"); fermer.connect("clicked", lambda *_: app.quit()); b.append(fermer)
         w.set_child(b); w.present()
+        if "--clic" in sys.argv:          # vérifications : comme un clic sur un bouton de la barre
+            cmd = sys.argv[sys.argv.index("--clic") + 1]; GLib.timeout_add(600, lambda: (lancer(w, cmd), False)[1])
     app.connect("activate", activer)
     sys.exit(app.run([]))
