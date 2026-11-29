@@ -912,7 +912,7 @@ python3 - >> $R 2>&1 <<'PY'
 import sys; sys.path.insert(0, "/usr/lib/xiii")
 from xiii import conteneurs as C, pack as P, logiciels as L
 c = C.commande_run("pihole", C.SERVICES["pihole"], "x")
-ok = "53:53/udp" in c and "FTLCONF_webserver_api_password=x" in c and all(k in P.PAR_CLE for k in ("stirling", "pihole", "chatwoot", "voicestudio", "dyad")) and L.installe("conteneur:stirling") in (True, False)
+ok = "53:53/udp" in c and "FTLCONF_webserver_api_password=x" in c and all(k in P.PAR_CLE for k in ("stirling", "pihole", "chatwoot", "voicestudio", "dyad", "gyroflow", "buzz", "syncthing", "natron", "paperless", "immich")) and L.installe("conteneur:stirling") in (True, False)
 print(("OK        " if ok else "ÉCHEC     ") + "pack : Stirling PDF, Pi-hole, Chatwoot (Podman), VoiceStudio, Dyad (%d logiciels)" % len(P.PACK))
 PY
 

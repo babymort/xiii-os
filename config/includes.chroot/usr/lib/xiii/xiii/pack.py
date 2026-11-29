@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 30 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 36 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -52,6 +52,18 @@ PACK = [
      ["org.upscayl.Upscayl", "upscayl"], "#6f3cff", "image-up"),
     ("thunderbird", "Thunderbird", "Courriel, agenda et contacts", "apt:thunderbird thunderbird-l10n-fr", "thunderbird", "Network;Email;",
      ["thunderbird", "org.mozilla.Thunderbird"], "#0a84ff", "mail"),
+    ("gyroflow", "Gyroflow", "Stabiliser les rushes avec les données gyroscopiques de la caméra", "flatpak:xyz.gyroflow", None, "AudioVideo;Video;",
+     ["xyz.gyroflow", "gyroflow"], "#1c9bd7", "move-3d"),
+    ("buzz", "Buzz (Whisper)", "Transcrire et sous-titrer audio et vidéo, hors ligne (Whisper)", "flatpak:io.github.chidiwilliams.Buzz", None, "AudioVideo;Audio;",
+     ["io.github.chidiwilliams.Buzz", "buzz"], "#4b3f9e", "captions"),
+    ("syncthing", "Syncthing", "Synchroniser rushes et projets entre vos PC, sans cloud", "apt:syncthing", "xiii-syncthing", "Network;FileTransfer;",
+     ["syncthing", "syncthing-gtk"], "#0891d1", "refresh-cw"),
+    ("natron", "Natron", "Compositing et effets visuels (nœuds, comme Nuke)", "flatpak:fr.natron.Natron", None, "AudioVideo;Graphics;",
+     ["fr.natron.Natron", "natron"], "#3b3b3b", "layers"),
+    ("paperless", "Paperless-ngx", "Archiver devis, factures et contrats avec recherche dans le texte (OCR)", "conteneur:paperless", None, "Office;",
+     ["paperless-ngx", "paperless"], "#17541f", "archive"),
+    ("immich", "Immich", "Photothèque auto-hébergée (comme Google Photos) : photos de plateau, téléphones", "conteneur:immich", None, "Graphics;Photography;",
+     ["immich"], "#4250af", "images"),
     ("stirling", "Stirling PDF", "Boîte à outils PDF : fusionner, découper, OCR, compresser, signer, convertir", "conteneur:stirling", None, "Office;",
      ["stirling-pdf", "stirlingpdf"], "#c62828", "file-stack"),
     ("pihole", "Pi-hole", "Bloqueur de pubs et de pisteurs pour tout le réseau de la maison", "conteneur:pihole", None, "Network;",

@@ -1,6 +1,6 @@
 # OS XIII — services auto-hébergés en conteneurs (Podman, sans Docker Desktop), installés à la demande depuis le Pack conseillé :
 #   Stirling PDF (boîte à outils PDF dans le navigateur), Pi-hole (bloqueur de pubs pour tout le réseau de la maison),
-#   Chatwoot (messagerie clients : site, WhatsApp, Instagram, e-mail, dans une seule boîte).
+#   Chatwoot (messagerie clients), Paperless-ngx (archives de documents avec OCR), Immich (photothèque façon Google Photos).
 # Rien ne tourne avant le premier clic ; ensuite le service redémarre avec le PC (podman-restart.service) et s'ouvre dans
 # une fenêtre d'application (Firefox en mode app). Source dans les listes : « conteneur:CLÉ ».
 # Application développée par Matthieu Lamotte.
@@ -13,7 +13,15 @@ SERVICES = {
     "pihole": {"nom": "Pi-hole", "image": "docker.io/pihole/pihole:latest", "ports": ["53:53/tcp", "53:53/udp", "8795:80"], "url": "http://127.0.0.1:8795/admin",
                "env": {"TZ": "Europe/Paris", "FTLCONF_dns_listeningMode": "all"}, "volumes": ["pihole:/etc/pihole"], "mdp": "FTLCONF_webserver_api_password"},
     "chatwoot": {"nom": "Chatwoot", "compose": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/docker-compose.production.yaml",
-                 "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "url": "http://127.0.0.1:3000"},
+                 "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "env": ".env", "url": "http://127.0.0.1:3000",
+                 "sed": "s/^SECRET_KEY_BASE=.*/SECRET_KEY_BASE=@S1@/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=@S2@/; s/^RAILS_ENV=.*/RAILS_ENV=production/",
+                 "prepa": "podman-compose run --rm rails bundle exec rails db:chatwoot_prepare"},
+    "paperless": {"nom": "Paperless-ngx", "compose": "https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.sqlite.yml",
+                  "env_modele": "https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.env", "env": "docker-compose.env",
+                  "sed": "$ a PAPERLESS_OCR_LANGUAGE=fra\\nPAPERLESS_TIME_ZONE=Europe/Paris\\nPAPERLESS_SECRET_KEY=@S1@", "url": "http://127.0.0.1:8000"},
+    "immich": {"nom": "Immich", "compose": "https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml",
+               "env_modele": "https://github.com/immich-app/immich/releases/latest/download/example.env", "env": ".env",
+               "sed": "s/^DB_PASSWORD=.*/DB_PASSWORD=@S2@/", "url": "http://127.0.0.1:2283"},
 }
 
 
@@ -45,9 +53,11 @@ def installer(cle, progres=lambda t: None):
         pre += "mkdir -p /etc/systemd/resolved.conf.d; printf '[Resolve]\\nDNSStubListener=no\\n' > /etc/systemd/resolved.conf.d/xiii-pihole.conf; systemctl restart systemd-resolved 2>/dev/null; "
     if "compose" in s:
         d = os.path.join(DOSSIER, cle)
-        cmd = pre + "mkdir -p %s && cd %s && curl -fsSL %s -o docker-compose.yaml && curl -fsSL %s -o .env && " % (q(d), q(d), q(s["compose"]), q(s["env_modele"]))
-        cmd += "sed -i 's/^SECRET_KEY_BASE=.*/SECRET_KEY_BASE=%s/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=%s/; s/^RAILS_ENV=.*/RAILS_ENV=production/' .env && " % (secrets.token_hex(48), secrets.token_hex(12))
-        cmd += "podman-compose run --rm rails bundle exec rails db:chatwoot_prepare && podman-compose up -d"
+        sed = s.get("sed", "").replace("@S1@", secrets.token_hex(32)).replace("@S2@", secrets.token_hex(12))
+        cmd = pre + "mkdir -p %s && cd %s && curl -fsSL %s -o docker-compose.yaml && curl -fsSL %s -o %s && " % (q(d), q(d), q(s["compose"]), q(s["env_modele"]), q(s["env"]))
+        if sed: cmd += "sed -i %s %s && " % (q(sed), q(s["env"]))
+        if s.get("prepa"): cmd += s["prepa"] + " && "
+        cmd += "podman-compose up -d"
         r = root(cmd, timeout=3600)
     else:
         mdp = secrets.token_urlsafe(9) if s.get("mdp") else None
