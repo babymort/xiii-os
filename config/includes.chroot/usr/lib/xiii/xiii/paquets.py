@@ -35,9 +35,9 @@ class Paquets(Gtk.Application):
     def do_activate(self):
         preparer()
         w = Gtk.ApplicationWindow(application=self, title="Installer un logiciel", default_width=560, default_height=420)
-        v = boite(True, 12, margin_start=22, margin_end=22, margin_top=18, margin_bottom=18); w.set_child(v)
+        v = boite(True, 12, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16); w.set_child(v)
         v.append(label("Installer un logiciel Linux", "page-titre"))
-        v.append(label("Double-cliquez sur un fichier .deb dans Fichiers, ou choisissez-le ici. Pour chercher un logiciel : Centre de logiciels XIII.", "attenue", wrap=True))
+        v.append(label("Double-cliquez sur un fichier .deb dans Fichiers, ou choisissez-le ici. Pour chercher un logiciel : Logiciels XIII.", "attenue", wrap=True))
         def choisir():
             d = Gtk.FileDialog(title="Choisir un fichier .deb")
             def fin(dl, res):
@@ -56,7 +56,7 @@ class Paquets(Gtk.Application):
     def fenetre(self, f):
         preparer()
         w = Gtk.ApplicationWindow(application=self, title="Installer un logiciel", default_width=600, default_height=480)
-        v = boite(True, 12, margin_start=22, margin_end=22, margin_top=18, margin_bottom=18); w.set_child(v)
+        v = boite(True, 12, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16); w.set_child(v)
         d = infos(f)
         if not d.get("Package"):
             v.append(label("Ce fichier n'est pas un paquet .deb valide.", "page-titre")); w.present(); return

@@ -51,7 +51,7 @@ def deroulant_simple(options, courant, rappel):
 
 def confirmer_f(parent, titre, sous, action, rappel):
     d = Gtk.Window(transient_for=parent, modal=True, title=titre, default_width=420)
-    v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+    v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
     v.append(label(titre, "page-titre", wrap=True)); v.append(label(sous, "attenue", wrap=True))
     r = boite(False, 8, halign=Gtk.Align.END); r.append(bouton("Annuler", None, "fantome", rappel=d.close)); r.append(bouton(action, None, "pilule", rappel=lambda: (d.close(), rappel()))); v.append(r)
     d.set_child(v); d.present()
@@ -122,10 +122,10 @@ class Fichiers(Gtk.Application):
     def activer(self):
         if getattr(self, "win", None): self.win.present(); return
         self.cfg = preparer("""
-            progressbar.indic-barre > trough { min-height: 5px; border-radius: 3px; background-color: alpha(currentColor, .15); border: none; }
-            progressbar.indic-barre > trough > progress { min-height: 5px; border-radius: 3px; background-color: @accent_bg_color; background-image: none; border: none; box-shadow: none; }
+            progressbar.indic-barre > trough { min-height: 5px; border-radius: 6px; background-color: alpha(currentColor, .15); border: none; }
+            progressbar.indic-barre > trough > progress { min-height: 5px; border-radius: 6px; background-color: @accent_bg_color; background-image: none; border: none; box-shadow: none; }
             progressbar.indic-barre.plein > trough > progress { background-color: #e98080; }
-            .barre-chemin button { padding: 2px 8px; border-radius: 8px; } .barre-chemin button:last-child label { font-weight: 700; }
+            .barre-chemin button { padding: 2px 8px; border-radius: 12px; } .barre-chemin button:last-child label { font-weight: 700; }
             .vue-choix button { padding: 4px 10px; border-radius: 999px; } .vue-choix button.actif { background: alpha(@accent_bg_color, .22); }
             columnview { background: transparent; } columnview row:selected { background: alpha(@accent_bg_color, .22); }
             .colonne-mac { border-right: 1px solid alpha(currentColor, .1); min-width: 230px; }
@@ -135,16 +135,16 @@ class Fichiers(Gtk.Application):
             .noeud.racine { background: alpha(@accent_bg_color, .28); }
             .lien-v { min-width: 2px; min-height: 18px; background: alpha(@accent_bg_color, .55); }
             .enfants { border-top: 2px solid alpha(@accent_bg_color, .55); padding-top: 0; }
-            .feuille { font-size: 11px; opacity: .8; padding: 2px 6px; }
-            .onglet-fichiers { padding: 3px 8px; border-radius: 10px 10px 0 0; background: alpha(currentColor, .04); }
+            .feuille { font-size: 13px; opacity: .8; padding: 2px 6px; }
+            .onglet-fichiers { padding: 3px 8px; border-radius: 12px 10px 0 0; background: alpha(currentColor, .04); }
             .onglet-fichiers.actif { background: alpha(@accent_bg_color, .22); }
-            .carte-galerie { padding: 6px; border-radius: 10px; }
-            gridview > child:selected { background: alpha(@accent_bg_color, .22); border-radius: 10px; }
+            .carte-galerie { padding: 6px; border-radius: 12px; }
+            gridview > child:selected { background: alpha(@accent_bg_color, .22); border-radius: 12px; }
             .etiquette { min-width: 10px; min-height: 10px; border-radius: 999px; }
             .poignee-colonne { background: alpha(currentColor, .04); } .poignee-colonne:hover { background: alpha(@accent_bg_color, .5); }
             .volet-apercu { border-left: 1px solid alpha(currentColor, .1); padding: 16px; }
-            .texte-apercu { font-family: "IBM Plex Mono", monospace; font-size: 11px; background: alpha(currentColor, .05); border-radius: 8px; padding: 8px; }
-            .etat-cloud { border-radius: 8px; padding: 6px 10px; background: alpha(currentColor, .05); }
+            .texte-apercu { font-family: "IBM Plex Mono", monospace; font-size: 13px; background: alpha(currentColor, .05); border-radius: 12px; padding: 8px; }
+            .etat-cloud { border-radius: 12px; padding: 6px 10px; background: alpha(currentColor, .05); }
             .ok-cloud { color: #6fdc8c; }""")
         self.win = Gtk.ApplicationWindow(application=self, title="Fichiers"); self.win.set_default_size(1200, 760)
         racine = boite(False, 0)
@@ -154,9 +154,9 @@ class Fichiers(Gtk.Application):
         racine.append(sc); racine.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         # ---- droite
         d = boite(True, 0, hexpand=True)
-        self.barre_onglets = boite(False, 4, "barre-onglets", margin_start=10, margin_end=10, margin_top=6); self.barre_onglets.set_visible(False); d.append(self.barre_onglets)
+        self.barre_onglets = boite(False, 4, "barre-onglets", margin_start=12, margin_end=12, margin_top=8); self.barre_onglets.set_visible(False); d.append(self.barre_onglets)
         self.onglets = [{"dossier": None, "histo": [], "futur": []}]; self.i_onglet = 0
-        h = boite(False, 6, margin_start=10, margin_end=10, margin_top=8, margin_bottom=8)
+        h = boite(False, 6, margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
         self.b_prec = bouton(None, "arrow-left", "plat", tip="Précédent (Alt+←)", rappel=self.precedent); h.append(self.b_prec)
         self.b_suiv = bouton(None, "arrow-right", "plat", tip="Suivant (Alt+→)", rappel=self.suivant); h.append(self.b_suiv)
         h.append(bouton(None, "arrow-up", "plat", tip="Dossier parent (Alt+↑)", rappel=self.parent))
@@ -193,9 +193,9 @@ class Fichiers(Gtk.Application):
         # une fois refermé, le volet est retiré : il ne garde plus de place à droite
         self.rev_apercu.connect("notify::child-revealed", lambda r, _p: r.set_visible(False) if not r.get_child_revealed() and not r.get_reveal_child() else None)
         hb.append(self.rev_apercu); d.append(hb)
-        self.zone_copies = boite(True, 4, margin_start=10, margin_end=10); self.zone_copies.set_visible(False); d.append(self.zone_copies)
+        self.zone_copies = boite(True, 4, margin_start=12, margin_end=12); self.zone_copies.set_visible(False); d.append(self.zone_copies)
         self.file = copie.File(lambda t=None: GLib.idle_add(self.maj_copies, t)); self._src_copies = 0
-        self.etat = label("", "petit", "attenue", margin_start=12, margin_bottom=6, margin_top=4); d.append(self.etat)
+        self.etat = label("", "petit", "attenue", margin_start=12, margin_bottom=8, margin_top=4); d.append(self.etat)
         racine.append(d)
         self.double = None; self.racine_droite = racine
         self.win.set_child(racine)
@@ -227,34 +227,34 @@ class Fichiers(Gtk.Application):
                          (GLib.UserDirectory.DIRECTORY_VIDEOS, "film", "Vidéos"), (GLib.UserDirectory.DIRECTORY_MUSIC, "music", "Musique")):
             onglet(ic, n, sp(k))
         onglet("gamepad-2", "Jeux", os.path.join(maison, "Jeux"))
-        self.volet.append(label("Dossiers intelligents", "section", margin_start=8, margin_top=10))
+        self.volet.append(label("Dossiers intelligents", "section", margin_start=8, margin_top=12))
         for ic, n, k in self.INTELLIGENTS:
             b = Gtk.Button(); b.add_css_class("onglet"); bx = boite(False, 10); bx.append(ico(ic, 16, "c")); bx.append(label(n, ellipsize=True, hexpand=True)); b.set_child(bx)
             b.connect("clicked", lambda _b, k=k: self.intelligent(k)); self.volet.append(b)
-        et = boite(False, 6, margin_start=12, margin_top=6)
+        et = boite(False, 6, margin_start=12, margin_top=8)
         for k, n, hx in ET.COULEURS:
             b = Gtk.Button(); b.add_css_class("plat"); b.set_child(pastille_couleur(k, 14)); b.set_tooltip_text("Fichiers étiquetés « %s »" % n)
             b.connect("clicked", lambda _b, k=k: self.par_etiquette(k)); et.append(b)
         self.volet.append(et)
         nuage = [os.path.join(maison, "Cloud", x) for x in sorted(os.listdir(os.path.join(maison, "Cloud")))] if os.path.isdir(os.path.join(maison, "Cloud")) else []
         reseau = [os.path.join(maison, "Réseau", x) for x in sorted(os.listdir(os.path.join(maison, "Réseau")))] if os.path.isdir(os.path.join(maison, "Réseau")) else []
-        self.volet.append(label("Cloud et réseau", "section", margin_start=8, margin_top=10))
+        self.volet.append(label("Cloud et réseau", "section", margin_start=8, margin_top=12))
         for p in nuage: onglet("cloud", os.path.basename(p), p)
         for p in reseau: onglet("hard-drive", os.path.basename(p), p)
         b = bouton("Connecter un NAS / cloud…", "plus", "plat", "petit", taille=14, rappel=lambda: S.detacher("xiii-lecteurs")); self.volet.append(b)
         mounts = [m for m in Gio.VolumeMonitor.get().get_mounts() if m.get_root() and m.get_root().get_path() and m.get_root().get_path().startswith(("/media", "/run/media", "/mnt"))]
         if mounts:
-            self.volet.append(label("Appareils", "section", margin_start=8, margin_top=10))
+            self.volet.append(label("Appareils", "section", margin_start=8, margin_top=12))
             for m in mounts:
                 p = m.get_root().get_path(); onglet("hard-drive" if not m.can_eject() else "usb", m.get_name(), p)
-        self.volet.append(label("", margin_top=6))
+        self.volet.append(label("", margin_top=8))
         onglet("hard-drive", "Ordinateur", "/")
         b = Gtk.Button(); b.add_css_class("onglet"); bx = boite(False, 10); bx.append(ico("trash-2", 16, "c")); bx.append(label("Corbeille", hexpand=True)); b.set_child(bx)
         b.connect("clicked", lambda *_: self.vue_corbeille()); self.volet.append(b)
         # espace restant sur chaque disque, en bas du volet
         disques = [("Ordinateur", "/")] + [(m.get_name(), m.get_root().get_path()) for m in mounts]
         if os.path.ismount(os.path.expanduser("~")): disques.insert(1, ("Dossier personnel", os.path.expanduser("~")))
-        bas = boite(True, 6, vexpand=True, valign=Gtk.Align.END, margin_top=14, margin_start=8, margin_end=8)
+        bas = boite(True, 6, vexpand=True, valign=Gtk.Align.END, margin_top=16, margin_start=8, margin_end=8)
         bas.append(label("Espace disque", "section"))
         for nom, chemin in disques:
             try: u = shutil.disk_usage(chemin)
@@ -322,7 +322,7 @@ class Fichiers(Gtk.Application):
                                                                  (a.get_display_name().lower() > b.get_display_name().lower()) - (a.get_display_name().lower() < b.get_display_name().lower())))
         sel = Gtk.MultiSelection.new(tri)
         fac = Gtk.SignalListItemFactory()
-        fac.connect("setup", lambda _f, it: it.set_child(boite(False, 8, margin_start=6, margin_top=2, margin_bottom=2)))
+        fac.connect("setup", lambda _f, it: it.set_child(boite(False, 8, margin_start=8, margin_top=4, margin_bottom=4)))
         def bind(_f, it):
             bx = it.get_child(); vider(bx); i = it.get_item()
             bx.append(icone_info(i)); bx.append(label(i.get_display_name(), ellipsize=True, hexpand=True)); bx.append(label(taille_txt(i), "petit", "attenue"))
@@ -516,7 +516,7 @@ class Fichiers(Gtk.Application):
     def infos_fichier(self, p):
         """Fenêtre d'informations : miniature + codec, résolution, i/s, durée, timecode, caméra… (ffprobe / exiftool)."""
         d = Gtk.Window(transient_for=self.win, modal=False, title="Informations — " + os.path.basename(p), default_width=520)
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN); pic.set_size_request(480, 220); v.append(pic)
         v.append(label(os.path.basename(p), "page-titre", wrap=True))
         try: st = os.stat(p); v.append(label("%s · modifié le %s" % (S.humain(st.st_size), datetime.datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y à %H:%M")), "attenue"))
@@ -558,7 +558,7 @@ class Fichiers(Gtk.Application):
         lb = Gtk.ListBox(); lb.add_css_class("colonne-mac"); lb.set_selection_mode(Gtk.SelectionMode.SINGLE)
         for x in noms[:2000]:
             p = os.path.join(d, x); r = Gtk.ListBoxRow(); r._chemin = p
-            bx = boite(False, 8, margin_start=8, margin_end=8, margin_top=3, margin_bottom=3)
+            bx = boite(False, 8, margin_start=8, margin_end=8, margin_top=4, margin_bottom=4)
             bx.append(gicon_image(apps.icone_fichier(p), 16)); bx.append(label(x, ellipsize=True, hexpand=True))
             if os.path.isdir(p): bx.append(ico("chevron-right", 12, "d"))
             r.set_child(bx); lb.append(r)
@@ -753,7 +753,7 @@ class Fichiers(Gtk.Application):
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic)$", q, re.I) for q in L):
             items += [("image-down" if os.path.exists("/usr/share/xiii/lucide/image-down.svg") else "image", "Redimensionner %s…" % ("les %d images" % len(L) if len(L) > 1 else "l'image"), lambda: self.redimensionner(L))]
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic|mp4|mov|mkv|webm|avi|m4v|mxf|mts)$", q, re.I) for q in L):
-            items += [("image-up" if os.path.exists("/usr/share/xiii/lucide/image-up.svg") else "image", "Agrandir (Upscale IA)…", lambda: S.detacher(["xiii-agrandir"] + L))]
+            items += [("image-up" if os.path.exists("/usr/share/xiii/lucide/image-up.svg") else "image", "Agrandir par IA…", lambda: S.detacher(["xiii-agrandir"] + L))]
         from . import convertir as CV                                  # Convertir (façon Format Factory)
         fmts = CV.formats_pour(L) if not any(os.path.isdir(q) for q in L) else []
         if fmts:
@@ -784,7 +784,7 @@ class Fichiers(Gtk.Application):
     # =================================================================== redimensionner des images (comme PowerToys)
     def redimensionner(self, L):
         d = Gtk.Window(transient_for=self.win, modal=True, title="Redimensionner", default_width=440)
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20); d.set_child(v)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20); d.set_child(v)
         v.append(label("Redimensionner %d image%s" % (len(L), "s" if len(L) > 1 else ""), "page-titre"))
         v.append(label("Des copies sont créées à côté des originales (« nom (1920).jpg ») ; une image plus petite n'est pas agrandie.", "attenue", wrap=True))
         TAILLES = [("Petite — 1280 px de large", 1280), ("Moyenne — 1920 px (HD)", 1920), ("Grande — 2560 px", 2560), ("4K — 3840 px", 3840), ("Vignette — 640 px", 640)]
@@ -957,7 +957,7 @@ class Fichiers(Gtk.Application):
 
     def erreurs_copie(self, t):
         d = Gtk.Window(transient_for=self.win, title="Erreurs de copie", default_width=640, default_height=400)
-        v = boite(True, 6, margin_top=14, margin_bottom=14, margin_start=16, margin_end=16)
+        v = boite(True, 6, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         v.append(label("%d fichier(s) en erreur" % len(t.erreurs), "page-titre"))
         lst = boite(True, 4)
         for p, e in t.erreurs[:300]: lst.append(label("%s — %s" % (p, e), "petit", wrap=True, selectable=True))
@@ -965,7 +965,7 @@ class Fichiers(Gtk.Application):
 
     def renommer(self, p):
         d = Gtk.Window(transient_for=self.win, modal=True, title="Renommer", default_width=420)
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         v.append(label("Renommer", "page-titre")); e = Gtk.Entry(text=os.path.basename(p)); v.append(e)
         def ok(*_):
             n = e.get_text().strip()
@@ -982,7 +982,7 @@ class Fichiers(Gtk.Application):
         """Renommer plusieurs fichiers d'un coup : modèle numéroté, remplacer, casse, date ; aperçu avant de valider."""
         L = sorted(L, key=lambda p: os.path.basename(p).lower())
         d = Gtk.Window(transient_for=self.win, modal=True, title="Renommer %d éléments" % len(L), default_width=720, default_height=560)
-        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=18, margin_end=18)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         v.append(label("Renommer %d éléments" % len(L), "page-titre"))
         g = Gtk.Grid(column_spacing=10, row_spacing=8); v.append(g)
         mode = Gtk.DropDown(model=Gtk.StringList.new(["Nouveau nom numéroté", "Remplacer du texte", "Ajouter au début / à la fin", "Majuscules / minuscules"]))
@@ -1093,7 +1093,7 @@ class Fichiers(Gtk.Application):
     def vue_corbeille(self):
         x = self.pile.get_child_by_name("corbeille")
         if x: self.pile.remove(x)
-        v = boite(True, 8, margin_start=14, margin_end=14, margin_top=10, margin_bottom=10)
+        v = boite(True, 8, margin_start=16, margin_end=16, margin_top=12, margin_bottom=12)
         h = boite(False, 8); h.append(ico("trash-2", 24, "c")); h.append(label("Corbeille", "page-titre", hexpand=True))
         jours = int(self.cfg.get("corbeille_jours", 30))
         h.append(label("Vider automatiquement après", "petit", "attenue"))

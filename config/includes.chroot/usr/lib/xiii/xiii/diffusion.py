@@ -13,7 +13,7 @@ PAGE = """<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name=
 html,body{margin:0;height:100%;background:#0b0a09;color:#eee9e3;font-family:system-ui,sans-serif}
 #e{width:100vw;height:100vh;object-fit:contain;display:block}
 #b{position:fixed;top:12px;right:12px;display:flex;gap:8px;opacity:.85}
-button{background:#f0b378;color:#1a1a1a;border:0;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer}
+button{background:#f0b378;color:#1a1a1a;border:0;border-radius: 999px;padding:8px 16px;font-weight:700;cursor:pointer}
 #t{position:fixed;top:14px;left:16px;font-weight:700;letter-spacing:1px;color:#f0b378;opacity:.8}
 </style></head><body><div id="t">XIII · {NOM}</div>
 <img id="e" src="/flux.mjpg" alt="Écran diffusé">

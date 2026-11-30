@@ -21,7 +21,7 @@ class Recevoir(Gtk.Application):
         preparer(".nom-recepteur { font-size: 22px; font-weight: 700; }")
         self.nom = "OS XIII — %s" % socket.gethostname()
         w = Gtk.ApplicationWindow(application=self, title="Recevoir un écran"); w.set_default_size(520, -1); self.w = w
-        v = boite(True, 12, margin_top=22, margin_bottom=20, margin_start=26, margin_end=26)
+        v = boite(True, 12, margin_top=24, margin_bottom=20, margin_start=24, margin_end=24)
         h = boite(False, 12); h.append(ico("cast", 34, "c")); h.append(label("Recevoir un écran", "page-titre")); v.append(h)
         v.append(label("Sur l'iPhone ou l'iPad : Centre de contrôle › Recopie de l'écran › choisissez :", "attenue", wrap=True))
         v.append(label(self.nom, "nom-recepteur", xalign=.5))

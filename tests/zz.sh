@@ -901,7 +901,7 @@ echo "== Agrandir XIII (upscale), FACTURO XIII, services en conteneurs" >> $R
 mkdir -p /tmp/up; python3 -c 'from PIL import Image; Image.new("RGB",(64,48),"orange").save("/tmp/up/p.png")'
 xiii-agrandir --cli --x4 /tmp/up/p.png > /tmp/up.log 2>&1
 python3 -c 'from PIL import Image; im=Image.open("/tmp/up/p (x4).png"); m=open("/tmp/up.log").read().split()[-1]; print(("OK        " if im.size==(256,192) else "ÉCHEC     ")+"agrandir ×4 : %dx%d (%s)" % (im.size+(m,)))' >> $R 2>&1 || echo "ÉCHEC     agrandir : $(tail -2 /tmp/up.log)" >> $R
-grep -q "Agrandir (Upscale IA)" /usr/lib/xiii/xiii/fichiers.py && grep -q "self.agrandir" /usr/lib/xiii/xiii/photos.py && echo "OK        agrandir : clic droit et XIII Photos" >> $R || echo "ÉCHEC     agrandir : clic droit / Photos" >> $R
+grep -q "Agrandir par IA" /usr/lib/xiii/xiii/fichiers.py && grep -q "self.agrandir" /usr/lib/xiii/xiii/photos.py && echo "OK        agrandir : clic droit et XIII Photos" >> $R || echo "ÉCHEC     agrandir : clic droit / Photos" >> $R
 xiii-agrandir /tmp/up/p.png > /out/agrandir.log 2>&1 & sleep 3; grim -s 0.5 /out/agrandir.png; pkill -f "from xiii.agrandir import"
 grep -q Traceback /out/agrandir.log && { echo "PLANTAGE  Agrandir XIII"; grep -A6 Traceback /out/agrandir.log | tail -6; } >> $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); sys.argv=["x","--test"]; from xiii.facturo import main; main()' > /tmp/fact.log 2>&1

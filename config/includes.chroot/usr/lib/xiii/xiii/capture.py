@@ -27,8 +27,8 @@ def main():
 
     def activer(app):
         from .appli import preparer
-        preparer(".barre-capture { background: alpha(@window_bg_color, .96); border-radius: 16px; padding: 8px 10px; border: 1px solid alpha(currentColor,.12); }"
-                 " .barre-capture button { padding: 8px 12px; border-radius: 10px; } .barre-capture button:checked { background: alpha(@accent_bg_color,.28); }")
+        preparer(".barre-capture { background: alpha(@window_bg_color, .96); border-radius: 12px; padding: 8px 10px; border: 1px solid alpha(currentColor,.12); }"
+                 " .barre-capture button { padding: 8px 12px; border-radius: 12px; } .barre-capture button:checked { background: alpha(@accent_bg_color,.28); }")
         w = Gtk.ApplicationWindow(application=app, title="Capture")
         LS.init_for_window(w); LS.set_namespace(w, "xiii-capture"); LS.set_layer(w, LS.Layer.OVERLAY)
         LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 48); LS.set_keyboard_mode(w, LS.KeyboardMode.EXCLUSIVE)

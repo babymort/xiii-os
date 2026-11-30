@@ -89,19 +89,19 @@ class Parametres(Gtk.Application):
         # navigation
         nav = boite(True, 6, "nav"); nav.set_size_request(290, -1)
         nav.set_margin_top(0)
-        tete = boite(False, 10, margin_top=18, margin_start=18, margin_end=18)
+        tete = boite(False, 10, margin_top=16, margin_start=16, margin_end=16)
         tete.append(label("Paramètres", "nav-titre")); nav.append(tete)
         self.carte_compte = Gtk.Button(); self.carte_compte.add_css_class("nav-item"); self.carte_compte.set_margin_start(10); self.carte_compte.set_margin_end(10)
         self.carte_compte.connect("clicked", lambda *_: self.aller("compte")); nav.append(self.carte_compte)
-        self.cherche = Gtk.SearchEntry(placeholder_text="Rechercher un paramètre", margin_start=14, margin_end=14, margin_bottom=6)
+        self.cherche = Gtk.SearchEntry(placeholder_text="Rechercher un paramètre", margin_start=16, margin_end=16, margin_bottom=8)
         self.cherche.connect("search-changed", self.rechercher); nav.append(self.cherche)
-        self.nav_liste = boite(True, 2, margin_start=10, margin_end=10)
+        self.nav_liste = boite(True, 2, margin_start=12, margin_end=12)
         nav.append(defilant(self.nav_liste)); self.nav_liste.set_vexpand(True)
-        nav.append(label("Application développée par Matthieu Lamotte", "credit", xalign=0.5, margin_bottom=12, margin_top=6))
+        nav.append(label("Application développée par Matthieu Lamotte", "credit", xalign=0.5, margin_bottom=12, margin_top=8))
         corps.append(nav)
         # contenu
         droite = boite(True, 0, hexpand=True)
-        self.fil = boite(False, 4, margin_top=22, margin_start=40, margin_end=40, margin_bottom=10); droite.append(self.fil)
+        self.fil = boite(False, 4, margin_top=24, margin_start=40, margin_end=40, margin_bottom=12); droite.append(self.fil)
         self.defil = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         droite.append(self.defil); corps.append(droite)
         self.remplir_nav(); self.maj_compte()
@@ -139,7 +139,7 @@ class Parametres(Gtk.Application):
     # ------------------------------------------------------------------ navigation
     def maj_compte(self):
         u = pwd.getpwuid(os.getuid()); nom = u.pw_gecos.split(",")[0] or u.pw_name
-        bx = boite(False, 12, margin_top=6, margin_bottom=6)
+        bx = boite(False, 12, margin_top=8, margin_bottom=8)
         bx.append(avatar(64 if False else 48, nom))
         v = boite(True, 2, valign=Gtk.Align.CENTER); v.append(label(nom, "gras")); v.append(label("Compte local · " + u.pw_name, "attenue", "petit"))
         bx.append(v); self.carte_compte.set_child(bx)
@@ -227,7 +227,7 @@ class Parametres(Gtk.Application):
         r = boite(False, 8, margin_top=8); r.append(bouton("Renommer", None, "fantome", rappel=lambda: self.aller("apropos")))
         r.append(bouton("Personnaliser", "palette", "fantome", taille=14, rappel=lambda: self.aller("perso"))); v.append(r)
         hero.append(v); c.append(hero)
-        g = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True, margin_top=10)
+        g = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True, margin_top=12)
         c.append(g)
         def carte(ic, titre, sous_fn, page):
             b = Gtk.Button(); b.add_css_class("reglage")
@@ -244,13 +244,16 @@ class Parametres(Gtk.Application):
         carte("battery-full", "Alimentation", lambda: (lambda b: ("%d %% · %s" % (b["pct"], b["etat"])) if b else "Sur secteur")(S.batterie()), "alimentation")
         carte("hard-drive", "Stockage", lambda: (lambda d: "%s libres sur %s" % (S.humain(d[0]["libre"]), S.humain(d[0]["total"])) if d else "—")(S.disques()), "stockage")
         carte("refresh-cw", "Mises à jour", lambda: "Rechercher des mises à jour", "maj")
-        c.append(groupe_titre("Recommandés pour vous"))
-        for ic, t, s, pg in (("wifi", "Partager le Wi-Fi par QR code", "Affichez le QR code du réseau actuel", "wifi"),
-                             ("clapperboard", "Mode tournage", "Performances, silence et éveil en un clic", "xiii"),
-                             ("image", "Changer de fond d'écran", "Fonds XIII ou vos images", "fond"),
-                             ("sparkles", "Relier OS XIII à Claude", "Claude voit votre PC, votre projet et vos fichiers XIII", "claude"),
-                             ("cpu", "Vérifier les pilotes", "Scan des pilotes et firmwares manquants", None)):
-            c.append(reglage(ic, t, s, clic=(lambda pg=pg: self.aller(pg)) if pg else (lambda: S.detacher("xiii-bilan --pilotes"))))
+        c.append(groupe_titre("Réglages fréquents"))
+        g2 = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True)
+        c.append(g2)
+        for ic, t_, s_, pg in (("monitor", "Écran", "Résolution, échelle", "ecran"), ("volume-2", "Son", "Sorties et volume", "son"),
+                               ("image", "Fond d'écran", "Fonds XIII ou vos images", "fond"), ("lock", "Écran verrouillé", "Image et widgets", "verrou"),
+                               ("languages", "Langue", "Français ou anglais", "langue"), ("clapperboard", "Mode tournage", "Rien ne ralentit le PC", "xiii"),
+                               ("wifi", "Wi-Fi par QR code", "Partager le réseau", "wifi"), ("sparkles", "Claude", "Relier OS XIII à Claude", "claude")):
+            b = Gtk.Button(); b.add_css_class("reglage"); bx = boite(False, 12); bx.append(ico(ic, 22, "c"))
+            vv = boite(True, 2); vv.append(label(t_, "reglage-titre")); vv.append(label(s_, "reglage-sous", ellipsize=True)); bx.append(vv)
+            b.set_child(bx); b.connect("clicked", lambda _b, pg=pg: self.aller(pg)); g2.append(b)
 
     # ================================================================== SYSTÈME
     def p_ecran(self, c, cle):
@@ -300,7 +303,7 @@ class Parametres(Gtk.Application):
         noms = [e["nom"] for e in E]
         defaut = next((n for n in noms if n.startswith(("eDP", "LVDS", "DSI"))), None) or min(E, key=lambda e: (e["x"], e["y"]))["nom"]
         princ = cfg.get("ecran_principal") if cfg.get("ecran_principal") in noms else defaut
-        c.append(reglage("star", "Écran principal", "Il garde la barre du haut, la barre des tâches complète, les icônes du bureau et le mode choisi en haut",
+        c.append(reglage("star", "Écran principal", "Garde la barre du haut, la barre des tâches, les icônes et le mode choisi",
                          droite=deroulant([(e["nom"], "%s — %s" % (e["nom"], e["desc"]) if e["desc"] != e["nom"] else e["nom"]) for e in E], princ,
                                           lambda v: self.regler(ecran_principal=v), 300)))
         c.append(reglage("panel-bottom", "Barre des tâches sur tous les écrans", "Démarrer, applis et heure sur chaque écran",
@@ -395,14 +398,14 @@ class Parametres(Gtk.Application):
             c.append(reglage("app-window", f["nom"], "", droite=dim(curseur(f["vol"], lambda v, i=f["idx"]: S.en_fond(S.regler_flux, None, i, v)), 280)))
         c.append(reglage("sliders-horizontal", "Réglages audio avancés", "Profils de carte son, ports, niveaux (pavucontrol)", clic=lambda: S.detacher("pavucontrol")))
         c.append(groupe_titre("Dépannage"))
-        c.append(reglage("wrench", "Réparer le son", "Pas de son ? Relance le serveur de son, réactive les sorties muettes, essaie un autre pilote si besoin",
+        c.append(reglage("wrench", "Réparer le son", "Pas de son ? Relance le son et réactive les sorties muettes",
                          droite=bouton("Réparer", None, "pilule", rappel=lambda: (self.toast("Réparation du son…"), S.detacher("xiii-reparer-son")))))
         c.append(reglage("cpu", "Pilotes et firmwares", "Recherche approfondie du matériel son, graphique, Wi-Fi", clic=lambda: S.detacher("xiii-bilan --pilotes")))
 
         # ---- sons système (thème XIII)
         from . import sons
         c.append(groupe_titre("Sons système"))
-        c.append(reglage("bell-ring", "Sons d'OS XIII", "Ouverture de session, notifications, clé USB branchée ou retirée, capture, erreurs. Silencieux en Ne pas déranger",
+        c.append(reglage("bell-ring", "Sons d'OS XIII", "Session, notifications, clés USB, captures, erreurs ; muets en Ne pas déranger",
                          droite=interrupteur(self.cfg.get("sons_systeme", True), lambda on: self.regler(sons_systeme=on))))
         c.append(reglage("volume-1", "Volume des sons système", "", droite=dim(curseur(int(self.cfg.get("sons_volume", 70)), lambda v: self.regler(_histo=False, sons_volume=int(v)), 5, 100, 5), 260)))
         fl = Gtk.FlowBox(max_children_per_line=4, selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6)
@@ -503,7 +506,7 @@ class Parametres(Gtk.Application):
         c.append(reglage("battery-charging" if os.path.exists(theme.LUCIDE + "/battery-charging.svg") else "battery", "Économie automatique sur batterie",
                          "Mode Économie dès que le portable est débranché, retour au mode Équilibré sur secteur",
                          droite=interrupteur(cfg.get("energie_auto", True), lambda v: self.regler(energie_auto=v))))
-        c.append(reglage("monitor", "Fréquence d'écran dynamique", "Sur batterie, un écran à 120 / 144 Hz repasse à 60 Hz ; sur secteur, il reprend sa fréquence la plus haute (comme Windows 11)",
+        c.append(reglage("monitor", "Fréquence d'écran dynamique", "Écran à 60 Hz sur batterie, à sa fréquence maximale sur secteur",
                          droite=interrupteur(cfg.get("frequence_dynamique", True), lambda v: self.regler(frequence_dynamique=v))))
         c.append(groupe_titre("Démarrage"))
         try:
@@ -511,7 +514,7 @@ class Parametres(Gtk.Application):
             moy = sum(x["bureau_s"] for x in L[-5:]) / len(L[-5:])
             c.append(reglage("timer", "Temps de démarrage", "Bureau affiché %.0f s après l'allumage (moyenne des derniers démarrages, mot de passe compris)" % moy))
         except Exception: pass
-        c.append(reglage("rocket", "Préchargement des applis fréquentes", "Vos 5 applis les plus utilisées sont préparées en mémoire après le démarrage : elles s'ouvrent plus vite",
+        c.append(reglage("rocket", "Préchargement des applis fréquentes", "Vos 5 applis favorites sont préparées au démarrage et s'ouvrent plus vite",
                          droite=interrupteur(cfg.get("precharge", True), lambda v: self.regler(precharge=v))))
         c.append(groupe_titre("Écran et mise en veille"))
         c.append(reglage("lock", "Verrouiller l'écran après inactivité", "", droite=interrupteur(cfg["verrou_actif"], lambda on: self.regler(verrou_actif=on))))
@@ -574,18 +577,18 @@ class Parametres(Gtk.Application):
         if LX.present():
             c.append(groupe_titre("Gestionnaire de fenêtres XIII"))
             oui = lambda cle, d="yes": (LX.lire(cle, d) or d) == "yes"
-            c.append(reglage("presentation", "Scène", "La fenêtre active au centre, les autres en vignettes à gauche ; un clic les ramène (comme Stage Manager de macOS). Ctrl + Super + S",
+            c.append(reglage("presentation", "Scène", "Fenêtre active au centre, les autres en vignettes à gauche (Ctrl + Super + S)",
                              droite=interrupteur(LX.scene_active(), lambda on: S.detacher(["xiii-ctl", "scene-on" if on else "scene-off"]))))
-            c.append(reglage("group", "Groupes d'ancrage", "Des fenêtres ancrées côte à côte reviennent ensemble au premier plan et se rouvrent ensemble depuis la barre",
+            c.append(reglage("group", "Groupes d'ancrage", "Les fenêtres ancrées côte à côte reviennent et se rouvrent ensemble",
                              droite=interrupteur(oui("snapGroups"), lambda on: LX.regler(snapGroups=on))))
-            c.append(reglage("move", "Secouer pour réduire les autres", "Secouer une fenêtre par sa barre de titre réduit toutes les autres ; la secouer encore les fait revenir",
+            c.append(reglage("move", "Secouer pour réduire les autres", "Secouer une fenêtre réduit les autres ; la secouer encore les ramène",
                              droite=interrupteur(oui("shake"), lambda on: LX.regler(shake=on))))
             c.append(reglage("maximize-2", "Dispositions au survol d'Agrandir", "Laisser la souris sur le bouton Agrandir propose moitiés, tiers et quarts (comme Windows 11)",
                              droite=interrupteur(bool(LX.lire("maximizeHoverCommand", "")), lambda on: LX.regler(maximizeHoverCommand="xiii-ctl dispositions" if on else ""))))
             c.append(reglage("monitor-smartphone" if os.path.exists("/usr/share/xiii/lucide/monitor-smartphone.svg") else "monitor", "Des bureaux propres à chaque écran",
                              "Comme macOS : changer de bureau n'agit que sur l'écran où se trouve la souris ; chaque écran garde ses fenêtres sur ses propres bureaux",
                              droite=interrupteur(oui("desktopsPerOutput", "no"), lambda on: LX.regler(desktopsPerOutput=on))))
-            c.append(reglage("monitor", "Bureaux sur l'écran principal seulement", "Avec plusieurs écrans, changer de bureau ne touche que l'écran principal : les fenêtres des autres écrans restent affichées",
+            c.append(reglage("monitor", "Bureaux sur l'écran principal seulement", "Changer de bureau n'agit que sur l'écran où se trouve la souris",
                              droite=interrupteur(oui("desktopsPrimaryOnly", "no"), lambda on: LX.regler(desktopsPrimaryOnly=on))))
             c.append(reglage("pin", "Cadre des fenêtres au premier plan", "Un cadre de la couleur d'accent entoure les fenêtres épinglées au premier plan (Ctrl + Super + T)",
                              droite=interrupteur(oui("ontopFrame"), lambda on: LX.regler(ontopFrame=on))))
@@ -647,7 +650,7 @@ class Parametres(Gtk.Application):
         c.append(groupe_titre("Caractéristiques du système"))
         for k, n in (("nom", "Système"), ("base", "Base"), ("noyau", "Noyau Linux"), ("uptime", "Allumé depuis")):
             c.append(reglage(None, n, None, droite=label(i[k], "attenue", xalign=1, selectable=True))); txt.append("%s : %s" % (n, i[k]))
-        r = boite(False, 8, margin_top=10)
+        r = boite(False, 8, margin_top=12)
         r.append(bouton("Copier", "copy", "fantome", taille=14, rappel=lambda: (Gdk.Display.get_default().get_clipboard().set_text("\n".join(txt)), self.toast("Copié"))))
         r.append(bouton("Bilan matériel", "gauge", "fantome", taille=14, rappel=lambda: S.detacher("xiii-bilan")))
         r.append(bouton("Pilotes", "cpu", "fantome", taille=14, rappel=lambda: S.detacher("xiii-bilan --pilotes"))); c.append(r)
@@ -1178,7 +1181,7 @@ class Parametres(Gtk.Application):
         from . import automatisations as AU, convertir as CV, profils as PR
         neuf = not r or not r.get("id"); r = json.loads(json.dumps(r or {"nom": "", "quand": {"type": "dossier", "chemin": "~/Bureau", "motif": "*"}, "faire": []}))
         d = Gtk.Window(transient_for=self.win, modal=True, title="Automatisation", default_width=620, default_height=640); d.add_css_class("parametres")
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=22, margin_end=22); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(v)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=24, margin_end=24); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(v)
         nom = Gtk.Entry(text=r.get("nom", ""), placeholder_text="Nom de l'automatisation"); v.append(label("Nom", "groupe-titre")); v.append(nom)
         v.append(label("Quand…", "groupe-titre"))
         dq = Gtk.DropDown.new_from_strings([n for _k, n, _i in AU.DECLENCHEURS]); ks = [k for k, *_ in AU.DECLENCHEURS]
@@ -1241,7 +1244,7 @@ class Parametres(Gtk.Application):
             if neuf: r["id"] = str(int(time.time() * 1000) % 10 ** 9); r["on"] = True; L.append(r)
             else: L = [r if x.get("id") == r.get("id") else x for x in L]
             self.regler(automatisations=L); d.close(); self.aller("automatisations", False)
-        b = boite(False, 8, halign=Gtk.Align.END, margin_top=6, margin_end=22, margin_bottom=14)
+        b = boite(False, 8, halign=Gtk.Align.END, margin_top=8, margin_end=24, margin_bottom=16)
         b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Enregistrer", "check", "pilule", rappel=ok))
         racine = boite(True, 0); racine.append(sc); racine.append(b); d.set_child(racine); d.present()
 
@@ -1254,7 +1257,7 @@ class Parametres(Gtk.Application):
                          droite=interrupteur(self.cfg.get("temps_ecran", True), lambda on: self.regler(temps_ecran=on))))
         c.append(groupe_titre("Les 7 derniers jours"))
         sem = TE.semaine(d); mx = max([t for _, t in sem] + [1])
-        g = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=6)
+        g = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=8)
         JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
         for jj, t in sem:
             col = boite(True, 4, valign=Gtk.Align.END)
@@ -1296,7 +1299,7 @@ class Parametres(Gtk.Application):
             else: self.toast("Le code doit faire au moins 8 caractères")
         e.connect("activate", poser)
         r = boite(False, 6); r.append(e); r.append(bouton("Nouveau", None, "fantome", rappel=lambda: (e.set_text(PS.nouveau_code()), poser())))
-        c.append(reglage("key-round", "Code du groupe", "Tapez le même code sur chaque PC (puis Entrée). Il sert aussi de clé de chiffrement : gardez-le pour vous", droite=r))
+        c.append(reglage("key-round", "Code du groupe", "Le même code sur chaque PC ; il chiffre aussi les échanges, gardez-le pour vous", droite=r))
         ne = Gtk.Entry(text=cfg.get("presse_sync_nom") or "", placeholder_text=__import__("socket").gethostname(), width_chars=16)
         ne.connect("activate", lambda *_: (self.regler(presse_sync_nom=ne.get_text().strip()), self.toast("Nom enregistré")))
         c.append(reglage("tag", "Nom de ce PC dans le groupe", None, droite=ne))
@@ -1369,7 +1372,7 @@ class Parametres(Gtk.Application):
             f = Gtk.FileFilter(); f.set_name("Configurations VPN"); [f.add_pattern(x) for x in ("*.conf", "*.ovpn", "*.CONF", "*.OVPN")]
             fl = Gio.ListStore.new(Gtk.FileFilter); fl.append(f); d.set_filters(fl)
             d.open(self.win, None, lambda dd, res: (lambda g: importer([g.get_path()]) if g else None)(self._fin_fichier(dd, res)))
-        zone = boite(True, 6, "carte", margin_bottom=6); zone.set_size_request(-1, 110)
+        zone = boite(True, 6, "carte", margin_bottom=8); zone.set_size_request(-1, 110)
         zone.append(ico("shield", 30, "c")); zone.append(label("Déposez ici un fichier .conf (WireGuard) ou .ovpn (OpenVPN)", "gras", xalign=0.5))
         zone.append(label("fourni par votre box, votre NAS ou votre entreprise — ou", "attenue", "petit", xalign=0.5))
         bx = boite(False, 8, halign=Gtk.Align.CENTER); bx.append(bouton("Choisir un fichier…", "folder-open", "pilule", rappel=choisir)); zone.append(bx)
@@ -1412,7 +1415,7 @@ class Parametres(Gtk.Application):
             chemin = os.path.join(GLib.get_user_cache_dir(), "xiii", "partage-qr.png"); os.makedirs(os.path.dirname(chemin), exist_ok=True)
             esc = lambda x: re.sub(r'([\\;,:"])', r"\\\1", x)
             S.sh(["qrencode", "-o", chemin, "-s", "9", "-m", "2", "WIFI:T:WPA;S:%s;P:%s;;" % (esc(nom0), esc(mdp0))])
-            q = boite(False, 18, "carte", margin_top=6)
+            q = boite(False, 18, "carte", margin_top=8)
             if os.path.exists(chemin): q.append(vignette(chemin, 220, 220, couvrir=False))
             t = boite(True, 6, valign=Gtk.Align.CENTER)
             t.append(label("Scannez pour vous connecter", "gras")); t.append(label("Réseau : " + nom0, "mono")); t.append(label("Mot de passe : " + mdp0, "mono", selectable=True))
@@ -1524,7 +1527,7 @@ class Parametres(Gtk.Application):
         b_fixe.connect("toggled", lambda b: (etat.update(mode="manual" if b.get_active() else "auto"), fixe.set_visible(b.get_active())))
         c.append(groupe_titre("Rôle"))
         sw = interrupteur(etat["internet"], lambda on: etat.update(internet=on))
-        c.append(reglage("globe", "Utiliser cette connexion pour Internet", "Désactivé : réseau local seulement (régie, caméras, NDI) — Internet continue de passer par les autres connexions", droite=sw))
+        c.append(reglage("globe", "Utiliser cette connexion pour Internet", "Désactivé : réseau local seulement ; Internet passe par les autres connexions", droite=sw))
         c.append(groupe_titre("Préréglages"))
         pr = boite(False, 8, "reglage")
         def preset(adr, gw, internet):
@@ -1612,7 +1615,7 @@ class Parametres(Gtk.Application):
                 c.append(reglage(None, "Part du trafic sur " + l["dev"], "Plus le chiffre est grand, plus ce lien reçoit de connexions", droite=sp))
         c.append(groupe_titre("Téléchargements accélérés"))
         plexo = shutil.which("plexo") or os.path.exists("/opt/plexo/Plexo.AppImage") or os.path.exists("/usr/share/applications/plexo.desktop")
-        c.append(reglage("download", "Plexo", "Découpe chaque téléchargement en morceaux récupérés sur toutes les connexions à la fois (Wi-Fi + câble + téléphone) : un seul gros fichier va plus vite",
+        c.append(reglage("download", "Plexo", "Un gros téléchargement utilise toutes les connexions à la fois",
                          droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("plexo")) if plexo else bouton("Site", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://getplexo.app/"]))))
         c.append(info("La répartition cumule les débits quand plusieurs connexions tournent (plusieurs téléchargements, envois, flux). Un seul téléchargement reste sur un lien : utilisez Plexo pour le découper. "
                       "L'extension Firefox « Download with Plexo » est installée : les téléchargements du navigateur passent par Plexo."))
@@ -1707,16 +1710,16 @@ class Parametres(Gtk.Application):
         c.append(reglage("palette", "Couleur personnalisée", "Choisissez n'importe quelle couleur", droite=cb))
         c.append(reglage("swatch-book", "Changer le logo d'une application", "Plusieurs milliers d'icônes libres (Lucide, Tabler, Phosphor), couleur, trait et fond, ou une image",
                          droite=bouton("Ouvrir Icônes XIII", None, "fantome", rappel=lambda: S.detacher("xiii-icones"))))
-        c.append(reglage("shapes", "Icônes XIII pour les logiciels tiers", "Firefox, VLC, OBS, Resolve, LibreOffice, Steam… dessinés au trait XIII (130 icônes). Désactivez pour garder leurs logos d'origine",
+        c.append(reglage("shapes", "Icônes XIII pour les logiciels tiers", "130 logos d'applis redessinés au trait XIII ; désactivez pour les logos d'origine",
                          droite=interrupteur(cfg.get("icones_tierces", True), lambda on: self.regler(icones_tierces=on))))
-        c.append(reglage("pipette", "Assortir l'accent au fond d'écran", "La couleur vive dominante de votre image devient l'accent, ajustée pour rester lisible ; elle suit chaque changement de fond",
+        c.append(reglage("pipette", "Assortir l'accent au fond d'écran", "L'accent prend la couleur dominante du fond d'écran, toujours lisible",
                          droite=interrupteur(cfg.get("accent_auto", False), lambda on: self.regler(accent_auto=on))))
         # ---- effets, typographie
         c.append(groupe_titre("Effets et typographie"))
         c.append(reglage("sparkles", "Effets de transparence (glassglow)", "Verre teinté, lueur ambre, action principale en pilule lumineuse",
                          droite=interrupteur(cfg["transparence"], lambda on: self.regler(transparence=on))))
         c.append(reglage("wand-sparkles", "Animations", "Ouverture des menus et panneaux, indicateur glissant de la barre des tâches", droite=interrupteur(cfg["animations"], lambda on: self.regler(animations=on))))
-        c.append(reglage("app-window", "Animer les fenêtres", "Une fenêtre qui s'ouvre s'envole de son icône dans la barre, et y retourne quand on la réduit ou la ferme",
+        c.append(reglage("app-window", "Animer les fenêtres", "Les fenêtres s'ouvrent depuis leur icône et y retournent",
                          droite=interrupteur(cfg.get("animations_fenetres", True), lambda on: self.regler(animations_fenetres=on))))
         c.append(reglage("droplets", "Flou derrière la barre et les panneaux (effet Mica)", "Le fond d'écran flouté transparaît sous la barre des tâches, la barre du haut et les panneaux, comme Windows 11. "
                          "Désactivé par défaut et sans effet en mode léger (vieux PC)", droite=interrupteur(cfg.get("flou_panneaux", False), lambda on: self.regler(flou_panneaux=on))))
@@ -1724,7 +1727,7 @@ class Parametres(Gtk.Application):
                          droite=deroulant([("compact", "Compacte"), ("normal", "Normale"), ("aere", "Aérée")], cfg.get("densite", "normal"), lambda v: self.regler(densite=v), 160)))
         c.append(reglage("type", "Taille et police du texte", "Space Grotesk pour les titres, IBM Plex pour le texte", clic=lambda: self.aller("texte")))
         c.append(groupe_titre("Partout"))
-        c.append(reglage("log-in", "Écran de connexion et démarrage", "Appliquer aussi ce thème à l'écran de connexion et à l'animation de démarrage (mot de passe administrateur)",
+        c.append(reglage("log-in", "Écran de connexion et démarrage", "Aussi sur l'écran de connexion et au démarrage (mot de passe administrateur)",
                          droite=bouton("Appliquer", None, "pilule", rappel=lambda: S.en_fond(theme.appliquer_connexion, lambda ok: self.toast("Écran de connexion et démarrage mis à jour" if ok is True else "Annulé"), dict(self.cfg)))))
         anim = S.out(["plymouth-set-default-theme"]) or "xiii"
         c.append(reglage("clapperboard", "Animation de démarrage", "Appliquée : " + A.nom_lisible(anim), clic=lambda: self.aller("demarrage"),
@@ -1853,7 +1856,7 @@ class Parametres(Gtk.Application):
         c.append(reglage("clock", "Horloge", "",
                          droite=deroulant([("%H:%M  ·  %a %d %b", "14:30 · dim. 22 nov."), ("%H:%M", "14:30"), ("%H:%M:%S", "14:30:05"), ("%A %d %B  ·  %H:%M", "dimanche 22 novembre · 14:30")],
                                           cfg.get("connexion_horloge", "%H:%M  ·  %a %d %b"), lambda v: self.regler(connexion_horloge=v), 260)))
-        c.append(reglage("log-in", "Appliquer à l'écran de connexion", "Demande le mot de passe administrateur ; visible au prochain démarrage ou à la prochaine déconnexion",
+        c.append(reglage("log-in", "Appliquer à l'écran de connexion", "Mot de passe administrateur ; visible au prochain démarrage",
                          droite=bouton("Appliquer", None, "pilule", rappel=lambda: S.en_fond(theme.appliquer_connexion, lambda ok: self.toast("Écran de connexion mis à jour" if ok is True else "Annulé"), dict(self.cfg)))))
 
     def p_barre(self, c, cle):
@@ -1865,7 +1868,7 @@ class Parametres(Gtk.Application):
         def chg_forme(v):
             if v == "sans": self.regler(barre_masquee=True, haut_applis=True)
             else: self.regler(barre_forme=v, barre_masquee=False)
-        c.append(reglage("panel-bottom", "Forme", "Classique : d'un bord à l'autre · Flottante : détachée et arrondie · Dock : juste la taille des icônes · Île dynamique : une pilule qui s'ouvre au survol · Sans barre : menu Démarrer par Super, applis en haut",
+        c.append(reglage("panel-bottom", "Forme", "Classique, Flottante, Dock, Île dynamique ou Sans barre",
                          droite=deroulant([("classique", "Classique"), ("flottante", "Flottante"), ("dock", "Dock"), ("ile", "Île dynamique"), ("sans", "Sans barre")], forme, chg_forme, 180)))
         if cfg.get("barre_forme") == "dock" and not cfg.get("barre_masquee"):
             c.append(reglage("eye", "Dock : se cacher tout seul", "Il apparaît quand la souris touche le bord de l'écran",
@@ -1894,7 +1897,7 @@ class Parametres(Gtk.Application):
         c.append(reglage("panel-top", "Applis ouvertes dans la barre du haut", "Petites icônes à gauche de Rechercher : un clic réduit ou rouvre la fenêtre",
                          droite=interrupteur(cfg.get("haut_applis", False), lambda on: self.regler(haut_applis=on))))
         c.append(groupe_titre("Éléments de la barre des tâches"))
-        c.append(reglage("clapperboard", "Barre Tournage", "En profil Tournage : timecode, caméra au programme (Tally XIII), niveau du micro, place sur les cartes et batterie dans la barre",
+        c.append(reglage("clapperboard", "Barre Tournage", "En Tournage : timecode, caméra au programme, micro, cartes et batterie dans la barre",
                          droite=interrupteur(cfg.get("barre_tournage", True), lambda on: self.regler(barre_tournage=on))))
         c.append(info("Glissez une icône de la barre (ou du menu Démarrer) sur une autre pour changer l'ordre des applis épinglées."))
         c.append(reglage("search", "Recherche", "Bouton de recherche à côté de Démarrer", droite=interrupteur(cfg["barre_recherche"], lambda on: self.regler(barre_recherche=on))))
@@ -2080,7 +2083,7 @@ class Parametres(Gtk.Application):
         for t, ok, conseil in conds:
             c.append(reglage("circle-check" if ok else "circle-x", t, None if ok else conseil, droite=label("OK" if ok else "À régler", "accent" if ok else "attenue")))
         if not all(ok for _, ok, _ in conds[2:]):
-            c.append(reglage("wrench", "Réparer Cowork", "Charge les modules, donne l'accès à la virtualisation et installe QEMU (mot de passe administrateur)",
+            c.append(reglage("wrench", "Réparer Cowork", "Active la virtualisation et installe QEMU (mot de passe administrateur)",
                              droite=bouton("Réparer", None, "pilule", rappel=lambda: S.en_fond(CL.reparer_cowork, lambda ok: (self.toast("Fermez puis rouvrez la session" if ok else "Réparation annulée"), self.aller("claude", False))))))
 
         c.append(groupe_titre("Mises à jour"))
@@ -2114,7 +2117,7 @@ class Parametres(Gtk.Application):
                          droite=interrupteur(self.cfg.get("suite_theme_commun", True), lambda v: self.regler(suite_theme_commun=v))))
         c.append(reglage("folder-kanban", "Fichiers s'ouvre sur le projet actif", "Avec « Récents du projet » dans les dossiers intelligents",
                          droite=interrupteur(self.cfg.get("fichiers_depart_projet", True), lambda v: self.regler(fichiers_depart_projet=v))))
-        c.append(reglage("bell", "Notifications de la Suite", "Rappels, échéances et messages d'équipe arrivent comme des notifications de l'ordinateur (clic : l'outil revient devant)"))
+        c.append(reglage("bell", "Notifications de la Suite", "Rappels, échéances et messages d'équipe en notifications"))
         c.append(reglage("mouse-pointer-2" if os.path.exists(theme.LUCIDE + "/mouse-pointer-2.svg") else "move", "Glisser-déposer", "Faites glisser des fichiers depuis Fichiers dans un outil ; ce que la Suite exporte arrive dans le projet"))
         c.append(groupe_titre("Mise à jour"))
         def mettre_a_jour():
@@ -2171,7 +2174,7 @@ class Parametres(Gtk.Application):
                              rappel=lambda: S.en_fond(lambda: subprocess.run(["pkexec", "xiii-ndi-runtime", "retirer"]).returncode, lambda r: self.aller("ndi", False)))))
         c.append(groupe_titre("Module NDI XIII"))
         mod = os.path.exists("/opt/ndi-xiii/node_modules/electron/dist/electron") or S.DEMO
-        c.append(reglage("radio-tower", "NDI XIII", "Sorties GRAPHICO (avec transparence), programme MELANGO, entrées son, diffusion RTMP / SRT — trouvé automatiquement par les outils",
+        c.append(reglage("radio-tower", "NDI XIII", "GRAPHICO, MELANGO et le son en NDI ; diffusion RTMP et SRT",
                          droite=bouton("Lancer", None, "pilule", rappel=lambda: S.detacher("xiii-ndi")) if mod else label("Absent", "attenue")))
         auto = os.path.join(GLib.get_user_config_dir(), "autostart", "xiii-ndi.desktop")
         def auto_ndi(on):
@@ -2315,7 +2318,7 @@ class Parametres(Gtk.Application):
     def p_tailscale(self, c, cle):
         """Tailscale à la souris : connexion, appareils, sortie Internet."""
         if not shutil.which("tailscale"):
-            c.append(info("Tailscale n'est pas installé.")); c.append(reglage("download", "Installer Tailscale", "Centre de logiciels XIII", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-logiciels")))); return
+            c.append(info("Tailscale n'est pas installé.")); c.append(reglage("download", "Installer Tailscale", "Logiciels XIII", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-logiciels")))); return
         try: st = json.loads(S.out(["tailscale", "status", "--json"], 6) or "{}")
         except Exception: st = {}
         etat = st.get("BackendState", "Stopped"); moi = st.get("Self") or {}
@@ -2421,14 +2424,14 @@ class Parametres(Gtk.Application):
                          droite=interrupteur(cfg.get("timecode", False), lambda on: self.regler(timecode=on))))
         c.append(reglage("film", "Images par seconde", None, droite=deroulant([(str(f), "%s i/s" % f) for f in (24, 25, 30, 50, 60)], str(cfg.get("timecode_fps", 25)),
                                                                               lambda v: self.regler(timecode_fps=int(v)))))
-        c.append(reglage("radio", "Source du timecode", "Horloge (synchronisée par Internet) ou LTC reçu par l'application Timecode LTC ; partagé avec les outils de la Suite XIII",
+        c.append(reglage("radio", "Source du timecode", "Horloge synchronisée ou LTC reçu, partagé avec la Suite XIII",
                          droite=deroulant([("horloge", "Horloge de l'ordinateur"), ("ltc", "LTC reçu (sinon horloge)")], cfg.get("timecode_source", "horloge"), lambda v: self.regler(timecode_source=v))))
         c.append(info("Pour caler plusieurs PC d'un plateau : activez « Régler l'heure automatiquement » (Heure et langue) sur chacun."))
         c.append(groupe_titre("Timecode LTC (entrée audio)"))
-        c.append(reglage("audio-waveform", "Lire le timecode d'une entrée son", "SMPTE LTC venant d'une caméra, d'un enregistreur ou d'un générateur (Tentacle, Deity…) : grand affichage plateau et widget",
+        c.append(reglage("audio-waveform", "Lire le timecode d'une entrée son", "LTC d'une caméra ou d'un générateur : grand affichage et widget",
                          droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-timecode"))))
-        c.append(groupe_titre("Vérification d'offload"))
-        c.append(reglage("hash", "Vérifier une copie de cartes", "xxHash64 / MD5 / SHA-256, rapport texte + MHL, comme BACKUPO XIII. Aussi au clic droit sur un dossier dans Fichiers.",
+        c.append(groupe_titre("Vérification des copies de rushes"))
+        c.append(reglage("hash", "Vérifier une copie de cartes", "Sommes de contrôle et rapport MHL ; aussi au clic droit sur un dossier",
                          droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-somme"))))
         c.append(groupe_titre("Santé du PC"))
         c.append(reglage("heart-pulse", "Note de forme et conseils", "Mémoire, disque, température, batterie…", droite=bouton("Voir", None, "fantome", rappel=lambda: S.detacher(["xiii-bilan", "--sante"]))))
@@ -2725,7 +2728,7 @@ class Parametres(Gtk.Application):
             c.append(info("Avec une webcam ordinaire, une photo de vous pourrait suffire à tromper la reconnaissance : gardez un mot de passe sur un PC qui sort du bureau."))
         c.append(groupe_titre("Au verrouillage"))
         c.append(info("Tapez votre mot de passe, ou appuyez simplement sur Entrée : OS XIII regarde alors la caméra (visage), puis attend votre doigt sur le lecteur (empreinte)."))
-        c.append(reglage("shield-check", "Tester le déverrouillage", "Essai à blanc, exactement comme sur l'écran verrouillé : visage (6 s au plus), puis empreinte (10 s au plus)",
+        c.append(reglage("shield-check", "Tester le déverrouillage", "Essai comme sur l'écran verrouillé : visage, puis empreinte",
                          droite=bouton("Tester", None, "fantome", rappel=self.tester_verrou)))
         c.append(info("Quoi qu'il arrive, le mot de passe reste accepté immédiatement : la caméra ou le lecteur ne peuvent plus bloquer l'écran verrouillé."))
 
@@ -2846,7 +2849,7 @@ class Parametres(Gtk.Application):
                            lambda v, r=r: r.__setitem__("limite", int(v)), 160)
             c.append(reglage("hourglass", "Temps d'écran par jour", "Cinq minutes de préavis, puis la session se ferme", droite=dd))
             ck = Gtk.Switch(active=r.get("web", True), valign=Gtk.Align.CENTER); ck.connect("notify::active", lambda s_, _p, r=r: r.__setitem__("web", s_.get_active()))
-            c.append(reglage("globe", "Filtrage web", "Sites pour adultes bloqués, recherche Google / Bing / YouTube en mode sûr (résolveur familial CleanBrowsing)", droite=ck))
+            c.append(reglage("globe", "Filtrage web", "Sites pour adultes bloqués et recherche sûre (Google, Bing, YouTube)", droite=ck))
             sem = []
             for k_ in range(6, -1, -1):
                 j = datetime.date.today() - datetime.timedelta(days=k_); sem.append("%s %s" % (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"][j.weekday()], PA.duree(PA.usage(j).get(u.pw_name, 0))))
@@ -2963,7 +2966,7 @@ class Parametres(Gtk.Application):
                                            ("es_ES.UTF-8", "Español"), ("de_DE.UTF-8", "Deutsch"), ("it_IT.UTF-8", "Italiano")], cur,
                                           lambda v: S.en_fond(S.admin, lambda r: self.toast("Langue enregistrée — reconnectez-vous"),
                                                               "sed -i 's/^# *%s/%s/' /etc/locale.gen && locale-gen && localectl set-locale LANG=%s" % (v.replace(".", "\\."), v.replace(".", "\\."), v)), 260)))
-        c.append(reglage("languages", "Interface d'OS XIII", "Anglais : bureau, menus, Fichiers, Paramètres (les textes pas encore traduits restent en français). Au prochain lancement des applis.",
+        c.append(reglage("languages", "Interface d'OS XIII", "Anglais partiel ; s'applique au prochain lancement des applis",
                          droite=deroulant([("", "Comme la langue du système"), ("fr", "Français"), ("en", "English")], self.cfg.get("langue", ""), lambda v: self.regler(langue=v), 220)))
         c.append(reglage("keyboard", "Clavier", "Disposition et raccourcis", clic=lambda: self.aller("clavier")))
 
@@ -2976,7 +2979,7 @@ class Parametres(Gtk.Application):
                          "Annonce les fenêtres, boutons et textes sous le focus clavier. Super + Alt + S partout, même sans voir l'écran." if e["orca_installe"] else "Orca n'est pas installé sur cette édition : Applications › Logiciels › « orca ».",
                          droite=interrupteur(e["lecteur_ecran"], lambda on: AC.lecteur(on)) if e["orca_installe"] else None))
         c.append(groupe_titre("Loupe"))
-        c.append(reglage("zoom-in", "Zoomer autour du pointeur", "Super + =  pour zoomer, Super + -  pour dézoomer, Super + Alt + M pour couper. L'image suit la souris.",
+        c.append(reglage("zoom-in", "Zoomer autour du pointeur", "Super + = zoomer, Super + - dézoomer, Super + Alt + M couper",
                          droite=bouton("Essayer", None, "pilule", rappel=lambda: S.detacher(["wtype", "-M", "logo", "-M", "alt", "-k", "m", "-m", "alt", "-m", "logo"]))))
         c.append(groupe_titre("Lisibilité"))
         c.append(reglage("contrast", "Contraste renforcé", "Super + Alt + C. Bordures marquées, texte plus gras, avec n'importe quel thème",
@@ -3026,7 +3029,7 @@ class Parametres(Gtk.Application):
                          droite=bouton("Activer / couper", None, "pilule", rappel=lambda: S.detacher("xiii-controle-vocal"))))
         c.append(groupe_titre("Clavier"))
         rem = os.path.exists("/etc/keyd/xiii-remanentes.conf")
-        c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante : Ctrl puis C fait Ctrl + C, une touche après l'autre",
+        c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante",
                          droite=interrupteur(rem, lambda on: S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-touches-remanentes", "on" if on else "off"]).returncode,
                                                                        lambda r: self.toast(("Touches rémanentes activées" if on else "Touches rémanentes désactivées") if r == 0 else "Non modifié")))))
         c.append(groupe_titre("Dictée partout"))
@@ -3390,7 +3393,7 @@ def reglage(icone, titre, sous=None, droite=None, clic=None, gicon=None):
     return bx
 
 def info(t):
-    b = boite(False, 10, "info-bulle", margin_top=6); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
+    b = boite(False, 10, "info-bulle", margin_top=8); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
 
 def dim(w, largeur):
     w.set_size_request(largeur, -1); return w

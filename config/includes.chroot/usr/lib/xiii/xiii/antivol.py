@@ -111,7 +111,7 @@ def service():
                     if (m.get("title") or "").startswith("OS XIII"): continue       # nos propres réponses
                     try: agir(m.get("message") or "")
                     except Exception as e:
-                        try: envoyer("Erreur : %s" % e, c)
+                        try: envoyer("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e, c)
                         except Exception: pass
         except Exception:
             time.sleep(20)

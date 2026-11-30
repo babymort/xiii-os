@@ -37,10 +37,10 @@ class LUT(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        self.cfg = preparer(".carte-lut { padding: 6px; border-radius: 10px; } .carte-lut.choisie { background: alpha(@accent_bg_color, .25); }")
+        self.cfg = preparer(".carte-lut { padding: 6px; border-radius: 12px; } .carte-lut.choisie { background: alpha(@accent_bg_color, .25); }")
         self.ref = self.cfg.get("lut_reference") or self.reference_defaut(); self.choisie = None
         self.win = Gtk.ApplicationWindow(application=self, title="LUT XIII", default_width=1240, default_height=780)
-        v = boite(True, 10, margin_top=14, margin_bottom=14, margin_start=18, margin_end=18)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         h = boite(False, 8); h.append(ico("swatch-book", 26, "c")); h.append(label("LUT XIII", "page-titre", hexpand=True))
         h.append(bouton("Importer des LUT…", "file-plus", "pilule", rappel=self.choisir_luts))
         h.append(bouton("Image de référence…", "image", "fantome", rappel=self.choisir_ref))

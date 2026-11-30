@@ -70,7 +70,7 @@ class Coffre(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".entree-coffre { padding: 8px 10px; border-radius: 10px; } .force-0,.force-1 { color: #ef6b6b; } .force-2 { color: #f0b84a; } .force-3,.force-4 { color: #5fd39a; }"
+        preparer(".entree-coffre { padding: 8px 10px; border-radius: 12px; } .force-0,.force-1 { color: #ef6b6b; } .force-2 { color: #f0b84a; } .force-3,.force-4 { color: #5fd39a; }"
                  " .mdp { font-family: 'IBM Plex Mono', monospace; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Coffre XIII", default_width=1000, default_height=680)
         self.pile = Gtk.Stack(); self.win.set_child(self.pile)
@@ -230,7 +230,7 @@ class Coffre(Gtk.Application):
         self.l_toast = label("", "petit", "accent"); self.d.append(self.l_toast)
 
     def editer(self, e):
-        d = Gtk.Window(transient_for=self.win, modal=True, title="Mot de passe", default_width=480); v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=18, margin_end=18); d.set_child(v)
+        d = Gtk.Window(transient_for=self.win, modal=True, title="Mot de passe", default_width=480); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); d.set_child(v)
         titre = Gtk.Entry(text=(e.title if e else "") or "", placeholder_text="Nom (ex. Netflix, BACKUPO, NAS du bureau)"); v.append(titre)
         url = Gtk.Entry(text=(e.url if e else "") or "", placeholder_text="Site (facultatif)"); v.append(url)
         user = Gtk.Entry(text=(e.username if e else "") or "", placeholder_text="Identifiant / adresse e-mail"); v.append(user)

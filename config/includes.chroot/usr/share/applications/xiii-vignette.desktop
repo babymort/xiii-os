@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Vignette vidéo
-Comment=Une vidéo (fichier ou adresse copiée) en petite fenêtre toujours au premier plan — Super+Maj+V
+Comment=Une vidéo en petite fenêtre toujours visible (Super + Maj + V)
 Exec=xiii-outil pip %f
 Icon=xiii-vignette
 Type=Application

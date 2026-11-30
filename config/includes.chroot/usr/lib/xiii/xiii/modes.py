@@ -173,7 +173,7 @@ class VueMode:
     # ----------------------------------------------------------------- en-tête commun
     def entete(self, mode, droite=None):
         _, nom, ic, desc, _p = PAR_CLE[mode]
-        h = boite(False, 14, margin_start=28, margin_end=28, margin_top=18)
+        h = boite(False, 14, margin_start=28, margin_end=28, margin_top=16)
         h.append(ico(ic, 34, "c"))
         v = boite(True, 0, hexpand=True); v.append(label(nom, "grand-titre", "titre-astoria")); v.append(label(desc, "attenue")); h.append(v)
         pj = self.shell.cfg.get("projet_actif")
@@ -295,7 +295,7 @@ class VueMode:
         tout = boite(False, 0, vexpand=True); self.corps.append(tout)
         rail = boite(True, 6, "rail-prod"); tout.append(rail)
         rail.append(label("XIII", "titre-astoria", "rail-logo", xalign=0.5))
-        self.pile = Gtk.Stack(hexpand=True, vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=160)
+        self.pile = Gtk.Stack(hexpand=True, vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
         self.rail_btns = {}
         def aller(k):
             self.pile.set_visible_child_name(k)
@@ -305,7 +305,7 @@ class VueMode:
         for k, ic, tip in self.PAGES_PROD:
             b = Gtk.Button(tooltip_text=tip); b.add_css_class("rail-btn"); b.set_child(ico(ic, 20))
             b.connect("clicked", lambda _b, k=k: aller(k)); rail.append(b); self.rail_btns[k] = b
-        rail.append(Gtk.Separator(margin_top=6, margin_bottom=6))
+        rail.append(Gtk.Separator(margin_top=8, margin_bottom=8))
         # tous les outils, un par icône (survol = nom, clic = ouverture)
         sc_o = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); vo = boite(True, 4); sc_o.set_child(vo); rail.append(sc_o)
         for t, i, nom, ic in self.outils_prod():
@@ -342,7 +342,7 @@ class VueMode:
         return L
 
     def page(self, titre, sous=None):
-        sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True); v = boite(True, 16, margin_start=28, margin_end=28, margin_top=22, margin_bottom=24); sc.set_child(v)
+        sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True); v = boite(True, 16, margin_start=28, margin_end=28, margin_top=24, margin_bottom=24); sc.set_child(v)
         h = boite(False, 12); c = boite(True, 0, hexpand=True); c.append(label(titre, "grand-titre"))
         if sous: c.append(label(sous, "attenue"))
         h.append(c)
@@ -378,7 +378,7 @@ class VueMode:
         d.append(bx); hero.append(d); v.append(hero)
         v.append(self.zone_fenetres())
         # récents (ou les outils principaux tant que rien n'a été ouvert)
-        v.append(label("RÉCENTS  ·  CLIC POUR OUVRIR" if rec else "POUR COMMENCER  ·  CLIC POUR OUVRIR", "surtitre", margin_top=6))
+        v.append(label("RÉCENTS  ·  CLIC POUR OUVRIR" if rec else "POUR COMMENCER  ·  CLIC POUR OUVRIR", "surtitre", margin_top=8))
         L = [tuple(x[:4]) + (x[4],) for x in rec][:8] or [o + (None,) for o in OUTILS["production"][1:9]]
         fl = Gtk.FlowBox(max_children_per_line=8, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=14, row_spacing=14, homogeneous=True)
         for t, i, nom, ic, ts in L:
@@ -413,7 +413,7 @@ class VueMode:
             col = boite(True, 0)
             ov = Gtk.Overlay(); ov.set_child(couverture(i, 228, 72, collines=False))
             im = icone_outil(t, i, ic, 34); ov.add_overlay(im); col.append(ov)
-            txt = boite(True, 4, margin_start=12, margin_end=12, margin_top=10, margin_bottom=12)
+            txt = boite(True, 4, margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
             txt.append(label(nom, "gras", ellipsize=True))
             txt.append(label(DESC.get(i) or ("Application épinglée" if t == "app" else ""), "petit", "attenue", wrap=True, largeur=30))
             pied = boite(False, 6, margin_top=4)

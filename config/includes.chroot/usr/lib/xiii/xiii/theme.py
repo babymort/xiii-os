@@ -33,9 +33,9 @@ NOMS_THEMES = {k: n for k, n, _ in THEMES}
 
 # fond, panneau, carte, carte2, texte, atténué, bord, accent imposé (None = couleur d'accent choisie), arrondi, police, verre, effet
 SKINS = {
-    "sombre": dict(fond="#1e1e1e", panneau="#1c1b1a", carte="#2a2928", carte2="#232221", texte="#eee9e3", attenue="#9b938a", bord="rgba(255,255,255,0.08)", acc=None, r=14, verre=True),
-    "verre": dict(fond="#17120e", panneau="#1d1712", carte="#2a221b", carte2="#221b15", texte="#f3ece4", attenue="#a89a8b", bord="rgba(255,236,214,0.14)", acc=None, r=16, verre=True, liquide=True),
-    "clair": dict(fond="#eef0f2", panneau="#faf9f7", carte="#ffffff", carte2="#f3f1ee", texte="#1d1b19", attenue="#6d675f", bord="rgba(0,0,0,0.09)", acc=None, r=14, verre=True, clair=True),
+    "sombre": dict(fond="#1e1e1e", panneau="#1c1b1a", carte="#2a2928", carte2="#232221", texte="#eee9e3", attenue="#9b938a", bord="rgba(255,255,255,0.08)", acc=None, r=12, verre=True),
+    "verre": dict(fond="#17120e", panneau="#1d1712", carte="#2a221b", carte2="#221b15", texte="#f3ece4", attenue="#a89a8b", bord="rgba(255,236,214,0.14)", acc=None, r=12, verre=True, liquide=True),
+    "clair": dict(fond="#eef0f2", panneau="#faf9f7", carte="#ffffff", carte2="#f3f1ee", texte="#1d1b19", attenue="#6d675f", bord="rgba(0,0,0,0.14)", acc=None, r=12, verre=True, clair=True),
     "sobre": dict(fond="#0e0f12", panneau="#121317", carte="#16171b", carte2="#121317", texte="#ececee", attenue="#a3a6ad", bord="#2a2c32", acc=None, r=8, plat=True),
     "sobrec": dict(fond="#f6f5f2", panneau="#ffffff", carte="#ffffff", carte2="#f1efeb", texte="#1b1c1f", attenue="#555960", bord="#d5d1c9", acc=None, r=8, plat=True, clair=True),
     "w2k": dict(fond="#3a6ea5", panneau="#d4d0c8", carte="#e4e1da", carte2="#d4d0c8", texte="#000000", attenue="#404040", bord="#808080", acc="#0a246a", r=0, plat=True, clair=True, police="Tahoma"),
@@ -46,7 +46,7 @@ SKINS = {
     "gb": dict(fond="#9bbc0f", panneau="#8bac0f", carte="#9bbc0f", carte2="#8bac0f", texte="#0f380f", attenue="#306230", bord="#0f380f", acc="#0f380f", r=0, plat=True, clair=True, police="Pixelify Sans", pixel=True),
     "regie": dict(fond="#000000", panneau="#0a0000", carte="#140000", carte2="#0a0000", texte="#ff3b30", attenue="#992018", bord="#5a0f0a", acc="#ff3b30", r=8, plat=True),
     "soleil": dict(fond="#ffffff", panneau="#ffffff", carte="#ffffff", carte2="#f2f2f2", texte="#000000", attenue="#222222", bord="#000000", acc="#0033cc", r=6, plat=True, clair=True, fort=True),
-    "rainbow": dict(fond="#1a1033", panneau="#241747", carte="#2e1f5a", carte2="#261a4d", texte="#ffffff", attenue="#bfb2e6", bord="#7d5fd6", acc="#ffd166", r=14, verre=True, arcenciel=True),
+    "rainbow": dict(fond="#1a1033", panneau="#241747", carte="#2e1f5a", carte2="#261a4d", texte="#ffffff", attenue="#bfb2e6", bord="#7d5fd6", acc="#ffd166", r=12, verre=True, arcenciel=True),
     "sepia": dict(fond="#e9dcc2", panneau="#f4ead6", carte="#fbf5e8", carte2="#eadcbf", texte="#3b2a1a", attenue="#7a6248", bord="#b49a74", acc="#8a4b14", r=4, plat=True, clair=True, police="Courier Prime"),
 }
 from . import imitation as IMIT
@@ -198,7 +198,7 @@ def palette(cfg):
              rayon="%dpx" % s["r"], rayon_petit="%dpx" % max(0, s["r"] // 2 + (1 if s["r"] else 0)),
              lueur="none" if not verre else "0 0 48px alpha(%s,0.12)" % A,
              police=s.get("police") or cfg.get("police", "IBM Plex Sans"),
-             anim="none" if not cfg.get("animations", True) else "all 160ms ease",
+             anim="none" if not cfg.get("animations", True) else "all 150ms ease",
              densite={"compact": .7, "aere": 1.35}.get(cfg.get("densite", "normal"), 1.0),
              fort=s.get("fort", False) or contraste, phosphore=s.get("phosphore", False), neon=s.get("neon", False), pixel=s.get("pixel", False),
              arcenciel=s.get("arcenciel", False), acc2=s.get("acc2") or melange(A, "#ff7a30", .45), liquide=bool(s.get("liquide")) and cfg.get("animations", True) is not None)
@@ -252,7 +252,7 @@ def css_commun(p):
 {effets(p)}{('.titre-astoria, .page-titre, .hero-grand, .panneau-titre, .nav-titre { font-family: Orbitron, "Space Grotesk", sans-serif; letter-spacing: 1px; }' if p['neon'] else '')}{('.page-titre, .hero-grand, .panneau-titre, .nav-titre { font-family: "Press Start 2P", "Space Grotesk", monospace; font-size: 16px; }' if p['pixel'] else '')}
 label {{ color: {p['texte']}; }}
 .attenue, .attenue label {{ color: {p['attenue']}; }}
-.petit {{ font-size: 11.5px; }}
+.petit {{ font-size: 13px; }}
 .titre-astoria {{ font-family: "Space Grotesk", "Archivo Black", sans-serif; font-weight: 600; letter-spacing: -0.3px; color: {p['accent_texte']}; }}
 .accent {{ color: {p['accent_texte']}; }}
 .gras {{ font-weight: 600; }}
@@ -264,20 +264,20 @@ label {{ color: {p['texte']}; }}
 /* mode Production : barre latérale d'icônes + tableau façon Trello */
 .rail-prod {{ background: alpha({p['fond']}, .55); border-right: 1px solid {p['bord']}; padding: 16px 10px 12px 10px; min-width: 52px; }}
 .rail-logo {{ font-size: 18px; margin-bottom: 8px; }}
-.rail-btn {{ border-radius: 14px; padding: 9px; background: transparent; border: none; box-shadow: none; min-width: 32px; min-height: 32px; }}
+.rail-btn {{ border-radius: 12px; padding: 9px; background: transparent; border: none; box-shadow: none; min-width: 32px; min-height: 32px; }}
 .rail-btn:hover, .rail-btn:focus-visible {{ background: alpha({p['texte']}, .08); }}
 .rail-btn.actif {{ background: alpha({p['accent']}, .24); }}
 .hero-prod {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon']}; padding: 14px; }}
-.surtitre {{ font-size: 11px; letter-spacing: 3px; font-weight: 700; color: {p['accent_texte']}; }}
+.surtitre {{ font-size: 13px; letter-spacing: 3px; font-weight: 700; color: {p['accent_texte']}; }}
 .hero-titre {{ font-size: 28px; font-weight: 700; }}
-.tuile-recent {{ background: transparent; border: none; box-shadow: none; padding: 4px; border-radius: 14px; }}
+.tuile-recent {{ background: transparent; border: none; box-shadow: none; padding: 4px; border-radius: 12px; }}
 .tuile-recent:hover, .tuile-recent:focus-visible {{ background: alpha({p['accent']}, .14); }}
-.badge-couv {{ background: rgba(0,0,0,.6); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 700; }}
+.badge-couv {{ background: rgba(0,0,0,.6); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; font-weight: 700; }}
 .colonne-kanban {{ background: alpha({p['texte']}, .045); border: 1px solid alpha({p['bord']}, .6); border-radius: {p['rayon']}; padding: 12px; }}
-.badge-nb {{ background: alpha({p['texte']}, .1); border-radius: 999px; padding: 0 8px; font-size: 11px; }}
-.carte-kanban {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 1px solid {p['bord']}; border-radius: 14px; padding: 0; transition: border-color 150ms ease, box-shadow 150ms ease; }}
+.badge-nb {{ background: alpha({p['texte']}, .1); border-radius: 999px; padding: 0 8px; font-size: 13px; }}
+.carte-kanban {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 1px solid {p['bord']}; border-radius: 12px; padding: 0; transition: border-color 150ms ease, box-shadow 150ms ease; }}
 .carte-kanban:hover, .carte-kanban:focus-visible {{ border-color: {p['accent']}; box-shadow: 0 4px 16px alpha(#000, .3); }}
-.etiquette-kanban {{ background: alpha({p['texte']}, .08); border-radius: 6px; padding: 1px 7px; font-size: 10.5px; }}
+.etiquette-kanban {{ background: alpha({p['texte']}, .08); border-radius: 6px; padding: 1px 7px; font-size: 13px; }}
 .ajout-kanban {{ background: transparent; border: 1px dashed {p['bord']}; border-radius: 12px; padding: 10px; }}
 .ajout-kanban:hover {{ background: alpha({p['accent']}, .12); }}
 .onglets-mode {{ background: alpha({p['texte']}, .05); border-radius: 999px; padding: 4px; }}
@@ -285,13 +285,13 @@ label {{ color: {p['texte']}; }}
 .onglet-mode.actif {{ background: {p['accent']}; }}
 .onglet-mode.actif label {{ color: {p['sur_accent']}; }}
 .timecode-geant {{ font-family: "IBM Plex Mono", monospace; font-size: 42px; font-weight: 700; color: {p['accent_texte']}; }}
-.carte-jeu {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 2px solid {p['bord']}; border-radius: 22px; padding: 24px; transition: all 160ms ease; }}
+.carte-jeu {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 2px solid {p['bord']}; border-radius: 22px; padding: 24px; transition: all 150ms ease; }}
 .carte-jeu:hover, .carte-jeu:focus-visible {{ border-color: {p['accent']}; box-shadow: 0 0 24px alpha({p['accent']}, .45); }}
 .sel-mode {{ background: alpha({p['texte']}, .06); border-radius: 999px; padding: 2px; }}
 .sel-mode button {{ border-radius: 999px; padding: 2px 8px; min-height: 22px; }}
 .sel-mode button.actif {{ background: alpha({p['accent']}, .16); padding: 2px 12px; }}
 .menu-modes .mode-actif {{ background: alpha({p['accent']}, .14); }}
-.section {{ font-weight: 600; font-size: 12.5px; color: {p['attenue']}; margin-top: 6px; }}
+.section {{ font-weight: 600; font-size: 13px; color: {p['attenue']}; margin-top: 6px; }}
 button {{ transition: {p['anim']}; }}
 button.pilule {{ background: {p['pilule']}; color: {p['sur_accent']}; border-radius: {'999px' if p['rayon'] != '0px' else '0'}; padding: 6px 18px; font-weight: 700; border: none; box-shadow: {p['pilule_lueur']}; }}
 button.pilule label {{ color: {p['sur_accent']}; }}
@@ -312,16 +312,16 @@ dropdown > button {{ padding: 2px 10px; }}
 popover > contents {{ background: {p['panneau_plein']}; border: 1px solid alpha({p['accent']},0.30); border-radius: {p['rayon_petit']}; color: {p['texte']}; }}
 popover modelbutton:hover, popover row:hover {{ background: alpha({p['accent']},0.16); }}
 popover listview row:selected {{ background: alpha({p['accent']},0.22); }}
-scale trough {{ background: alpha({p['texte']},0.16); min-height: 4px; border-radius: 3px; border: none; }}
-scale highlight {{ background: {p['accent']}; border-radius: 3px; border: none; min-height: 4px; }}
+scale trough {{ background: alpha({p['texte']},0.16); min-height: 4px; border-radius: 6px; border: none; }}
+scale highlight {{ background: {p['accent']}; border-radius: 6px; border: none; min-height: 4px; }}
 scale slider {{ background: {p['accent']}; border: 3px solid {p['panneau_plein']}; min-width: 14px; min-height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px alpha({p['accent']},0.55); margin: -7px; }}
 scale highlight, scale trough {{ min-width: 4px; }}
 switch {{ background: alpha({p['texte']},0.18); border-radius: 999px; border: none; min-height: 22px; }}
 switch:checked {{ background: {p['accent']}; }}
 switch slider {{ background: #ffffff; border-radius: 50%; min-width: 16px; min-height: 16px; margin: 3px; box-shadow: none; border: none; }}
 checkbutton check:checked, radio:checked, checkbutton radio:checked {{ background: {p['accent']}; border-color: {p['accent']}; color: {p['sur_accent']}; }}
-progressbar trough {{ background: alpha({p['texte']},0.14); border-radius: 3px; min-height: 6px; }}
-progressbar progress {{ background: {p['accent']}; border-radius: 3px; min-height: 6px; }}
+progressbar trough {{ background: alpha({p['texte']},0.14); border-radius: 6px; min-height: 6px; }}
+progressbar progress {{ background: {p['accent']}; border-radius: 6px; min-height: 6px; }}
 levelbar block.filled {{ background: {p['accent']}; }}
 levelbar block.empty {{ background: alpha({p['texte']},0.14); }}
 scrollbar slider {{ background: alpha({p['texte']},0.25); border-radius: 999px; min-width: 4px; }}
@@ -347,26 +347,26 @@ window.xiii-surface {{ background: transparent; }}
 .barre {{ background: {p['barre_fond'] if not p['arcenciel'] else p['panneau']}; border-top: 1px solid {p['barre_ligne']}; box-shadow: 0 -1px 0 {p['barre_ligne']}; }}
 .haut {{ background: {p['barre_fond']}; border-bottom: 1px solid {p['barre_ligne']}; }}
 .haut-secteur {{ border-left: 1px solid {p['bord']}; margin-left: 4px; padding-left: 4px; }}
-.haut-survol {{ font-size: 12px; font-weight: 600; margin-left: 4px; }}
+.haut-survol {{ font-size: 13px; font-weight: 600; margin-left: 4px; }}
 .pastille-nom {{ background: alpha({p['accent']},0.18); border-radius: 999px; padding: 0 8px; }}
-.pastille-nom label {{ color: {p['accent_texte']}; font-weight: 700; font-size: 11.5px; }}
-.haut-titre {{ font-weight: 600; font-size: 12.5px; }}
+.pastille-nom label {{ color: {p['accent_texte']}; font-weight: 700; font-size: 13px; }}
+.haut-titre {{ font-weight: 600; font-size: 13px; }}
 .alttab {{ padding: 18px; border-radius: 20px; }}
-.alttab-carte {{ padding: 14px 10px; border-radius: 14px; border: 2px solid transparent; }}
-.alttab-vide {{ border-radius: 10px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
+.alttab-carte {{ padding: 14px 10px; border-radius: 12px; border: 2px solid transparent; }}
+.alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
 .scene-barre {{ background: transparent; }}
 .flash-ecran {{ background: alpha({p['accent']},0.45); }}
-.lanceur {{ padding: 10px; border-radius: 18px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
-.lanceur-liste {{ background: transparent; }} .lanceur-liste row {{ border-radius: 10px; }} .lanceur-liste row:selected {{ background: alpha({p['accent']},0.22); }}
-.scene-carte {{ padding: 8px; border-radius: 14px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}
+.lanceur {{ padding: 10px; border-radius: 12px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
+.lanceur-liste {{ background: transparent; }} .lanceur-liste row {{ border-radius: 12px; }} .lanceur-liste row:selected {{ background: alpha({p['accent']},0.22); }}
+.scene-carte {{ padding: 8px; border-radius: 12px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}
 .scene-carte:hover {{ background: alpha({p['accent']},0.16); border-color: alpha({p['accent']},0.6); }}
 .tuile-fenetre.actif {{ border-color: {p['accent']}; }}
 .haut-appli.reduite {{ opacity: .5; }}
 .haut-appli.actif {{ background: alpha({p['accent']},0.18); }}
-.barre-flottante .barre, .barre-dock .barre {{ border-radius: 16px; border: 1px solid alpha({p['texte']},0.10); }}
+.barre-flottante .barre, .barre-dock .barre {{ border-radius: 12px; border: 1px solid alpha({p['texte']},0.10); }}
 .barre-dock .barre {{ padding: 0 10px; }}
-.barre-dock button.tb {{ transition: transform 160ms ease-out, background 160ms; }}
+.barre-dock button.tb {{ transition: transform 150ms ease-out, background 150ms; }}
 {('.barre-dock button.tb:hover { transform: scale(1.32) translateY(-7px); } .barre-dock.barre-verticale button.tb:hover { transform: scale(1.32); } .barre-dock button.tb:active { transform: scale(1.18) translateY(-3px); }' if cfg.get('dock_grossissement', True) else '')}
 .barre-verticale .barre {{ padding: 8px 0; }}
 window.barre-flottante, window.barre-dock {{ background: transparent; }}
@@ -376,16 +376,16 @@ window.barre-flottante, window.barre-dock {{ background: transparent; }}
 button.tb.rebond {{ animation: xiii-rebond 900ms ease-in-out infinite; }} .barre-verticale button.tb.rebond {{ animation-name: xiii-rebond-cote; }}
 .ile.ile-minuteur {{ border-color: alpha({p['accent']},0.8); }} .ile.ile-fini {{ border-color: alpha({p['accent']},1); background: alpha({p['accent']},0.35); }}
 .ile.ile-programme {{ border-color: #e5534b; box-shadow: 0 0 0 2px alpha(#e5534b,0.55), 0 8px 28px alpha(black,0.45); }} .ile.ile-preview {{ border-color: #3fb950; }}
-.ile-pastille {{ min-width: 8px; min-height: 8px; border-radius: 4px; background: #e5534b; }} .ile-pastille.preview {{ background: #3fb950; }}
+.ile-pastille {{ min-width: 8px; min-height: 8px; border-radius: 6px; background: #e5534b; }} .ile-pastille.preview {{ background: #3fb950; }}
 .ile-chrono {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; }}
 .ile {{ background: alpha(#0c0b0a,0.94); border-radius: 22px; padding: 6px 16px; border: 1px solid alpha({p['texte']},0.10); box-shadow: 0 8px 28px alpha(black,0.45);
         transition: padding 220ms ease, border-radius 220ms ease; }}
 .ile.ile-ouverte {{ border-radius: 26px; padding: 12px 18px; }}
 .ile.ile-rec {{ border-color: alpha(#e5534b,0.8); }} .ile.ile-media {{ border-color: alpha({p['accent']},0.45); }}
-.ile-compacte {{ min-height: 26px; }} .ile-texte {{ font-weight: 600; font-size: 12px; }} .ile-heure {{ font-family: "IBM Plex Mono", monospace; font-size: 12px; color: alpha({p['texte']},0.75); }}
+.ile-compacte {{ min-height: 26px; }} .ile-texte {{ font-weight: 600; font-size: 13px; }} .ile-heure {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; color: alpha({p['texte']},0.75); }}
 .ile-logo {{ font-size: 14px; }} .ile-grande {{ margin-top: 8px; margin-bottom: 4px; }}
-.ile-carte {{ border-radius: 14px; padding: 4px 10px; background: alpha({p['texte']},0.07); }}
-.coin-bureau {{ min-width: 8px; padding: 0; margin: 4px 0 4px 6px; border-radius: 3px; background: transparent; border-left: 1px solid alpha({p['texte']},0.18); box-shadow: none; }}
+.ile-carte {{ border-radius: 12px; padding: 4px 10px; background: alpha({p['texte']},0.07); }}
+.coin-bureau {{ min-width: 8px; padding: 0; margin: 4px 0 4px 6px; border-radius: 6px; background: transparent; border-left: 1px solid alpha({p['texte']},0.18); box-shadow: none; }}
 .coin-bureau:hover {{ background: alpha({p['accent']},0.35); }}
 .haut-logo {{ font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; color: {p['accent_texte']}; padding: 0 6px; }}
 button.tb {{ background: transparent; border: none; box-shadow: none; border-radius: {p['rayon_petit']}; padding: 2px 6px; min-height: 40px; min-width: 40px; }}
@@ -398,8 +398,8 @@ button.hb {{ background: transparent; border: none; box-shadow: none; border-rad
 {('button.hb { padding: 0 5px; } button.tb.tb-notif { min-height: 28px; min-width: 26px; padding: 1px 3px; }' if cfg.get('notif_petites', True) else 'button.tb.tb-notif { min-height: 34px; min-width: 32px; padding: 2px 4px; }')}
 button.hb:hover {{ background: {p['survol']}; }}
 button.hb.ouvert {{ background: alpha({p['accent']},0.16); }}
-button.hb label {{ font-size: 12.5px; }}
-.tb-ind {{ background: {p['attenue']}; min-height: 3px; min-width: 6px; border-radius: 2px; transition: min-width 220ms cubic-bezier(.2,.9,.3,1.2), background 200ms ease; }}
+button.hb label {{ font-size: 13px; }}
+.tb-ind {{ background: {p['attenue']}; min-height: 3px; min-width: 6px; border-radius: 2px; transition: min-width 220ms cubic-bezier(.2,.9,.3,1.2), background 220ms ease; }}
 .tb-ind.actif {{ background: {p['accent']}; min-width: 16px; }}
 .tb-ind.vide {{ background: transparent; }}
 progressbar.tb-progres {{ min-width: 26px; }}
@@ -414,10 +414,10 @@ progressbar.tb-progres > trough > progress {{ min-height: 3px; border: none; bac
 picture.miniature {{ border-radius: {p['rayon_petit']}; border: 1px solid {p['bord']}; }}
 .bureau-puce {{ padding: 10px; transition: background 150ms ease; }}
 .bureau-puce.survol-depot, .bureau-puce:hover {{ background: alpha({p['accent']}, .22); border-color: {p['accent']}; }}
-.horloge-h {{ font-weight: 600; font-size: 12.5px; }}
-.horloge-d {{ font-size: 11px; color: {p['attenue']}; }}
-.badge {{ background: {p['accent']}; color: {p['sur_accent']}; border-radius: 999px; font-size: 10px; font-weight: 700; min-width: 16px; min-height: 16px; padding: 0 4px; }}
-.meteo-t {{ font-weight: 600; font-size: 12.5px; }}
+.horloge-h {{ font-weight: 600; font-size: 13px; }}
+.horloge-d {{ font-size: 13px; color: {p['attenue']}; }}
+.badge {{ background: {p['accent']}; color: {p['sur_accent']}; border-radius: 999px; font-size: 13px; font-weight: 700; min-width: 16px; min-height: 16px; padding: 0 4px; }}
+.meteo-t {{ font-weight: 600; font-size: 13px; }}
 .panneau {{ background: {p['panneau_verre']}; border: 1px solid alpha({p['accent']},0.28); border-radius: {p['rayon']}; box-shadow: 0 12px 40px {p['ombre']}{', ' + p['lueur'] if p['lueur'] != 'none' else ''}; padding: 16px; }}
 .panneau-titre {{ font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 18px; letter-spacing: -0.2px; color: {p['accent_texte']}; }}
 .filigrane {{ font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 64px; color: alpha({p['accent']},0.06); }}
@@ -427,10 +427,12 @@ picture.miniature {{ border-radius: {p['rayon_petit']}; border: 1px solid {p['bo
 button.app {{ background: transparent; border: none; box-shadow: none; border-radius: {p['rayon_petit']}; padding: 10px 2px 8px 2px; }}
 button.app:hover {{ background: {p['survol']}; }}
 button.app:focus-visible {{ box-shadow: inset 0 0 0 2px alpha({p['accent']},0.7); }}
-.app-nom {{ font-size: 11.5px; }}
+/* focus clavier : le même anneau partout (Tab) */
+button:focus-visible, checkbutton:focus-visible, switch:focus-visible, dropdown:focus-visible, scale:focus-visible, row:focus-visible, flowboxchild:focus-visible {{ outline: 2px solid {p['accent']}; outline-offset: 2px; }}
+.app-nom {{ font-size: 13px; }}
 button.cat {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: 10px; box-shadow: none; }}
 button.cat:hover {{ border-color: alpha({p['accent']},0.5); background: alpha({p['accent']},0.07); }}
-.cat-nom {{ font-weight: 600; font-size: 12px; }}
+.cat-nom {{ font-weight: 600; font-size: 13px; }}
 button.ligne {{ background: transparent; border: none; box-shadow: none; border-radius: {p['rayon_petit']}; padding: 7px 10px; }}
 button.ligne:hover {{ background: {p['survol']}; }}
 button.ligne.sel {{ background: alpha({p['accent']},0.15); }}
@@ -442,21 +444,22 @@ button.tuile {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-
 button.tuile:hover {{ border-color: alpha({p['accent']},0.5); }}
 button.tuile.on {{ background: {p['accent']}; border-color: {p['accent']}; }}
 button.tuile.on label {{ color: {p['sur_accent']}; }}
-.tuile-sous {{ font-size: 10.5px; opacity: .75; }}
+.tuile-sous {{ font-size: 13px; opacity: .75; }}
 .carte {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: 10px 12px; }}
+{'.carte, .tuile-espace, .reglage { box-shadow: 0 1px 3px alpha(#000, .08), 0 1px 2px alpha(#000, .05); }' if p.get('clair') else ''}
 .toast {{ background: {p['panneau']}; border: 1px solid alpha({p['accent']},0.30); border-radius: {p['rayon']}; box-shadow: 0 10px 30px {p['ombre']}; padding: 12px 14px; }}
 .notif {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: 10px 12px; }}
-.notif-app {{ font-size: 11px; color: {p['attenue']}; font-weight: 600; }}
+.notif-app {{ font-size: 13px; color: {p['attenue']}; font-weight: 600; }}
 .notif-titre {{ font-weight: 600; }}
-.notif-corps {{ color: {p['attenue']}; font-size: 12.5px; }}
-.niveau {{ font-family: "IBM Plex Mono", monospace; font-size: 12px; color: {p['attenue']}; min-width: 38px; }}
+.notif-corps {{ color: {p['attenue']}; font-size: 13px; }}
+.niveau {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; color: {p['attenue']}; min-width: 38px; }}
 .grand {{ font-size: 34px; font-weight: 700; }}
 .meteo-grand {{ font-size: 40px; font-weight: 300; }}
 .timecode {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; color: {p['accent_texte']}; background: alpha({p['accent']},0.10); border-radius: 5px; padding: 1px 8px; }}
 .voile-vue {{ background: rgba(0,0,0,0.55); }}
 .vue-active {{ border-color: {p['accent']}; }}
 .dispo-cadre {{ background: {p['carte2']}; border: 1px solid {p['bord']}; border-radius: 6px; }}
-button.dispo-zone {{ background: alpha({p['accent']},0.22); border: 1px solid alpha({p['accent']},0.45); border-radius: 4px; padding: 0; min-height: 0; min-width: 0; box-shadow: none; }}
+button.dispo-zone {{ background: alpha({p['accent']},0.22); border: 1px solid alpha({p['accent']},0.45); border-radius: 6px; padding: 0; min-height: 0; min-width: 0; box-shadow: none; }}
 button.dispo-zone:hover {{ background: {p['accent']}; }}
 .icone-bureau {{ border-radius: {p['rayon_petit']}; padding: 6px 2px; }}
 .icone-bureau:hover {{ background: rgba(255,255,255,0.10); }}
@@ -489,7 +492,7 @@ button.fil-lien:hover label {{ color: {p['accent_texte']}; }}
 button.reglage {{ box-shadow: none; }}
 button.reglage:hover {{ background: alpha({p['accent']},0.06); border-color: alpha({p['accent']},0.35); }}
 .reglage-titre {{ font-weight: 500; }}
-.reglage-sous {{ font-size: 12px; color: {p['attenue']}; }}
+.reglage-sous {{ font-size: 13px; color: {p['attenue']}; }}
 .groupe {{ margin-bottom: 2px; }}
 .groupe-titre {{ font-weight: 600; font-size: 13.5px; margin: 14px 0 6px 2px; }}
 .hero {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 1px solid {('alpha(' + p['accent'] + ',0.25)') if p['verre'] else p['bord']}; border-radius: {p['rayon']}; padding: 16px; box-shadow: {p['lueur'] if p['verre'] else 'none'}; }}
@@ -500,9 +503,9 @@ button.vignette {{ padding: 3px; border-radius: {p['rayon_petit']}; border: 2px 
 button.vignette.sel {{ border-color: {p['accent']}; }}
 button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .apercu-theme {{ border-radius: {p['rayon_petit']}; border: 1px solid {p['bord']}; }}
-.mono {{ font-family: "IBM Plex Mono", monospace; font-size: 12px; }}
-.journal {{ font-family: "IBM Plex Mono", monospace; font-size: 11px; background: {p['carte2']}; color: {p['attenue']}; }}
-.credit {{ font-size: 11px; color: {p['attenue']}; }}
+.mono {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; }}
+.journal {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
+.credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
 """ + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "")
 

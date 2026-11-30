@@ -303,7 +303,7 @@ def traiter(msg):
             contenu = r if isinstance(r, list) else [{"type": "text", "text": r if isinstance(r, str) else json.dumps(r, ensure_ascii=False, indent=1)}]
             repondre(i, {"content": contenu, "isError": False})
         except Exception as e:
-            repondre(i, {"content": [{"type": "text", "text": "Erreur : %s" % e}], "isError": True})
+            repondre(i, {"content": [{"type": "text", "text": "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e}], "isError": True})
     elif meth in ("resources/list", "prompts/list"):
         repondre(i, {meth.split("/")[0]: []})
     else:

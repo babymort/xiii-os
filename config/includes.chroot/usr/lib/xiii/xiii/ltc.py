@@ -155,7 +155,7 @@ def main():
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             self.win = Gtk.ApplicationWindow(application=self, title="Timecode LTC"); self.win.set_default_size(900, 420)
             v = boite(True, 12); v.add_css_class("tc-fond")
-            h = boite(False, 10, margin_start=12, margin_end=12, margin_top=10)
+            h = boite(False, 10, margin_start=12, margin_end=12, margin_top=12)
             h.append(label("Entrée audio", "petit", "attenue"))
             ent = entrees(); src = cfg.get("timecode_source") or (ent[0][0] if ent else "")
             choix = [(n, d) for n, d in ent] or [("", "Entrée par défaut")]

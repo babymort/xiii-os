@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Moniteur système XIII
+Name=Moniteur XIII
 GenericName=Gestionnaire des tâches
 Comment=Processus, performances, applications au démarrage (Ctrl + Maj + Échap)
 Exec=xiii-taches

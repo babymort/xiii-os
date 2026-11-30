@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Clé OS XIII
+Name=Clé XIII
 Comment=Créer une clé USB OS XIII qui garde fichiers et réglages
 Exec=xiii-cle %F
 Icon=xiii-cle

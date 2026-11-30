@@ -89,7 +89,7 @@ def main():
             .verrou-fond { background-size: cover; background-position: center; }
             .verrou-heure { font-size: 112px; font-weight: 300; color: white; text-shadow: 0 2px 18px alpha(black, .45); }
             .verrou-date { font-size: 24px; color: alpha(white, .92); text-shadow: 0 1px 8px alpha(black, .5); }
-            .verrou-widget { background: alpha(black, .32); border-radius: 18px; padding: 12px 16px; color: white; }
+            .verrou-widget { background: alpha(black, .32); border-radius: 12px; padding: 12px 16px; color: white; }
             .verrou-mdp { min-width: 300px; border-radius: 22px; padding: 6px 16px; background: alpha(black, .35); color: white; }
             .verrou-erreur { color: #ffb4a8; }""")
         fond = theme.image_verrou(cfg.get("verrou_fond", "/usr/share/xiii/wallpapers/xiii-connexion.png"), theme.palette(cfg))
@@ -132,7 +132,7 @@ def main():
                         m = etat["meteo"]; ic, nom = P.METEO.get(m["code"], ("cloud", "")); widget(ic, "%d° · %s · %s" % (m["t"], nom, cfg.get("meteo_ville", "")))
                     elif k == "media" and etat.get("media"):
                         joue, t = etat["media"]
-                        widget("music", t, bouton(None, "pause" if joue else "play", "plat", rappel=lambda: (S.detacher(["playerctl", "play-pause"]), GLib.timeout_add(400, rafraichir_fond))))
+                        widget("music", t, bouton(None, "pause" if joue else "play", "plat", tip="Lecture / pause", rappel=lambda: (S.detacher(["playerctl", "play-pause"]), GLib.timeout_add(400, rafraichir_fond))))
                 return False
             def rafraichir_fond():
                 def f():

@@ -87,7 +87,7 @@ class Calculatrice(Gtk.Application):
         from .appli import preparer
         self.U = dict(boite=boite, label=label, bouton=bouton, vider=vider)
         preparer(""".calc-ecran { font-family: "IBM Plex Mono", monospace; font-size: 40px; font-weight: 300; }
-            .calc-expr { font-family: "IBM Plex Mono", monospace; font-size: 15px; } .calc-t { min-height: 46px; font-size: 17px; border-radius: 10px; }
+            .calc-expr { font-family: "IBM Plex Mono", monospace; font-size: 15px; } .calc-t { min-height: 46px; font-size: 17px; border-radius: 12px; }
             .calc-t.op { background: alpha(@accent_bg_color, .16); } .calc-t.egal { background: @accent_bg_color; color: @accent_fg_color; font-weight: 700; }
             .calc-base { font-family: "IBM Plex Mono", monospace; padding: 2px 8px; border-radius: 6px; } .calc-base.actif { background: alpha(@accent_bg_color, .22); }""")
         self.mode = "standard"; self.degres = True; self.base = 10; self.histo = []

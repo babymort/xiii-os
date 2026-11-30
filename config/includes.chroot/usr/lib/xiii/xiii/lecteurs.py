@@ -200,7 +200,7 @@ def synchroniser_tout(avis=lambda t: None):
     try:
         for l, d in hors_ligne():
             try: synchroniser_un(l, d, avis)
-            except Exception as ex: avis("Erreur : %s" % ex)
+            except Exception as ex: avis("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % ex)
     finally:
         os.close(fd); os.unlink(verrou)
 
@@ -299,23 +299,23 @@ class Lecteurs(Gtk.Application):
     def hors_ligne(self, l):
         """Choisir un dossier du cloud à garder sur l'ordinateur, voir ceux déjà gardés."""
         w = Gtk.Window(transient_for=self.win, modal=True, title="Hors ligne — " + l["nom"], default_width=620, default_height=560)
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         v.append(label("Garder sur cet ordinateur", "titre-astoria", "grand-titre"))
         v.append(label("Le dossier est téléchargé puis synchronisé dans les deux sens toutes les 15 minutes : vos applis (projets XIII, montage…) "
                        "voient de vrais fichiers, même sans Internet. Rien n'est supprimé du cloud au premier téléchargement.", "attenue", wrap=True))
         deja = [d for x, d in hors_ligne() if x["nom"] == l["nom"]]
         if deja:
-            v.append(label("Déjà gardés", "gras", margin_top=6))
+            v.append(label("Déjà gardés", "gras", margin_top=8))
             for d in deja:
                 e = etat_sync(d["local"]) or {}
                 rr = boite(False, 8, "reglage"); c = boite(True, 0, hexpand=True)
                 c.append(label("%s  →  %s" % (d["distant"] or "(tout le compte)", d["local"].replace(os.path.expanduser("~"), "~")), "gras", ellipsize=True))
-                c.append(label(("Synchronisé le %s" % e["date"] if e.get("ok") else "Erreur : %s" % e.get("message", "")[:120]) if e else "En attente du premier téléchargement", "petit", "attenue", ellipsize=True))
+                c.append(label(("Synchronisé le %s" % e["date"] if e.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e.get("message", "")[:120]) if e else "En attente du premier téléchargement", "petit", "attenue", ellipsize=True))
                 rr.append(c)
                 rr.append(bouton("Ouvrir", None, "fantome", rappel=lambda d=d: S.detacher(["xiii-fichiers", d["local"]])))
                 rr.append(bouton("Arrêter", None, "plat", tip="Les fichiers restent sur l'ordinateur", rappel=lambda d=d: (retirer_hors_ligne(l, d["distant"]), w.close(), self.hors_ligne(l))))
                 v.append(rr)
-        v.append(label("Ajouter un dossier", "gras", margin_top=10))
+        v.append(label("Ajouter un dossier", "gras", margin_top=12))
         liste = boite(True, 4); v.append(defilant(liste, 220)); liste.append(label("Lecture des dossiers du cloud…", "attenue"))
         dest = Gtk.Entry(placeholder_text="Dossier sur cet ordinateur"); v.append(dest)
         choix = {"d": None}

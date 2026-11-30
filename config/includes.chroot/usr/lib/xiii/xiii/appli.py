@@ -10,12 +10,12 @@ def preparer(css_en_plus=""):
     cfg = config.charger(); couleurs(cfg)
     css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
         .volet { padding: 12px 8px; min-width: 210px; }
-        .volet .onglet { border-radius: 10px; padding: 8px 12px; background: transparent; border: none; }
+        .volet .onglet { border-radius: 12px; padding: 8px 12px; background: transparent; border: none; }
         .volet .onglet:hover { background: alpha(currentColor, .06); }
         .volet .onglet.actif { background: alpha(@accent_bg_color, .2); }
         .volet .onglet.actif label { font-weight: 700; }
         .chiffre { font-family: "IBM Plex Mono", monospace; }
-        .ligne-tab { padding: 6px 10px; border-radius: 8px; }
+        .ligne-tab { padding: 6px 10px; border-radius: 12px; }
         .ligne-tab:hover { background: alpha(currentColor, .05); }
         .ligne-tab.choisi { background: alpha(@accent_bg_color, .22); }
     """ + css_en_plus)
@@ -27,11 +27,11 @@ class Volet:
     def __init__(self, titre, sous=None):
         self.racine = boite(False, 0)
         self.nav = boite(True, 2, "volet", "nav"); self.nav.set_hexpand(False); self.nav.set_size_request(230, -1)
-        self.nav.append(label(titre, "titre-astoria", margin_bottom=2, margin_start=6))
-        if sous: self.nav.append(label(sous, "petit", "attenue", margin_start=6, margin_bottom=10, wrap=True, largeur=26))
+        self.nav.append(label(titre, "titre-astoria", margin_bottom=4, margin_start=8))
+        if sous: self.nav.append(label(sous, "petit", "attenue", margin_start=8, margin_bottom=12, wrap=True, largeur=26))
         self.liste = boite(True, 2); self.nav.append(self.liste)
         self.pied = boite(True, 2, vexpand=True, valign=Gtk.Align.END); self.nav.append(self.pied)
-        self.pied.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=6, wrap=True, largeur=26))
+        self.pied.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=8, wrap=True, largeur=26))
         self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, hexpand=True, vexpand=True)
         self.racine.append(self.nav); self.racine.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)); self.racine.append(self.pile)
         self.boutons = {}; self.rappels = {}
@@ -52,7 +52,7 @@ class Volet:
 
 def page(titre, sous=None, icone=None):
     """Page avec en-tête (titre en Space Grotesk) ; renvoie (défilant, contenu)."""
-    v = boite(True, 12, margin_start=22, margin_end=22, margin_top=18, margin_bottom=18)
+    v = boite(True, 12, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16)
     h = boite(False, 12)
     if icone: h.append(ico(icone, 30, "c"))
     t = boite(True, 0, hexpand=True); t.append(label(titre, "page-titre")); h.append(t)

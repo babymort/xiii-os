@@ -131,10 +131,10 @@ class Convertisseur(Gtk.Application):
         from .ui import boite, label, bouton, ico, vider
         from .appli import preparer
         self.U = dict(boite=boite, label=label, bouton=bouton, ico=ico, vider=vider)
-        preparer(""".tuile-format { border-radius: 14px; padding: 12px; min-width: 150px; } .tuile-format:hover { background: alpha(@accent_bg_color, .18); }
-                    .depot { border: 2px dashed alpha(currentColor, .25); border-radius: 16px; padding: 18px; }""")
+        preparer(""".tuile-format { border-radius: 12px; padding: 12px; min-width: 150px; } .tuile-format:hover { background: alpha(@accent_bg_color, .18); }
+                    .depot { border: 2px dashed alpha(currentColor, .25); border-radius: 12px; padding: 18px; }""")
         w = Gtk.ApplicationWindow(application=self, title="Convertisseur XIII"); w.set_default_size(760, 560); self.w = w
-        v = boite(True, 12, margin_top=20, margin_bottom=18, margin_start=24, margin_end=24); w.set_child(v)
+        v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); w.set_child(v)
         h = boite(False, 12); h.append(ico("repeat", 30, "c")); h.append(label("Convertisseur XIII", "page-titre", hexpand=True))
         h.append(bouton("Ajouter des fichiers", "plus", "fantome", rappel=self.ajouter)); v.append(h)
         self.liste = boite(True, 6); sc = Gtk.ScrolledWindow(vexpand=True, min_content_height=150); sc.set_child(self.liste); v.append(sc)
@@ -194,7 +194,7 @@ class Convertisseur(Gtk.Application):
             return faits, err
         def fini(r):
             self.grille.set_sensitive(True)
-            if isinstance(r, Exception): self.l.set_text("Erreur : %s" % r); return
+            if isinstance(r, Exception): self.l.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
             faits, err = r
             self.l.set_text("%d fichier(s) converti(s), rangés à côté des originaux." % len(faits) + ("  Échecs : " + " ; ".join("%s : %s" % (os.path.basename(f), e) for f, e in err) if err else ""))
             subprocess.Popen(["notify-send", "-a", "Convertisseur XIII", "-i", "emblem-default", "Conversion terminée", "%d fichier(s) en %s" % (len(faits), FORMATS[cle][2])], stderr=subprocess.DEVNULL)

@@ -15,12 +15,12 @@ EXT = (".png", ".jpg", ".jpeg", ".webp")
 CSS = """
 window.fonds-anneau { background: #000; }
 .fa-voile { background: alpha(#000, .55); }
-.fa-apercu { border-radius: 18px; box-shadow: 0 30px 80px alpha(#000, .65); border: 1px solid alpha(#fff, .18); }
-.fa-vignette { border-radius: 10px; border: 2px solid alpha(#fff, .20); box-shadow: 0 8px 22px alpha(#000, .5); }
+.fa-apercu { border-radius: 12px; box-shadow: 0 30px 80px alpha(#000, .65); border: 1px solid alpha(#fff, .18); }
+.fa-vignette { border-radius: 12px; border: 2px solid alpha(#fff, .20); box-shadow: 0 8px 22px alpha(#000, .5); }
 .fa-vignette.fa-choisie { border: 3px solid @accent_bg_color; }
 .fa-titre { color: #fff; font-size: 22px; font-weight: 700; }
 .fa-nom { color: alpha(#fff, .85); font-size: 13px; }
-.fa-aide { color: alpha(#fff, .6); font-size: 12px; }
+.fa-aide { color: alpha(#fff, .6); font-size: 13px; }
 .fa-bas button.fantome label { color: #fff; }
 """
 
@@ -81,12 +81,12 @@ class Anneau(Gtk.Application):
         self.apercu = Gtk.Picture(); self.apercu.set_content_fit(Gtk.ContentFit.COVER); self.apercu.set_can_shrink(True)
         self.apercu.add_css_class("fa-apercu"); self.apercu.set_overflow(Gtk.Overflow.HIDDEN); self.fixe.put(self.apercu, 0, 0)
         # en haut : titre ; en bas : nom, boutons, aide
-        h = boite(True, 2, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=26)
+        h = boite(True, 2, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=24)
         h.append(label("Fonds d'écran", "fa-titre", xalign=0.5)); self.l_nom = label("", "fa-nom", xalign=0.5); h.append(self.l_nom); ov.add_overlay(h)
-        b = boite(False, 10, "fa-bas", halign=Gtk.Align.END, valign=Gtk.Align.END, margin_bottom=22, margin_end=26)
+        b = boite(False, 10, "fa-bas", halign=Gtk.Align.END, valign=Gtk.Align.END, margin_bottom=24, margin_end=24)
         b.append(bouton("Parcourir…", "folder-open", "fantome", rappel=self.parcourir)); b.append(bouton("Fermer", None, "fantome", rappel=w.close))
         b.append(bouton("Appliquer", "check", "pilule", rappel=self.appliquer)); ov.add_overlay(b)
-        aide = label("← → ou molette : tourner · clic : choisir · Entrée : appliquer · Échap : fermer", "fa-aide", halign=Gtk.Align.START, valign=Gtk.Align.END, margin_bottom=30, margin_start=26)
+        aide = label("← → ou molette : tourner · clic : choisir · Entrée : appliquer · Échap : fermer", "fa-aide", halign=Gtk.Align.START, valign=Gtk.Align.END, margin_bottom=30, margin_start=24)
         ov.add_overlay(aide)
         k = Gtk.EventControllerKey(); k.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)       # avant les boutons (sinon les flèches déplacent le focus)
         k.connect("key-pressed", self.touche); w.add_controller(k)

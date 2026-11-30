@@ -181,7 +181,7 @@ class Wifi(Panneau):
         bx.append(t); bx.append(Gtk.Box(hexpand=True))
         if n["secu"]: bx.append(ico("lock", 14, "d"))
         b.set_child(bx); v.append(b)
-        zone = boite(False, 6, margin_start=36, margin_bottom=6); zone.set_visible(False); v.append(zone)
+        zone = boite(False, 6, margin_start=36, margin_bottom=8); zone.set_visible(False); v.append(zone)
         def clic(*_):
             if n["actif"]:
                 vider(zone)
@@ -481,7 +481,7 @@ class Volet(Panneau):
                 lt = time.localtime(x["t"]); JR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
                 MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
                 j = "%s %d %s" % (JR[lt.tm_wday], lt.tm_mday, MS[lt.tm_mon - 1])
-                if j != jour: jour = j; self.histo.append(label(j.capitalize(), "notif-app", margin_top=6))
+                if j != jour: jour = j; self.histo.append(label(j.capitalize(), "notif-app", margin_top=8))
                 r = boite(False, 8, "notif"); r.append(ico("bell", 14, "d"))
                 v = boite(True, 0, hexpand=True); v.append(label("%s · %s" % (x.get("app") or "", time.strftime("%H:%M", time.localtime(x["t"]))), "attenue", "petit"))
                 v.append(label(x.get("titre") or "", "gras", wrap=True, xalign=0))
@@ -543,7 +543,7 @@ def carte_notif(n, shell, volet=False):
         l.set_lines(4); l.set_ellipsize(Pango.EllipsizeMode.END); v.append(l)
     acts = [a for a in n.actions if a[0] != "default"]
     if acts:
-        r = boite(False, 6, margin_top=6)
+        r = boite(False, 6, margin_top=8)
         for cle, nom in acts:
             r.append(bouton(nom, None, "fantome", rappel=lambda k=cle: shell.serveur.action(n.id, k)))
         v.append(r)

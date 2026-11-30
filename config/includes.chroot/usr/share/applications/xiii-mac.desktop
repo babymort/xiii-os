@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Applications Mac
-Comment=Ouvrir un fichier d'appli Mac (.dmg, .pkg, .app) : version Linux, Windows ou équivalent
+Comment=Ouvrir un .dmg, .pkg ou .app : version Linux, Windows ou équivalent
 Exec=xiii-mac %f
 Icon=xiii-mac
 Type=Application

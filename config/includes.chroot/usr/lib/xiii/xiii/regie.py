@@ -37,18 +37,18 @@ class Regie(Gtk.Application):
             .r-tc { font-family: 'IBM Plex Mono'; font-size: 44px; color: #f0b378; } .r-gros { font-family: 'IBM Plex Mono'; font-size: 64px; font-weight: 700; }
             .r-antenne { background: #c92a2a; border-radius: 12px; padding: 6px 18px; } .r-antenne label { color: white; }
             .r-attente { background: alpha(#f0b378, .18); border-radius: 12px; padding: 6px 18px; }
-            .r-sujet { padding: 8px 12px; border-radius: 10px; } .r-sujet.actuel { background: alpha(#f0b378, .22); border: 1px solid #f0b378; }
+            .r-sujet { padding: 8px 12px; border-radius: 12px; } .r-sujet.actuel { background: alpha(#f0b378, .22); border: 1px solid #f0b378; }
             .r-sujet.passe label { opacity: .4; } .r-rouge { color: #ff6b6b; } .r-titre { font-size: 22px; font-weight: 700; }""")
         self.dnd_avant = config.charger().get("ne_pas_deranger", False); config.modifier(_histo=False, ne_pas_deranger=True)
         self.win = Gtk.ApplicationWindow(application=self, title="Régie XIII", default_width=1500, default_height=900); self.win.add_css_class("regie")
         self.chrono_t0 = None; self.chrono_acc = 0.0; self.i = 0; self.sujet_t0 = time.time()
         self.conducteur = self.charger_conducteur()
-        g = boite(False, 18, margin_top=18, margin_bottom=18, margin_start=22, margin_end=22)
+        g = boite(False, 18, margin_top=16, margin_bottom=16, margin_start=24, margin_end=24)
         # ---- colonne horloge
         a = boite(True, 10, hexpand=True); a.set_size_request(520, -1)
         self.l_heure = label("", "r-heure", xalign=0.5); a.append(self.l_heure)
         self.l_tc = label("", "r-tc", xalign=0.5); a.append(self.l_tc)
-        self.b_antenne = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=10); self.l_antenne = label("", "r-gros"); self.b_antenne.append(self.l_antenne); a.append(self.b_antenne)
+        self.b_antenne = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=12); self.l_antenne = label("", "r-gros"); self.b_antenne.append(self.l_antenne); a.append(self.b_antenne)
         r = boite(False, 8, halign=Gtk.Align.CENTER); r.append(label("Antenne à", "attenue"))
         self.e_antenne = Gtk.Entry(text=self.cfg.get("regie_antenne", ""), placeholder_text="20:30:00", width_chars=9)
         self.e_antenne.connect("changed", lambda w: config.modifier(_histo=False, regie_antenne=w.get_text().strip())); r.append(self.e_antenne); a.append(r)

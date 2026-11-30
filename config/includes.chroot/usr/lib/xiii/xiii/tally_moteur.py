@@ -597,13 +597,13 @@ body.programme{background:#d50000}body.preview{background:#00a344}body.repos{bac
 #cam{font-size:min(34vw,30vh);font-weight:900;line-height:1;letter-spacing:-.03em}
 #nm{font-size:min(8vw,6vh);font-weight:700;margin-top:2vh;text-align:center;padding:0 4vw;opacity:.95}
 #st{font-size:min(6.5vw,4.5vh);font-weight:800;margin-top:3vh;letter-spacing:.22em}
-#info{position:fixed;top:calc(10px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:13px;opacity:.75}
+#info{position:fixed;top:calc(10px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size: 13px;opacity:.75}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px 10px calc(12px + env(safe-area-inset-bottom));background:#0007;transition:opacity .4s}
 #bar.cache{opacity:0;pointer-events:none}
-#bar button{font:600 15px system-ui;background:#fff2;color:#fff;border:1px solid #fff4;border-radius:12px;padding:11px 15px}
+#bar button{font:600 15px system-ui;background:#fff2;color:#fff;border:1px solid #fff4;border-radius: 12px;padding:11px 15px}
 #pick{position:fixed;inset:0;background:#111;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 #pick.on{display:flex}#pick .g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(440px,92vw)}
-#pick button{font:800 22px system-ui;padding:16px 0 12px;border-radius:14px;border:2px solid #333;background:#222;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}
+#pick button{font:800 22px system-ui;padding:16px 0 12px;border-radius: 12px;border:2px solid #333;background:#222;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}
 #pick button small{font:500 11px system-ui;opacity:.7;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pick button.programme{border-color:#d50000}#pick button.preview{border-color:#00a344}
 #logo{font:italic 700 15px system-ui;color:#f0b378;letter-spacing:.1em}
@@ -611,7 +611,7 @@ body.programme{background:#d50000}body.preview{background:#00a344}body.repos{bac
 <div id="info">Tally XIII · connexion…</div>
 <div id="cam">–</div><div id="nm"></div><div id="st"></div>
 <div id="bar"><button id="b-cam">Caméra</button><button id="b-fs">Plein écran</button></div>
-<div id="pick"><div id="logo">TALLY XIII</div><b style="font-size:21px">Quelle caméra tenez-vous ?</b><div class="g"></div>
+<div id="pick"><div id="logo">TALLY XIII</div><b style="font-size: 21px">Quelle caméra tenez-vous ?</b><div class="g"></div>
 <small style="opacity:.7;max-width:420px">Touchez l'écran : plein écran, et l'écran reste allumé pendant le direct. Il vibre au passage à l'antenne.</small></div>
 <script>
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);

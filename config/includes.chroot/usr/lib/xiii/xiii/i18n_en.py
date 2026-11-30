@@ -2,7 +2,7 @@
 # Application développée par Matthieu Lamotte.
 EN = {
     # ---- commun
-    "Annuler": "Cancel", "Fermer": "Close", "Ouvrir": "Open", "Enregistrer": "Save", "Supprimer": "Delete", "Renommer": "Rename", "Copier": "Copy",
+    "Annuler": "Cancel", "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII.": "Failed: %s. Try again; if it keeps failing, run XIII Diagnostic.", "Fermer": "Close", "Ouvrir": "Open", "Enregistrer": "Save", "Supprimer": "Delete", "Renommer": "Rename", "Copier": "Copy",
     "Couper": "Cut", "Coller": "Paste", "Effacer": "Clear", "Tout effacer": "Clear all", "Rechercher": "Search", "Chercher": "Search", "Afficher": "Show",
     "Retour": "Back", "Suivant": "Next", "Précédent": "Previous", "Plus": "More", "Tout": "All", "Rien": "None", "Autre": "Other", "Autres": "Others",
     "Activé": "On", "Désactivé": "Off", "Désactivée": "Off", "Connecter": "Connect", "Déconnecter": "Disconnect", "Connecté": "Connected",
@@ -121,7 +121,7 @@ EN = {
     "Commencer à": "Start at", "%d élément(s) renommé(s)": "%d item(s) renamed", "Deux fichiers auraient le même nom : modifiez le modèle.": "Two files would get the same name: change the pattern.",
     "Envoyer à un appareil proche (LocalSend)": "Send to a nearby device (LocalSend)", "Envoyer (Transferts XIII)": "Send (XIII Transfers)", "Envoyer à DOSSIER XIII": "Send to DOSSIER XIII",
     "Copier le chemin": "Copy path", "Mettre à la corbeille": "Move to trash", "Mettre à la corbeille (Suppr)": "Move to trash (Del)", "Ouvrir dans le terminal": "Open in terminal",
-    "Ouvrir dans Thunar": "Open in Thunar", "Résumer avec l'IA": "Summarize with AI", "Agrandir (Upscale IA)…": "Upscale (AI)…", "Facturer avec FACTURO XIII": "Invoice with FACTURO XIII",
+    "Ouvrir dans Thunar": "Open in Thunar", "Résumer avec l'IA": "Summarize with AI", "Agrandir par IA…": "Upscale with AI…", "Facturer avec FACTURO XIII": "Invoice with FACTURO XIII",
     "Convertir en %s": "Convert to %s", "Convertir en…": "Convert to…", "Redimensionner": "Resize", "Redimensionner %s…": "Resize %s…", "les %d images": "the %d images",
     "Redimensionner %d image%s": "Resize %d image%s", "Redimensionnement…": "Resizing…", "%d image(s) redimensionnée(s)%s": "%d image(s) resized%s",
     "Des copies sont créées à côté des originales (« nom (1920).jpg ») ; une image plus petite n'est pas agrandie.": "Copies are created next to the originals (“name (1920).jpg”); smaller images are not enlarged.",
@@ -200,11 +200,11 @@ EN = {
     "Fiche du projet dans la Suite (DOSSIER)": "Project sheet in the Suite (DOSSIER)", "Widgets du projet": "Project widgets", "Aujourd'hui sur le projet": "Today on the project",
     "Tournage": "Shoot", "Tournage aujourd'hui": "Shooting today", "Pas de tournage aujourd'hui": "No shoot today", "Pas de tournage prévu aujourd'hui": "No shoot planned today",
     "Prochain tournage": "Next shoot", "Tournage — jour %s": "Shoot — day %s", "Tournage · ": "Shoot · ", "Jour %s — %s": "Day %s — %s", "Convocation %s": "Call time %s",
-    "Plan de travail": "Shooting schedule", "Conducteur": "Rundown", "Rushes de la semaine": "This week's rushes", "Offload": "Offload", "Timecode LTC": "LTC timecode",
+    "Plan de travail": "Shooting schedule", "Conducteur": "Rundown", "Rushes de la semaine": "This week's rushes", "Offload": "Offload", "Copie des rushes": "Rushes copy", "Timecode LTC": "LTC timecode",
     "Timecode LTC reçu": "LTC timecode received", "Signal LTC reçu": "LTC signal received", "Timecode de l'horloge": "Clock timecode", "Sources NDI": "NDI sources",
     "Aucune source NDI sur le réseau pour l'instant.": "No NDI source on the network yet.", "Installer le moteur NDI": "Install the NDI runtime", "Le moteur NDI n'est pas encore installé.": "The NDI runtime is not installed yet.",
     "Ouvrir dans Retour plateau": "Open in Studio return", "Ouvrir Tally XIII": "Open Tally XIII", "Réseau / Duo": "Network / Duo", "XIII Duo": "XIII Duo", "Sortie Internet : ": "Internet route: ",
-    "Transferts XIII": "XIII Transfers", "XIII Calendrier": "XIII Calendar", "Calculatrice": "Calculator", "Copier le montant": "Copy amount", "Devises": "Currencies", "Conversion": "Conversion",
+    "Transferts XIII": "XIII Transfers", "Calendrier XIII": "XIII Calendar", "Calculatrice": "Calculator", "Copier le montant": "Copy amount", "Devises": "Currencies", "Conversion": "Conversion",
     "Mes appareils · ": "My devices · ", "Mettre à jour": "Update", "Installer": "Install",
     # ---- écran verrouillé, FACTURO, Agrandir
     "Mot de passe incorrect": "Wrong password", "Vérification…": "Checking…", "Mot de passe (ou Entrée : visage, empreinte)": "Password (or Enter: face, fingerprint)",

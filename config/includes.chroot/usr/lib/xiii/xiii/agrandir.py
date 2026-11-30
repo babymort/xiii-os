@@ -5,7 +5,7 @@
 # les flux ComfyUI (MMH3 Ultimate Upscale…) restent à lancer depuis ComfyUI, qui demande une carte NVIDIA.
 # Les originaux ne bougent pas : « photo (x4).png », « clip (x2).mp4 » à côté.
 #   xiii-agrandir [--x2|--x4] [--dessin] FICHIERS…
-# Clic droit › Agrandir (Upscale), et XIII Photos › bouton « Agrandir ».
+# Clic droit › Agrandir (Upscale), et Photos XIII › bouton « Agrandir ».
 # Application développée par Matthieu Lamotte.
 import os, sys, json, glob, shutil, subprocess, tempfile, zipfile, urllib.request
 
@@ -120,7 +120,7 @@ def main():
         def do_activate(s):
             preparer()
             w = Gtk.ApplicationWindow(application=s, title="Agrandir XIII", default_width=560); s.w = w
-            v = boite(True, 12, margin_top=20, margin_bottom=18, margin_start=24, margin_end=24); w.set_child(v)
+            v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); w.set_child(v)
             h = boite(False, 12); h.append(ico("image-up", 28, "c")); h.append(label("Agrandir XIII", "page-titre", hexpand=True)); v.append(h)
             v.append(label("%d fichier(s) : %s" % (len(F), ", ".join(os.path.basename(f) for f in F[:4]) + ("…" if len(F) > 4 else "")), "attenue", wrap=True))
             s.fa = Gtk.DropDown.new_from_strings(["×2", "×4"]); s.fa.set_selected(0 if facteur == 2 else 1)
@@ -151,7 +151,7 @@ def main():
                 return faits, modes
             def fini(r):
                 s.go.set_sensitive(True)
-                if isinstance(r, Exception): s.etat.set_text("Erreur : %s" % r); return
+                if isinstance(r, Exception): s.etat.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
                 faits, modes = r
                 s.etat.set_text("%d fichier(s) agrandi(s)%s, à côté des originaux." % (len(faits), " par IA" if modes == {"ia"} else " (classique, sans IA)" if modes == {"classique"} else ""))
                 subprocess.Popen(["notify-send", "-a", "Agrandir XIII", "-i", "emblem-default", "Agrandissement terminé", os.path.basename(faits[-1])], stderr=subprocess.DEVNULL)

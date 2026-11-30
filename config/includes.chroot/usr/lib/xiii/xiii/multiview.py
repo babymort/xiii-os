@@ -77,12 +77,12 @@ class Multiview(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        self.cfg = preparer(".mv { background: #000; } .mv-case { border: 1px solid #333; background: #050505; } .mv-nom { background: alpha(black, .65); color: white; font-weight: 700; margin: 6px; border-radius: 4px; }"
+        self.cfg = preparer(".mv { background: #000; } .mv-case { border: 1px solid #333; background: #050505; } .mv-nom { background: alpha(black, .65); color: white; font-weight: 700; margin: 6px; border-radius: 6px; }"
                             " .mv-heure { font-family: 'IBM Plex Mono'; font-size: 22px; color: #f0b378; }"
                             " .mv-prog { border: 4px solid #e5484d; } .mv-prev { border: 4px solid #30a46c; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Multiview NDI XIII", default_width=1400, default_height=860); self.win.add_css_class("mv")
         v = boite(True, 0)
-        h = boite(False, 8, margin_start=10, margin_end=10, margin_top=6, margin_bottom=6)
+        h = boite(False, 8, margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
         h.append(ico("layout-grid", 20, "c")); h.append(label("Multiview NDI", "gras"))
         self.dd = Gtk.DropDown(model=Gtk.StringList.new(["2 × 2", "3 × 3", "4 × 4"])); self.dd.set_selected({4: 0, 9: 1, 16: 2}.get(int(self.cfg.get("multiview_cases", 4)), 0))
         self.dd.connect("notify::selected", lambda w, *_: self.grille([4, 9, 16][w.get_selected()])); h.append(self.dd)

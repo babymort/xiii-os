@@ -18,13 +18,13 @@ ESPACES = {
                                      ("pack", "sunshine", None), ("pack", "lanmouse", None)]),
         ("Réseau", [("app", "xiii-debit", "Test de débit"), ("app", "xiii-scanip", "Appareils du réseau"), ("app", "xiii-qrwifi", "QR code Wi-Fi")])]),
     "image": ("Photo et retouche", "image", "Voir, retoucher, agrandir, convertir des images", [
-        ("Voir et retoucher", [("app", "xiii-photos", "XIII Photos (retouche : touche E)"), ("pack", "pinta", None), ("pack", "flameshot", None)]),
+        ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "pinta", None), ("pack", "flameshot", None)]),
         ("Agrandir et convertir", [("app", "xiii-agrandir", "Agrandir (IA)"), ("pack", "upscayl", None), ("app", "xiii-convertir", "Convertir")]),
         ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices"),
                               ("app", "xiii-demarrage", "Animation de démarrage"), ("pack", "nwgdock", None)]),
         ("Effets visuels", [("pack", "natron", None)])]),
     "video": ("Vidéo et son", "clapperboard", "Lire, enregistrer, monter, stabiliser, mesurer, transcrire", [
-        ("Lire et contrôler", [("app", "xiii-lecteur", "XIII Lecteur"), ("app", "xiii-lut", "LUT"), ("app", "xiii-mires", "Mires"), ("app", "xiii-mesure-audio", "Mesure audio"),
+        ("Lire et contrôler", [("app", "xiii-lecteur", "Lecteur XIII"), ("app", "xiii-lut", "LUT"), ("app", "xiii-mires", "Mires"), ("app", "xiii-mesure-audio", "Mesure audio"),
                               ("app", "xiii-vignette", "Vignette flottante"), ("app", "xiii-plex", "Plex")]),
         ("Enregistrer", [("app", "xiii-enregistreur", "Écran et webcam"), ("app", "xiii-dictaphone", "Dictaphone"), ("pack", "obs", None), ("pack", "ardour", None)]),
         ("Monter et traiter", [("pack", "shotcut", None), ("pack", "kdenlive", None), ("pack", "losslesscut", None), ("pack", "handbrake", None),
@@ -40,7 +40,7 @@ ESPACES = {
         ("Boutons", [("pack", "companion", None), ("pack", "satellite", None)]),
         ("Repérage", [("app", "xiii-stadiview", "StadiView")])]),
     "documents": ("Documents et PDF", "file-text", "Écrire, numériser, archiver, signer, garder ses mots de passe", [
-        ("Écrire", [("app", "xiii-notes", "XIII Notes"), ("app", "xiii-memos", "Mémos"), ("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
+        ("Écrire", [("app", "xiii-notes", "Notes XIII"), ("app", "xiii-memos", "Mémos"), ("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
         ("PDF et numérisation", [("pack", "stirling", None), ("pack", "xournalpp", None), ("app", "xiii-scanner", "Numériser"), ("pack", "gimagereader", None),
                                  ("app", "xiii-archives", "Archives (.zip…)")]),
         ("Classer", [("pack", "paperless", None), ("pack", "immich", None)]),
@@ -121,12 +121,13 @@ def main():
     app = Gtk.Application(application_id="fr.xiii.espace." + cle, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
     def act(app):
         if app.get_windows(): app.get_windows()[0].present(); return
-        preparer(""".tuile-espace { border-radius: 14px; padding: 12px; min-width: 190px; } .tuile-espace:hover { background: alpha(@accent_bg_color, .16); }""")
+        preparer(""".tuile-espace { border-radius: 12px; padding: 12px; min-width: 190px; } .tuile-espace:hover { background: alpha(@accent_bg_color, .16); }""")
         w = Gtk.ApplicationWindow(application=app, title=nom, default_width=980, default_height=680)
-        v = boite(True, 14, margin_top=22, margin_bottom=22, margin_start=26, margin_end=26)
+        v = boite(True, 14, margin_top=24, margin_bottom=24, margin_start=24, margin_end=24)
         h = boite(False, 12); h.append(ico(ic, 30, "c")); t = boite(True, 2, hexpand=True); t.append(label(nom, "page-titre")); t.append(label(phrase, "attenue")); h.append(t); v.append(h)
+        rech = Gtk.SearchEntry(placeholder_text="Chercher un outil dans « %s »" % nom); v.append(rech); blocs = []
         for sec, L in sections:
-            v.append(label(sec, "groupe-titre"))
+            tt = label(sec, "groupe-titre"); v.append(tt)
             fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=2, homogeneous=True, row_spacing=6, column_spacing=6)
             for typ, i, lib in _deplier(L):
                 if typ == "pack" and i not in PAR_CLE: continue
@@ -140,8 +141,17 @@ def main():
                     a = Gio.DesktopAppInfo.new(i + ".desktop"); titre, desc = lib or a.get_display_name(), a.get_description() or ""
                     r.append(gicon_image(a.get_icon(), 32))
                 c = boite(True, 2); c.append(label(titre, "gras", ellipsize=True)); c.append(label(desc, "petit", "attenue", wrap=True, largeur=30)); r.append(c)
-                b.set_child(r); b.set_tooltip_text(desc); b.connect("clicked", lambda _b, t=typ, i=i: ouvrir(t, i)); fb.append(b)
-            v.append(fb)
+                b.set_child(r); b.set_tooltip_text(desc); b.set_size_request(240, 76); b._q = (titre + " " + desc).lower()
+                b.connect("clicked", lambda _b, t=typ, i=i: ouvrir(t, i)); fb.append(b)
+            v.append(fb); blocs.append((tt, fb))
+        def filtrer(e):
+            q = e.get_text().strip().lower()
+            for tt, fb in blocs:
+                n = 0; c = fb.get_first_child()
+                while c:
+                    ok = not q or q in c.get_child()._q; c.set_visible(ok); n += ok; c = c.get_next_sibling()
+                tt.set_visible(n > 0); fb.set_visible(n > 0)
+        rech.connect("search-changed", filtrer)
         sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc); w.present()
     app.connect("activate", act); sys.exit(app.run([]))
 

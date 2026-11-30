@@ -110,11 +110,11 @@ class BarreTournage:
 
 
 CSS = """
-.barre-tournage {{ background: alpha({rouge},0.10); border: 1px solid alpha({rouge},0.35); border-radius: 10px; padding: 2px 10px; margin: 0 6px; }}
+.barre-tournage {{ background: alpha({rouge},0.10); border: 1px solid alpha({rouge},0.35); border-radius: 12px; padding: 2px 10px; margin: 0 6px; }}
 .bt-tc {{ font-family: "IBM Plex Mono", monospace; font-size: 15px; font-weight: 700; color: {acc}; }}
-.bt-tally {{ background: #e5534b; color: #fff; border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 12px; }}
-.bt-info {{ font-size: 12px; font-weight: 600; }}
+.bt-tally {{ background: #e5534b; color: #fff; border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 13px; }}
+.bt-info {{ font-size: 13px; font-weight: 600; }}
 .bt-alerte {{ color: #ff6b6b; }}
 levelbar.bt-vu block.vert {{ background: #69db7c; }} levelbar.bt-vu block.jaune {{ background: #ffd43b; }} levelbar.bt-vu block.rouge {{ background: #ff6b6b; }}
-levelbar.bt-vu trough {{ min-height: 6px; }} levelbar.bt-vu block {{ min-height: 6px; border-radius: 3px; }}
+levelbar.bt-vu trough {{ min-height: 6px; }} levelbar.bt-vu block {{ min-height: 6px; border-radius: 6px; }}
 """

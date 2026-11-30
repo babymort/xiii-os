@@ -137,7 +137,7 @@ class Semaine:
         for zx, zy, zw, zh, e in reversed(self.zones):
             if zx <= x <= zx + zw and zy <= y <= zy + zh:
                 pop = Gtk.Popover(); pop.set_parent(self.d); r = Gdk.Rectangle(); r.x, r.y, r.width, r.height = int(x), int(y), 1, 1; pop.set_pointing_to(r)
-                v = boite(True, 4, margin_top=8, margin_bottom=8, margin_start=10, margin_end=10)
+                v = boite(True, 4, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
                 v.append(label(e.get("titre", ""), "gras", wrap=True, largeur=40))
                 try:
                     a, b = dt.datetime.fromisoformat(e["debut"]), dt.datetime.fromisoformat(e["fin"])

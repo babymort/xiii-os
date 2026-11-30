@@ -29,14 +29,14 @@ window.accueil { background: #0d0c0b; }
 .heure-onze { font-size: 120px; font-weight: 600; } .heure-mac { font-size: 112px; font-weight: 300; letter-spacing: -2px; }
 .heure-studio { font-family: "IBM Plex Mono", monospace; font-size: 104px; font-weight: 300; color: #f0b378; }
 .carte-studio, .carte-mac { background: alpha(black, .35); border-radius: 26px; padding: 30px 36px; border: 1px solid alpha(white, .12); }
-.widget { background: alpha(black, .32); border-radius: 16px; padding: 10px 16px; border: 1px solid alpha(white, .10); }
-.widget-titre { color: white; font-weight: 600; font-size: 15px; } .widget-sous { color: alpha(white, .75); font-size: 12px; }
+.widget { background: alpha(black, .32); border-radius: 12px; padding: 10px 16px; border: 1px solid alpha(white, .10); }
+.widget-titre { color: white; font-weight: 600; font-size: 15px; } .widget-sous { color: alpha(white, .75); font-size: 13px; }
 .date { font-size: 22px; color: alpha(white, .9); text-shadow: 0 1px 6px alpha(black, .6); }
 .nom { font-size: 26px; font-weight: 600; color: white; text-shadow: 0 1px 6px alpha(black, .6); }
 .message { color: alpha(white, .92); font-size: 14px; } .message.erreur { color: #ffb4a8; }
 .avatar-grand { border-radius: 999px; background: alpha(#f0b378, .9); color: #1c1a18; font-size: 58px; font-weight: 700; min-width: 132px; min-height: 132px; }
 .avatar-petit { border-radius: 999px; background: alpha(#f0b378, .85); color: #1c1a18; font-weight: 700; min-width: 40px; min-height: 40px; }
-entry.mdp { min-width: 300px; min-height: 40px; border-radius: 10px; background: alpha(white, .16); color: white; border: 1px solid alpha(white, .25); font-size: 15px; }
+entry.mdp { min-width: 300px; min-height: 40px; border-radius: 12px; background: alpha(white, .16); color: white; border: 1px solid alpha(white, .25); font-size: 15px; }
 button.methode { border-radius: 99px; padding: 6px 14px; background: alpha(white, .10); color: white; border: 1px solid alpha(white, .18); }
 button.methode:checked { background: alpha(#f0b378, .92); color: #1c1a18; }
 button.compte { border-radius: 12px; padding: 6px 12px 6px 6px; background: alpha(black, .25); color: white; }

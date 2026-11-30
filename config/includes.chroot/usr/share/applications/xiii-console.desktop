@@ -2,7 +2,7 @@
 Type=Application
 Name=Console XIII
 GenericName=Jeux et émulateurs
-Comment=Toutes vos consoles en plein écran, à la manette : Steam, Switch, PlayStation, Nintendo, Sega…
+Comment=Vos jeux et émulateurs en plein écran, à la manette
 Exec=xiii-console
 Icon=input-gaming
 Categories=Game;X-XIII;

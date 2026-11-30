@@ -48,7 +48,7 @@ class Bureau:
         LS.set_exclusive_zone(w, 0); LS.set_keyboard_mode(w, LS.KeyboardMode.ON_DEMAND); w.add_css_class("xiii-surface")
         self.grille = Gtk.FlowBox(orientation=Gtk.Orientation.VERTICAL, max_children_per_line=7, min_children_per_line=1,
                                   selection_mode=Gtk.SelectionMode.NONE, column_spacing=4, row_spacing=4, halign=Gtk.Align.START, valign=Gtk.Align.START,
-                                  margin_top=14, margin_start=14)
+                                  margin_top=16, margin_start=16)
         fond = Gtk.Box(hexpand=True, vexpand=True); ov = Gtk.Overlay(); ov.set_child(fond); ov.add_overlay(self.grille)
         ov.set_measure_overlay(self.grille, False)
         from .widgets import WidgetsBureau

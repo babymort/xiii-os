@@ -104,7 +104,7 @@ class Horloge(Gtk.Application):
         self.ui = dict(boite=boite, label=label, bouton=bouton, ico=ico, vider=vider, interrupteur=interrupteur)
         preparer(""".gros { font-family: "IBM Plex Mono", monospace; font-size: 64px; font-weight: 300; }
             .moyen { font-family: "IBM Plex Mono", monospace; font-size: 30px; }
-            .carte-h { background: alpha(currentColor, .05); border-radius: 16px; padding: 14px 18px; }
+            .carte-h { background: alpha(currentColor, .05); border-radius: 12px; padding: 14px 18px; }
             .anneau { min-width: 220px; min-height: 220px; }""")
         self.d = charger(); self.minuteurs = []; self.chrono = [0.0, None, []]     # cumul, départ, tours
         self.win = Gtk.ApplicationWindow(application=self, title="Horloge XIII"); self.win.set_default_size(760, 560)
@@ -112,7 +112,7 @@ class Horloge(Gtk.Application):
         for nom, titre, f in (("monde", "Horloges", self.p_monde), ("alarmes", "Alarmes", self.p_alarmes),
                               ("minuteur", "Minuteurs", self.p_minuteur), ("chrono", "Chronomètre", self.p_chrono)):
             self.pile.add_titled(f(), nom, titre)
-        sw = Gtk.StackSwitcher(stack=self.pile, halign=Gtk.Align.CENTER, margin_top=10, margin_bottom=6)
+        sw = Gtk.StackSwitcher(stack=self.pile, halign=Gtk.Align.CENTER, margin_top=12, margin_bottom=8)
         v.append(sw); v.append(self.pile); self.win.set_child(v); self.win.present()
         GLib.timeout_add(50, self.tic)
         self.win.connect("close-request", self.fermer)
@@ -185,7 +185,7 @@ class Horloge(Gtk.Application):
     def editer_alarme(self, a):
         U = self.ui; neuf = a is None
         a = a or {"id": str(int(time.time() * 1000)), "h": 7, "m": 0, "jours": [0, 1, 2, 3, 4], "nom": "Réveil", "on": True}
-        dlg = Gtk.Window(transient_for=self.win, modal=True, title="Alarme"); v = U["boite"](True, 12, margin_start=20, margin_end=20, margin_top=18, margin_bottom=18)
+        dlg = Gtk.Window(transient_for=self.win, modal=True, title="Alarme"); v = U["boite"](True, 12, margin_start=20, margin_end=20, margin_top=16, margin_bottom=16)
         r = U["boite"](False, 6, halign=Gtk.Align.CENTER)
         hh = Gtk.SpinButton.new_with_range(0, 23, 1); hh.set_value(a["h"]); mm = Gtk.SpinButton.new_with_range(0, 59, 1); mm.set_value(a["m"])
         for s in (hh, mm): s.set_orientation(Gtk.Orientation.VERTICAL); s.connect("output", lambda s: (s.set_text("%02d" % s.get_value_as_int()), True)[1]); s.add_css_class("moyen")

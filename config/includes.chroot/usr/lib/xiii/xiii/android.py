@@ -87,7 +87,7 @@ class AppAndroid(Gtk.Application):
 
     def do_activate(self):
         from .appli import preparer
-        preparer(".journal { font-family: 'IBM Plex Mono', monospace; font-size: 11px; }")
+        preparer(".journal { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }")
         self.w = Gtk.ApplicationWindow(application=self, title="Applications Android", default_width=680, default_height=520)
         self.v = boite(True, 12, margin_top=24, margin_bottom=20, margin_start=30, margin_end=30); self.w.set_child(defilant(self.v))
         h = boite(False, 12); h.append(ico("smartphone", 34, "c")); h.append(label("Applications Android", "page-titre")); self.v.append(h)

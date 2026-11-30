@@ -240,7 +240,7 @@ class Store(Gtk.Application):
                 def inst():
                     pb.set_visible(True)
                     S.en_fond(lambda: installer(depot, lambda f, t: GLib.idle_add(lambda: (pb.set_fraction(f), pb.set_text(t), False)[2])),
-                              lambda e_: pb.set_text(("Erreur : %s" % e_) if isinstance(e_, Exception) else "Installé ✓ — dans le menu Démarrer"))
+                              lambda e_: pb.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e_) if isinstance(e_, Exception) else "Installé ✓ — dans le menu Démarrer"))
                 zone.append(bouton("Mettre à jour" if deja and deja.get("version") != rel.get("tag_name") else ("Réinstaller" if deja else "Installer"), "download", "pilule", rappel=inst))
             else:
                 zone.append(label("Pas de version Linux prête à installer dans ce dépôt" + (" (dernière version : %s)." % rel.get("tag_name") if rel else "."), "attenue", wrap=True))

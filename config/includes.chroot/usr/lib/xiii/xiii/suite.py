@@ -581,7 +581,7 @@ class Suite(Gtk.Application):
 
     def choisir(self, f, cibles, extra, titre):
         w = Gtk.Window(application=self, title=titre, default_width=520, modal=True)
-        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         lab = Gtk.Label(label=titre, xalign=0, wrap=True); lab.add_css_class("title-3"); b.append(lab)
         b.append(Gtk.Label(label="Ouvrir avec :", xalign=0))
         sc = Gtk.ScrolledWindow(vexpand=True, min_content_height=min(420, 56 * (len(cibles) + len(extra)) + 10), propagate_natural_height=True)

@@ -1,6 +1,6 @@
 # OS XIII — texte dans les images (comme « Texte en direct » de macOS / « Actions de texte » de Windows) :
 # reconnaissance hors ligne (tesseract, français + anglais), position de chaque ligne, liens / e-mails / téléphones
-# repérés, QR codes lus (zbarimg). Utilisé par XIII Photos (touche T).
+# repérés, QR codes lus (zbarimg). Utilisé par Photos XIII (touche T).
 # Application développée par Matthieu Lamotte.
 import re, shutil, subprocess
 

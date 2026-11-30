@@ -112,7 +112,7 @@ def barre_onze(sh):
         n = 0
         for cle, it in sh.icones_zone(True):
             g.append(sh.bouton_zone(cle, it, 16)); n += 1
-        if not n: g.append(label("Aucune icône cachée", "attenue", "petit", margin_start=8, margin_end=8, margin_top=6, margin_bottom=6))
+        if not n: g.append(label("Aucune icône cachée", "attenue", "petit", margin_start=8, margin_end=8, margin_top=8, margin_bottom=8))
         # glisser une icône de la barre dans la bulle : elle se cache ; glisser dans la bulle pour réordonner
         dt = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
         dt.connect("drop", lambda t, v, x, y: (GLib.idle_add(lambda: (sh.deposer_zone(v, None, False), pop.popdown(), False)[-1]), True)[1] if str(v).startswith("tray:") else False)
@@ -370,7 +370,7 @@ class Launchpad:
         self.entree.set_icon_from_paintable(Gtk.EntryIconPosition.PRIMARY, theme.icone("search", 14, "#ffffff"))
         self.entree.connect("changed", lambda *_: self.remplir()); self.entree.connect("activate", self.premier)
         v.append(self.entree)
-        self.pile = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=260); v.append(self.pile)
+        self.pile = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=300); v.append(self.pile)
         self.points = boite(False, 10, halign=Gtk.Align.CENTER); v.append(self.points)
         ov.add_overlay(v)
         # clic dans le vide : fermer ; molette : page suivante / précédente

@@ -142,7 +142,7 @@ def sous_titres(source="pc"):
         w = Gtk.ApplicationWindow(application=app, title="Sous-titres en direct")
         LS.init_for_window(w); LS.set_namespace(w, "xiii-soustitres"); LS.set_layer(w, LS.Layer.OVERLAY)
         LS.set_anchor(w, LS.Edge.BOTTOM, True); LS.set_margin(w, LS.Edge.BOTTOM, 90); LS.set_keyboard_mode(w, LS.KeyboardMode.NONE)
-        css = Gtk.CssProvider(); css.load_from_string(".st{background:rgba(10,8,6,.86);border-radius:16px;padding:14px 22px;}"
+        css = Gtk.CssProvider(); css.load_from_string(".st{background:rgba(10,8,6,.86);border-radius: 12px;padding:14px 22px;}"
                                                       ".st label.txt{color:#fff;font-size:%dpx;font-weight:600;} .st label.encours{color:#f0b378;}" % taille)
         Gtk.StyleContext.add_provider_for_display(w.get_display(), css, 800)
         b = boite(True, 4, "st"); b.set_size_request(900, -1)

@@ -81,7 +81,7 @@ class Programmeur(Gtk.Window):
     def __init__(self, parent, serveur):
         super().__init__(title="Programmer un boîtier Tally XIII", transient_for=parent, modal=True, default_width=640, default_height=700)
         self.add_css_class("parametres"); self.serveur = serveur
-        v = boite(True, 10, margin_top=20, margin_bottom=18, margin_start=24, margin_end=24); self.set_child(defilant(v))
+        v = boite(True, 10, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); self.set_child(defilant(v))
         v.append(label("Boîtier Tally XIII", "page-titre"))
         v.append(label("M5Stack ATOM Matrix / ATOM Lite ou boîtier ESP32 maison (LED WS2812 sur la broche 27, ou LED rouge 25 et verte 26). "
                        "Branchez-le en USB : il est programmé et configuré ici, puis il fonctionne seul sur le Wi-Fi de la régie.", "attenue", wrap=True))
@@ -100,7 +100,7 @@ class Programmeur(Gtk.Window):
         self.s_cam = Gtk.SpinButton.new_with_range(1, 40, 1); r.append(self.s_cam)
         r.append(label("Luminosité", "reglage-titre")); self.s_lum = Gtk.SpinButton.new_with_range(5, 100, 5); self.s_lum.set_value(40); r.append(self.s_lum); v.append(r)
         # actions
-        b = boite(False, 8, halign=Gtk.Align.END, margin_top=6)
+        b = boite(False, 8, halign=Gtk.Align.END, margin_top=8)
         b.append(bouton("Configurer seulement", None, "fantome", rappel=lambda: self.lancer(False)))
         b.append(bouton("Installer le programme et configurer", None, "pilule", rappel=lambda: self.lancer(True))); v.append(b)
         self.barre = Gtk.ProgressBar(show_text=True); v.append(self.barre)
@@ -180,9 +180,9 @@ class Programmeur(Gtk.Window):
             self.ecrire("Boîtier configuré : caméra %s, Wi-Fi « %s », Tally XIII %s" % (r.get("cam"), r.get("ssid"), r.get("serveur")))
             GLib.idle_add(self.l_etat.set_text, "Prêt : le boîtier se connecte au Wi-Fi puis suit la caméra %s. Vous pouvez le débrancher." % r.get("cam"))
         except Exception as e:
-            prog(0, "Échec"); self.ecrire("Erreur : %s" % e)
+            prog(0, "Échec"); self.ecrire("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e)
             GLib.idle_add(self.l_etat.set_text, "Échec : %s" % e)
 
 
 def info_bulle(t):
-    b = boite(False, 10, "info-bulle", margin_top=6); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
+    b = boite(False, 10, "info-bulle", margin_top=8); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b

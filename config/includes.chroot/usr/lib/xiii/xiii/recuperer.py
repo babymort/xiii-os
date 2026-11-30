@@ -142,7 +142,7 @@ class Recuperer(Gtk.Application):
                     GLib.idle_add(self.pb.set_text, "%s sur %s · encore %d min" % (S.humain(fait), S.humain(tot), reste // 60 + 1))
             return len(fichiers), err, [d for _, d, _ in L]
         def fin(r):
-            if isinstance(r, Exception): self.pb.set_text("Erreur : %s" % r); return
+            if isinstance(r, Exception): self.pb.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
             n, err, dests = r
             self.pb.set_fraction(1); self.pb.set_text("%d fichiers récupérés%s" % (n, (" · %d illisibles" % err) if err else ""))
             S.detacher(["notify-send", "-a", "OS XIII", "-i", "folder", "-h", "string:sound-name:complete", "Fichiers récupérés", "%d fichiers copiés dans votre dossier personnel" % n])

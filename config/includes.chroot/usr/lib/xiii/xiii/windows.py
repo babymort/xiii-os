@@ -247,7 +247,7 @@ class AppWindows(Gtk.Application):
             r = boite(False, 12, "reglage"); r.append(c); r.append(Gtk.Box(hexpand=True))
             if k in det: r.append(label("conseillé", "accent", "petit"))
             v.append(r)
-        b = boite(False, 10, margin_top=10, halign=Gtk.Align.END)
+        b = boite(False, 10, margin_top=12, halign=Gtk.Align.END)
         b.append(bouton("Annuler", None, "fantome", rappel=self.w.close))
         self.go = bouton("Installer" if self.installeur else "Lancer", None, "pilule", rappel=self.lancer)
         self.dd.connect("notify::selected", lambda *_: self.go.set_label("Installer" if self.dd.get_selected() == 0 else "Ajouter et lancer"))

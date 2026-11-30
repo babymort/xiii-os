@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Dictaphone XIII
-Comment=Enregistrer sa voix, une réunion, une idée : pause, écoute, transcription hors ligne
+Comment=Enregistrer sa voix ou une réunion, avec transcription hors ligne
 Exec=xiii-dictaphone %F
 Icon=xiii-dictaphone
 Type=Application

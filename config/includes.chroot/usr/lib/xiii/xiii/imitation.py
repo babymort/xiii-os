@@ -144,7 +144,7 @@ def css_shell(p, cfg):
         return commun + f"""
 /* barre des tâches Windows 11 : acrylique, icônes centrées, pilule sous l'appli active */
 .barre {{ background: {p['barre_fond']}; border-top: 1px solid {p['barre_ligne']}; box-shadow: none; border-radius: 0; }}
-button.tb {{ border-radius: 4px; min-height: 40px; min-width: 44px; padding: 0 4px; margin: 0 1px; }}
+button.tb {{ border-radius: 6px; min-height: 40px; min-width: 44px; padding: 0 4px; margin: 0 1px; }}
 button.tb:hover {{ background: {'rgba(255,255,255,0.65)' if clair else 'rgba(255,255,255,0.07)'}; }}
 button.tb.actif {{ background: {'rgba(255,255,255,0.75)' if clair else 'rgba(255,255,255,0.09)'}; }}
 button.tb.ouvert {{ background: {'rgba(255,255,255,0.75)' if clair else 'rgba(255,255,255,0.09)'}; }}
@@ -154,22 +154,22 @@ button.tb.ouvert {{ background: {'rgba(255,255,255,0.75)' if clair else 'rgba(25
 .onze-recherche label {{ color: {att}; font-size: 13px; }}
 button.tb.b-recherche:hover {{ background: transparent; }}
 button.tb.b-recherche:hover .onze-recherche {{ background: {'#fbfbfb' if clair else 'rgba(255,255,255,0.09)'}; }}
-.onze-etat {{ border-radius: 4px; padding: 0 6px; }}
+.onze-etat {{ border-radius: 6px; padding: 0 6px; }}
 .onze-etat:hover {{ background: {'rgba(255,255,255,0.65)' if clair else 'rgba(255,255,255,0.07)'}; }}
 .onze-etat button.hb {{ padding: 0 3px; min-height: 40px; background: transparent; }}
 .onze-etat button.hb:hover {{ background: transparent; }}
-.horloge-h, .horloge-d {{ font-size: 12px; font-weight: 400; color: {tx}; }}
-.meteo-t {{ font-size: 12px; font-weight: 600; }}
+.horloge-h, .horloge-d {{ font-size: 13px; font-weight: 400; color: {tx}; }}
+.meteo-t {{ font-size: 13px; font-weight: 600; }}
 .coin-bureau {{ border-left: 1px solid {'rgba(0,0,0,0.12)' if clair else 'rgba(255,255,255,0.12)'}; min-width: 6px; margin: 0 0 0 6px; border-radius: 0; }}
 .coin-bureau:hover {{ background: transparent; }}
 /* menu Démarrer : grand panneau acrylique, recherche en haut, pied gris */
-.panneau {{ border-radius: 8px; padding: 22px 26px 0 26px; }}
+.panneau {{ border-radius: 12px; padding: 22px 26px 0 26px; }}
 .menu-pied {{ background: {'rgba(0,0,0,0.035)' if clair else 'rgba(0,0,0,0.18)'}; border-top: 1px solid {bord}; margin: 6px -26px 0 -26px; padding: 12px 34px; border-radius: 0 0 8px 8px; }}
-button.app {{ border-radius: 4px; padding: 10px 2px 6px 2px; }}
+button.app {{ border-radius: 6px; padding: 10px 2px 6px 2px; }}
 button.app:hover {{ background: {'rgba(255,255,255,0.7)' if clair else 'rgba(255,255,255,0.06)'}; }}
-.app-nom {{ font-size: 12px; }}
-button.ligne {{ border-radius: 4px; }}
-button.tuile {{ border-radius: 4px; min-height: 48px; background: {'#fbfbfb' if clair else 'rgba(255,255,255,0.06)'}; }}
+.app-nom {{ font-size: 13px; }}
+button.ligne {{ border-radius: 6px; }}
+button.tuile {{ border-radius: 6px; min-height: 48px; background: {'#fbfbfb' if clair else 'rgba(255,255,255,0.06)'}; }}
 button.tuile.on {{ background: {A}; border-color: {A}; }}
 .avatar {{ background: {'#d9d9d9' if clair else '#4a4a4a'}; }} .avatar label {{ color: {tx}; }}
 """
@@ -185,12 +185,12 @@ button.tuile.on {{ background: {A}; border-color: {A}; }}
 .mac-horloge {{ font-size: 13px; font-weight: 500; }}
 .haut-secteur {{ border-left: none; margin-left: 0; padding-left: 0; }}
 /* menus déroulants de la barre des menus */
-popover.mac-menu > contents {{ padding: 5px; border-radius: 8px; min-width: 230px; background: {'rgba(246,246,246,0.92)' if clair else 'rgba(40,40,40,0.92)'}; }}
-popover.mac-menu button.mac-item {{ background: transparent; border: none; box-shadow: none; border-radius: 4px; padding: 2px 10px; min-height: 22px; }}
+popover.mac-menu > contents {{ padding: 5px; border-radius: 12px; min-width: 230px; background: {'rgba(246,246,246,0.92)' if clair else 'rgba(40,40,40,0.92)'}; }}
+popover.mac-menu button.mac-item {{ background: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 2px 10px; min-height: 22px; }}
 popover.mac-menu button.mac-item:hover {{ background: {A}; }}
 popover.mac-menu button.mac-item:hover label {{ color: #ffffff; }}
 popover.mac-menu button.mac-item label {{ font-size: 13px; }}
-popover.mac-menu .mac-raccourci {{ color: {att}; font-size: 12.5px; }}
+popover.mac-menu .mac-raccourci {{ color: {att}; font-size: 13px; }}
 popover.mac-menu separator {{ margin: 4px 10px; background: {bord}; min-height: 1px; }}
 /* Dock */
 window.barre-dock .barre {{ background: {p['dock_fond']}; border: 1px solid {'rgba(255,255,255,0.55)' if clair else 'rgba(255,255,255,0.14)'}; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); padding: 0 6px; }}
@@ -202,26 +202,26 @@ window.barre-dock button.tb:hover, window.barre-dock button.tb.actif, window.bar
 .dock-sep {{ background: {'rgba(0,0,0,0.18)' if clair else 'rgba(255,255,255,0.22)'}; min-width: 1px; margin: 10px 6px; }}
 /* Launchpad et Spotlight */
 .launchpad {{ background: rgba(0,0,0,0.25); }}
-.launchpad .lp-nom {{ color: #ffffff; font-size: 12.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }}
-.launchpad button.lp-app {{ background: transparent; border: none; box-shadow: none; padding: 8px; border-radius: 16px; }}
+.launchpad .lp-nom {{ color: #ffffff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }}
+.launchpad button.lp-app {{ background: transparent; border: none; box-shadow: none; padding: 8px; border-radius: 12px; }}
 .launchpad button.lp-app:hover {{ background: rgba(255,255,255,0.10); }}
-.launchpad .lp-dossier {{ background: rgba(255,255,255,0.22); border-radius: 18px; padding: 6px; min-width: 76px; min-height: 76px; }}
+.launchpad .lp-dossier {{ background: rgba(255,255,255,0.22); border-radius: 12px; padding: 6px; min-width: 76px; min-height: 76px; }}
 .launchpad popover.lp-dossier-ouvert > contents {{ background: rgba(40,40,44,0.72); border-radius: 26px; border: 1px solid rgba(255,255,255,0.18); }}
 .launchpad entry.lp-nom-dossier {{ background: transparent; border: none; font-size: 20px; font-weight: 600; min-width: 200px; }}
-.launchpad entry {{ background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; color: #ffffff; min-width: 240px; min-height: 28px; }}
+.launchpad entry {{ background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; color: #ffffff; min-width: 240px; min-height: 28px; }}
 .launchpad entry text {{ color: #ffffff; }}
-.lp-point {{ background: rgba(255,255,255,0.35); border-radius: 4px; min-width: 7px; min-height: 7px; padding: 0; border: none; }}
+.lp-point {{ background: rgba(255,255,255,0.35); border-radius: 6px; min-width: 7px; min-height: 7px; padding: 0; border: none; }}
 .lp-point.actif {{ background: #ffffff; }}
-.panneau.spotlight {{ border-radius: 14px; padding: 8px 12px; background: {'rgba(240,240,240,0.88)' if clair else 'rgba(36,36,36,0.88)'}; }}
+.panneau.spotlight {{ border-radius: 12px; padding: 8px 12px; background: {'rgba(240,240,240,0.88)' if clair else 'rgba(36,36,36,0.88)'}; }}
 .panneau.spotlight .recherche {{ background: transparent; border: none; box-shadow: none; min-height: 44px; font-size: 22px; }}
 .panneau.spotlight .recherche text {{ font-size: 22px; }}
 /* menu « Démarrer » quand on y accède quand même (clic droit sur le Launchpad) */
 .panneau {{ border-radius: 12px; }}
-button.app {{ border-radius: 10px; }}
+button.app {{ border-radius: 12px; }}
 .menu-pied {{ border-top: 1px solid {bord}; }}
 button.tuile {{ border-radius: 12px; background: {'rgba(255,255,255,0.7)' if clair else 'rgba(255,255,255,0.08)'}; border: none; box-shadow: 0 1px 2px rgba(0,0,0,0.12); }}
 button.tuile.on {{ background: {A}; }}
-.notif, .toast {{ border-radius: 14px; background: {'rgba(246,246,246,0.88)' if clair else 'rgba(44,44,44,0.88)'}; }}
+.notif, .toast {{ border-radius: 12px; background: {'rgba(246,246,246,0.88)' if clair else 'rgba(44,44,44,0.88)'}; }}
 """
 
 
@@ -233,21 +233,21 @@ def css_parametres(p):
 window.parametres {{ background: {'#f3f3f3' if clair else '#202020'}; }}
 .nav {{ background: transparent; border-right: none; }}
 .nav-titre {{ font-size: 14px; font-weight: 400; color: {tx}; }}
-button.nav-item {{ border-radius: 4px; padding: 7px 10px; }}
+button.nav-item {{ border-radius: 6px; padding: 7px 10px; }}
 button.nav-item:hover {{ background: {'rgba(0,0,0,0.04)' if clair else 'rgba(255,255,255,0.06)'}; }}
 button.nav-item.sel {{ background: {'rgba(0,0,0,0.055)' if clair else 'rgba(255,255,255,0.08)'}; }}
 button.nav-item.sel label {{ color: {tx}; font-weight: 400; }}
 .nav-barre.sel {{ background: {A}; min-height: 16px; min-width: 3px; }}
 .page-titre {{ font-size: 28px; font-weight: 600; color: {tx}; letter-spacing: -0.2px; }}
 button.fil-lien label {{ font-size: 28px; font-weight: 600; color: {att}; }}
-.reglage {{ background: {'#ffffff' if clair else '#2b2b2b'}; border: 1px solid {'rgba(0,0,0,0.06)' if clair else 'rgba(0,0,0,0.2)'}; border-radius: 4px; margin-bottom: 1px; padding: 14px 16px; min-height: 44px; }}
+.reglage {{ background: {'#ffffff' if clair else '#2b2b2b'}; border: 1px solid {'rgba(0,0,0,0.06)' if clair else 'rgba(0,0,0,0.2)'}; border-radius: 6px; margin-bottom: 1px; padding: 14px 16px; min-height: 44px; }}
 button.reglage:hover {{ background: {'#f9f9f9' if clair else '#323232'}; border-color: {'rgba(0,0,0,0.06)' if clair else 'rgba(0,0,0,0.2)'}; }}
 .reglage-titre {{ font-weight: 400; font-size: 14px; }}
-.reglage-sous {{ font-size: 12px; }}
+.reglage-sous {{ font-size: 13px; }}
 .groupe-titre {{ font-weight: 600; font-size: 14px; }}
-.hero {{ background: {'#ffffff' if clair else '#2b2b2b'}; border-radius: 8px; border: 1px solid {bord}; box-shadow: none; }}
+.hero {{ background: {'#ffffff' if clair else '#2b2b2b'}; border-radius: 12px; border: 1px solid {bord}; box-shadow: none; }}
 .hero-grand {{ font-size: 20px; font-weight: 600; color: {tx}; }}
-.info-bulle {{ background: {'#f6f6f6' if clair else '#2b2b2b'}; border-color: {bord}; border-radius: 4px; }}
+.info-bulle {{ background: {'#f6f6f6' if clair else '#2b2b2b'}; border-color: {bord}; border-radius: 6px; }}
 button.vignette.sel {{ border-color: {A}; }}
 """
     return f"""
@@ -267,11 +267,11 @@ button.fil-lien label {{ font-size: 15px; font-weight: 700; color: {att}; }}
 .groupe > .reglage:last-child, .reglage:last-child {{ border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; border-bottom: none; }}
 button.reglage:hover {{ background: {'#fafafa' if clair else '#323232'}; }}
 .reglage-titre {{ font-weight: 400; font-size: 13px; }}
-.reglage-sous {{ font-size: 11.5px; }}
+.reglage-sous {{ font-size: 13px; }}
 .groupe-titre {{ font-weight: 700; font-size: 13px; margin-top: 18px; }}
-.hero {{ background: {'#ffffff' if clair else '#2c2c2c'}; border-radius: 10px; border: none; box-shadow: none; }}
+.hero {{ background: {'#ffffff' if clair else '#2c2c2c'}; border-radius: 12px; border: none; box-shadow: none; }}
 .hero-grand {{ font-size: 17px; font-weight: 700; color: {tx}; }}
-.info-bulle {{ background: {'rgba(0,0,0,0.04)' if clair else 'rgba(255,255,255,0.05)'}; border: none; border-radius: 8px; }}
+.info-bulle {{ background: {'rgba(0,0,0,0.04)' if clair else 'rgba(255,255,255,0.05)'}; border: none; border-radius: 12px; }}
 """
 
 
@@ -283,12 +283,12 @@ def css_gtk3(p):
 * {{ font-family: {p['police_css']}; }}
 headerbar, .titlebar {{ background: {'#f3f3f3' if clair else '#202020'}; border-bottom: none; min-height: 40px; }}
 headerbar .title {{ font-weight: 400; color: {p['texte']}; }}
-button {{ border-radius: 4px; }}
-button.suggested-action, button.default {{ border-radius: 4px; }}
-entry {{ border-radius: 4px; box-shadow: inset 0 -1px {A}; }}
+button {{ border-radius: 6px; }}
+button.suggested-action, button.default {{ border-radius: 6px; }}
+entry {{ border-radius: 6px; box-shadow: inset 0 -1px {A}; }}
 .sidebar row:selected, placessidebar row:selected {{ background: {'rgba(0,0,0,0.06)' if clair else 'rgba(255,255,255,0.08)'}; color: {p['texte']}; box-shadow: inset 3px 0 {A}; }}
-menu, .menu, popover, .context-menu {{ border-radius: 8px; border-color: {'rgba(0,0,0,0.12)' if clair else 'rgba(255,255,255,0.12)'}; }}
-menuitem:hover, menu menuitem:hover {{ background: {'rgba(0,0,0,0.05)' if clair else 'rgba(255,255,255,0.07)'}; color: {p['texte']}; border-radius: 4px; }}
+menu, .menu, popover, .context-menu {{ border-radius: 12px; border-color: {'rgba(0,0,0,0.12)' if clair else 'rgba(255,255,255,0.12)'}; }}
+menuitem:hover, menu menuitem:hover {{ background: {'rgba(0,0,0,0.05)' if clair else 'rgba(255,255,255,0.07)'}; color: {p['texte']}; border-radius: 6px; }}
 """
     return f"""
 * {{ font-family: {p['police_css']}; }}
@@ -298,8 +298,8 @@ button {{ border-radius: 6px; }}
 button.suggested-action, button.default {{ border-radius: 6px; }}
 .sidebar, placessidebar, stacksidebar {{ background: {'#e8e8e8' if clair else '#2a2a2a'}; }}
 .sidebar row:selected, placessidebar row:selected {{ background: {'rgba(0,0,0,0.10)' if clair else 'rgba(255,255,255,0.12)'}; color: {p['texte']}; border-radius: 6px; }}
-menu, .menu, popover, .context-menu {{ border-radius: 8px; }}
-menuitem:hover, menu menuitem:hover {{ background: {A}; color: #ffffff; border-radius: 4px; }}
+menu, .menu, popover, .context-menu {{ border-radius: 12px; }}
+menuitem:hover, menu menuitem:hover {{ background: {A}; color: #ffffff; border-radius: 6px; }}
 """
 
 

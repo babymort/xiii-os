@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Vérification d'offload
+Name=Vérification de copie XIII
 Comment=Sommes de contrôle et comparaison source / copie (MHL), comme BACKUPO XIII
 Exec=xiii-somme %F
 Icon=xiii-somme

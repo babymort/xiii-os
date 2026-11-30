@@ -1,4 +1,4 @@
-# OS XIII — Centre de logiciels XIII : un catalogue choisi pour la production et le quotidien (paquets Debian, Flathub,
+# OS XIII — Logiciels XIII : un catalogue choisi pour la production et le quotidien (paquets Debian, Flathub,
 # GitHub), plus toute la logithèque Flathub en recherche. Installer / ouvrir / retirer en un clic, sans terminal.
 # Application développée par Matthieu Lamotte.
 import os, sys, json, re, shutil, subprocess, threading, urllib.request, urllib.parse, time
@@ -200,7 +200,7 @@ class Centre(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".logiciel { padding: 12px; } .etat-ok { color: #6fdc8c; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Centre de logiciels XIII"); self.win.set_default_size(1120, 760)
+        self.win = Gtk.ApplicationWindow(application=self, title="Logiciels XIII"); self.win.set_default_size(1120, 760)
         self.volet = Volet("Logiciels", "Installer, ouvrir, retirer — sans terminal")
         self.volet.ajouter("accueil", "house", "Accueil", rappel=self.p_accueil)
         self.volet.ajouter("partout", "search", "Rechercher partout", rappel=lambda: self.p_partout(""))
@@ -286,7 +286,7 @@ class Centre(Gtk.Application):
             for k, val in lignes:
                 if val:
                     r = boite(False, 10); r.append(label(k, "attenue", "petit")); r.append(label(str(val), "petit", selectable=True, hexpand=True, xalign=1, ellipsize=True)); info.append(r)
-            if F.get("description"): info.append(label(F["description"][:2000], wrap=True, margin_top=6))
+            if F.get("description"): info.append(label(F["description"][:2000], wrap=True, margin_top=8))
             if not any(v_ for _, v_ in lignes) and not F.get("description"): info.append(label("Pas d'informations supplémentaires.", "attenue"))
             for u in F.get("captures", []):
                 S.en_fond(image_locale, lambda p: (caps.append(vignette(p, 420, 236)), csc.set_size_request(-1, 250)) if isinstance(p, str) else None, u)
@@ -309,7 +309,7 @@ class Centre(Gtk.Application):
                         except Exception as e_: err.append(x[1])
                     return manq, err
                 S.en_fond(fond, lambda r: (pb.set_fraction(1), etat.set_text(("Rien à installer : tout est déjà là ✓" if not r[0] else
-                                                                            ("Installé ✓" if not r[1] else "Terminé, sauf : " + ", ".join(r[1]))) if isinstance(r, tuple) else "Erreur : %s" % r)))
+                                                                            ("Installé ✓" if not r[1] else "Terminé, sauf : " + ", ".join(r[1]))) if isinstance(r, tuple) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r)))
             h.append(bouton("Tout installer", "download", "pilule", rappel=tout)); c.append(h)
             c.append(label(" · ".join(x[1] for x in X), "petit", wrap=True))
             if note: c.append(label(note, "petit", "attenue", wrap=True))
@@ -353,7 +353,7 @@ class Centre(Gtk.Application):
         def go():
             vider(zone); zone.append(Gtk.Spinner(spinning=True))
             S.en_fond(lambda: installer(src, lambda t: GLib.idle_add(lambda: (etat.set_text(t), False)[1])),
-                      lambda r: (etat.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "Installé ✓"), S.en_fond(lambda: installe(src), maj)))
+                      lambda r: (etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Installé ✓"), S.en_fond(lambda: installe(src), maj)))
         S.en_fond(lambda: installe(src), maj)
         return c
 
@@ -407,7 +407,7 @@ class Centre(Gtk.Application):
                 detail = ", ".join((x if isinstance(x, str) else "%s → %s" % (x[0].split("/")[1], x[2])) for x in L[:6]) + (" et %d autres" % (len(L) - 6) if len(L) > 6 else "")
                 r = boite(False, 10, "reglage"); r.append(ico(ic, 20, "c")); t = boite(True, 0, hexpand=True); t.append(label(nom, "gras"))
                 t.append(label(("%d à mettre à jour : %s" % (len(L), detail)) if L else "À jour ✓", "petit", "attenue", wrap=True)); r.append(t); zone.append(r)
-            zone.append(label(("%d mise%s à jour disponible%s." % (n, "s" if n > 1 else "", "s" if n > 1 else "")) if n else "Tout est à jour.", "gras", margin_top=6))
+            zone.append(label(("%d mise%s à jour disponible%s." % (n, "s" if n > 1 else "", "s" if n > 1 else "")) if n else "Tout est à jour.", "gras", margin_top=8))
         S.en_fond(a_mettre_a_jour, rendu)
         def tout():
             pb.set_visible(True); pb.pulse()

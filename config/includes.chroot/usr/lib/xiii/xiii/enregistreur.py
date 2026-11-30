@@ -1,4 +1,4 @@
-# OS XIII — XIII Enregistreur : enregistrer l'écran (entier ou une zone) avec la webcam incrustée dans un coin,
+# OS XIII — Enregistreur XIII : enregistrer l'écran (entier ou une zone) avec la webcam incrustée dans un coin,
 # le micro et le son de l'ordinateur. À l'arrêt, tout est assemblé en un seul MP4 (H.264 + AAC), rangé dans le projet actif
 # (06_Exports) ou dans Vidéos, puis : regarder, ouvrir le dossier, envoyer (Envoi XIII / Transferts XIII).
 #   xiii-enregistreur            fenêtre de réglages
@@ -97,7 +97,7 @@ def arreter():
 
 
 def fin_notif(f):
-    r = subprocess.run(["notify-send", "-a", "XIII Enregistreur", "-i", "xiii-enregistreur", "--wait", "-A", "voir=Regarder", "-A", "dossier=Ouvrir le dossier", "-A", "envoyer=Envoyer",
+    r = subprocess.run(["notify-send", "-a", "Enregistreur XIII", "-i", "xiii-enregistreur", "--wait", "-A", "voir=Regarder", "-A", "dossier=Ouvrir le dossier", "-A", "envoyer=Envoyer",
                         "Enregistrement prêt", os.path.basename(f)], capture_output=True, text=True, timeout=600).stdout.strip()
     if r == "voir": S.detacher(["xiii-lecteur", f])
     elif r == "dossier": S.detacher(["xiii-fichiers", f])
@@ -110,7 +110,7 @@ class Enregistreur(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".compte { font-size: 96px; font-weight: 800; color: #f0b378; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="XIII Enregistreur", default_width=580, default_height=780)
+        self.win = Gtk.ApplicationWindow(application=self, title="Enregistreur XIII", default_width=580, default_height=780)
         sc, v = page("Enregistreur", "Écran, webcam incrustée, micro et son de l'ordinateur — un seul fichier MP4 à la fin", "circle-dot")
         self.win.set_child(sc); c = config.charger()
         if en_cours():
@@ -144,7 +144,7 @@ class Enregistreur(Gtk.Application):
             t = demarrer(*args)
             if not t: self.etat.set_text("Zone annulée."); self.win.present(); return False
             def attente():
-                r = subprocess.run(["notify-send", "-a", "XIII Enregistreur", "-i", "xiii-enregistreur", "-u", "critical", "--wait", "-A", "stop=Arrêter", "● Enregistrement en cours",
+                r = subprocess.run(["notify-send", "-a", "Enregistreur XIII", "-i", "xiii-enregistreur", "-u", "critical", "--wait", "-A", "stop=Arrêter", "● Enregistrement en cours",
                                     "Cliquez sur « Arrêter » pour terminer"], capture_output=True, text=True).stdout.strip()
                 if r == "stop" and en_cours(): GLib.idle_add(self.stop)
             threading.Thread(target=attente, daemon=True).start()
@@ -153,7 +153,7 @@ class Enregistreur(Gtk.Application):
 
     def stop(self):
         self.win.present(); self.etat.set_text("Assemblage de la vidéo…")
-        S.en_fond(arreter, lambda f: (self.etat.set_text(("Erreur : %s" % f) if isinstance(f, Exception) else "Enregistré : %s" % f),
+        S.en_fond(arreter, lambda f: (self.etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % f) if isinstance(f, Exception) else "Enregistré : %s" % f),
                                       threading.Thread(target=fin_notif, args=(f,), daemon=True).start() if isinstance(f, str) else None))
         return False
 

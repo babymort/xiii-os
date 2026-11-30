@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Assistant de synthèse
+Name=Synthèse XIII
 Comment=Enregistrer, transcrire et résumer une réunion, un brief ou une interview
 Exec=xiii-synthese
 Icon=audio-input-microphone

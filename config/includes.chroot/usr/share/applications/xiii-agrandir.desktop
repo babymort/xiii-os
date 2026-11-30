@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Agrandir XIII
-Comment=Agrandir photos et vidéos ×2 ou ×4 par IA (Real-ESRGAN, comme Upscayl)
+Comment=Agrandir photos et vidéos ×2 ou ×4 par IA, hors ligne
 Exec=xiii-agrandir %F
 Icon=xiii-agrandir
 Type=Application

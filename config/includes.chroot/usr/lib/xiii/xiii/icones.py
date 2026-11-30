@@ -13,13 +13,13 @@ from .ui import *
 
 NUANCIER = ["#f0b378", "#f5a623", "#ff7a59", "#e57373", "#e05a8a", "#ba68c8", "#9fa8ff", "#4fc3f7", "#3d8bfd", "#26c6b5", "#81c784", "#d4e157", "#ffffff", "#b0bec5", "#1d1b19"]
 CSS = """
-.ic-grille gridview > child { padding: 6px 2px; border-radius: 10px; }
+.ic-grille gridview > child { padding: 6px 2px; border-radius: 12px; }
 .ic-grille gridview > child:selected { background: alpha(@accent_bg_color, .25); }
-.ic-nom { font-size: 10.5px; }
+.ic-nom { font-size: 13px; }
 .ic-apercu { border-radius: 22px; padding: 18px; background: alpha(currentColor, .05); }
 .ic-barre-sombre { background: #1c1b1a; border-radius: 12px; padding: 6px 10px; }
 .ic-barre-claire { background: #f3f1ee; border-radius: 12px; padding: 6px 10px; }
-.ic-perso { font-size: 10px; font-weight: 700; color: @accent_bg_color; }
+.ic-perso { font-size: 13px; font-weight: 700; color: @accent_bg_color; }
 button.nuance { min-width: 20px; min-height: 20px; padding: 0; border-radius: 50%; border: 2px solid alpha(currentColor, .15); }
 """
 
@@ -37,16 +37,16 @@ class Icones(Gtk.Application):
         racine = boite(False, 0); self.win.set_child(racine)
         # ---- volet des applis
         nav = boite(True, 8, "volet", "nav", margin_top=4); nav.set_size_request(290, -1)
-        nav.append(label("Icônes", "titre-astoria", margin_start=6))
-        nav.append(label("Choisissez une appli, puis son nouveau logo", "petit", "attenue", margin_start=6, wrap=True, largeur=30))
+        nav.append(label("Icônes", "titre-astoria", margin_start=8))
+        nav.append(label("Choisissez une appli, puis son nouveau logo", "petit", "attenue", margin_start=8, wrap=True, largeur=30))
         self.q_app = Gtk.SearchEntry(placeholder_text="Rechercher une appli"); self.q_app.connect("search-changed", lambda *_: self.remplir_applis()); nav.append(self.q_app)
         self.l_applis = Gtk.ListBox(); self.l_applis.add_css_class("navigation-sidebar")
         self.l_applis.connect("row-selected", self.appli_choisie)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.l_applis); nav.append(sc)
-        nav.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=6, wrap=True, largeur=30))
+        nav.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=8, wrap=True, largeur=30))
         racine.append(nav); racine.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         # ---- partie droite
-        d = boite(True, 14, margin_start=22, margin_end=22, margin_top=18, margin_bottom=14, hexpand=True); racine.append(d)
+        d = boite(True, 14, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16, hexpand=True); racine.append(d)
         haut = boite(False, 22); d.append(haut)
         self.grand = Gtk.Image(); self.grand.set_pixel_size(112); ap = boite(False, 0, "ic-apercu"); ap.append(self.grand); haut.append(ap)
         col = boite(True, 8, hexpand=True, valign=Gtk.Align.CENTER); haut.append(col)
@@ -74,13 +74,13 @@ class Icones(Gtk.Application):
             b.connect("clicked", lambda _b, c=c: self.regler(couleur=c)); nu.append(b)
         r.append(nu)
         self.b_couleur = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False)); self.b_couleur.connect("notify::rgba", lambda b, _p: self.regler(couleur=hexa(b.get_rgba()))); r.append(self.b_couleur)
-        r.append(label("Trait", "gras", margin_start=10))
+        r.append(label("Trait", "gras", margin_start=12))
         self.s_trait = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.75, 3, 0.25); self.s_trait.set_value(self.epaisseur); self.s_trait.set_size_request(130, -1)
         self.s_trait.connect("value-changed", lambda s: self.regler(epaisseur=s.get_value())); r.append(self.s_trait)
         r2 = boite(False, 14); d.append(r2)
         r2.append(label("Fond", "gras"))
         self.d_fond = Gtk.DropDown.new_from_strings([n for _, n in IP.FONDS]); self.d_fond.connect("notify::selected", lambda dd, _p: self.regler(fond=IP.FONDS[dd.get_selected()][0])); r2.append(self.d_fond)
-        r2.append(label("Couleur du fond", "gras", margin_start=10))
+        r2.append(label("Couleur du fond", "gras", margin_start=12))
         self.b_fond = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False)); self.b_fond.connect("notify::rgba", lambda b, _p: self.regler(couleur_fond=hexa(b.get_rgba()))); r2.append(self.b_fond)
         rg = Gdk.RGBA(); rg.parse(self.couleur_fond); self.b_fond.set_rgba(rg)
         rg = Gdk.RGBA(); rg.parse(self.couleur); self.b_couleur.set_rgba(rg)
@@ -109,7 +109,7 @@ class Icones(Gtk.Application):
         for a in apps.toutes():
             if q and q not in sans_accents(a.get_display_name()): continue
             row = Gtk.ListBoxRow(); row._app = a
-            bx = boite(False, 10, margin_top=4, margin_bottom=4, margin_start=6, margin_end=6)
+            bx = boite(False, 10, margin_top=4, margin_bottom=4, margin_start=8, margin_end=8)
             bx.append(gicon_image(a.get_icon(), 24)); bx.append(label(a.get_display_name(), ellipsize=True, hexpand=True, largeur=22))
             if IP.personnalisee(a): bx.append(label("PERSO", "ic-perso"))
             row.set_child(bx); self.l_applis.append(row); self._lignes.append(row)

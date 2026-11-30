@@ -211,7 +211,7 @@ def fenetre(x, fichiers):
         def do_activate(self):
             preparer(".pack-ico { margin: 6px; }")
             w = Gtk.ApplicationWindow(application=self, title=nom); w.set_default_size(460, -1); self.w = w
-            v = boite(True, 12, margin_top=22, margin_bottom=20, margin_start=24, margin_end=24); w.set_child(v)
+            v = boite(True, 12, margin_top=24, margin_bottom=20, margin_start=24, margin_end=24); w.set_child(v)
             h = boite(False, 16); im = Gtk.Image.new_from_icon_name("xiii-pack-" + cle); im.set_pixel_size(64); im.add_css_class("pack-ico"); h.append(im)
             c = boite(True, 4, valign=Gtk.Align.CENTER); c.append(label(nom, "page-titre")); c.append(label(desc, "attenue", wrap=True)); h.append(c); v.append(h)
             v.append(label("Premier lancement : %s est téléchargé et installé une seule fois, puis il s'ouvre." % nom, wrap=True))

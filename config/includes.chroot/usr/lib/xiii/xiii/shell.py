@@ -549,7 +549,7 @@ class Shell(Gtk.Application):
         self.taches = boite(False, 2)
         for x in (self.b_start, self.b_cherche, self.b_vue, self.taches): self.groupe.append(x)
         # droite : horloge + notifications
-        droite = boite(False, 2, margin_end=6)
+        droite = boite(False, 2, margin_end=8)
         self.b_heure = Gtk.Button(); self.b_heure.add_css_class("tb")
         hv = boite(True, 0, valign=Gtk.Align.CENTER)
         self.l_heure = label("", "horloge-h", xalign=1); self.l_date = label("", "horloge-d", xalign=1)
@@ -817,7 +817,7 @@ class Shell(Gtk.Application):
         """Aperçus des fenêtres d'une appli au-dessus de son bouton : clic = afficher, croix = fermer.
         Côte à côte quand elles sont peu nombreuses (comme Windows), en colonne au-delà de 4."""
         pop = Gtk.Popover(has_arrow=False, autohide=autohide); pop.set_parent(b); pop.set_position(self.cote_popover())
-        v = boite(len(fs) > 4, 6, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        v = boite(len(fs) > 4, 6, margin_top=8, margin_bottom=8, margin_start=8, margin_end=8)
         for f in fs:
             c = boite(True, 6, "carte"); c.set_size_request(220, -1)
             h = boite(False, 8); h.append(gicon_image(a.get_icon(), 16) if a else ico("app-window", 16)); h.append(label(f.titre or nom, "petit", "gras", hexpand=True, ellipsize=True, largeur=28))
@@ -898,7 +898,7 @@ class Shell(Gtk.Application):
     def construire_haut(self):
         for k in ("wifi", "bluetooth", "son", "batterie", "centre", "alim"): self.boutons_panneaux.pop(k, None)
         cb = Gtk.CenterBox(); cb.add_css_class("haut"); cb.set_size_request(-1, HH)
-        g = boite(False, 4, margin_start=6)
+        g = boite(False, 4, margin_start=8)
         # secteur 1 : accueil · logo · projet (comme la barre du haut de la suite : 🏠 · logo · document)
         g.append(self.bouton_survol("house", "Démarrer", lambda: self.basculer("demarrer"),
                                    [("layout-grid", "Toutes les applications", lambda: self.basculer("demarrer-toutes")),
@@ -913,7 +913,7 @@ class Shell(Gtk.Application):
         self.b_projet.connect("clicked", lambda *_: self.menu_projets())
         clic_droit(self.b_projet, self.menu_projets)
         g.append(self.b_projet)
-        self.l_titre = label("", "haut-titre", ellipsize=True, largeur=60, margin_start=6); g.append(self.l_titre)
+        self.l_titre = label("", "haut-titre", ellipsize=True, largeur=60, margin_start=8); g.append(self.l_titre)
         cb.set_start_widget(g)
         centre = boite(False, 10)
         centre.append(self.selecteur_modes())
@@ -925,7 +925,7 @@ class Shell(Gtk.Application):
         centre.append(self.l_tournage)
         self.l_tc = label("", "timecode"); centre.append(self.l_tc)
         cb.set_center_widget(centre)
-        d = boite(False, 2, margin_end=6)
+        d = boite(False, 2, margin_end=8)
         # secteur 2 : rechercher · Suite XIII · fichiers · Claude (libellés au survol, comme dans la suite)
         outils = boite(False, 2)
         self.haut_applis = boite(False, 2, valign=Gtk.Align.CENTER); outils.append(self.haut_applis)     # applis ouvertes (option)
@@ -1011,7 +1011,7 @@ class Shell(Gtk.Application):
             sec = self.ecrans.secondaires() if getattr(self, "ecrans", None) else []
             if sec:
                 from .ecrans import nom as nom_ecran, description
-                v.append(Gtk.Separator(margin_top=6, margin_bottom=4))
+                v.append(Gtk.Separator(margin_top=8, margin_bottom=4))
                 v.append(label("Mode de l'écran principal ci-dessus · autres écrans :", "section", margin_start=8))
                 modes_e = dict(self.cfg.get("modes_ecrans") or {})
                 for i, m in enumerate(sec):
@@ -1299,14 +1299,14 @@ class Shell(Gtk.Application):
         return True
 
     def rappels_agenda(self):
-        """Rappels de XIII Calendrier, même fenêtre fermée."""
+        """Rappels de Calendrier XIII, même fenêtre fermée."""
         if S.DEMO or not os.path.exists(os.path.expanduser("~/.local/share/xiii/agenda.json")): return True
         try:
             from . import agenda
             import datetime as _dt
             for e in agenda.rappels_a_venir():
                 h = _dt.datetime.fromisoformat(e["debut"]).strftime("%H:%M")
-                S.detacher(["notify-send", "-a", "XIII Calendrier", "-i", "xiii-calendrier", "-u", "critical" if e.get("rappel") in (0, 5) else "normal",
+                S.detacher(["notify-send", "-a", "Calendrier XIII", "-i", "xiii-calendrier", "-u", "critical" if e.get("rappel") in (0, 5) else "normal",
                             "%s à %s" % (e["titre"], h), e.get("lieu") or "Dans %d min" % int(e["rappel"])])
         except Exception as ex:
             print("rappels agenda :", ex)
@@ -1935,7 +1935,7 @@ def vue_menu(v=None):
         except OSError: pass
         return v
     try: return open(f).read().strip()
-    except OSError: return "categories"
+    except OSError: return "az"
 
 # ======================================================================================================== MENU DÉMARRER
 class MenuDemarrer:
@@ -1970,6 +1970,13 @@ class MenuDemarrer:
         h = boite(False, 6); h.append(label("Épinglé" if onze else "Épinglées", "gras", hexpand=True))
         h.append(bouton("Toutes les applications", "chevron-right", "fantome", taille=14, rappel=lambda: self.vue("toutes"))); acc.append(h)
         self.grille_ep = self.flow(self.COLS); acc.append(self.grille_ep)
+        # espaces : les familles d'outils (Échanges, Photo, Vidéo et son, Plateau…), sous les épingles
+        he = boite(False, 6); he.append(label("Espaces", "gras", hexpand=True)); acc.append(he)
+        self.grille_esp = self.flow(4); acc.append(self.grille_esp)
+        for f in sorted(os.listdir("/usr/share/applications")) if os.path.isdir("/usr/share/applications") else []:
+            if f.startswith("xiii-espace-") and f.endswith(".desktop"):
+                a = Gio.DesktopAppInfo.new(f)
+                if a: self.grille_esp.append(self.tuile_app(a))
         self.bloc_rec = boite(True, 8)
         h2 = boite(False, 6); h2.append(label("Recommandé" if onze else "Recommandés", "gras", hexpand=True)); self.bloc_rec.append(h2)
         self.grille_rec = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=4, homogeneous=True)
@@ -1986,6 +1993,7 @@ class MenuDemarrer:
         self.seg_cat.connect("toggled", lambda b: b.get_active() and (self.sous.set_visible_child_name("cats"), vue_menu("categories")))
         self.seg_az.connect("toggled", lambda b: b.get_active() and (self.sous.set_visible_child_name("az"), vue_menu("az")))
         sg = boite(False, 4); sg.append(self.seg_cat); sg.append(self.seg_az); h.append(sg); tt.append(h)
+        sg.set_visible(False)          # liste A – Z seule : les familles d'outils sont dans les espaces
         self.sous = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.grille_cat = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True, valign=Gtk.Align.START)
         self.sous.add_named(defilant(self.grille_cat), "cats")
@@ -2112,12 +2120,12 @@ class MenuDemarrer:
             l = sans_accents(a.get_display_name()[:1]).upper()
             l = l if l.isalpha() else "#"
             if l != lettre:
-                lettre = l; self.liste_az.append(label(l, "accent", "gras", margin_top=6, margin_start=10))
+                lettre = l; self.liste_az.append(label(l, "accent", "gras", margin_top=8, margin_start=12))
             b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat")
             bx = boite(False, 12); bx.append(gicon_image(a.get_icon(), 26)); bx.append(label(a.get_display_name(), ellipsize=True))
             b.set_child(bx); b.connect("clicked", lambda _b, a=a: self.lancer(a)); clic_droit_w(b, lambda w, a=a: self.menu_app(w, a))
             self.liste_az.append(b)
-        az = vue_menu() == "az"
+        az = True
         (self.seg_az if az else self.seg_cat).set_active(True)
         self.sous.set_visible_child_name("az" if az else "cats")
 

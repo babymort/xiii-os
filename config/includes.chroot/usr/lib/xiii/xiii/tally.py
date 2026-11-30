@@ -11,7 +11,7 @@ from . import tally_moteur as T
 
 COUL = {T.PROGRAMME: "#d50000", T.PREVIEW: "#00a344", T.REPOS: None}
 CSS = """
-.tuile { border-radius: 16px; padding: 14px; min-width: 150px; min-height: 118px; border: 2px solid alpha(currentColor, .14); background: alpha(currentColor, .04); }
+.tuile { border-radius: 12px; padding: 14px; min-width: 150px; min-height: 118px; border: 2px solid alpha(currentColor, .14); background: alpha(currentColor, .04); }
 .tuile.programme { background: #d50000; border-color: #ff5252; color: #fff; }
 .tuile.preview { background: #00a344; border-color: #3ddc84; color: #fff; }
 .tuile-num { font-size: 34pt; font-weight: 900; }
@@ -72,7 +72,7 @@ class Tally(Gtk.Application):
         g.append(label("Tally XIII", "hero-grand"))
         g.append(label("Les cadreurs scannent le QR code avec leur téléphone, choisissent leur caméra : l'écran passe au rouge à l'antenne, au vert en preview.", "attenue", wrap=True))
         self.l_url = label("", "accent", "gras"); g.append(self.l_url)
-        rb = boite(False, 8, margin_top=6)
+        rb = boite(False, 8, margin_top=8)
         rb.append(bouton("Copier l'adresse", "copy", "fantome", taille=14, rappel=lambda: Gdk.Display.get_default().get_clipboard().set_text(self.moteur.url())))
         rb.append(bouton("Ouvrir ici", "external-link", "fantome", taille=14, rappel=lambda: Gio.AppInfo.launch_default_for_uri(self.moteur.url(), None)))
         rb.append(bouton("Quitter Tally", "power", "plat", taille=14, rappel=lambda: self.activate_action("quitter", None)))
@@ -220,7 +220,7 @@ class Tally(Gtk.Application):
 
     def menu_camera(self, parent, k, c):
         pop = Gtk.Popover(); pop.set_parent(parent)
-        v = boite(True, 8, margin_top=10, margin_bottom=10, margin_start=10, margin_end=10)
+        v = boite(True, 8, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
         e = Gtk.Entry(text=self.moteur.r.get("noms", {}).get(str(k), "") or "", placeholder_text=c["nom"] or "Nom de la caméra %d" % k)
         def nommer(*_):
             n = dict(self.moteur.r.get("noms", {})); n[str(k)] = e.get_text().strip(); self.regler(noms=n); pop.popdown()
@@ -255,7 +255,7 @@ class Tally(Gtk.Application):
     def editer_source(self, parent, i):
         s = self.moteur.r["sources"][i]
         pop = Gtk.Popover(); pop.set_parent(parent)
-        g = Gtk.Grid(row_spacing=6, column_spacing=8, margin_top=10, margin_bottom=10, margin_start=10, margin_end=10)
+        g = Gtk.Grid(row_spacing=6, column_spacing=8, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
         champs = [("nom", "Nom affiché", False), ("ip", "Adresse IP", False), ("port", "Port", False)]
         if s["type"] == "tricaster": champs += [("utilisateur", "Utilisateur", False), ("mot_de_passe", "Mot de passe", True)]
         E = {}
@@ -343,7 +343,7 @@ def reglage_simple(ic, titre, sous, droite):
 
 
 def info(t):
-    b = boite(False, 10, "info-bulle", margin_top=6); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
+    b = boite(False, 10, "info-bulle", margin_top=8); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
 
 
 BOITIER = False

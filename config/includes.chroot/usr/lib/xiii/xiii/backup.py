@@ -153,7 +153,7 @@ class Moteur:
             t["etat"] = "erreur" if erreurs else "fini"; t["fraction"] = 1
             t["texte"] = ("%d fichier(s) · %s · %s ✓" % (len(lignes), S.humain(sum(l[1] for l in lignes)), "2 copies vérifiées" if dst2 else "copie vérifiée")) if not erreurs else ("%d fichier(s) différent(s) !" % erreurs)
         except Exception as e:
-            t["etat"] = "erreur"; t["texte"] = "Erreur : %s" % e
+            t["etat"] = "erreur"; t["texte"] = "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e
         S.progres("xiii-modes.desktop", None)
         self._apres(t)
 

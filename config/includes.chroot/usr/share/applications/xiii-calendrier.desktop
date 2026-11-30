@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=XIII Calendrier
+Name=Calendrier XIII
 Comment=Agenda avec rappels, agendas Google et Outlook, jours de tournage du plan de travail
 Exec=xiii-calendrier %F
 Icon=xiii-calendrier

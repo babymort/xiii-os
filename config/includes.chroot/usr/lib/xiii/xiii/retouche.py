@@ -1,4 +1,4 @@
-# OS XIII — retouche photo de base (comme Photos de Windows 11 / macOS) pour XIII Photos (touche E) :
+# OS XIII — retouche photo de base (comme Photos de Windows 11 / macOS) pour Photos XIII (touche E) :
 # pivoter, redresser, recadrer (format libre ou 1:1, 4:3, 3:2, 16:9, 9:16), lumière, contraste, saturation, chaleur,
 # netteté, vignettage, filtres (N&B, sépia, vif, doux, froid, film). L'original n'est jamais modifié :
 # « Enregistrer une copie » crée « photo (retouchée).jpg » à côté, avec les infos de prise de vue (EXIF).

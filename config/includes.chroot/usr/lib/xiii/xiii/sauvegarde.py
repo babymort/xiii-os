@@ -157,7 +157,7 @@ def fenetre():
             v.append(label("Ce qui est sauvegardé", "section"))
             for p in c["sources"]:
                 r = boite(False, 8, "reglage"); r.append(ico("folder", 16, "c")); r.append(label(p.replace(os.path.expanduser("~"), "~"), hexpand=True))
-                r.append(bouton(None, "x", "plat", rappel=lambda p=p: (c["sources"].remove(p), sauver(c), self.rendu()))); v.append(r)
+                r.append(bouton(None, "x", "plat", tip="Retirer", rappel=lambda p=p: (c["sources"].remove(p), sauver(c), self.rendu()))); v.append(r)
             v.append(bouton("Ajouter un dossier…", "plus", "fantome", rappel=self.ajouter_source))
             v.append(label("Où", "section"))
             for d in c.get("destinations", []):
@@ -228,7 +228,7 @@ def fenetre():
                 return r
             def fin(r):
                 self.pb.set_fraction(1)
-                self.etat.set_text(("Sauvegardé ✓ — %s fichiers, %s ajoutés%s" % (r.get("fichiers"), humain(r.get("ajoute", 0)), " (quelques fichiers illisibles ignorés)" if r.get("partiel") else "")) if r.get("ok") else "Erreur : %s" % r.get("erreur"))
+                self.etat.set_text(("Sauvegardé ✓ — %s fichiers, %s ajoutés%s" % (r.get("fichiers"), humain(r.get("ajoute", 0)), " (quelques fichiers illisibles ignorés)" if r.get("partiel") else "")) if r.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r.get("erreur"))
                 GLib.timeout_add_seconds(3, lambda: (self.rendu(), False)[1])
             threading.Thread(target=lambda: (lambda r: GLib.idle_add(fin, r))(fond()), daemon=True).start()
 
@@ -253,7 +253,7 @@ def fenetre():
                 def fond():
                     try: r = restaurer(d, snap, chemin)
                     except Exception as e: r = e
-                    GLib.idle_add(lambda: (et.set_text(("Restauré dans « %s » ✓ (vos fichiers actuels ne sont pas touchés)" % r) if isinstance(r, str) else "Erreur : %s" % r), False)[1])
+                    GLib.idle_add(lambda: (et.set_text(("Restauré dans « %s » ✓ (vos fichiers actuels ne sont pas touchés)" % r) if isinstance(r, str) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r), False)[1])
                 threading.Thread(target=fond, daemon=True).start()
             def go(*_):
                 vider(res); et.set_text("Recherche…")

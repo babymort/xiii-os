@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Diagnostic OS XIII
+Name=Diagnostic XIII
 Comment=Rapport à envoyer quand quelque chose ne marche pas (version, cloud, heure, erreurs)
 Exec=xiii-diagnostic
 Icon=xiii-diagnostic

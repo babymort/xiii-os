@@ -134,7 +134,7 @@ class Blackmagic(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".barre-web { padding: 6px 10px; } .etat-ok { color: #6fdc8c; } "
-                 ".atem-bouton { border-radius: 10px; background: alpha(currentColor, .06); border: 1px solid alpha(currentColor, .15); } "
+                 ".atem-bouton { border-radius: 12px; background: alpha(currentColor, .06); border: 1px solid alpha(currentColor, .15); } "
                  ".atem-pgm { background: #d93b3b; border-color: #ff6b6b; } .atem-pgm label { color: white; } "
                  ".atem-pvw { background: #2f9e44; border-color: #51cf66; } .atem-pvw label { color: white; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Blackmagic XIII"); self.win.set_default_size(1240, 800)
@@ -269,7 +269,7 @@ class Blackmagic(Gtk.Application):
                 b.set_child(label(et["courts"].get(src) or str(src), "gras", xalign=0.5)); b.set_tooltip_text("%s%s" % (et["noms"].get(src, src), (" — touche %d%s" % (i + 1, " + Maj" if cle == "programme" else "")) if i < 9 else ""))
                 b.set_size_request(74, 54); b.connect("clicked", lambda _b, s_=src, f_=fn: f_(s_)); g.append(b)
             z.append(g)
-        r = boite(False, 10, margin_top=6)
+        r = boite(False, 10, margin_top=8)
         for t_, ic, fn, css in (("CUT", "scissors", self.atem.cut, "atem-cut"), ("AUTO", "blend", self.atem.auto, "atem-auto"), ("NOIR", "moon", self.atem.noir, "atem-ftb")):
             b = bouton(t_, ic, "pilule" if t_ != "NOIR" else "fantome", rappel=fn); b.set_size_request(120, 48)
             if t_ == "NOIR" and et["noir"]: b.add_css_class("atem-pgm")
@@ -370,7 +370,7 @@ class Blackmagic(Gtk.Application):
         pb = Gtk.ProgressBar(show_text=True); v.append(pb); pb.set_text("Recherche de la dernière version…")
         def progres(f, t): GLib.idle_add(lambda: (pb.set_fraction(f), pb.set_text(t), False)[2])
         S.en_fond(lambda: installer_companion(progres),
-                  lambda r: (pb.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "Companion %s installé" % r), self.page("companion") if not isinstance(r, Exception) else None))
+                  lambda r: (pb.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Companion %s installé" % r), self.page("companion") if not isinstance(r, Exception) else None))
 
     # ------------------------------------------------------------------ outils web intégrés
     def bloc_web(self, v, k, typ):

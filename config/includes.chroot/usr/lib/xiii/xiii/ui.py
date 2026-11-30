@@ -5,6 +5,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 from . import theme, i18n
 i18n.installer()          # interface en anglais si la langue d'affichage est l'anglais
 
+PICTO = {"⚠": "#e8a33d", "✓": "#3fb950", "✅": "#3fb950", "✗": "#e5534b", "●": "#e5534b"}
 ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a"}
 
 def couleurs(cfg):
@@ -50,6 +51,10 @@ def _astoria(l, _p=None):
 def label(txt, *classes, xalign=0, wrap=False, ellipsize=False, markup=False, largeur=None, **kw):
     l = Gtk.Label(xalign=xalign, **kw)
     if ASTORIA & set(classes) and not markup: txt = sans_accents_astoria(txt)
+    if not markup and isinstance(txt, str) and txt[:1] in PICTO:          # ⚠ ✓ ✗ ● en couleur (alerte, validé, erreur, actif)
+        from . import i18n
+        txt = i18n.tr(txt); txt = '<span foreground="%s" weight="bold">%s</span>%s' % (PICTO[txt[:1]], txt[:1], GLib.markup_escape_text(txt[1:])) if txt[:1] in PICTO else GLib.markup_escape_text(txt)
+        markup = True
     l.set_markup(txt) if markup else l.set_text(txt)
     for c in classes: l.add_css_class(c)
     if ASTORIA & set(classes) and not markup: l.connect("notify::label", _astoria)
@@ -154,7 +159,7 @@ def popover_menu(parent, items):
     bx = boite(True, 2, margin_top=4, margin_bottom=4, margin_start=4, margin_end=4)
     for it in items:
         if it is None:
-            bx.append(Gtk.Separator(margin_top=3, margin_bottom=3)); continue
+            bx.append(Gtk.Separator(margin_top=4, margin_bottom=4)); continue
         icone, texte, rap = it
         b = bouton(texte, icone, "ligne", "plat", taille=15)
         b.connect("clicked", lambda _b, r=rap: (pop.popdown(), r()))

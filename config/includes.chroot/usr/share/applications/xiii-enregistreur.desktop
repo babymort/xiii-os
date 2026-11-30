@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=XIII Enregistreur
+Name=Enregistreur XIII
 Comment=Enregistrer l'écran avec la webcam incrustée, le micro et le son de l'ordinateur
 Exec=xiii-enregistreur %F
 Icon=xiii-enregistreur

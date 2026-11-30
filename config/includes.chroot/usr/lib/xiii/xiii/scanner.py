@@ -1,4 +1,4 @@
-# OS XIII — XIII Scanner : numériser des documents avec la webcam, un scanner (SANE) ou une photo du téléphone,
+# OS XIII — Scanner XIII : numériser des documents avec la webcam, un scanner (SANE) ou une photo du téléphone,
 # recadrer en tirant les 4 coins (la perspective est redressée), rendre lisible (couleur, gris, noir et blanc),
 # puis créer un PDF de plusieurs pages, avec le texte reconnu (OCR Tesseract, hors ligne) : le PDF devient cherchable.
 # Rangé dans le projet actif (03_Documents) ou dans Documents › Scans ; envoi à DOSSIER XIII en un clic.
@@ -133,10 +133,10 @@ class Scanner(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".mini-page { border: 2px solid transparent; border-radius: 8px; padding: 2px; background: transparent; } .mini-page.actif { border-color: #f0b378; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="XIII Scanner", default_width=1280, default_height=820)
+        preparer(".mini-page { border: 2px solid transparent; border-radius: 12px; padding: 2px; background: transparent; } .mini-page.actif { border-color: #f0b378; }")
+        self.win = Gtk.ApplicationWindow(application=self, title="Scanner XIII", default_width=1280, default_height=820)
         r = boite(False, 0); self.win.set_child(r)
-        g = boite(True, 10, margin_start=14, margin_end=10, margin_top=12, margin_bottom=12); g.set_size_request(300, -1); r.append(g)
+        g = boite(True, 10, margin_start=16, margin_end=12, margin_top=12, margin_bottom=12); g.set_size_request(300, -1); r.append(g)
         g.append(label("Scanner", "titre-astoria")); g.append(label("Webcam, scanner ou photo → PDF cherchable", "petit", "attenue"))
         self.cams = webcams()
         if self.cams:
@@ -152,7 +152,7 @@ class Scanner(Gtk.Application):
         g.append(label("Pages", "section"))
         sc = Gtk.ScrolledWindow(vexpand=True); self.l_pages = boite(True, 6); sc.set_child(self.l_pages); g.append(sc)
         r.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        d = boite(True, 8, hexpand=True, margin_start=10, margin_end=14, margin_top=12, margin_bottom=12); r.append(d)
+        d = boite(True, 8, hexpand=True, margin_start=12, margin_end=16, margin_top=12, margin_bottom=12); r.append(d)
         self.outils = boite(False, 8); d.append(self.outils)
         self.pile = Gtk.Stack(vexpand=True); d.append(self.pile)
         self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, hexpand=True, vexpand=True); self.pile.add_named(self.pic, "apercu")
@@ -232,7 +232,7 @@ class Scanner(Gtk.Application):
         S.en_fond(traiter, lambda r: self.fin_page(r), pg["brut"], pg["coins"], pg["mode"], sortie)
 
     def fin_page(self, r):
-        if isinstance(r, Exception): self.etat.set_text("Erreur : %s" % r); return
+        if isinstance(r, Exception): self.etat.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
         self.pages[self.i]["fini"] = r; self.etat.set_text("Page %d prête. Ajoutez la suivante ou créez le PDF." % (self.i + 1))
         self.pic.set_paintable(Gdk.Texture.new_from_filename(r)); self.pile.set_visible_child_name("apercu"); vider(self.outils)
         self.outils.append(bouton("Retoucher cette page", "pencil", "fantome", rappel=lambda i=self.i: self.editer(i)))
@@ -262,7 +262,7 @@ class Scanner(Gtk.Application):
         self.b_pdf.set_sensitive(False)
         def fin(r):
             self.b_pdf.set_sensitive(True)
-            if isinstance(r, Exception): self.etat.set_text("Erreur : %s" % r); return
+            if isinstance(r, Exception): self.etat.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
             f, ocr = r; self.etat.set_text("PDF créé%s : %s" % (" avec texte cherchable" if ocr else "", f))
             vider(self.outils)
             self.outils.append(bouton("Ouvrir", "file-text", "pilule", rappel=lambda: S.detacher(["xdg-open", f])))

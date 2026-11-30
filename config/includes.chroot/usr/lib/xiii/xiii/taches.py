@@ -132,13 +132,13 @@ class Taches(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         cfg = config.charger(); couleurs(cfg)
         css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
-            .ligne-proc { padding: 4px 10px; border-radius: 8px; } .ligne-proc:hover { background: alpha(currentColor, .06); }
+            .ligne-proc { padding: 4px 10px; border-radius: 12px; } .ligne-proc:hover { background: alpha(currentColor, .06); }
             .ligne-proc.choisi { background: alpha(@accent_bg_color, .22); } .chiffre { font-family: "IBM Plex Mono", monospace; }""")
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.win = Gtk.ApplicationWindow(application=self, title="Moniteur système XIII"); self.win.set_default_size(980, 680); self.histo = {}
         racine = boite(False, 0)
-        nav = boite(True, 4, "nav", margin_start=10, margin_end=10, margin_top=12); nav.set_size_request(200, -1)
-        nav.append(label("Moniteur système", "titre-astoria", margin_bottom=10))
+        nav = boite(True, 4, "nav", margin_start=12, margin_end=12, margin_top=12); nav.set_size_request(200, -1)
+        nav.append(label("Moniteur système", "titre-astoria", margin_bottom=12))
         self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, hexpand=True)
         for cle, ic, nom, fn in (("proc", "list", "Processus", self.page_proc), ("perf", "activity", "Performances", self.page_perf),
                                  ("bloque", "octagon-x" if os.path.exists("/usr/share/xiii/lucide/octagon-x.svg") else "x", "Ce qui bloque", self.page_bloque), ("demarrage", "rocket", "Démarrage", self.page_demarrage)):
@@ -150,13 +150,13 @@ class Taches(Gtk.Application):
 
     # ------------------------------------------------------------- processus
     def page_proc(self):
-        v = boite(True, 8, margin_start=14, margin_end=14, margin_top=12, margin_bottom=12)
+        v = boite(True, 8, margin_start=16, margin_end=16, margin_top=12, margin_bottom=12)
         h = boite(False, 8)
         e = Gtk.SearchEntry(placeholder_text="Rechercher un processus", hexpand=True); e.connect("search-changed", lambda w: (setattr(self, "filtre", w.get_text().lower()), self.remplir())); h.append(e)
         t = Gtk.CheckButton(label="Tous les utilisateurs"); t.connect("toggled", lambda w: (setattr(self, "tous", w.get_active()), self.remplir())); h.append(t)
         self.b_fin = bouton("Fin de tâche", "x", "pilule", rappel=self.fin); self.b_fin.set_sensitive(False); h.append(self.b_fin)
         v.append(h)
-        en = boite(False, 8, margin_start=10, margin_end=10)
+        en = boite(False, 8, margin_start=12, margin_end=12)
         for txt, cle, larg in (("Nom", "nom", None), ("PID", "pid", 70), ("Processeur", "cpu", 100), ("Mémoire", "rss", 100)):
             b = bouton(txt, None, "plat", "petit", rappel=lambda c=cle: (setattr(self, "tri", c), self.remplir()))
             if larg: b.set_size_request(larg, -1)
@@ -204,7 +204,7 @@ class Taches(Gtk.Application):
 
     # ------------------------------------------------------------- performances
     def page_perf(self):
-        sc = Gtk.ScrolledWindow(); v = boite(True, 14, margin_start=14, margin_end=14, margin_top=12, margin_bottom=12); sc.set_child(v)
+        sc = Gtk.ScrolledWindow(); v = boite(True, 14, margin_start=16, margin_end=16, margin_top=12, margin_bottom=12); sc.set_child(v)
         self.g = {}
         self.gpu_info = gpu()
         cartes = [("cpu", "cpu", "Processeur", 100.0), ("mem", "memory-stick", "Mémoire", 100.0)]
@@ -223,7 +223,7 @@ class Taches(Gtk.Application):
 
     # ------------------------------------------------------------- ce qui bloque
     def page_bloque(self):
-        sc = Gtk.ScrolledWindow(); v = boite(True, 10, margin_start=14, margin_end=14, margin_top=12, margin_bottom=12); sc.set_child(v)
+        sc = Gtk.ScrolledWindow(); v = boite(True, 10, margin_start=16, margin_end=16, margin_top=12, margin_bottom=12); sc.set_child(v)
         h = boite(False, 10); h.append(ico("octagon-x" if os.path.exists("/usr/share/xiii/lucide/octagon-x.svg") else "x", 28, "c"))
         t = boite(True, 0, hexpand=True); t.append(label("Fermer ce qui bloque", "gras")); t.append(label("Programmes bloqués à fond sur le processeur depuis plus de 10 secondes, figés, ou qui prennent plus du tiers de la mémoire.", "petit", "attenue", wrap=True)); h.append(t)
         self.b_tout = bouton("Tout fermer", "x", "pilule", rappel=self.fermer_bloquants); self.b_tout.set_sensitive(False); h.append(self.b_tout); v.append(h)
@@ -264,7 +264,7 @@ class Taches(Gtk.Application):
 
     # ------------------------------------------------------------- démarrage
     def page_demarrage(self):
-        sc = Gtk.ScrolledWindow(); v = boite(True, 8, margin_start=14, margin_end=14, margin_top=12, margin_bottom=12); sc.set_child(v)
+        sc = Gtk.ScrolledWindow(); v = boite(True, 8, margin_start=16, margin_end=16, margin_top=12, margin_bottom=12); sc.set_child(v)
         v.append(label("Applications lancées à l'ouverture de session", "gras"))
         perso = os.path.join(GLib.get_user_config_dir(), "autostart")
         vus = {}

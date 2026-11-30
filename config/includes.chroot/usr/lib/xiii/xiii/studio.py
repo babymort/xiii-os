@@ -132,20 +132,20 @@ def articles_packing(o):
     return R
 
 CSS = """
-.studio-banniere { border-radius: 16px; }
-.studio-bloc { border-radius: 14px; padding: 14px; background: alpha(currentColor, .045); border: 1px solid alpha(currentColor, .08); }
-.studio-titre-bloc { padding: 6px 12px; border-radius: 10px; background: alpha(#8a5a2b, .55); font-weight: 700; }
-.studio-colonne { border-radius: 14px; padding: 10px; background: alpha(currentColor, .05); min-width: 272px; }
-.studio-carte { border-radius: 10px; padding: 10px; background: alpha(currentColor, .07); border: 1px solid alpha(currentColor, .10); }
+.studio-banniere { border-radius: 12px; }
+.studio-bloc { border-radius: 12px; padding: 14px; background: alpha(currentColor, .045); border: 1px solid alpha(currentColor, .08); }
+.studio-titre-bloc { padding: 6px 12px; border-radius: 12px; background: alpha(#8a5a2b, .55); font-weight: 700; }
+.studio-colonne { border-radius: 12px; padding: 10px; background: alpha(currentColor, .05); min-width: 272px; }
+.studio-carte { border-radius: 12px; padding: 10px; background: alpha(currentColor, .07); border: 1px solid alpha(currentColor, .10); }
 .studio-carte:hover { border-color: alpha(#f0b378, .6); }
-.studio-etiq { min-height: 6px; min-width: 34px; border-radius: 3px; }
-.studio-pastille { border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
+.studio-etiq { min-height: 6px; min-width: 34px; border-radius: 6px; }
+.studio-pastille { border-radius: 6px; padding: 1px 7px; font-size: 13px; font-weight: 600; }
 .studio-memo { border-radius: 12px; padding: 12px; border: 1px solid alpha(currentColor, .12); min-width: 220px; }
 .studio-fait { opacity: .55; }
-.studio-jour { border-radius: 10px; padding: 8px; background: alpha(currentColor, .04); min-height: 160px; }
+.studio-jour { border-radius: 12px; padding: 8px; background: alpha(currentColor, .04); min-height: 160px; }
 .studio-jour.aujourdhui { border: 1px solid #f0b378; }
 .studio-depot { background: alpha(#f0b378, .12); }
-.studio-progres trough { min-height: 6px; border-radius: 3px; } .studio-progres progress { min-height: 6px; border-radius: 3px; }
+.studio-progres trough { min-height: 6px; border-radius: 6px; } .studio-progres progress { min-height: 6px; border-radius: 6px; }
 """
 _css_ok = False
 def css():
@@ -320,7 +320,7 @@ class Studio:
     def remplir(self, cle):
         sc = self.conteneurs.get(cle)
         if not sc: return
-        v = boite(True, 14, margin_start=26, margin_end=26, margin_top=20, margin_bottom=26)
+        v = boite(True, 14, margin_start=24, margin_end=24, margin_top=20, margin_bottom=24)
         getattr(self, "p_" + cle)(v); sc.set_child(v)
 
     def rafraichir(self, *cles):
@@ -339,7 +339,7 @@ class Studio:
         else:
             ov = Gtk.Overlay(); ban = couverture(self.d.projet or "studio", 600, 150); ban.set_hexpand(True); ban.add_css_class("studio-banniere")
             ov.set_child(ban)
-            t = boite(True, 2, valign=Gtk.Align.END, halign=Gtk.Align.START, margin_start=22, margin_bottom=16)
+            t = boite(True, 2, valign=Gtk.Align.END, halign=Gtk.Align.START, margin_start=24, margin_bottom=16)
             t.append(label(self.d.projet or "Studio XIII", "grand-titre")); t.append(label("Votre espace de production", "attenue"))
             ov.add_overlay(t); v.append(ov)
         # raccourcis vers les pages
@@ -359,14 +359,14 @@ class Studio:
             a.append(bouton(n, ic, "ligne", "plat", rappel=fn))
         g1.append(a)
         # col. 2 : tâches de la semaine + tableaux actifs
-        tb = boite(True, 6, "studio-bloc"); tb.append(titre_bloc("list-checks", "Tâches de la semaine", bouton(None, "plus", "plat", taille=14, rappel=lambda: self.ouvrir_page("taches"))))
+        tb = boite(True, 6, "studio-bloc"); tb.append(titre_bloc("list-checks", "Tâches de la semaine", bouton(None, "plus", "plat", tip="Ajouter", taille=14, rappel=lambda: self.ouvrir_page("taches"))))
         fin = aujourdhui() + datetime.timedelta(days=7)
         T = [t for t in self.d.taches() if t.get("statut") != "fait" and (not t.get("echeance") or lire_date(t["echeance"]) and lire_date(t["echeance"]) <= fin)]
         T.sort(key=lambda t: (t.get("echeance") or "9999", ["haute", "moyenne", "basse"].index(t.get("priorite", "moyenne"))))
         if not T: tb.append(label("Rien d'urgent cette semaine.", "attenue", "petit"))
         for t in T[:8]: tb.append(self.ligne_tache(t, compacte=True))
         g2.append(tb)
-        pr = boite(True, 8, "studio-bloc"); pr.append(titre_bloc("square-kanban", "Tableaux", bouton(None, "plus", "plat", taille=14, rappel=lambda: self.choisir_modele(pr))))
+        pr = boite(True, 8, "studio-bloc"); pr.append(titre_bloc("square-kanban", "Tableaux", bouton(None, "plus", "plat", tip="Ajouter", taille=14, rappel=lambda: self.choisir_modele(pr))))
         fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, column_spacing=10, row_spacing=10, homogeneous=True)
         for t in self.d.tableaux()["tableaux"]:
             n = sum(len(c["cartes"]) for c in t["colonnes"]); f = len(t["colonnes"][-1]["cartes"]) if t["colonnes"] else 0
@@ -398,7 +398,7 @@ class Studio:
                 c_.append(label(val, "gras")); bt.set_child(c_); bt.connect("clicked", lambda *_a, k=k: self.ouvrir_page(k)); cb_.append(bt)
             g2.append(cb_)
         # col. 3 : habitudes du jour + objectifs + mémos épinglés
-        hb = boite(True, 6, "studio-bloc"); hb.append(titre_bloc("repeat", "Habitudes du jour", bouton(None, "plus", "plat", taille=14, rappel=lambda: self.ajouter_habitude(hb))))
+        hb = boite(True, 6, "studio-bloc"); hb.append(titre_bloc("repeat", "Habitudes du jour", bouton(None, "plus", "plat", tip="Ajouter", taille=14, rappel=lambda: self.ajouter_habitude(hb))))
         j = aujourdhui().isoformat(); H = self.d.habitudes()
         for h in H:
             cb = Gtk.CheckButton(label=h["nom"], active=bool(h["jours"].get(j)))
@@ -451,7 +451,7 @@ class Studio:
         dd.connect("notify::selected", lambda w, _p: (d.__setitem__("actif", d["tableaux"][w.get_selected()]["id"]), self.d.ecrire("organiser"), GLib.idle_add(lambda: (self.remplir("organiser"), False)[1])))
         droite.append(dd)
         nb = bouton("Nouveau tableau", "plus", "fantome"); nb.connect("clicked", lambda b: self.choisir_modele(b)); droite.append(nb)
-        mb = bouton(None, "ellipsis", "plat"); mb.connect("clicked", lambda b: popover_menu(b, [
+        mb = bouton(None, "ellipsis", "plat", tip="Plus d'actions"); mb.connect("clicked", lambda b: popover_menu(b, [
             ("pencil", "Renommer le tableau", lambda: self.renommer(b, t["nom"], lambda n: (t.__setitem__("nom", n), self.d.ecrire("organiser"), self.remplir("organiser")))),
             ("archive", "Cartes archivées", lambda: self.archives(b, t)),
             ("trash-2", "Supprimer le tableau", lambda: self.supprimer_tableau(t))])); droite.append(mb)
@@ -477,7 +477,7 @@ class Studio:
         h = boite(False, 8); h.append(ico("circle", 12, c.get("couleur") or "#8b949e")); h.append(label(c["nom"], "gras", hexpand=True, ellipsize=True))
         vis = [k for k in c["cartes"] if not k.get("archive")]
         h.append(label(str(len(vis)), "badge-nb"))
-        m = bouton(None, "ellipsis", "plat", taille=14)
+        m = bouton(None, "ellipsis", "plat", tip="Plus d'actions", taille=14)
         def menu(b, c=c):
             popover_menu(b, [("pencil", "Renommer", lambda: self.renommer(b, c["nom"], lambda n: (c.__setitem__("nom", n), self.d.ecrire("organiser"), self.remplir("organiser")))),
                              ("palette", "Changer la couleur", lambda: popover_menu(b, [("circle", n, (lambda x=x: (c.__setitem__("couleur", x), self.d.ecrire("organiser"), self.remplir("organiser")))) for n, x in ETIQUETTES])),
@@ -574,7 +574,7 @@ class Studio:
         t, c, i, k = self.d.trouver_carte(cid)
         if not k: return
         w = fenetre(ancre or self.conteneurs.get("organiser"), "Carte — " + k["titre"], 620, 760)
-        v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+        v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(v); w.set_child(sc)
         e_t = entree(k["titre"]); e_t.add_css_class("titre-carte"); v.append(e_t)
         v.append(label("dans « %s » · %s" % (c["nom"], t["nom"]), "petit", "attenue"))
@@ -615,7 +615,7 @@ class Studio:
             for x in k.setdefault("checklist", []):
                 rr = boite(False, 6); cb = Gtk.CheckButton(label=x["t"], active=x["ok"], hexpand=True)
                 cb.connect("toggled", lambda b, x=x: x.__setitem__("ok", b.get_active())); rr.append(cb)
-                rr.append(bouton(None, "x", "plat", taille=12, role="d", rappel=lambda x=x: (k["checklist"].remove(x), remplir_lc()))); lc.append(rr)
+                rr.append(bouton(None, "x", "plat", tip="Retirer", taille=12, role="d", rappel=lambda x=x: (k["checklist"].remove(x), remplir_lc()))); lc.append(rr)
             e = entree(ph="+ Ajouter un élément"); e.connect("activate", lambda e: (k["checklist"].append({"t": e.get_text().strip(), "ok": False}), remplir_lc()) if e.get_text().strip() else None); lc.append(e)
         remplir_lc()
         # commentaires
@@ -762,7 +762,7 @@ class Studio:
             for x in m["liste"]:
                 rr = boite(False, 6); cb = Gtk.CheckButton(active=x["ok"]); cb.connect("toggled", lambda b, x=x: x.__setitem__("ok", b.get_active())); rr.append(cb)
                 e = entree(x["t"]); e.set_hexpand(True); e.connect("changed", lambda e, x=x: x.__setitem__("t", e.get_text())); rr.append(e)
-                rr.append(bouton(None, "x", "plat", taille=12, role="d", rappel=lambda x=x: (m["liste"].remove(x), remplir_lc()))); lc.append(rr)
+                rr.append(bouton(None, "x", "plat", tip="Retirer", taille=12, role="d", rappel=lambda x=x: (m["liste"].remove(x), remplir_lc()))); lc.append(rr)
             lc.append(bouton("Ajouter une case", "list-plus", "plat", rappel=lambda: (m["liste"].append({"t": "", "ok": False}), remplir_lc())))
         remplir_lc()
         e_e = entree(" ".join("#" + x for x in m.get("etiquettes", [])), "#étiquettes (ex. #devis #tournage)"); v.append(e_e)
@@ -847,7 +847,7 @@ class Studio:
         B = BASES[nom]; cols = [c for c in B["champs"] if c[2] != "long"]
         g = Gtk.Grid(column_spacing=0, row_spacing=0); g.add_css_class("studio-bloc")
         for j, c in enumerate(cols):
-            h = label(c[1], "petit", "attenue", xalign=0, margin_start=8, margin_end=8, margin_bottom=6); h.set_hexpand(j == 0); g.attach(h, j, 0, 1, 1)
+            h = label(c[1], "petit", "attenue", xalign=0, margin_start=8, margin_end=8, margin_bottom=8); h.set_hexpand(j == 0); g.attach(h, j, 0, 1, 1)
         for i, x in enumerate(F, 1):
             for j, c in enumerate(cols):
                 val = self.valeur(nom, x, c)
@@ -908,7 +908,7 @@ class Studio:
     def editer_fiche(self, nom, x, ancre):
         B = BASES[nom]; nouveau = x is None
         if nouveau: x = {"id": nid()}
-        w = fenetre(ancre, B["titre"], 520, 600); v = boite(True, 8, margin_top=18, margin_bottom=18, margin_start=20, margin_end=20)
+        w = fenetre(ancre, B["titre"], 520, 600); v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(v); w.set_child(sc)
         widgets = {}
         for k, lib, typ, opts in B["champs"]:
@@ -1030,7 +1030,7 @@ class Studio:
                 r = boite(False, 6); cb = Gtk.CheckButton(label=x["t"], active=x["ok"], hexpand=True)
                 if x["ok"]: cb.add_css_class("studio-fait")
                 cb.connect("toggled", lambda b, x=x: (x.__setitem__("ok", b.get_active()), self.d.ecrire("objectifs"), GLib.idle_add(lambda: (self.rafraichir("objectifs", "bord"), False)[1])))
-                r.append(cb); r.append(bouton(None, "x", "plat", taille=12, role="d", rappel=lambda L=L, x=x: (L.remove(x), self.d.ecrire("objectifs"), self.rafraichir("objectifs", "bord")))); col.append(r)
+                r.append(cb); r.append(bouton(None, "x", "plat", tip="Retirer", taille=12, role="d", rappel=lambda L=L, x=x: (L.remove(x), self.d.ecrire("objectifs"), self.rafraichir("objectifs", "bord")))); col.append(r)
             e = entree(ph="+ Ajouter")
             e.connect("activate", lambda e, L=L: (L.append({"t": e.get_text().strip(), "ok": False}), self.d.ecrire("objectifs"), self.rafraichir("objectifs", "bord")) if e.get_text().strip() else None)
             col.append(e)

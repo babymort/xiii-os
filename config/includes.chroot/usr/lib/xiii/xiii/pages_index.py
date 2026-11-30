@@ -82,7 +82,7 @@ PAGES = [
     ("ndi", "NDI", "radio-tower", "xiii", "Runtime NDI, module NDI XIII, retour plateau", "ndi retour plateau moniteur source graphico melango stream rtmp srt tally"),
     ("acquisition", "Cartes d'acquisition", "video", "xiii", "Blackmagic DeckLink, boîtiers HDMI USB, caméra virtuelle", "decklink blackmagic ultrastudio intensity carte acquisition capture hdmi sdi webcam v4l2 camera virtuelle desktop video"),
     ("projet", "Projet XIII actif", "folder-kanban", "xiii", "Dossiers du projet en cours, affiché dans la barre", "projet dossier rushes tournage"),
-    ("outilsprod", "Outils de production", "hash", "xiii", "Timecode, vérification d'offload, santé du PC", "timecode checksum offload somme controle mhl sante"),
+    ("outilsprod", "Outils de production", "hash", "xiii", "Timecode, vérification des copies de rushes, santé du PC", "timecode checksum offload somme controle mhl sante"),
     ("meteo", "Météo", "cloud-sun", "xiii", "Ville affichée dans la barre des tâches", "meteo ville"),
 ]
 ALIAS = {"avion": "reseau", "duo": "duo"}

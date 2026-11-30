@@ -92,10 +92,10 @@ class Partage:
                     depot = ('<form method="post" enctype="multipart/form-data"><input type="file" name="f" multiple required><button>Déposer</button></form>' if moi.depot else "")
                     page_ = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Partage XIII</title>"
                              "<style>body{font:16px system-ui;background:#141210;color:#eee9e3;margin:0;padding:18px}h1{color:#f0b378;font-weight:400;letter-spacing:.1em}"
-                             "a.f{display:flex;justify-content:space-between;padding:12px 14px;border-radius:10px;background:#201d1a;margin:6px 0;color:#eee9e3;text-decoration:none}"
-                             "a.f span{opacity:.6}.z{display:inline-block;margin:6px 0 14px;color:#141210;background:#f0b378;padding:10px 16px;border-radius:999px;text-decoration:none}"
-                             "form{margin-top:18px;padding:14px;border:1px dashed #f0b378;border-radius:12px}button{background:#f0b378;border:0;border-radius:999px;padding:8px 16px;margin-left:8px}</style>"
-                             "<h1>XIII · %s</h1><a class=z href='?zip'>Tout télécharger (.zip)</a>%s%s<p style='opacity:.5;font-size:12px'>Partagé depuis OS XIII</p>") % (html.escape(os.path.basename(p) or "Partage"), lignes, depot)
+                             "a.f{display:flex;justify-content:space-between;padding:12px 14px;border-radius: 12px;background:#201d1a;margin:6px 0;color:#eee9e3;text-decoration:none}"
+                             "a.f span{opacity:.6}.z{display:inline-block;margin:6px 0 14px;color:#141210;background:#f0b378;padding:10px 16px;border-radius: 999px;text-decoration:none}"
+                             "form{margin-top:18px;padding:14px;border:1px dashed #f0b378;border-radius: 12px}button{background:#f0b378;border:0;border-radius: 999px;padding:8px 16px;margin-left:8px}</style>"
+                             "<h1>XIII · %s</h1><a class=z href='?zip'>Tout télécharger (.zip)</a>%s%s<p style='opacity:.5;font-size: 13px'>Partagé depuis OS XIII</p>") % (html.escape(os.path.basename(p) or "Partage"), lignes, depot)
                     d = page_.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", len(d)); self.end_headers(); self.wfile.write(d); return
                 if not os.path.isfile(p): self.send_error(404); return
                 self.send_response(200); self.send_header("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream")
@@ -146,7 +146,7 @@ class Transferts(Gtk.Application):
 
     def activer(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".zone-depot { border: 2px dashed alpha(@accent_bg_color, .6); border-radius: 16px; padding: 26px; } .zone-depot.survol { background: alpha(@accent_bg_color, .12); }"
+        preparer(".zone-depot { border: 2px dashed alpha(@accent_bg_color, .6); border-radius: 12px; padding: 26px; } .zone-depot.survol { background: alpha(@accent_bg_color, .12); }"
                  ".service { padding: 12px; } .service.choisi { background: alpha(@accent_bg_color, .2); border-color: @accent_bg_color; }"
                  ".code-geant { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 700; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Transferts XIII"); self.win.set_default_size(1000, 700)
@@ -317,7 +317,7 @@ class Transferts(Gtk.Application):
             v.append(r)
         self.remplacer("histo", sc)
 
-def groupe_titre_l(t): return label(t, "section", margin_top=10)
+def groupe_titre_l(t): return label(t, "section", margin_top=12)
 
 def main():
     sys.exit(Transferts().run(sys.argv))

@@ -43,7 +43,7 @@ class Fenetre:
         preparer()
         self.win = Gtk.ApplicationWindow(application=app, title="Clé OS XIII", default_width=620, default_height=560)
         self.iso = (images() or [None])[0]
-        v = boite(True, 14, margin_top=26, margin_bottom=22, margin_start=30, margin_end=30)
+        v = boite(True, 14, margin_top=24, margin_bottom=24, margin_start=30, margin_end=30)
         h = boite(False, 12); h.append(ico("usb", 34, "c")); t = boite(True, 2)
         t.append(label("Clé OS XIII", "titre-astoria", "grand-titre")); t.append(label("Démarre OS XIII sur n'importe quel PC, et garde vos fichiers et réglages", "attenue", wrap=True))
         h.append(t); v.append(h)

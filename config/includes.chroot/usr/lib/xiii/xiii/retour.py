@@ -43,7 +43,7 @@ class Retour(Gtk.Application):
             .retour { background: #000; }
             .surimp { background: alpha(#000, .55); border-radius: 12px; padding: 8px 14px; color: #fff; }
             .surimp-titre { font-weight: 700; font-size: 15pt; }
-            .barre-retour { background: alpha(#101014, .86); border-radius: 16px; padding: 10px; }
+            .barre-retour { background: alpha(#101014, .86); border-radius: 12px; padding: 10px; }
         """)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         w = Gtk.ApplicationWindow(application=self, title="Retour plateau", default_width=1280, default_height=720)

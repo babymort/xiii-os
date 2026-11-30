@@ -48,11 +48,11 @@ class Assistance(Gtk.Application):
         from .ui import boite, label, bouton, ico
         from .appli import preparer
         self.U = (boite, label, bouton, ico)
-        preparer(""".carte-a { background: alpha(currentColor, .05); border-radius: 18px; padding: 18px; }
+        preparer(""".carte-a { background: alpha(currentColor, .05); border-radius: 12px; padding: 18px; }
                     .code { font-family: "IBM Plex Mono", monospace; font-size: 40px; letter-spacing: 6px; }""")
         self.proc = None; self.tmp = tempfile.mkdtemp(prefix="xiii-assistance-")
         self.win = Gtk.ApplicationWindow(application=self, title="Assistance XIII"); self.win.set_default_size(820, 520)
-        r = boite(False, 18, margin_start=22, margin_end=22, margin_top=20, margin_bottom=20, homogeneous=True)
+        r = boite(False, 18, margin_start=24, margin_end=24, margin_top=20, margin_bottom=20, homogeneous=True)
         # ---- recevoir
         g = boite(True, 10, "carte-a"); h = boite(False, 10); h.append(ico("life-buoy", 28, "c")); h.append(label("Recevoir de l'aide", "page-titre")); g.append(h)
         g.append(label("Sur le même réseau (bureau, maison) : donnez l'adresse et le code à la personne qui vous aide. "

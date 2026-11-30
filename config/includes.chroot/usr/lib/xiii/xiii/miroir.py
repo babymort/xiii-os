@@ -41,7 +41,7 @@ class Miroir(Gtk.Application):
         from .appli import preparer
         self.U = dict(boite=boite, label=label, bouton=bouton, ico=ico, vider=vider); preparer("")
         w = Gtk.ApplicationWindow(application=self, title="Téléphone Android"); w.set_default_size(620, 560); self.w = w
-        v = boite(True, 12, margin_top=20, margin_bottom=18, margin_start=24, margin_end=24); sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc)
+        v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc)
         h = boite(False, 12); h.append(ico("smartphone", 32, "c")); h.append(label("Téléphone Android", "page-titre", hexpand=True))
         h.append(bouton(None, "refresh-cw", "plat", tip="Chercher à nouveau", rappel=self.maj)); v.append(h)
         self.zone = boite(True, 8); v.append(self.zone)

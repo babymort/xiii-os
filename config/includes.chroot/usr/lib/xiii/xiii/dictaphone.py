@@ -72,7 +72,7 @@ class Dictaphone(Gtk.Application):
         self.U = dict(boite=boite, label=label, bouton=bouton, ico=ico, vider=vider)
         preparer(""".rec-gros { border-radius: 999px; min-width: 104px; min-height: 104px; background: #d83a3a; color: white; }
             .rec-gros.actif { background: #8f2424; } .chrono-rec { font-family: "IBM Plex Mono", monospace; font-size: 46px; font-weight: 300; }
-            .carte-e { background: alpha(currentColor, .05); border-radius: 14px; padding: 10px 14px; } .carte-e.joue { background: alpha(@accent_bg_color, .18); }""")
+            .carte-e { background: alpha(currentColor, .05); border-radius: 12px; padding: 10px 14px; } .carte-e.joue { background: alpha(@accent_bg_color, .18); }""")
         w = Gtk.ApplicationWindow(application=self, title="Dictaphone XIII"); w.set_default_size(860, 560); self.win = w
         r = boite(False, 0)
         g = boite(True, 14, margin_start=28, margin_end=28, margin_top=28, margin_bottom=24, valign=Gtk.Align.CENTER); g.set_size_request(320, -1)
@@ -88,7 +88,7 @@ class Dictaphone(Gtk.Application):
         self.dd = Gtk.DropDown.new_from_strings([n for n, _ in self.micros] or ["Micro par défaut"]); g.append(self.dd)
         self.l_info = label("Rangés dans Musique › Enregistrements", "attenue", "petit", xalign=.5, wrap=True); g.append(self.l_info)
         r.append(g); r.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        d = boite(True, 8, hexpand=True, margin_start=18, margin_end=18, margin_top=18, margin_bottom=18)
+        d = boite(True, 8, hexpand=True, margin_start=16, margin_end=16, margin_top=16, margin_bottom=16)
         t = boite(False, 8); t.append(label("Enregistrements", "page-titre", hexpand=True))
         t.append(bouton(None, "folder-open", "plat", tip="Ouvrir le dossier", rappel=lambda: subprocess.Popen(["xdg-open", dossier()]))); d.append(t)
         self.liste = boite(True, 6); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.liste); d.append(sc)

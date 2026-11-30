@@ -388,7 +388,7 @@ class Console(Gtk.Application):
                 r = subprocess.run(["pkexec", "sh", "-c", "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y " + " ".join(paq)], capture_output=True, text=True)
                 etat("Émulateur installé" if r.returncode == 0 else "Installation annulée ou impossible", True, r.returncode == 0)
             except Exception as ex:
-                etat("Erreur : %s" % ex, True, False)
+                etat("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % ex, True, False)
         threading.Thread(target=tache, daemon=True).start()
 
 def main():

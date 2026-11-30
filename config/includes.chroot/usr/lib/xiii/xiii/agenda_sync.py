@@ -1,4 +1,4 @@
-# OS XIII — XIII Calendrier, comptes connectés en lecture ET écriture :
+# OS XIII — Calendrier XIII, comptes connectés en lecture ET écriture :
 # • Google Agenda (API Google Calendar, connexion OAuth dans le navigateur)
 # • Outlook / Microsoft 365 (Microsoft Graph, connexion OAuth dans le navigateur)
 # • CalDAV : iCloud (mot de passe pour app), Nextcloud, Synology Calendar, Fastmail… (adresse + identifiant + mot de passe)
@@ -80,8 +80,8 @@ def oauth(fournisseur, ouvrir=None):
             if "code" in q or "error" in q: recu.update(q)
             ok = "code" in q and q.get("state") == etat
             page = ("<html><meta charset=utf-8><body style='font-family:sans-serif;background:#161412;color:#eee9e3;text-align:center;padding-top:15vh'>"
-                    "<h1 style='color:#f0b378'>%s</h1><p>%s</p></body></html>") % (("Agenda connecté ✓", "Vous pouvez fermer cet onglet et revenir à XIII Calendrier.") if ok else
-                                                                              ("Connexion refusée", "Revenez à XIII Calendrier pour réessayer."))
+                    "<h1 style='color:#f0b378'>%s</h1><p>%s</p></body></html>") % (("Agenda connecté ✓", "Vous pouvez fermer cet onglet et revenir à Calendrier XIII.") if ok else
+                                                                              ("Connexion refusée", "Revenez à Calendrier XIII pour réessayer."))
             b = page.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     srv = socketserver.TCPServer(("127.0.0.1", 0), H); port = srv.server_address[1]
     retour = "http://127.0.0.1:%d" % port if fournisseur == "google" else "http://localhost:%d" % port

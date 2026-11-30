@@ -5,7 +5,7 @@
 D="$(xdg-user-dir DESKTOP 2>/dev/null || echo ~/Bureau)"; mkdir -p "$D"; F="$D/diagnostic-xiii-$(date +%Y%m%d-%H%M).txt"
 s() { echo; echo "===== $1"; }
 {
-  echo "Diagnostic OS XIII — $(date)"
+  echo "Diagnostic XIII — $(date)"
   s "Version"; cat /usr/share/xiii/VERSION.json 2>/dev/null || echo "inconnue"; uname -r; labwc --version 2>&1 | head -1
   s "Mises à jour (journal)"; tail -n 25 /var/log/xiii-maj.log 2>/dev/null
   s "Lecteurs réseau et cloud"; python3 -c 'import json,os;L=json.load(open(os.path.expanduser("~/.config/xiii/lecteurs.json")));print(json.dumps([{k:v for k,v in l.items() if k in ("nom","type","auto","hors_ligne")} for l in L],ensure_ascii=False,indent=1))' 2>&1

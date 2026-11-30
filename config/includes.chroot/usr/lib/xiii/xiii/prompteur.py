@@ -45,7 +45,7 @@ class Prompteur(Gtk.Application):
         self.win = Gtk.ApplicationWindow(application=self, title="Prompteur XIII", default_width=1100, default_height=720)
         self.pile = Gtk.Stack(); self.win.set_child(self.pile)
         # ---- édition
-        ed = boite(True, 10, margin_top=14, margin_bottom=14, margin_start=18, margin_end=18)
+        ed = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         h = boite(False, 8); h.append(ico("scroll-text", 26, "c")); h.append(label("Prompteur", "page-titre", hexpand=True))
         h.append(bouton("Ouvrir…", "folder-open", "fantome", rappel=self.ouvrir)); h.append(bouton("Depuis CONDUCO", "list-video", "fantome", rappel=self.conducco))
         h.append(bouton("Lancer", "play", "pilule", rappel=self.lancer)); ed.append(h)

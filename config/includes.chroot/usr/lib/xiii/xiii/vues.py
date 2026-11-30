@@ -504,7 +504,7 @@ class Scene:
         groupes = {}                       # une vignette par application, la plus récente devant (comme macOS)
         for f in autres:
             a = apps.pour_fenetre(f.app_id); groupes.setdefault(a.get_id() if a else "x:" + (f.app_id or f.titre), []).append((f, a))
-        bx = boite(True, 14, "scene-liste", valign=Gtk.Align.CENTER, margin_start=14, margin_end=10); bx.set_size_request(self.LARGEUR - 24, -1)
+        bx = boite(True, 14, "scene-liste", valign=Gtk.Align.CENTER, margin_start=16, margin_end=12); bx.set_size_request(self.LARGEUR - 24, -1)
         for cle, lst in list(groupes.items())[:6]:
             f, a = lst[0]
             c = boite(True, 6, "scene-carte"); c.set_size_request(self.LARGEUR - 24, -1)

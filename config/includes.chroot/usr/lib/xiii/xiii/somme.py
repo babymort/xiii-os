@@ -53,9 +53,9 @@ class Somme(Gtk.Application):
     def do_activate(self):
         cfg = config.charger(); couleurs(cfg)
         css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg)); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
-        self.w = Gtk.ApplicationWindow(application=self, title="Vérification d'offload", default_width=760, default_height=620); self.w.add_css_class("parametres")
-        v = boite(True, 12, margin_top=22, margin_bottom=18, margin_start=26, margin_end=26); self.w.set_child(v)
-        v.append(label("Vérification d'offload", "page-titre"))
+        self.w = Gtk.ApplicationWindow(application=self, title="Vérification de copie XIII", default_width=760, default_height=620); self.w.add_css_class("parametres")
+        v = boite(True, 12, margin_top=24, margin_bottom=16, margin_start=24, margin_end=24); self.w.set_child(v)
+        v.append(label("Vérification des copies", "page-titre"))
         v.append(label("Calcule l'empreinte de chaque fichier et compare la copie à la source, comme BACKUPO XIII.", "attenue", wrap=True))
         self.src = Gtk.Entry(text=self.cibles[0] if self.cibles else "", hexpand=True, placeholder_text="Dossier source (carte, disque…)")
         self.cop = Gtk.Entry(text=self.cibles[1] if len(self.cibles) > 1 else "", hexpand=True, placeholder_text="Copie à comparer (optionnel)")
@@ -135,7 +135,7 @@ class Somme(Gtk.Application):
         def fin():
             self.go.set_sensitive(True); self.barre.set_fraction(1); S.progres("xiii-somme.desktop", None)
             self.etat.set_text(("✓ " if not ko and not manq else "⚠ ") + bilan + " — " + rapport)
-            S.detacher(["notify-send", "-a", "Vérification d'offload", "-i", "drive-harddisk", "Vérification terminée", bilan])
+            S.detacher(["notify-send", "-a", "Vérification de copie XIII", "-i", "drive-harddisk", "Vérification terminée", bilan])
             return False
         GLib.idle_add(fin)
 

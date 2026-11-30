@@ -47,13 +47,13 @@ def historique(n=8):
 PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Presse-papiers · {NOM}</title><style>
 :root{color-scheme:dark}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:#161412;color:#eee9e3}
-header{padding:18px 18px 6px;display:flex;gap:10px;align-items:center}header b{color:#f0b378;font-size:20px}header span{opacity:.6;font-size:13px}
-section{margin:12px;padding:14px;border-radius:18px;background:#221f1c}h2{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#9b938a}
-#pc{white-space:pre-wrap;word-break:break-word;min-height:2em;user-select:all}#img img{max-width:100%;border-radius:12px;margin-top:8px}
-textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1px solid #3a352f;background:#161412;color:inherit;padding:10px;font:inherit}
-button,label.b{display:inline-block;margin-top:10px;padding:11px 18px;border-radius:99px;border:0;background:#f0b378;color:#1c1a18;font-weight:700;font-size:15px}
+header{padding:18px 18px 6px;display:flex;gap:10px;align-items:center}header b{color:#f0b378;font-size: 20px}header span{opacity:.6;font-size: 13px}
+section{margin:12px;padding:14px;border-radius: 12px;background:#221f1c}h2{margin:0 0 8px;font-size: 14px;text-transform:uppercase;letter-spacing:.08em;color:#9b938a}
+#pc{white-space:pre-wrap;word-break:break-word;min-height:2em;user-select:all}#img img{max-width:100%;border-radius: 12px;margin-top:8px}
+textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius: 12px;border:1px solid #3a352f;background:#161412;color:inherit;padding:10px;font:inherit}
+button,label.b{display:inline-block;margin-top:10px;padding:11px 18px;border-radius: 99px;border:0;background:#f0b378;color:#1c1a18;font-weight:700;font-size: 15px}
 button.f{background:#3a352f;color:#eee9e3}ul{list-style:none;padding:0;margin:0}li{padding:9px 0;border-top:1px solid #322d28;display:flex;gap:8px;align-items:center}
-li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ok{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f0b378;color:#1c1a18;padding:9px 16px;border-radius:99px;display:none;font-weight:700}
+li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ok{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f0b378;color:#1c1a18;padding:9px 16px;border-radius: 99px;display:none;font-weight:700}
 input[type=file]{display:none}</style></head><body>
 <header><b>XIII</b><span>Presse-papiers partagé avec {NOM}</span></header>
 <section><h2>Copié sur le PC</h2><div id="pc">…</div><div id="img"></div><button onclick="copier(document.getElementById('pc').textContent)">Copier sur ce téléphone</button></section>
@@ -167,7 +167,7 @@ class App(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         from .ui import boite, label, bouton, ico
         from .appli import preparer
-        preparer(".qr-cadre { background: white; border-radius: 18px; padding: 12px; }")
+        preparer(".qr-cadre { background: white; border-radius: 12px; padding: 12px; }")
         import socket
         def notif(m): subprocess.Popen(["notify-send", "-a", "Presse-papiers", "-i", "smartphone", "-t", "3000", m], stderr=subprocess.DEVNULL)
         self.sv = Serveur(nom=socket.gethostname(), rappel=lambda m: GLib.idle_add(lambda: (self.etat.set_text(m), notif(m), False)[2]))

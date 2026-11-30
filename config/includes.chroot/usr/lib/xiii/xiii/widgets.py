@@ -16,7 +16,7 @@ WIDGETS = [  # clé, nom, icône, description
     ("projet", "Projet XIII", "clapperboard", "Fiche projet exportée depuis la Suite XIII"),
     ("conducteur", "Conducteur", "list-video", "Dernier conducteur CONDUCO"),
     ("plan", "Prochain tournage", "calendar-days", "Plan de travail DECOUP : prochaine journée"),
-    ("offload", "Offload", "hard-drive-download", "Dernières vérifications de copies de rushes (sommes de contrôle, BACKUPO)"),
+    ("offload", "Copie des rushes", "hard-drive-download", "Dernières vérifications de copies de rushes (sommes de contrôle, BACKUPO)"),
     ("ndi", "Sources NDI", "cast", "Flux NDI visibles sur le réseau, ouverture en un clic dans Retour plateau"),
     ("timecode", "Timecode LTC", "clock", "Timecode reçu sur une entrée audio (application Timecode LTC ouverte)"),
     ("notes", "Notes", "notebook-pen", "Bloc-notes rapide, enregistré automatiquement"),
@@ -197,7 +197,7 @@ class Tableau:
             if m.get("lever") and m.get("coucher"):
                 def plus(hm, mn):
                     h, x = map(int, hm.split(":")); t = h * 60 + x + mn; return "%02d:%02d" % (t // 60 % 24, t % 60)
-                r = boite(False, 10, margin_top=2)
+                r = boite(False, 10, margin_top=4)
                 r.append(ico("sunrise", 14, "c")); r.append(label(m["lever"], "petit"))
                 r.append(ico("sunset", 14, "c")); r.append(label(m["coucher"], "petit"))
                 r.append(label("· heure dorée %s–%s · heure bleue %s–%s" % (plus(m["coucher"], -60), m["coucher"], m["coucher"], plus(m["coucher"], 30)), "attenue", "petit", ellipsize=True))
@@ -274,7 +274,7 @@ class Tableau:
             r.append(col); v.append(r)
         if b:
             v.append(label("BACKUPO : " + str((b.get("data") or {}).get("titre") or (b.get("data") or {}).get("name") or "dernier rapport"), "petit", "attenue", ellipsize=True))
-        return self.carte("offload", "Offload", "hard-drive-download", v, lambda: S.detacher("xiii-somme"))
+        return self.carte("offload", "Copie des rushes", "hard-drive-download", v, lambda: S.detacher("xiii-somme"))
 
     def w_ndi(self):
         from . import ndi
@@ -315,7 +315,7 @@ class Tableau:
         v = boite(True, 8)
         titre = label("Rien en lecture", "gras", ellipsize=True); artiste = label("Lancez un lecteur (navigateur, mpv…)", "attenue", "petit", ellipsize=True)
         v.append(titre); v.append(artiste)
-        r = boite(False, 8, halign=Gtk.Align.CENTER, margin_top=6)
+        r = boite(False, 8, halign=Gtk.Align.CENTER, margin_top=8)
         bp = bouton(None, "play", "fantome", taille=18, tip="Lecture / pause")
         for ic, cmd in (("skip-back", "previous"), (None, "play-pause"), ("skip-forward", "next")):
             b = bp if ic is None else bouton(None, ic, "plat", taille=18, tip="Précédent" if ic == "skip-back" else "Suivant")
@@ -506,7 +506,7 @@ class WidgetsBureau(Tableau):
     CLE = "widgets_bureau"
     def __init__(self, shell):
         self.shell = shell; self.mes = Mesures(); self._src = 0; self._liste = None
-        self.widget = boite(True, 10, "widgets-bureau", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=56, margin_end=22)
+        self.widget = boite(True, 10, "widgets-bureau", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=56, margin_end=24)
         self.widget.set_size_request(330, -1)
         self.grille = boite(True, 10); self.widget.append(self.grille)
         self.l_heure = Gtk.Label(); self.l_date = Gtk.Label()        # non affichés (l'heure est dans la barre)

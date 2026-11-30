@@ -39,7 +39,7 @@ class Scanner(Gtk.Application):
 
     # -------------------------------------------------------------- analyse
     def p_analyse(self):
-        v = boite(True, 10, margin_start=18, margin_end=18, margin_top=16, margin_bottom=14)
+        v = boite(True, 10, margin_start=16, margin_end=16, margin_top=16, margin_bottom=16)
         h = boite(False, 8)
         self.plage = Gtk.Entry(text=N.plage_par_defaut(), hexpand=True, placeholder_text="ex. 192.168.1.1-254, 10.0.0.0/24")
         self.plage.connect("activate", lambda *_: self.analyser()); h.append(self.plage)
@@ -48,7 +48,7 @@ class Scanner(Gtk.Application):
         v.append(h)
         self.barre = Gtk.ProgressBar(); v.append(self.barre)
         self.filtre = Gtk.SearchEntry(placeholder_text="Filtrer (nom, IP, fabricant, service…)"); self.filtre.connect("search-changed", lambda *_: self.remplir()); v.append(self.filtre)
-        en = boite(False, 8, margin_start=10, margin_end=10)
+        en = boite(False, 8, margin_start=12, margin_end=12)
         for t, l in (("", 26), ("Nom", 0), ("IP", 120), ("Fabricant", 200), ("MAC", 140), ("Services", 220)):
             x = label(t, "petit", "attenue")
             if l: x.set_size_request(l, -1)

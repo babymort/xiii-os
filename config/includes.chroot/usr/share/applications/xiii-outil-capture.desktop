@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Outil Capture
+Name=Capture XIII
 Comment=Capture d'une zone, d'un écran ou vidéo (Impr. écran)
 Exec=xiii-outil-capture %F
 Icon=xiii-outil-capture

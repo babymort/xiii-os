@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Test de débit XIII
+Name=Débit XIII
 Comment=Mesurer le débit entre deux PC (iperf3)
 Exec=xiii-debit
 Icon=xiii-debit

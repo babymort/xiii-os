@@ -17,12 +17,12 @@ class PremiersPas(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".grand-titre { font-family: 'Space Grotesk', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 34px; } .choix-carte { padding: 14px; border-radius: 14px; }")
+        preparer(".grand-titre { font-family: 'Space Grotesk', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 34px; } .choix-carte { padding: 14px; border-radius: 12px; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Premiers pas avec OS XIII", default_width=820, default_height=600)
         self.win.add_css_class("parametres")
         r = boite(True, 0)
         self.pile = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT); r.append(self.pile)
-        bas = boite(False, 10, margin_start=24, margin_end=24, margin_bottom=18, margin_top=8)
+        bas = boite(False, 10, margin_start=24, margin_end=24, margin_bottom=16, margin_top=8)
         self.points = boite(False, 6, hexpand=True, valign=Gtk.Align.CENTER); bas.append(self.points)
         self.b_passer = bouton("Passer", None, "plat", rappel=self.suivant); bas.append(self.b_passer)
         self.b_suiv = bouton("Suivant", "arrow-right", "pilule", rappel=self.suivant); bas.append(self.b_suiv)
@@ -56,7 +56,7 @@ class PremiersPas(Gtk.Application):
             bx = boite(True, 6); bx.append(ico(ic, 28, "c")); bx.append(label(nom, xalign=0.5)); b.set_child(bx)
             b.connect("clicked", lambda _b, k=k: self.theme(k)); g.append(b)
         v.append(g)
-        fl = boite(False, 8, halign=Gtk.Align.CENTER, margin_top=6)
+        fl = boite(False, 8, halign=Gtk.Align.CENTER, margin_top=8)
         for n, hx in theme.ACCENTS[:10]:
             b = Gtk.Button(); b.add_css_class("pastille"); b.set_tooltip_text(n)
             pr = Gtk.CssProvider(); pr.load_from_string("button { background: %s; min-width: 28px; min-height: 28px; border-radius: 999px; }" % hx)

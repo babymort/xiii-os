@@ -1,4 +1,4 @@
-# OS XIII — XIII Photos : visionneuse rapide. Navigation instantanée (images voisines préchargées), RAW (aperçu intégré
+# OS XIII — Photos XIII : visionneuse rapide. Navigation instantanée (images voisines préchargées), RAW (aperçu intégré
 # au fichier : Canon, Nikon, Sony, Fujifilm, DNG…), notation 0 à 5 étoiles (fichier .xmp lu par darktable, Lightroom,
 # Bridge, Capture One), comparaison côte à côte, infos de prise de vue, bande de miniatures.
 # ← → : photo précédente / suivante · 0-5 : note · C : comparer (↑ ↓ : photo de droite) · Z : 100 % · I : infos · T : texte dans la photo · F : plein écran · Suppr : corbeille
@@ -130,9 +130,9 @@ class Photos(Gtk.Application):
                  " .ph-nom { background: alpha(black, .55); color: white; border-radius: 6px; padding: 3px 8px; font-weight: 600; }"
                  " .ph-bande { background: #141210; padding: 6px; } .ph-mini { padding: 2px; border-radius: 6px; border: 2px solid transparent; background: transparent; }"
                  " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; color: #eee9e3; } .ph-panneau-texte { background: #1d1b19; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
-        w = Gtk.ApplicationWindow(application=self, title="XIII Photos", default_width=1400, default_height=900); self.win = w
+        w = Gtk.ApplicationWindow(application=self, title="Photos XIII", default_width=1400, default_height=900); self.win = w
         v = boite(True, 0)
-        barre = boite(False, 6, margin_start=10, margin_end=10, margin_top=6, margin_bottom=6)
+        barre = boite(False, 6, margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
         self.titre = label("", "gras", hexpand=True, ellipsize=True); barre.append(self.titre)
         for ic, tip, f in (("chevron-left", "Précédente (←)", lambda: self.aller(-1)), ("chevron-right", "Suivante (→)", lambda: self.aller(1)),
                            ("columns-2", "Comparer côte à côte (C)", self.basculer_comparer), ("scan", "100 % / ajuster (Z ou double-clic)", self.basculer_zoom),

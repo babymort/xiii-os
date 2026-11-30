@@ -149,7 +149,7 @@ class Polices(Gtk.Application):
             n = e.get_text().strip()
             if not n: return
             etat.set_text("Téléchargement de « %s »…" % n)
-            S.en_fond(google, lambda r: etat.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "« %s » installée ✓ (%d fichier%s) — disponible dans toutes les applications" % (n, r, "s" if r > 1 else "")), n)
+            S.en_fond(google, lambda r: etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "« %s » installée ✓ (%d fichier%s) — disponible dans toutes les applications" % (n, r, "s" if r > 1 else "")), n)
         e.connect("activate", go); h.append(bouton("Installer", "download", "pilule", rappel=go)); v.append(h); v.append(etat)
         v.append(label("Parcourir le catalogue", "section"))
         v.append(bouton("Ouvrir fonts.google.com", "external-link", "fantome", rappel=lambda: S.detacher(["xdg-open", "https://fonts.google.com/"])))

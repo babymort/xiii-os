@@ -47,7 +47,7 @@ class Archives(Gtk.Application):
     def fenetre(self, f):
         preparer()
         w = Gtk.ApplicationWindow(application=self, title="Archives XIII", default_width=640, default_height=520)
-        v = boite(True, 12, margin_start=22, margin_end=22, margin_top=18, margin_bottom=18)
+        v = boite(True, 12, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16)
         w.set_child(v)
         if not f:
             v.append(label("Archives XIII", "page-titre"))

@@ -1,4 +1,4 @@
-# OS XIII — XIII Notes : notes rapides en Markdown (titres, gras, listes, cases à cocher cliquables) et croquis à main levée,
+# OS XIII — Notes XIII : notes rapides en Markdown (titres, gras, listes, cases à cocher cliquables) et croquis à main levée,
 # rangées avec le projet actif (~/XIII/<projet>/03_Documents/Notes), sinon dans Documents/Notes. Enregistrement automatique.
 # Une note part dans DOSSIER XIII en un clic. Les fichiers restent de simples .md / .png, lisibles partout.
 # Application développée par Matthieu Lamotte.
@@ -75,11 +75,11 @@ class Notes(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".liste-notes row { padding: 8px 10px; border-radius: 10px; } .editeur-notes { font-size: 15px; padding: 18px 22px; background: transparent; }"
+        preparer(".liste-notes row { padding: 8px 10px; border-radius: 12px; } .editeur-notes { font-size: 15px; padding: 18px 22px; background: transparent; }"
                  " .editeur-notes text { background: transparent; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="XIII Notes", default_width=1100, default_height=720)
+        self.win = Gtk.ApplicationWindow(application=self, title="Notes XIII", default_width=1100, default_height=720)
         racine = boite(False, 0); self.win.set_child(racine)
-        g = boite(True, 8, "volet", margin_start=10, margin_end=6, margin_top=10, margin_bottom=10); g.set_size_request(270, -1); racine.append(g)
+        g = boite(True, 8, "volet", margin_start=12, margin_end=8, margin_top=12, margin_bottom=12); g.set_size_request(270, -1); racine.append(g)
         g.append(label("Notes", "titre-astoria"))
         self.l_pj = label("", "petit", "attenue", wrap=True); g.append(self.l_pj)
         b = boite(False, 6); b.append(bouton("Note", "plus", "pilule", rappel=self.nouvelle)); b.append(bouton("Croquis", "pencil", "fantome", rappel=self.nouveau_croquis)); g.append(b)

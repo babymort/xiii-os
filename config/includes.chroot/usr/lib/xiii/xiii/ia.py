@@ -53,7 +53,7 @@ class IA(Gtk.Application):
         LS.set_keyboard_mode(w, LS.KeyboardMode.ON_DEMAND)
         largeur = int(config.charger().get("ia_largeur", 480)); w.set_default_size(largeur, -1)
         v = boite(True, 0, "volet-ia"); v.set_size_request(largeur, -1)
-        h = boite(False, 6, margin_start=10, margin_end=8, margin_top=8, margin_bottom=8)
+        h = boite(False, 6, margin_start=12, margin_end=8, margin_top=8, margin_bottom=8)
         self.sel = boite(False, 2); h.append(self.sel)
         h.append(Gtk.Box(hexpand=True))
         h.append(bouton(None, "refresh-cw", "plat", taille=14, tip="Recharger", rappel=lambda: self.vue().reload() if self.vue() else None))

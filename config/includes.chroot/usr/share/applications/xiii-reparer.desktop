@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Réparer OS XIII
+Name=Réparation XIII
 Comment=Réparer le démarrage d'un OS XIII installé (Kernel panic, menu de démarrage)
 Exec=xiii-reparer
 Icon=xiii-pilotes

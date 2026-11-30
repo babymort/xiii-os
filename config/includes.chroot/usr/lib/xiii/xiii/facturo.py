@@ -212,7 +212,7 @@ def reglages(d, rafraichir, parent):
     from gi.repository import Gtk
     from .ui import boite, label, bouton
     e = d["emetteur"]; w = Gtk.Window(transient_for=parent, modal=True, title="Vos coordonnées", default_width=480)
-    v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=18, margin_end=18); w.set_child(v); E = {}
+    v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); w.set_child(v); E = {}
     for k, n in (("nom", "Nom ou société"), ("adresse", "Adresse (une ligne par retour)"), ("siret", "SIRET"), ("tva", "N° TVA intracom."), ("email", "E-mail"),
                  ("iban", "IBAN"), ("prefixe", "Préfixe des numéros"), ("delai", "Délai de paiement (jours)")):
         v.append(label(n, "petit", "attenue")); x = Gtk.Entry(text=str(e.get(k, ""))); v.append(x); E[k] = x
@@ -229,7 +229,7 @@ def editer(d, f, rafraichir, parent):
     from gi.repository import Gtk
     from .ui import boite, label, bouton, vider
     w = Gtk.Window(transient_for=parent, modal=True, title=f.get("numero") or "Nouvelle facture", default_width=760, default_height=640)
-    v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=18, margin_end=18); w.set_child(v)
+    v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); w.set_child(v)
     fige = bool(f.get("numero"))
     ty = Gtk.DropDown.new_from_strings(list(TYPES.values())); ty.set_selected(list(TYPES).index(f["type"])); ty.set_sensitive(not fige)
     r = boite(False, 8); r.append(ty); dt = Gtk.Entry(text=f["date"], sensitive=not fige); ec = Gtk.Entry(text=f.get("echeance", "")); r.append(dt); r.append(ec); v.append(r)
@@ -242,7 +242,7 @@ def editer(d, f, rafraichir, parent):
     def ligne(l):
         r = boite(False, 6); W_ = [Gtk.Entry(text=l.get("libelle", ""), hexpand=True)] + [Gtk.Entry(text=("%g" % r2(l.get(k))).replace(".", ","), width_chars=7) for k in ("qte", "pu", "tva")]
         for x in W_: x.set_sensitive(not fige); r.append(x)
-        if not fige: r.append(bouton(None, "x", "plat", rappel=lambda: (lignes.remove(r), LW.remove(W_))))
+        if not fige: r.append(bouton(None, "x", "plat", tip="Retirer", rappel=lambda: (lignes.remove(r), LW.remove(W_))))
         lignes.append(r); LW.append(W_)
     for l in f["lignes"]: ligne(l)
     if not fige: v.append(bouton("Ajouter une ligne", "plus", "fantome", rappel=lambda: ligne({"qte": 1, "pu": 0, "tva": 0 if d["emetteur"].get("franchise") else 20})))

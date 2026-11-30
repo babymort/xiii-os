@@ -322,9 +322,9 @@ def fenetre(fichiers):
 
         def activer(self):
             if getattr(self, "win", None): self.maj_fichiers(); self.win.present(); return
-            preparer(""".appareil { border-radius: 16px; padding: 14px 8px; min-width: 120px; }
+            preparer(""".appareil { border-radius: 12px; padding: 14px 8px; min-width: 120px; }
                         .appareil:hover { background: alpha(@accent_bg_color, .18); }
-                        .zone-depot { border: 2px dashed alpha(currentColor, .25); border-radius: 14px; padding: 14px; }""")
+                        .zone-depot { border: 2px dashed alpha(currentColor, .25); border-radius: 12px; padding: 14px; }""")
             if appareils_proches(False) is None and cfg().get("envoi_actif", True):
                 subprocess.Popen(["xiii-envoi", "--recevoir"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             w = Gtk.ApplicationWindow(application=self, title="Envoi XIII"); w.set_default_size(720, 640); self.win = w
@@ -372,7 +372,7 @@ def fenetre(fichiers):
                 self.z.append(label("%d fichier%s · %s" % (len(self.fichiers), "s" if len(self.fichiers) > 1 else "", taille(tot)), "gras"))
                 for p in self.fichiers[:6]:
                     r = boite(False, 8); r.append(ico("file", 14, "d")); r.append(label(os.path.basename(p), "petit", ellipsize=True, hexpand=True))
-                    r.append(bouton(None, "x", "plat", taille=12, rappel=lambda p=p: (self.fichiers.remove(p), self.maj_fichiers()))); self.z.append(r)
+                    r.append(bouton(None, "x", "plat", tip="Retirer", taille=12, rappel=lambda p=p: (self.fichiers.remove(p), self.maj_fichiers()))); self.z.append(r)
                 if len(self.fichiers) > 6: self.z.append(label("+ %d autres" % (len(self.fichiers) - 6), "petit", "attenue"))
             b = boite(False, 8, halign=Gtk.Align.CENTER); b.append(bouton("Choisir des fichiers…", "plus", "fantome", rappel=self.choisir)); self.z.append(b)
 

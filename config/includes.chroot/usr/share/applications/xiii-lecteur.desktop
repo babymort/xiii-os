@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=XIII Lecteur
+Name=Lecteur XIII
 GenericName=Lecteur vidéo
 Comment=Lecteur pro : image par image, timecode, boucle A/B, scopes, sous-titres
 Exec=xiii-lecteur %F

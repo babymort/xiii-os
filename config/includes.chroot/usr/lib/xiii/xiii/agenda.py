@@ -1,4 +1,4 @@
-# OS XIII — XIII Calendrier : agenda local (avec rappels), comptes Google, Outlook et CalDAV (iCloud, Nextcloud, Synology)
+# OS XIII — Calendrier XIII : agenda local (avec rappels), comptes Google, Outlook et CalDAV (iCloud, Nextcloud, Synology)
 # en lecture et écriture, agendas en lecture seule par adresse iCal, jours de tournage du plan de travail de la Suite
 # (PLANO / DECOUP) et dates du projet actif. Vue mois + liste du jour, export .ics.
 # Application développée par Matthieu Lamotte.
@@ -166,16 +166,16 @@ class Calendrier(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".case-jour { border-radius: 10px; padding: 4px; min-height: 92px; background: alpha(currentColor, .035); }"
+        preparer(".case-jour { border-radius: 12px; padding: 4px; min-height: 92px; background: alpha(currentColor, .035); }"
                  " .case-jour:hover { background: alpha(currentColor, .07); } .case-jour.choisi { background: alpha(@accent_bg_color, .2); }"
                  " .case-jour.hors { opacity: .45; } .num-jour { font-weight: 700; } .num-jour.auj { color: #f0b378; }"
-                 " .pastille-ev { border-radius: 5px; padding: 0 5px; font-size: 11px; color: #111; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="XIII Calendrier", default_width=1240, default_height=780)
+                 " .pastille-ev { border-radius: 5px; padding: 0 5px; font-size: 13px; color: #111; }")
+        self.win = Gtk.ApplicationWindow(application=self, title="Calendrier XIII", default_width=1240, default_height=780)
         r = boite(False, 0); self.win.set_child(r)
-        g = boite(True, 8, hexpand=True, margin_start=16, margin_end=10, margin_top=12, margin_bottom=12); r.append(g)
+        g = boite(True, 8, hexpand=True, margin_start=16, margin_end=12, margin_top=12, margin_bottom=12); r.append(g)
         h = boite(False, 8); self.l_mois = label("", "page-titre", hexpand=True); h.append(self.l_mois)
-        h.append(bouton(None, "chevron-left", "plat", rappel=lambda: self.decaler(-1))); h.append(bouton("Aujourd'hui", None, "fantome", rappel=self.aujourdhui))
-        h.append(bouton(None, "chevron-right", "plat", rappel=lambda: self.decaler(1))); h.append(bouton("Événement", "plus", "pilule", rappel=lambda: self.editer(None)))
+        h.append(bouton(None, "chevron-left", "plat", tip="Précédent", rappel=lambda: self.decaler(-1))); h.append(bouton("Aujourd'hui", None, "fantome", rappel=self.aujourdhui))
+        h.append(bouton(None, "chevron-right", "plat", tip="Suivant", rappel=lambda: self.decaler(1))); h.append(bouton("Événement", "plus", "pilule", rappel=lambda: self.editer(None)))
         h.append(bouton(None, "settings", "plat", tip="Agendas Google, Outlook… et export", rappel=self.reglages)); g.append(h)
         self.grille = Gtk.Grid(column_homogeneous=True, row_homogeneous=True, column_spacing=6, row_spacing=6, vexpand=True); g.append(self.grille)
         r.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
@@ -247,7 +247,7 @@ class Calendrier(Gtk.Application):
             h = boite(False, 8); d = Gtk.DrawingArea(); d.set_size_request(10, 10); rg = Gdk.RGBA(); rg.parse(e["couleur"])
             d.set_draw_func(lambda a, cr, w, hh, rg=rg: (cr.set_source_rgba(rg.red, rg.green, rg.blue, 1), cr.arc(5, 5, 5, 0, 6.3), cr.fill())); h.append(d)
             h.append(label(e["titre"], "gras", hexpand=True, wrap=True))
-            if e["source"] == "local" or e.get("modifiable"): h.append(bouton(None, "pencil", "plat", taille=13, rappel=lambda e=e: self.editer(e)))
+            if e["source"] == "local" or e.get("modifiable"): h.append(bouton(None, "pencil", "plat", tip="Modifier", taille=13, rappel=lambda e=e: self.editer(e)))
             c.append(h)
             quand = "Toute la journée" if e.get("journee") else "%s – %s" % (dt.datetime.fromisoformat(e["debut"]).strftime("%H:%M"), dt.datetime.fromisoformat(e["fin"]).strftime("%H:%M"))
             c.append(label(quand + " · " + ("Mon agenda (cet ordinateur)" if e["source"] == "local" else e["source"]), "petit", "attenue"))
@@ -256,7 +256,7 @@ class Calendrier(Gtk.Application):
             self.liste.append(c)
 
     def editer(self, e):
-        d = Gtk.Window(transient_for=self.win, modal=True, title="Événement", default_width=440); v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=18, margin_end=18); d.set_child(v)
+        d = Gtk.Window(transient_for=self.win, modal=True, title="Événement", default_width=440); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); d.set_child(v)
         jour = dt.datetime.fromisoformat(e["debut"]).date() if e else self.jour
         titre = Gtk.Entry(text=e["titre"] if e else "", placeholder_text="Titre (ex. Repérage, Réunion de prod…)"); v.append(titre)
         date = Gtk.Entry(text=jour.strftime("%d/%m/%Y"), placeholder_text="JJ/MM/AAAA"); v.append(date)
@@ -297,20 +297,20 @@ class Calendrier(Gtk.Application):
             config.modifier(_histo=False, agenda_defaut="%s|%s" % (cib[1]["id"], cib[2]))
             err.set_text("Enregistrement dans %s…" % cib[1]["nom"])
             def fond(): agenda_sync.enregistrer(cib[1], cib[2], ev, (e or {}).get("ext")); return agenda_sync.synchroniser(True)
-            S.en_fond(fond, lambda r: err.set_text("Erreur : %s" % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
+            S.en_fond(fond, lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
         b = boite(False, 8, halign=Gtk.Align.END)
         def suppr():
             if not e.get("compte"): sauver([x for x in locaux() if x.get("id") != e.get("id")]); d.close(); self.rendu(); return
             c = next((x for x in agenda_sync.comptes() if x["id"] == e["compte"]), None)
             if not c: return
             err.set_text("Suppression…")
-            S.en_fond(lambda: (agenda_sync.supprimer(c, e["cal"], e["ext"]), agenda_sync.synchroniser(True)), lambda r: err.set_text("Erreur : %s" % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
+            S.en_fond(lambda: (agenda_sync.supprimer(c, e["cal"], e["ext"]), agenda_sync.synchroniser(True)), lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
         if e: b.append(bouton("Supprimer", "trash-2", "plat", rappel=suppr))
         b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Enregistrer", None, "pilule", rappel=ok)); v.append(b)
         d.present(); titre.grab_focus()
 
     def reglages(self):
-        d = Gtk.Window(transient_for=self.win, modal=True, title="Agendas", default_width=560); v = boite(True, 10, margin_top=18, margin_bottom=18, margin_start=18, margin_end=18); d.set_child(v)
+        d = Gtk.Window(transient_for=self.win, modal=True, title="Agendas", default_width=560); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); d.set_child(v)
         from . import agenda_sync
         v.append(label("Comptes connectés (lecture et écriture)", "gras"))
         zc = boite(True, 4); v.append(zc); ec = label("", "petit", "attenue", wrap=True)
@@ -324,12 +324,12 @@ class Calendrier(Gtk.Application):
         ids = agenda_sync.identifiants()
         def connecter(f):
             ec.set_text("Connexion dans le navigateur… (revenez ici après avoir accepté)")
-            S.en_fond(agenda_sync.oauth, lambda r: (ec.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)), f)
+            S.en_fond(agenda_sync.oauth, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)), f)
         b = boite(False, 8)
         bg = bouton("Google Agenda", "calendar-days", "pilule", rappel=lambda: connecter("google")); bg.set_sensitive(bool(ids.get("google_client_id"))); b.append(bg)
         bo = bouton("Outlook / Microsoft 365", "calendar-days", "pilule", rappel=lambda: connecter("outlook")); bo.set_sensitive(bool(ids.get("microsoft_client_id"))); b.append(bo); v.append(b)
         if not ids.get("google_client_id") or not ids.get("microsoft_client_id"):
-            ex = Gtk.Expander(label="Préparer la connexion Google / Outlook (une seule fois)"); ev = boite(True, 6, margin_top=6); ex.set_child(ev); v.append(ex)
+            ex = Gtk.Expander(label="Préparer la connexion Google / Outlook (une seule fois)"); ev = boite(True, 6, margin_top=8); ex.set_child(ev); v.append(ex)
             ev.append(label("Google et Microsoft demandent qu'une application déclare son identifiant avant de pouvoir écrire dans un agenda. Tant qu'OS XIII n'est pas publié avec le sien, "
                             "créez le vôtre (gratuit, 5 minutes) :\n• Google : console.cloud.google.com › nouveau projet › activer « Google Calendar API » › Identifiants › "
                             "« ID client OAuth » de type « Application de bureau » ; écran de consentement en mode Test avec votre adresse comme testeur.\n"
@@ -350,10 +350,10 @@ class Calendrier(Gtk.Application):
             serveur = agenda_sync.SERVEURS.get(k, "https://{hote}/").format(hote=h) if k != "autre" else hote.get_text().strip()
             if "{" in serveur or (k in ("nextcloud", "synology", "autre") and not h): ec.set_text("Indiquez l'adresse du serveur."); return
             ec.set_text("Connexion…")
-            S.en_fond(agenda_sync.caldav_connecter, lambda r: (ec.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)),
+            S.en_fond(agenda_sync.caldav_connecter, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)),
                       serveur, util.get_text().strip(), mdp.get_text(), ["iCloud", "Nextcloud", "Synology", "Fastmail", None][typ.get_selected()])
         v.append(bouton("Connecter", None, "fantome", rappel=caldav)); v.append(ec)
-        v.append(Gtk.Separator(margin_top=6, margin_bottom=6))
+        v.append(Gtk.Separator(margin_top=8, margin_bottom=8))
         v.append(label("Agendas en lecture seule (adresse iCal)", "gras"))
         v.append(label("Collez l'adresse iCal de l'agenda : Google Agenda › Paramètres de l'agenda › « Adresse secrète au format iCal » ; "
                        "Outlook › Paramètres › Calendriers partagés › « Publier un calendrier » › lien ICS. Affichés en lecture seule, mis à jour toutes les 30 minutes.", "petit", "attenue", wrap=True))
@@ -362,7 +362,7 @@ class Calendrier(Gtk.Application):
             vider(zone)
             for a in abonnements():
                 r = boite(False, 8, "reglage"); r.append(label(a["nom"], "gras", hexpand=True))
-                r.append(bouton(None, "trash-2", "plat", rappel=lambda a=a: (config.modifier(agenda_abonnements=[x for x in abonnements() if x["url"] != a["url"]]), lister(), self.rendu()))); zone.append(r)
+                r.append(bouton(None, "trash-2", "plat", tip="Supprimer", rappel=lambda a=a: (config.modifier(agenda_abonnements=[x for x in abonnements() if x["url"] != a["url"]]), lister(), self.rendu()))); zone.append(r)
         lister()
         nom = Gtk.Entry(placeholder_text="Nom (ex. Agenda Google pro)"); url = Gtk.Entry(placeholder_text="https://calendar.google.com/calendar/ical/…/basic.ics"); v.append(nom); v.append(url)
         etat = label("", "petit", "attenue", wrap=True)

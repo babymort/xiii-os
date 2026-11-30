@@ -92,7 +92,7 @@ class Assistant(Gtk.Application):
         self.win.set_child(sc); self.win.present(); self.rendu()
 
     def etape(self, n, titre, sous=None):
-        c = boite(True, 8, "carte", margin_top=6)
+        c = boite(True, 8, "carte", margin_top=8)
         h = boite(False, 12); h.append(label(str(n), "titre-astoria", "grand-titre")); t = boite(True, 0, hexpand=True); t.append(label(titre, "gras"))
         if sous: t.append(label(sous, "petit", "attenue", wrap=True))
         h.append(t); c.append(h); self.v.append(c); return c
@@ -140,7 +140,7 @@ class Assistant(Gtk.Application):
                 f = L[0]; z3.set_text("Trouvé : " + os.path.basename(f))
                 def go():
                     e4.set_text("Préparation…")
-                    S.en_fond(installer, lambda r: (e4.set_text(("Erreur : %s" % r) if isinstance(r, Exception) else "Resolve est installé ✓ (dans le menu Démarrer)"), self.rendu() if not isinstance(r, Exception) else None),
+                    S.en_fond(installer, lambda r: (e4.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Resolve est installé ✓ (dans le menu Démarrer)"), self.rendu() if not isinstance(r, Exception) else None),
                               f, lambda t: GLib.idle_add(lambda: (e4.set_text(t), False)[1]))
                 b4.append(bouton("Installer " + os.path.basename(f)[:48], "download", "pilule", rappel=go))
             else:
