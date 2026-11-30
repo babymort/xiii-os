@@ -17,9 +17,12 @@ ESPACES = {
         ("Cloud, NAS et autres PC", [("app", "xiii-lecteurs", "Lecteurs réseau et cloud"), ("pack", "rclone", None), ("pack", "rustdesk", None),
                                      ("pack", "sunshine", None), ("pack", "lanmouse", None)]),
         ("Réseau", [("app", "xiii-debit", "Test de débit"), ("app", "xiii-scanip", "Appareils du réseau"), ("app", "xiii-qrwifi", "QR code Wi-Fi")])]),
-    "image": ("Photo et retouche", "image", "Voir, retoucher, agrandir, convertir des images", [
+    "image": ("Photo, dessin et 3D", "image", "Voir, retoucher, dessiner, modéliser en 3D, agrandir, convertir", [
         ("Créer avec l'IA", [("pack", "canvix", "Design XIII")]),
-        ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "pinta", None), ("pack", "flameshot", None)]),
+        ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "darktable", None), ("pack", "gimp", None), ("pack", "pinta", None),
+                               ("pack", "flameshot", None)]),
+        ("Dessin et 3D", [("pack", "krita", None), ("pack", "inkscape", None), ("pack", "synfig", None), ("pack", "blender", None), ("pack", "solidcraft", None),
+                          ("pack", "freecad", None), ("pack", "godot", None)]),
         ("Agrandir et convertir", [("app", "xiii-agrandir", "Agrandir (IA)"), ("pack", "upscayl", None), ("app", "xiii-convertir", "Convertir")]),
         ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices"),
                               ("app", "xiii-demarrage", "Animation de démarrage"), ("pack", "nwgdock", None)]),

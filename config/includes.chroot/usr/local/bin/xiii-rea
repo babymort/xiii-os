@@ -1,0 +1,14 @@
+#!/bin/sh
+# OS XIII — REA (Reverse Engineer Anything, morluto/rea) : serveur MCP qui laisse Claude, Gemini ou Codex comprendre une appli
+# ou un binaire. REA demande Node.js 22 ou plus : s'il manque, une copie officielle est téléchargée une fois (~/.local/share/xiii/node).
+N="$HOME/.local/share/xiii/node"
+ok() { "$1" -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 2>/dev/null; }
+if command -v node >/dev/null && ok node; then NPX=npx
+elif [ -x "$N/bin/node" ] && ok "$N/bin/node"; then NPX="$N/bin/npx"; export PATH="$N/bin:$PATH"
+else
+  A=$(uname -m); [ "$A" = x86_64 ] && A=x64; [ "$A" = aarch64 ] && A=arm64
+  F=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -o "node-v22[0-9.]*-linux-$A.tar.xz" | head -1) || exit 1
+  mkdir -p "$N" && curl -fsSL "https://nodejs.org/dist/latest-v22.x/$F" | tar -xJ -C "$N" --strip-components=1 >&2 || exit 1
+  NPX="$N/bin/npx"; export PATH="$N/bin:$PATH"
+fi
+exec "$NPX" -y rea-agents@7 mcp "$@"

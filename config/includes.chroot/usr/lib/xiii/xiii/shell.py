@@ -364,6 +364,10 @@ class Shell(Gtk.Application):
         if nom.startswith("mode-"):          # xiii-ctl mode-classique : change de mode (utilisé par la console du mode Gaming)
             config.modifier(mode_bureau=nom[5:]); return
         if nom == "flash": self.flash_ecran(); return
+        if nom.startswith("volume"):           # touches son : indicateur façon Android (osd.py)
+            if not hasattr(self, "osd"):
+                from .osd import OSD; self.osd = OSD(self)
+            self.osd.action(nom); return
         if nom == "lanceur":                 # Alt + Espace : recherche au centre de l'écran
             if not hasattr(self, "lanceur"):
                 from .lanceur import Lanceur; self.lanceur = Lanceur(self)

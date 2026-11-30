@@ -1,5 +1,6 @@
 # OS XIII — branche les outils XIII aux IA installées, par MCP (Model Context Protocol) :
 #   • « os-xiii » : le PC, le projet actif, la Suite XIII (xiii-mcp)
+#   • « rea » : REA, comprendre une appli ou un binaire ; « solidcraft » : CAO 3D paramétrique, si installé
 #   • « design-xiii » : Canvix (créer et modifier des visuels ; on retouche ensuite dans l'appli, et inversement)
 # dans Claude Desktop, Claude Code, Gemini CLI et Codex CLI (ChatGPT), selon ce qui est installé.
 # Canvix parle MCP en HTTP : un petit pont stdio ↔ HTTP le rend utilisable partout (xiii-ia-liens pont canvix).
@@ -15,7 +16,8 @@ CODEX = os.path.join(ICI, ".codex/config.toml")
 
 
 def serveurs():
-    S = {"os-xiii": ["xiii-mcp"]}
+    S = {"os-xiii": ["xiii-mcp"], "rea": ["xiii-rea"]}                  # REA : analyse d'applis et de binaires (Node 22 téléchargé au besoin)
+    if shutil.which("solidcraft-cli"): S["solidcraft"] = ["solidcraft-cli", "mcp"]     # CAO 3D : l'IA modélise dans SolidCraft ouvert
     if os.path.exists(os.path.join(ICI, ".config/xiii/canvix-mcp")): S["design-xiii"] = ["xiii-ia-liens", "pont", "canvix"]
     return S
 

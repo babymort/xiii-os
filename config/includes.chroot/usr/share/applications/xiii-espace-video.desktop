@@ -5,5 +5,5 @@ Comment=Lire, enregistrer, monter, stabiliser, mesurer, transcrire
 Exec=xiii-espace video
 Icon=xiii-espace-video
 Categories=XIII;Utility;
-Keywords=XIII Lecteur;LUT;Mires;Mesure audio;Vignette flottante;Plex;Écran et webcam;Dictaphone;OBS Studio;Ardour;Shotcut;Kdenlive;LosslessCut;HandBrake;Gyroflow;Audacity;DaVinci Resolve;Sous-titres en direct;Transcrire et résumer;Buzz;Subtitle Edit;VoiceStudio;
+Keywords=Lecteur XIII;LUT;Mires;Mesure audio;Vignette flottante;Plex;Écran et webcam;Dictaphone;OBS Studio;Ardour;Shotcut;Kdenlive;LosslessCut;HandBrake;Gyroflow;Audacity;DaVinci Resolve;Sous-titres en direct;Transcrire et résumer;Buzz;Subtitle Edit;VoiceStudio;
 Terminal=false

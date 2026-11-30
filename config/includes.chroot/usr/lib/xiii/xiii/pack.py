@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 56 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 65 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -64,6 +64,24 @@ PACK = [
      ["paperless-ngx", "paperless"], "#17541f", "archive"),
     ("immich", "Immich", "Photothèque auto-hébergée (comme Google Photos) : photos de plateau, téléphones", "conteneur:immich", None, "Graphics;Photography;",
      ["immich"], "#4250af", "images"),
+    ("solidcraft", "SolidCraft", "CAO 3D paramétrique (comme Fusion 360) ; l'IA peut modéliser avec vous", "github:tangency-labs/solidcraft", None, "Graphics;Engineering;",
+     ["solidcraft"], "#2563eb", "box"),
+    ("blender", "Blender", "3D, animation, effets visuels, montage", "flatpak:org.blender.Blender", None, "Graphics;3DGraphics;",
+     ["org.blender.Blender", "blender"], "#e87d0d", "box"),
+    ("krita", "Krita", "Peinture numérique, illustration, storyboard", "flatpak:org.kde.krita", None, "Graphics;",
+     ["org.kde.krita", "krita"], "#3babff", "brush"),
+    ("inkscape", "Inkscape", "Dessin vectoriel : logos, affiches, schémas", "flatpak:org.inkscape.Inkscape", None, "Graphics;",
+     ["org.inkscape.Inkscape", "inkscape"], "#000000", "pen-tool"),
+    ("gimp", "GIMP", "Retouche photo avancée", "flatpak:org.gimp.GIMP", None, "Graphics;",
+     ["org.gimp.GIMP", "gimp"], "#5c5543", "image"),
+    ("darktable", "darktable", "Développement des photos RAW", "flatpak:org.darktable.Darktable", None, "Graphics;Photography;",
+     ["org.darktable.Darktable", "darktable"], "#3c3c3c", "aperture"),
+    ("freecad", "FreeCAD", "Modélisation 3D technique, décors, pièces", "flatpak:org.freecad.FreeCAD", None, "Graphics;Engineering;",
+     ["org.freecad.FreeCAD", "freecad"], "#cb333b", "drafting-compass"),
+    ("godot", "Godot", "Créer des jeux 2D et 3D", "flatpak:org.godotengine.Godot", None, "Development;Game;",
+     ["org.godotengine.Godot", "godot"], "#478cbf", "gamepad-2"),
+    ("synfig", "Synfig", "Animation 2D vectorielle", "flatpak:org.synfig.SynfigStudio", None, "Graphics;",
+     ["org.synfig.SynfigStudio", "synfig"], "#4f6bed", "pen-line"),
     ("canvix", "Design XIII (Canvix)", "Visuels, affiches, posts, présentations ; Claude, Gemini ou ChatGPT créent et modifient avec vous", "conteneur:canvix", None, "Graphics;",
      ["canvix"], "#7d2ae8", "pen-tool"),
     ("stirling", "Stirling PDF", "Boîte à outils PDF : fusionner, découper, OCR, compresser, signer, convertir", "conteneur:stirling", None, "Office;",

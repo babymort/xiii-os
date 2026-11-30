@@ -266,6 +266,12 @@ label {{ color: {p['texte']}; }}
 .rail-logo {{ font-size: 18px; margin-bottom: 8px; }}
 .rail-btn {{ border-radius: 12px; padding: 9px; background: transparent; border: none; box-shadow: none; min-width: 32px; min-height: 32px; }}
 .rail-btn:hover, .rail-btn:focus-visible {{ background: alpha({p['texte']}, .08); }}
+.rail-surface {{ background: transparent; }}
+.osd-boite {{ background: alpha({p['panneau_plein']}, .92); border: 1px solid {p['bord']}; border-radius: 999px; padding: 14px 10px; box-shadow: 0 8px 28px alpha(#000, .35); }}
+.osd-pilule .osd-boite {{ padding: 10px 18px; }} .osd-ligne .osd-boite {{ border-radius: 0; padding: 4px 16px; }}
+.osd-echelle trough {{ min-width: 10px; min-height: 10px; border-radius: 999px; background: alpha({p['texte']}, .14); }}
+.osd-echelle highlight {{ border-radius: 999px; background: {p['accent']}; }} .osd-echelle slider {{ min-width: 0; min-height: 0; background: transparent; box-shadow: none; border: none; }}
+.osd-android .osd-echelle trough {{ min-width: 44px; }} .osd-chiffre {{ font-weight: 600; font-feature-settings: "tnum"; }} .rail-apps {{ padding: 4px; border-radius: 12px; }} .rail-btn.actif {{ background: alpha({p['accent']}, .22); }}
 .rail-btn.actif {{ background: alpha({p['accent']}, .24); }}
 .hero-prod {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon']}; padding: 14px; }}
 .surtitre {{ font-size: 13px; letter-spacing: 3px; font-weight: 700; color: {p['accent_texte']}; }}

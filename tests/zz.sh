@@ -973,6 +973,13 @@ L=[float(l.split()[0]) for l in open("/tmp/chrono.txt") if l.strip()]
 lent=[l.strip() for l in open("/tmp/chrono.txt") if l.strip() and float(l.split()[0])>2.5]
 print(("OK        " if not lent else "LENT      ")+"ouverture des applis : %d mesurées, médiane %.2f s, plus lentes que 2,5 s : %s" % (len(L), sorted(L)[len(L)//2] if L else 0, ", ".join(lent) or "aucune"))' >> $R
 for p in demarrer centre notifications son widgets vue-taches; do t0=$(date +%s%N); xiii-ctl $p; sleep 0.05; t1=$(date +%s%N); xiii-ctl fermer; sleep 0.3; echo "INFO      volet $p : commande $(( (t1-t0)/1000000 )) ms" >> $R; done
+echo "== Mode Création, barre d'outils à gauche, volume façon Android" >> $R
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="creation")'; sleep 4; grim -s 0.5 /out/mode-creation.png
+foot -T zz-creation >/dev/null 2>&1 & sleep 1.5; grim -s 0.5 /out/mode-creation-fenetre.png; pkill -f "foot -T zz-creation"
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="multicam")'; sleep 3; grim -s 0.5 /out/mode-multicam-rail.png
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="classique")'; sleep 2
+for s in android pilule ligne rond; do python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, osd_style='$s')"; sleep 1; xiii-ctl volume-plus; sleep 0.5; grim -s 0.5 /out/volume-$s.png; done
+grep -q Traceback /out/shell.log && echo "PLANTAGE  shell après mode Création / volume" >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles) : sans erreur" >> $R
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"

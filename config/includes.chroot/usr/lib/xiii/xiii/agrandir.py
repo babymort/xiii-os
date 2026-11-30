@@ -6,6 +6,7 @@
 # Les originaux ne bougent pas : « photo (x4).png », « clip (x2).mp4 » à côté.
 #   xiii-agrandir [--x2|--x4] [--dessin] FICHIERS…
 # Clic droit › Agrandir (Upscale), et Photos XIII › bouton « Agrandir ».
+# Avec une carte NVIDIA : moteur « diffusion » KandiSuperRes (ai-forever), plus lent mais qui redessine les détails.
 # Application développée par Matthieu Lamotte.
 import os, sys, json, glob, shutil, subprocess, tempfile, zipfile, urllib.request
 
@@ -40,6 +41,32 @@ def installer(progres=lambda t: None):
             racine = os.path.dirname(p)
             for x in os.listdir(racine): shutil.move(os.path.join(racine, x), os.path.join(DOSSIER, x))
     b = os.path.join(DOSSIER, "realesrgan-ncnn-vulkan"); os.chmod(b, 0o755); return b
+
+
+# ---------------------------------------------------------------- KandiSuperRes (ai-forever) : diffusion, plus de détails, carte NVIDIA
+KANDI = os.path.expanduser("~/.local/share/xiii/kandisuperres")
+
+def nvidia(): return bool(shutil.which("nvidia-smi"))
+
+def kandi_pret(): return os.path.exists(os.path.join(KANDI, "venv/bin/python"))
+
+def kandi_installer(progres=lambda t: None):
+    """≈ 10 Go (PyTorch CUDA + modèles), une seule fois."""
+    progres("Installation de KandiSuperRes (PyTorch + modèle, plusieurs Go)…")
+    os.makedirs(KANDI, exist_ok=True); py = os.path.join(KANDI, "venv/bin/python")
+    for c in ([sys.executable, "-m", "venv", os.path.join(KANDI, "venv")],
+              [py, "-m", "pip", "install", "-q", "torch", "torchvision"],
+              [py, "-m", "pip", "install", "-q", "git+https://github.com/ai-forever/KandiSuperRes.git"]):
+        r = subprocess.run(c, capture_output=True, text=True)
+        if r.returncode: raise RuntimeError((r.stderr or "installation impossible").strip().splitlines()[-1][:160])
+
+def agrandir_kandi(f, facteur=4):
+    dst = destination(f, facteur, ".png")
+    code = ("import sys, torch; from PIL import Image; from KandiSuperRes import get_SR_pipeline;"
+            "p = get_SR_pipeline(device='cuda', fp16=True, flash=%s, scale=%d); p(Image.open(sys.argv[1]).convert('RGB')).save(sys.argv[2])" % (facteur == 2, facteur))
+    r = subprocess.run([os.path.join(KANDI, "venv/bin/python"), "-c", code, f, dst], capture_output=True, text=True, timeout=7200)
+    if r.returncode or not os.path.exists(dst): raise RuntimeError((r.stderr or "échec").strip().splitlines()[-1][:160])
+    return dst, "ia"
 
 
 def comfyui():
@@ -98,6 +125,7 @@ def agrandir_video(f, facteur=2, progres=lambda x: None, ia=True):
 
 
 def agrandir(f, facteur=4, modele="photo", progres=lambda x: None):
+    if modele == "kandi" and not f.lower().endswith(VIDEOS): return agrandir_kandi(f, facteur)
     if f.lower().endswith(VIDEOS): return agrandir_video(f, facteur, progres)
     return agrandir_image(f, facteur, modele)
 
@@ -124,7 +152,9 @@ def main():
             h = boite(False, 12); h.append(ico("image-up", 28, "c")); h.append(label("Agrandir XIII", "page-titre", hexpand=True)); v.append(h)
             v.append(label("%d fichier(s) : %s" % (len(F), ", ".join(os.path.basename(f) for f in F[:4]) + ("…" if len(F) > 4 else "")), "attenue", wrap=True))
             s.fa = Gtk.DropDown.new_from_strings(["×2", "×4"]); s.fa.set_selected(0 if facteur == 2 else 1)
-            s.mo = Gtk.DropDown.new_from_strings(["Photo (réaliste)", "Dessin, logo, animation"]); s.mo.set_selected(1 if modele == "dessin" else 0)
+            s.modeles = ["photo", "dessin"] + (["kandi"] if nvidia() else [])
+            s.mo = Gtk.DropDown.new_from_strings(["Photo (réaliste)", "Dessin, logo, animation"] + (["Diffusion KandiSuperRes : plus de détails (NVIDIA)"] if nvidia() else []))
+            s.mo.set_selected(1 if modele == "dessin" else 0)
             r = boite(False, 8); r.append(label("Taille", hexpand=True)); r.append(s.fa); v.append(r)
             r = boite(False, 8); r.append(label("Type d'image", hexpand=True)); r.append(s.mo); v.append(r)
             m = moteur()
@@ -138,9 +168,10 @@ def main():
             w.present()
 
         def lancer(s):
-            fa = 2 if s.fa.get_selected() == 0 else 4; mo = "dessin" if s.mo.get_selected() == 1 else "photo"; s.go.set_sensitive(False)
+            fa = 2 if s.fa.get_selected() == 0 else 4; mo = s.modeles[s.mo.get_selected()]; s.go.set_sensitive(False)
             def tache():
-                if not moteur():
+                if mo == "kandi" and not kandi_pret(): kandi_installer(lambda t: GLib.idle_add(s.etat.set_text, t))
+                if mo != "kandi" and not moteur():
                     try: installer(lambda t: GLib.idle_add(s.etat.set_text, t))
                     except Exception as e: GLib.idle_add(s.etat.set_text, "Moteur IA indisponible (%s) : agrandissement classique." % e)
                 faits, modes = [], set()

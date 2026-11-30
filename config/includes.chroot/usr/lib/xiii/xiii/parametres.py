@@ -373,6 +373,10 @@ class Parametres(Gtk.Application):
 
     def p_son(self, c, cle):
         so, en, fl = S.sorties(), S.entrees(), S.flux_apps()
+        from .osd import STYLES
+        c.append(groupe_titre("Indicateur de volume (touches du clavier)"))
+        c.append(reglage("sliders-vertical", "Style", "Comme Android : pilule au bord, barre, ligne ou jauge ronde",
+                         droite=deroulant(STYLES + [("aucun", "Aucun")], self.cfg.get("osd_style", "android"), lambda v: (self.regler(osd_style=v), S.detacher(["xiii-ctl", "volume"])), 260)))
         c.append(groupe_titre("Sortie"))
         if so:
             d = next((s for s in so if s["defaut"]), so[0])

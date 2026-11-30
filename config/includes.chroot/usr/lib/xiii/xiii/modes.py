@@ -15,6 +15,7 @@ MODES = [  # clé, nom, icône, description, profil appliqué
     ("production", "Production", "layout-dashboard", "Tableau de bord des outils de production, façon accueil de la Suite XIII", None),
     ("fiction", "Fiction", "clapperboard", "Tuiles pour le tournage fiction : timecode, SCRIPTO et outils du plateau", "tournage"),
     ("multicam", "Multicam", "cctv", "Tuiles pour le direct multicaméra : timecode, CONDUCO, MELANGO, GRAPHICO, tally", "tournage"),
+    ("creation", "Création", "palette", "Tous les outils de création : 2D, 3D, photo, vidéo, son, design avec l'IA", None),
     ("backup", "Backup", "hard-drive-download", "Déchargement des cartes : copie, vérification par checksum, rapport BACKUPO", None),
     ("gaming", "Gaming", "gamepad-2", "Façon console : Steam Big Picture, émulateurs, jeux", "jeu"),
 ]
@@ -37,6 +38,18 @@ OUTILS = {
                  ("app", "xiii-mesure-audio.desktop", "Mesure audio", None), ("app", "xiii-mires.desktop", "Mires", None),
                  ("app", "xiii-blackmagic.desktop", "Blackmagic", "video"), ("app", "xiii-terminal.desktop", "Invite de commande", None), ("app", "xiii-timecode.desktop", "Timecode LTC", None)],
 }
+# mode Création : colonnes par discipline (outils du Pack installés au premier clic)
+CREATION = [("2D et illustration", "#f472b6", [("pack", "krita", "Krita", None), ("pack", "inkscape", "Inkscape", None), ("pack", "pinta", "Pinta", None), ("pack", "synfig", "Synfig", None)]),
+            ("3D et CAO", "#60a5fa", [("pack", "blender", "Blender", None), ("pack", "solidcraft", "SolidCraft", None), ("pack", "freecad", "FreeCAD", None), ("pack", "godot", "Godot", None)]),
+            ("Photo", "#fbbf24", [("app", "xiii-photos.desktop", "Photos XIII", None), ("pack", "darktable", "darktable", None), ("pack", "gimp", "GIMP", None),
+                                  ("app", "xiii-agrandir.desktop", "Agrandir XIII", None)]),
+            ("Vidéo", "#34d399", [("pack", "kdenlive", "Kdenlive", None), ("app", "xiii-resolve.desktop", "DaVinci Resolve", None), ("pack", "shotcut", "Shotcut", None),
+                                  ("pack", "natron", "Natron", None), ("pack", "gyroflow", "Gyroflow", None), ("pack", "obs", "OBS Studio", None)]),
+            ("Son", "#a78bfa", [("pack", "ardour", "Ardour", None), ("pack", "audacity", "Audacity", None), ("pack", "voicestudio", "VoiceStudio", None), ("pack", "buzz", "Buzz (Whisper)", None)]),
+            ("Design et IA", "#f0b378", [("pack", "canvix", "Design XIII", None), ("app", "xiii-ia.desktop", "IA XIII", None), ("app", "xiii-convertir.desktop", "Convertisseur", None),
+                                         ("app", "xiii-pipette.desktop", "Pipette", None), ("app", "xiii-polices.desktop", "Polices", None)])]
+OUTILS["creation"] = [o for _c, _k, L in CREATION for o in L]
+
 ONGLETS = {"fiction": ["scripto", "callsheeto", "decoup", "cadro"], "multicam": ["conduco", "melango", "graphico", "runo"]}
 WIDGETS = {"production": ["projet", "plan", "meteo", "offload"], "fiction": ["timecode", "jour", "plan", "meteo"], "multicam": ["timecode", "conducteur", "ndi", "duo"]}
 
@@ -88,6 +101,7 @@ def lancer_outil(t, i):
         a = apps.par_id(i)
         if a: apps.lancer(a)
         elif i == "xiii-blackmagic.desktop": S.detacher(["xiii-parametres", "--page", "acquisition"])
+    elif t == "pack": S.detacher(["xiii-pack", i])
     else: S.detacher(i)
 
 SECOURS = {"index": "layout-grid", "documents": "file-text", "planno": "lightbulb", "matos": "package", "casto": "users", "decoup": "scissors",
@@ -98,6 +112,8 @@ def _icone_existe(nom):
     except Exception: return True
 
 def icone_outil(t, i, ic, taille=40):
+    if t == "pack":
+        return gicon_image(Gio.ThemedIcon.new("xiii-pack-" + i), taille) if _icone_existe("xiii-pack-" + i) else ico(ic or "app-window", int(taille * .8), "c")
     if t == "suite":
         nom = "xiii-suite-" + i if i != "index" else "xiii-suite"
         if not _icone_existe(nom): return ico(SECOURS.get(i, "app-window"), int(taille * .8), "c")
@@ -106,6 +122,41 @@ def icone_outil(t, i, ic, taille=40):
     g = a.get_icon() if a else None
     if g and (not isinstance(g, Gio.ThemedIcon) or any(_icone_existe(n) for n in g.get_names())): return gicon_image(g, taille)
     return ico(SECOURS.get(i) or ic or "app-window", int(taille * .8), "c")
+
+
+class RailMode:
+    """Production, Fiction, Multicam, Création : les outils du mode dans une barre à gauche, toujours visible
+    (au-dessus des fenêtres, place réservée), et les applis ouvertes en haut à droite."""
+    def __init__(self, shell):
+        from .vues import surface
+        self.shell = shell; self.mode = None
+        self.w = surface(shell, "xiii-rail", couche=LS.Layer.TOP, ancres="tbl", clavier=LS.KeyboardMode.NONE, exclusif=64); self.w.add_css_class("rail-surface")
+        self.a = surface(shell, "xiii-rail-apps", couche=LS.Layer.TOP, ancres="tr", clavier=LS.KeyboardMode.NONE, exclusif=None)
+        LS.set_margin(self.a, LS.Edge.TOP, 8); LS.set_margin(self.a, LS.Edge.RIGHT, 12); self.a.add_css_class("rail-surface")
+
+    def appliquer(self, mode, outils):
+        self.mode = mode
+        if mode not in ("production", "fiction", "multicam", "creation"):
+            self.w.set_visible(False); self.a.set_visible(False); return
+        r = boite(True, 6, "rail-prod"); r.append(label("XIII", "titre-astoria", "rail-logo", xalign=0.5))
+        b = Gtk.Button(tooltip_text="Tableau du mode (afficher le bureau)"); b.add_css_class("rail-btn"); b.set_child(ico("layout-dashboard", 20)); b.connect("clicked", lambda *_: S.detacher(["xiii-ctl", "bureau"])); r.append(b)
+        r.append(Gtk.Separator(margin_top=6, margin_bottom=6))
+        sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); vo = boite(True, 4); sc.set_child(vo); r.append(sc)
+        for t_, i, nom, ic in outils:
+            bt = Gtk.Button(tooltip_text=nom); bt.add_css_class("rail-btn"); bt.set_child(icone_outil(t_, i, ic, 24)); bt.connect("clicked", lambda _b, t_=t_, i=i: lancer_outil(t_, i)); vo.append(bt)
+        self.w.set_child(r); self.w.present(); self.maj_fenetres(self.shell.fenetres.liste() if self.shell.fenetres and self.shell.fenetres.ok else [])
+
+    def maj_fenetres(self, fen):
+        if self.mode not in ("production", "fiction", "multicam", "creation"): return
+        fen = [f for f in fen if (f.app_id or "") not in ("fr.xiii.Shell",)]
+        if not fen: self.a.set_visible(False); return
+        h = boite(False, 4, "panneau", "rail-apps")
+        for f in fen[:12]:
+            ap = apps.pour_fenetre(f.app_id)
+            bt = Gtk.Button(tooltip_text=(ap.get_display_name() if ap else (f.app_id or "")) + (" — " + f.titre if f.titre else "")); bt.add_css_class("rail-btn")
+            if f.active and not f.reduite: bt.add_css_class("actif")
+            bt.set_child(gicon_image(ap.get_icon(), 22) if ap else ico("app-window", 20, "c")); bt.connect("clicked", lambda _b, f=f: self.shell.fenetres.activer(f)); h.append(bt)
+        self.a.set_child(h); self.a.present()
 
 
 class VueMode:
@@ -123,11 +174,26 @@ class VueMode:
         mode = mode if mode in PAR_CLE else "classique"
         if mode == self.mode: return
         self.mode = mode; self.arreter()
+        try:
+            if not getattr(self, "rail", None): self.rail = RailMode(self.shell)
+            self.rail.appliquer(mode, self.outils_prod() if mode == "production" else OUTILS.get(mode, []))
+        except Exception as e: print("rail :", e)
         if mode == "classique":
             self.w.set_visible(False); return
         vider(self.corps)
         getattr(self, "v_" + ("tuiles" if mode in ("fiction", "multicam") else mode))(mode)
         self.w.present()
+
+    # ----------------------------------------------------------------- Création
+    def v_creation(self, mode):
+        self.entete(mode)
+        sc = Gtk.ScrolledWindow(vexpand=True); v = boite(True, 18, margin_start=28, margin_end=28, margin_bottom=24); sc.set_child(v); self.corps.append(sc)
+        v.append(self.zone_fenetres())
+        hs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True); rang = boite(False, 14, valign=Gtk.Align.START); hs.set_child(rang)
+        for titre, couleur, L in CREATION:
+            L = [o for o in L if o[0] != "app" or apps.par_id(o[1])]
+            if L: rang.append(self.colonne(titre, couleur, L, mode))
+        v.append(hs)
 
     # ----------------------------------------------------------------- applis ouvertes (modes sans barre des tâches)
     def zone_fenetres(self):
@@ -137,6 +203,7 @@ class VueMode:
         return b
 
     def maj_fenetres(self, fen):
+        if getattr(self, "rail", None): self.rail.maj_fenetres(fen)
         if self.mode in (None, "classique"): return
         for z in list(getattr(self, "_zones", [])):
             if z.get_root() is None: self._zones.remove(z); continue
@@ -415,9 +482,13 @@ class VueMode:
             im = icone_outil(t, i, ic, 34); ov.add_overlay(im); col.append(ov)
             txt = boite(True, 4, margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
             txt.append(label(nom, "gras", ellipsize=True))
-            txt.append(label(DESC.get(i) or ("Application épinglée" if t == "app" else ""), "petit", "attenue", wrap=True, largeur=30))
+            if t == "pack":
+                from .pack import PAR_CLE as PK
+                d_ = PK[i][2] if i in PK else ""
+            else: d_ = DESC.get(i) or ("Application épinglée" if t == "app" else "")
+            txt.append(label(d_, "petit", "attenue", wrap=True, largeur=30))
             pied = boite(False, 6, margin_top=4)
-            pied.append(label("Suite XIII" if t == "suite" else "Application", "etiquette-kanban"))
+            pied.append(label({"suite": "Suite XIII", "pack": "Pack XIII"}.get(t, "Application"), "etiquette-kanban"))
             if (self.shell.cfg.get("production_recents") or [[None, None]])[0][1] == i: pied.append(label("dernier ouvert", "etiquette-kanban", "accent"))
             txt.append(pied); col.append(txt); b.set_child(col)
             b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.ouvrir(t, i, nom, ic))

@@ -168,7 +168,10 @@ def completer_comptes(src):
 MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-capture zone",
               ("Print", "xiii-outil-capture"): "xiii-capture zone",                                         # Impr. écran : on trace directement le rectangle
               ("Print", "sh -c 'grim ~/Images/capture-$(date +%F-%H%M%S).png'"): "xiii-capture zone",      # toute premières versions : écran entier sans choix
-              ("W-l", "swaylock -f"): "xiii-verrou"}                                                     # écran verrouillé avec widgets
+              ("W-l", "swaylock -f"): "xiii-verrou",
+              ("XF86AudioRaiseVolume", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"): "xiii-ctl volume-plus",      # indicateur de volume façon Android
+              ("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"): "xiii-ctl volume-moins",
+              ("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"): "xiii-ctl volume-muet"}                                                     # écran verrouillé avec widgets
 
 def migrer_raccourcis(rc):
     import xml.etree.ElementTree as ET

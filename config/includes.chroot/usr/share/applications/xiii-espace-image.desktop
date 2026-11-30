@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Photo et retouche
-Comment=Voir, retoucher, agrandir, convertir des images
+Name=Photo, dessin et 3D
+Comment=Voir, retoucher, dessiner, modéliser en 3D, agrandir, convertir
 Exec=xiii-espace image
 Icon=xiii-espace-image
 Categories=XIII;Utility;
-Keywords=XIII Photos;Pinta;Flameshot;Agrandir;Upscayl;Convertir;Pipette;Icônes des applis;Fonds d'écran;Polices;Animation de démarrage;nwg-dock;Natron;
+Keywords=Design XIII;Photos XIII;darktable;GIMP;Pinta;Flameshot;Krita;Inkscape;Synfig;Blender;SolidCraft;FreeCAD;Godot;Agrandir;Upscayl;Convertir;Pipette;Icônes des applis;Fonds d'écran;Polices;Animation de démarrage;nwg-dock;Natron;
 Terminal=false
