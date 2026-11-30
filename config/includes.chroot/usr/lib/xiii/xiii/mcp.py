@@ -244,6 +244,56 @@ def tally_forcer(a):
     return urllib.request.urlopen("http://127.0.0.1:8790/api/forcer?" + q, timeout=2).read().decode()
 
 
+# ------------------------------------------------------------------ FACTURO, Studio (tâches, tableaux), copies de rushes
+def factures(a):
+    from xiii import facturo as F
+    d = F.charger(); return {"factures": [dict(id=f["id"], numero=f.get("numero") or "brouillon", type=f["type"], client=f["client"].get("nom"), projet=f.get("projet"),
+                                  date=f["date"], statut=F.statut(f), **F.totaux(f)) for f in d["factures"][:int(a.get("nombre") or 30)]]}
+
+def facture_creer(a):
+    from xiii import facturo as F
+    d = F.charger()
+    L = [{"libelle": l.get("libelle", ""), "qte": F.r2(l.get("qte", 1)), "pu": F.r2(l.get("pu", 0)), "tva": F.r2(l.get("tva", 0 if d["emetteur"].get("franchise") else 20))} for l in a.get("lignes") or []]
+    f = F.nouvelle(d, a.get("type") or "facture", {"nom": a.get("client", "")}, L or None, a.get("projet") or "", a.get("ref_devis") or "", a.get("note") or "")
+    F.sauver(d); return {"id": f["id"], "statut": "brouillon", **F.totaux(f)}
+
+def facture_depuis_deviso(a):
+    from xiii import facturo as F
+    d = F.charger(); n = F.depuis_deviso(d, F.lire_deviso(a["fichier"])); F.sauver(d)
+    return {"factures": [{"id": f["id"], "type": f["type"], **F.totaux(f)} for f in n]}
+
+def facture_emettre(a):
+    from xiii import facturo as F
+    d = F.charger(); f = next((x for x in d["factures"] if x["id"] == a["id"]), None)
+    if not f: raise ValueError("facture introuvable : %s" % a["id"])
+    num = F.emettre(d, f); pdf = F.exporter(d, f); F.sauver(d); return {"numero": num, "pdf": pdf}
+
+def studio_taches(a):
+    from xiii.studio import Donnees
+    T = Donnees(a.get("projet")).taches(); e = a.get("etat", "a_faire")
+    return {"taches": [t for t in T if e == "toutes" or (t.get("statut") == "fait") == (e == "fait")]}
+
+def studio_tache_ajouter(a):
+    import uuid
+    from xiii.studio import Donnees
+    d = Donnees(a.get("projet")); t = {"id": uuid.uuid4().hex[:10], "titre": a["titre"], "priorite": a.get("priorite", "normale"), "statut": "a_faire",
+                                      "echeance": a.get("echeance"), "cree": time.time()}
+    d.taches().append(t); d.ecrire("taches"); return t
+
+def studio_carte(a):
+    from xiii.studio import ajouter_carte
+    tab, col = ajouter_carte(a["titre"], "plan", {"note": a.get("note", "")}, a.get("colonne"), a.get("projet")); return {"tableau": tab, "colonne": col}
+
+def copie_verifier(a):
+    """Compare une source et sa copie (fichiers, tailles, empreintes xxHash) comme Vérification de copie XIII."""
+    from xiii.somme import lister, hacher
+    src, cop = a["source"], a["copie"]; S_ = lister(src); manquants, diff = [], []
+    for f in S_:
+        g = os.path.join(cop, os.path.relpath(f, src)) if os.path.isdir(src) else cop
+        if not os.path.exists(g): manquants.append(g); continue
+        if os.path.getsize(f) != os.path.getsize(g) or (a.get("empreintes", True) and hacher(f, "xxh64", lambda n: None) != hacher(g, "xxh64", lambda n: None)): diff.append(g)
+    return {"fichiers": len(S_), "manquants": manquants[:50], "differents": diff[:50], "ok": not manquants and not diff}
+
 O = lambda **p: {"type": "object", "properties": p, "additionalProperties": False}
 OUTILS = [
     ("etat_systeme", "État du PC sous OS XIII : processeur, charge, mémoire, disque, température, batterie, carte graphique, réseau et adresses IP.", O(), etat_systeme, True),
@@ -261,6 +311,22 @@ OUTILS = [
     ("tally_etat", "État de TALLY XIII : chaque caméra (antenne, preview, repos), son nom, les téléphones connectés et les mélangeurs suivis.", O(), tally_etat, True),
     ("tally_forcer", "Force le tally d'une caméra (programme, preview, repos) ou rend la main au mélangeur (auto).",
      dict(O(camera={"type": "integer"}, etat={"type": "string", "enum": ["programme", "preview", "repos", "auto"]}), required=["camera", "etat"]), tally_forcer, False),
+    ("factures", "FACTURO XIII : dernières factures (numéro, client, projet, statut, totaux HT / TVA / TTC, reste à payer).", O(nombre={"type": "integer"}), factures, True),
+    ("facture_creer", "FACTURO XIII : crée une facture brouillon (lignes : libelle, qte, pu HT, tva %). type : facture, acompte, solde, avoir.",
+     dict(O(client={"type": "string"}, lignes={"type": "array", "items": {"type": "object"}}, type={"type": "string", "enum": ["facture", "acompte", "solde", "avoir"]},
+            projet={"type": "string"}, ref_devis={"type": "string"}, note={"type": "string"}), required=["client"]), facture_creer, False),
+    ("facture_depuis_deviso", "FACTURO XIII : prépare les factures d'un devis DEVISO XIII exporté (chemin du fichier .json).",
+     dict(O(fichier={"type": "string"}), required=["fichier"]), facture_depuis_deviso, False),
+    ("facture_emettre", "FACTURO XIII : émet une facture (numéro définitif FAC-AAAA-NNN) et crée son PDF dans le projet. Irréversible : demander confirmation.",
+     dict(O(id={"type": "string"}), required=["id"]), facture_emettre, False),
+    ("studio_taches", "Studio XIII : tâches du projet actif (ou d'un projet), à faire, faites ou toutes.",
+     O(projet={"type": "string"}, etat={"type": "string", "enum": ["a_faire", "fait", "toutes"]}), studio_taches, True),
+    ("studio_tache_ajouter", "Studio XIII : ajoute une tâche (échéance AAAA-MM-JJ, priorité basse / normale / haute).",
+     dict(O(titre={"type": "string"}, echeance={"type": "string"}, priorite={"type": "string"}, projet={"type": "string"}), required=["titre"]), studio_tache_ajouter, False),
+    ("studio_carte_ajouter", "Studio XIII : ajoute une carte au tableau actif (colonne au choix, sinon la première).",
+     dict(O(titre={"type": "string"}, colonne={"type": "string"}, note={"type": "string"}, projet={"type": "string"}), required=["titre"]), studio_carte, False),
+    ("copie_verifier", "Vérifie une copie de rushes : fichiers manquants, tailles et empreintes xxHash différentes entre la source et la copie.",
+     dict(O(source={"type": "string"}, copie={"type": "string"}, empreintes={"type": "boolean"}), required=["source", "copie"]), copie_verifier, True),
     ("capture_ecran", "Prend une capture de l'écran pour voir ce qui est affiché (réduite de moitié par défaut).", O(reduite={"type": "boolean"}), capture, True),
     ("notifier", "Affiche une notification sur le bureau.", dict(O(titre={"type": "string"}, message={"type": "string"}), required=["message"]), notifier, False),
     ("ouvrir", "Ouvre un fichier, un dossier ou une adresse web avec l'application par défaut.", dict(O(cible={"type": "string"}), required=["cible"]), ouvrir, False),

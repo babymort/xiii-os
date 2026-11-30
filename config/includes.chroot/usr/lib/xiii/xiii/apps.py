@@ -38,7 +38,17 @@ except Exception as _e:
 
 IA = {"com.anthropic.Claude.desktop", "xiii-claude-code.desktop"}
 
+_CACHE_TOUTES = []
+def _invalider(*_): _CACHE_TOUTES.clear()
+try: Gio.AppInfoMonitor.get().connect("changed", _invalider)
+except Exception: pass
+
 def toutes():
+    """Applis du menu (mises en cache : relues seulement quand une appli est installée ou retirée)."""
+    if not _CACHE_TOUTES: _CACHE_TOUTES.extend(_toutes())
+    return list(_CACHE_TOUTES)
+
+def _toutes():
     L = []
     for a in Gio.AppInfo.get_all():
         try:

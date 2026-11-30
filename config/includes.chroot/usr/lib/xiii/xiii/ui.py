@@ -5,6 +5,25 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 from . import theme, i18n
 i18n.installer()          # interface en anglais si la langue d'affichage est l'anglais
 
+
+def _chrono():
+    """XIII_CHRONO=fichier : temps entre le lancement du processus et la 1re fenêtre affichée (vérification ZZ, Diagnostic)."""
+    import os, sys
+    f = os.environ.get("XIII_CHRONO")
+    if not f: return
+    orig = Gtk.Window.present
+    def present(self, *a):
+        if not getattr(present, "fait", False):
+            present.fait = True
+            try:
+                debut = int(open("/proc/self/stat").read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")
+                ecoule = float(open("/proc/uptime").read().split()[0]) - debut
+                GLib.idle_add(lambda: (open(f, "a").write("%.2f %s\n" % (float(open("/proc/uptime").read().split()[0]) - debut, os.environ.get("XIII_CHRONO_NOM") or " ".join(sys.argv[1:]) or sys.argv[0])), False)[1])
+            except Exception: pass
+        return orig(self, *a)
+    Gtk.Window.present = present
+_chrono()
+
 PICTO = {"⚠": "#e8a33d", "✓": "#3fb950", "✅": "#3fb950", "✗": "#e5534b", "●": "#e5534b"}
 ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a"}
 

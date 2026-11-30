@@ -31,6 +31,8 @@ class IA(Gtk.Application):
         a = cl.get_arguments()[1:]
         prem = not getattr(self, "win", None)
         if prem: self.construire()
+        if "--precharger" in a:                 # préparé au démarrage de la session, caché : la 1re ouverture est instantanée
+            self.hold(); return 0
         if "--demander" in a and a.index("--demander") + 1 < len(a):
             self.demander(a[a.index("--demander") + 1]); self.win.set_visible(True); self.win.present()
         elif "--montrer" in a or prem:
@@ -39,6 +41,12 @@ class IA(Gtk.Application):
             self.win.set_visible(not self.win.get_visible())
             if self.win.get_visible(): self.win.present()
         return 0
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        act = Gio.SimpleAction.new("basculer", None)          # appelé par la barre en D-Bus, sans lancer de processus
+        act.connect("activate", lambda *_: (self.construire() if not getattr(self, "win", None) else None, self.win.set_visible(not self.win.get_visible()), self.win.get_visible() and self.win.present()))
+        self.add_action(act)
 
     def construire(self):
         preparer(".volet-ia { background: @window_bg_color; border-left: 1px solid alpha(@accent_bg_color, .4); box-shadow: -8px 0 30px alpha(black, .35); }"

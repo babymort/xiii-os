@@ -21,7 +21,9 @@ def _secours():
         _cache["t"] = t
     return _cache["d"]
 
+_RAPIDE = tuple(os.path.expanduser(d) + os.sep for d in ("~/Cloud", "~/Réseau"))
 def lire(p):
+    if p.startswith(_RAPIDE): return _secours().get(os.path.abspath(p))     # pas d'attribut étendu sur un cloud (aller-retour réseau)
     try:
         v = os.getxattr(p, ATTR).decode()
         t = [x for x in v.split(",") if x in HEX]

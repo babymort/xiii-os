@@ -11,7 +11,8 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 
 DEMO = os.environ.get("XIII_DEMO") == "1"
-MAISON = os.path.expanduser("~") if not DEMO else "/tmp/xiii-accueil-demo"
+VERROU = os.environ.get("XIII_VERROU") == "1"      # même écran, pour verrouiller la session (Super + L, xiii-verrou)
+MAISON = os.environ.get("XDG_RUNTIME_DIR", "/tmp") if VERROU else (os.path.expanduser("~") if not DEMO else "/tmp/xiii-accueil-demo")
 METHODE = os.path.join(MAISON, "xiii-methode")              # lu par PAM (connexion-biometrie)
 RESULTAT = os.path.join(MAISON, "xiii-resultat")            # écrit par PAM : raison d'un échec biométrique
 MEMOIRE = os.path.join(MAISON, "xiii-accueil.json")         # dernier compte, méthode préférée de chacun
@@ -77,6 +78,30 @@ class GreeterDemo:
     def start_session_sync(self, s): print("SESSION", self.u, s); sys.stdout.flush(); return True
 
 
+class CompteLocal:
+    """Le compte de la session (écran verrouillé)."""
+    def __init__(self):
+        import pwd; p = pwd.getpwuid(os.getuid()); self.n, self.d = p.pw_name, (p.pw_gecos.split(",")[0] or p.pw_name)
+    def get_name(self): return self.n
+    def get_display_name(self): return self.d
+    def get_image(self): return os.path.expanduser("~/.face") if os.path.exists(os.path.expanduser("~/.face")) else None
+    def get_background(self): return None
+    def get_logged_in(self): return True
+
+
+class GreeterVerrou(GreeterDemo):
+    """Imite LightDM.Greeter pour l'écran verrouillé : PAM « swaylock » (mot de passe ; visage / empreinte si la pile PAM les prévoit)."""
+    def authenticate(self, u):
+        self.u = u; GLib.timeout_add(30, lambda: (self.rappels["show-prompt"](self, "Mot de passe :", 1), False)[1])
+    def respond(self, t):
+        import threading
+        from .verrou import verifier
+        def f():
+            self.ok = verifier(t); GLib.idle_add(lambda: (self.rappels["authentication-complete"](self), False)[1])
+        threading.Thread(target=f, daemon=True).start()
+    def start_session_sync(self, s): return True
+
+
 def reglages_ecran(nom):
     """Modèle et widgets choisis par le compte (publiés par sa session) ; XIII_ACCUEIL_ECRAN force un fichier (aperçu)."""
     d = {"modele": "xiii", "widgets": ["meteo", "batterie"], "message": "", "secondes": False, "fond": "compte"}
@@ -104,6 +129,7 @@ def ip_locale():
 
 
 def comptes():
+    if VERROU: return [CompteLocal()]
     if DEMO: return [CompteDemo("matthieu", "Matthieu Lamotte"), CompteDemo("invite", "Invité"), CompteDemo("regie", "Régie Studio B")]
     from gi.repository import LightDM
     return list(LightDM.UserList.get_instance().get_users())
@@ -136,7 +162,9 @@ class Accueil(Gtk.Application):
         prov = Gtk.CssProvider(); prov.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, 900)
         Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
-        if DEMO:
+        if VERROU:
+            self.g = GreeterVerrou()
+        elif DEMO:
             self.g = GreeterDemo()
         else:
             gi.require_version("LightDM", "1"); from gi.repository import LightDM
@@ -180,9 +208,30 @@ class Accueil(Gtk.Application):
         self.tic(); GLib.timeout_add_seconds(1, self.tic)
         dernier = self.mem.get("dernier")
         u = next((x for x in self.L if x.get_name() == dernier), self.L[0] if self.L else None)
-        w.present(); w.fullscreen()
+        if VERROU: self.verrouiller(w)
+        else: w.present(); w.fullscreen()
         if u: self.choisir(u)
         else: self.l_nom.set_text("Aucun compte"); self.r_mdp.set_visible(False)
+
+    def verrouiller(self, w):
+        """Verrou de session (ext-session-lock) : cette fenêtre sur le 1er écran, un fond noir sur les autres."""
+        gi.require_version("Gtk4SessionLock", "1.0"); from gi.repository import Gtk4SessionLock as SL
+        etat = os.path.join(MAISON, "xiii-verrou-actif")
+        self.lock = SL.Instance.new(); self.code = 0
+        self.lock.connect("locked", lambda *_: open(etat, "w").write(str(os.getpid())))
+        self.lock.connect("failed", lambda *_: (setattr(self, "code", 3), self.quit()))
+        def fini(*_):
+            try: os.remove(etat)
+            except OSError: pass
+            self.quit()
+        self.lock.connect("unlocked", fini)
+        if not self.lock.lock(): self.code = 3; self.quit(); return
+        mons = Gdk.Display.get_default().get_monitors()
+        for i in range(mons.get_n_items()):
+            fw = w if i == 0 else Gtk.Window()
+            if i: fw.add_css_class("accueil")
+            self.lock.assign_window_to_monitor(fw, mons.get_item(i)); fw.present()
+        self.hold()
 
     def tic(self):
         n = datetime.datetime.now(); self.l_heure.set_text(n.strftime("%H:%M:%S" if getattr(self, "ecran", {}).get("secondes") else "%H:%M"))
@@ -220,6 +269,7 @@ class Accueil(Gtk.Application):
                 if x is u: b.add_css_class("choisi")
                 bx = Gtk.Box(spacing=10); bx.append(self.avatar(x, 40)); bx.append(Gtk.Label(label=x.get_display_name() or x.get_name())); b.set_child(bx)
                 b.connect("clicked", lambda _b, x=x: self.choisir(x)); self.b_comptes.append(b)
+        if VERROU: self.b_meth.set_visible(False); self.demarrer("motdepasse", memoriser=False); return
         self.poser_methodes(self.mem.get("methodes", {}).get(u.get_name(), "motdepasse"))
 
     # ---------------------------------------------------------------- modèles et widgets (Paramètres › Écran de connexion)
@@ -332,6 +382,7 @@ class Accueil(Gtk.Application):
         self.msg(raison or "Mot de passe incorrect. Réessayez.", True)     # ex. contrôle parental : « Hors des horaires autorisés »
 
     def ouvrir_session(self):
+        if VERROU: self.lock.unlock(); return False
         try: open(os.path.join(MAISON, "xiii-session-ouverte"), "w").write("1")       # le lanceur ne doit pas se replier sur l'autre écran
         except OSError: pass
         try:
@@ -350,6 +401,8 @@ class Accueil(Gtk.Application):
 
     def alim(self, f):
         if DEMO: print("ALIM", f); return
+        if VERROU:
+            import subprocess; subprocess.Popen(["systemctl", {"suspend": "suspend", "restart": "reboot", "shutdown": "poweroff"}[f]]); return
         from gi.repository import LightDM
         try: getattr(LightDM, f)()
         except Exception as e: self.msg("Impossible : %s" % e, True)
@@ -369,4 +422,5 @@ class Accueil(Gtk.Application):
 
 
 def main():
-    sys.exit(Accueil().run(sys.argv[:1]))
+    a = Accueil(); r = a.run(sys.argv[:1])
+    sys.exit(getattr(a, "code", r) if VERROU else r)

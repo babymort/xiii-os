@@ -387,18 +387,14 @@ class AltTab:
 
     def construire(self):
         from . import memoire as MEM
-        bx = boite(False, 14, "panneau", "alttab"); self.cartes = []
-        try: P = MEM.processus()
-        except Exception: P = {}
+        bx = boite(False, 14, "panneau", "alttab"); self.cartes = []; ram = []
         for n, f in enumerate(self.fen):
             a = apps.pour_fenetre(f.app_id)
             c = boite(True, 8, "alttab-carte"); c.set_size_request(240, -1)
             # en haut : petit logo + nom de l'appli (comme Windows), mémoire utilisée, croix pour fermer
             h = boite(False, 8); h.append(gicon_image(a.get_icon(), 20) if a else ico("app-window", 20, "c"))
             h.append(label(a.get_display_name() if a else (f.app_id or "Application"), "gras", "petit", hexpand=True, ellipsize=True, largeur=18))
-            try: mo = MEM.par_appli(f.app_id, a.get_executable() if a else None, P) if P else None
-            except Exception: mo = None
-            if mo: h.append(label(MEM.texte(mo), "petit", "attenue", "chiffre"))
+            lr = label("", "petit", "attenue", "chiffre"); h.append(lr); ram.append((lr, f.app_id, a.get_executable() if a else None))
             x = bouton(None, "x", "plat", taille=12, role="d", tip="Fermer la fenêtre", rappel=lambda f=f: self.fermer_fenetre(f)); h.append(x)
             c.append(h)
             # dessous : l'aperçu de la fenêtre, ou le grand logo de l'appli tant qu'il n'y a pas d'aperçu (plus de zone vide)
@@ -414,6 +410,15 @@ class AltTab:
             self.cartes.append(c); bx.append(c)
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True)
         sc.set_max_content_width(1500); sc.set_child(bx); self.w.set_child(sc); self.marquer()
+        def memoire():               # lecture de /proc en arrière-plan : la liste s'affiche sans attendre
+            try: P = MEM.processus()
+            except Exception: return
+            R = []
+            for lr, aid, exe in ram:
+                try: R.append((lr, MEM.texte(MEM.par_appli(aid, exe, P))))
+                except Exception: pass
+            GLib.idle_add(lambda: ([lr.set_text(x) for lr, x in R], False)[1])
+        import threading; threading.Thread(target=memoire, daemon=True).start()
 
     def fermer_fenetre(self, f):
         self.shell.fenetres.fermer(f)

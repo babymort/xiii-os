@@ -1,4 +1,6 @@
 #!/bin/sh
+# volet déjà lancé (préchargé) : basculé par D-Bus, sans démarrer Python
+[ $# -eq 0 ] && gdbus call --session --dest fr.xiii.ia --object-path /fr/xiii/ia --method org.gtk.Actions.Activate basculer '[]' '{}' >/dev/null 2>&1 && exit 0
 # OS XIII — IA XIII (volet à droite de l'écran : la couche « layer-shell » doit être chargée en premier)
 LS=$(ls /usr/lib/*/libgtk4-layer-shell.so.0 2>/dev/null | head -1)
 [ -n "$LS" ] && export LD_PRELOAD="$LS${LD_PRELOAD:+:$LD_PRELOAD}"

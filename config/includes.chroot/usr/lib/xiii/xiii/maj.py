@@ -279,12 +279,19 @@ def debian():
     r = subprocess.run(["apt-get", "-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "full-upgrade"], env=env, capture_output=True, text=True)
     log("Mises à jour Debian : %s" % ("installées" if r.returncode == 0 else "erreur (%s)" % r.stderr.strip()[-200:]))
 
+def precompiler():
+    """Modules Python précompilés (.pyc) : sans eux, chaque appli recompile ses modules à chaque ouverture."""
+    import compileall
+    try: compileall.compile_dir("/usr/lib/xiii", quiet=1, workers=0, optimize=0)
+    except Exception as e: log("précompilation : %s" % e)
+
 def appliquer(canal, sha, avec_instantane=True, avec_debian=False):
     if os.geteuid() != 0: raise SystemExit("à lancer en administrateur (pkexec)")
     log("=== Mise à jour vers %s (%s) ===" % (sha[:7], canal))
     if avec_instantane: instantane()
     log("Téléchargement…"); src = telecharger(sha)
     copier_overlay(src)
+    precompiler()
     if not os.environ.get("XIII_MAJ_TEST"): paquets(src); scripts(src)      # test ZZ : fichiers seulement
     completer_comptes(src); finaliser(sha, canal, src)
     if avec_debian: debian()

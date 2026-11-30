@@ -945,6 +945,34 @@ print(("OK        " if ok else "ÉCHEC     ") + "IA : pont MCP vers Design XIII,
 from xiii import conteneurs as C, pack as P, espaces as E
 print(("OK        " if "canvix" in C.SERVICES and "canvix" in P.PAR_CLE else "ÉCHEC     ") + "Design XIII (Canvix) : pack et espace Photo")
 PY
+python3 - >> $R 2>&1 <<'PY'
+import json, subprocess, os, tempfile
+d = tempfile.mkdtemp(); os.makedirs(d + "/s/a"); open(d + "/s/a/x.mov", "wb").write(os.urandom(5000)); subprocess.run(["cp", "-r", d + "/s", d + "/c"])
+q = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+     {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "facture_creer", "arguments": {"client": "Label X", "lignes": [{"libelle": "Captation", "qte": 1, "pu": 1000}]}}},
+     {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "factures", "arguments": {}}},
+     {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "studio_tache_ajouter", "arguments": {"titre": "Préparer le tally"}}},
+     {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "copie_verifier", "arguments": {"source": d + "/s", "copie": d + "/c"}}}]
+o = subprocess.run(["xiii-mcp"], input="\n".join(json.dumps(x) for x in q) + "\n", capture_output=True, text=True, timeout=60).stdout
+R = {m["id"]: m for m in map(json.loads, filter(None, o.splitlines()))}
+txt = lambda i: R.get(i, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+ok = "1200" in txt(2) and "Label X" in txt(3) and "Préparer le tally" in txt(4) and '"ok": true' in txt(5)
+print(("OK        " if ok else "ÉCHEC     ") + "MCP outils XIII : facture créée, listée, tâche Studio, copie vérifiée %s" % ("" if ok else o[-600:]))
+PY
+echo "== Optimisation : temps d'ouverture (lancement → 1re fenêtre, 2e ouverture : .pyc prêts)" >> $R
+python3 -m compileall -q -j 0 /usr/lib/xiii >/dev/null 2>&1
+: > /tmp/chrono.txt
+for a in fichiers parametres logiciels photos agrandir facturo calendrier studio horloge calculatrice convertir lecteur notes memos scanner taches sauvegarde transferts envoi debit diffuser regie tally prompteur mires lut multiview ndi console store-github windows android mac vm somme synthese dictaphone enregistreur coffre polices icones fonds pipette bilan sante diagnostic; do
+  command -v xiii-$a >/dev/null || continue
+  XIII_CHRONO=/tmp/chrono.txt XIII_CHRONO_NOM=$a xiii-$a > /dev/null 2>&1 & sleep 3.5; pkill -f "xiii\.$(echo $a | tr - _)\b" ; pkill -f "xiii-$a"; sleep 0.3
+done
+for e in echanges image video plateau documents entretien jeux ailleurs; do XIII_CHRONO=/tmp/chrono.txt XIII_CHRONO_NOM=espace-$e xiii-espace $e >/dev/null 2>&1 & sleep 2.5; pkill -f "from xiii.espaces import"; done
+sort -rn /tmp/chrono.txt | awk '{printf "INFO      ouverture %-16s %5.2f s\n", $2, $1}' >> $R
+python3 -c '
+L=[float(l.split()[0]) for l in open("/tmp/chrono.txt") if l.strip()]
+lent=[l.strip() for l in open("/tmp/chrono.txt") if l.strip() and float(l.split()[0])>2.5]
+print(("OK        " if not lent else "LENT      ")+"ouverture des applis : %d mesurées, médiane %.2f s, plus lentes que 2,5 s : %s" % (len(L), sorted(L)[len(L)//2] if L else 0, ", ".join(lent) or "aucune"))' >> $R
+for p in demarrer centre notifications son widgets vue-taches; do t0=$(date +%s%N); xiii-ctl $p; sleep 0.05; t1=$(date +%s%N); xiii-ctl fermer; sleep 0.3; echo "INFO      volet $p : commande $(( (t1-t0)/1000000 )) ms" >> $R; done
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"

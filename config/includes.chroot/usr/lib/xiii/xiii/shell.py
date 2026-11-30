@@ -1,7 +1,7 @@
 # OS XIII — le bureau : barre des tâches (bas, façon Windows 11), barre du haut (réglages rapides),
 # menu Démarrer avec catégories, panneaux rapides, notifications, fond d'écran, veille, lumière nocturne.
 # Application développée par Matthieu Lamotte.
-import os, sys, time, datetime, subprocess, signal, pwd, unicodedata
+import os, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
@@ -83,6 +83,7 @@ class Shell(Gtk.Application):
         GLib.timeout_add_seconds(12, differe)
         if self.cfg.get("lecteur_ecran") and not S.DEMO: S.detacher(["xiii-acces", "--lecteur", "on"])     # le lecteur d'écran, lui, n'attend pas
         GLib.timeout_add_seconds(90, self.precharger)
+        if not S.DEMO: GLib.timeout_add_seconds(30, precharger_ia)
         # dossiers des clouds gardés hors ligne (Lecteurs réseau › Hors ligne) : synchronisés toutes les 15 min
         if not S.DEMO: GLib.timeout_add_seconds(900, lambda: (S.detacher(["xiii-lecteurs", "--synchroniser"]), True)[1]); GLib.timeout_add_seconds(45, lambda: (S.detacher(["xiii-lecteurs", "--synchroniser"]), False)[1])
         GLib.timeout_add_seconds(30, lambda: (self.liberer_memoire(), False)[1]); GLib.timeout_add_seconds(600, self.liberer_memoire)
@@ -939,7 +940,7 @@ class Shell(Gtk.Application):
         self.boutons_panneaux.setdefault("perf", []).append(bp); outils.append(bp)
         # IA en cours (pastille au trait, comme la suite) : volet IA XIII · assistant de synthèse · téléphone
         self.b_ia = Gtk.Button(); self.b_ia.add_css_class("hb"); self.maj_bouton_ia()
-        self.b_ia.connect("clicked", lambda *_: S.detacher("xiii-ia")); clic_droit(self.b_ia, lambda: self.menu_ia(self.b_ia)); outils.append(self.b_ia)
+        self.b_ia.connect("clicked", lambda *_: ia_basculer()); clic_droit(self.b_ia, lambda: self.menu_ia(self.b_ia)); outils.append(self.b_ia)
         self.b_dl = Gtk.Button(); self.b_dl.add_css_class("hb"); self.b_dl.set_visible(False)
         self.b_dl.connect("clicked", lambda *_: S.detacher("xiii-logiciels")); outils.append(self.b_dl)
         outils.append(self.bouton_survol("audio-lines", "Synthèse", lambda: S.detacher("xiii-synthese"), lambda: [("sparkles", "Choisir l'IA", lambda: self.menu_ia(self.b_ia))]))
@@ -1937,6 +1938,22 @@ def vue_menu(v=None):
     try: return open(f).read().strip()
     except OSError: return "az"
 
+def ia_basculer():
+    """Volet IA : action D-Bus de l'appli déjà lancée (instantané), sinon lancement."""
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync("fr.xiii.ia", "/fr/xiii/ia", "org.gtk.Actions", "Activate",
+                                                               GLib.Variant("(sava{sv})", ("basculer", [], {})), None, Gio.DBusCallFlags.NO_AUTO_START, 400, None)
+    except Exception:
+        S.detacher("xiii-ia")
+
+
+def precharger_ia():
+    """Volet IA préparé caché 30 s après l'ouverture de session, si le PC a au moins 6 Go de mémoire."""
+    try:
+        if os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") >= 6 << 30: S.detacher(["xiii-ia", "--precharger"])
+    except (ValueError, OSError): pass
+    return False
+
 # ======================================================================================================== MENU DÉMARRER
 class MenuDemarrer:
     COLS = 6
@@ -1948,7 +1965,7 @@ class MenuDemarrer:
         self.recherche = Gtk.Entry(placeholder_text="Rechercher des applications, des paramètres, des fichiers…", hexpand=True)
         self.recherche.add_css_class("recherche")
         self.recherche.set_icon_from_paintable(Gtk.EntryIconPosition.PRIMARY, theme.icone("search", 16, ACC["d"]))
-        self.recherche.connect("changed", self.chercher); self.recherche.connect("activate", self.valider)
+        self.recherche.connect("changed", self._rebond); self.recherche.connect("activate", self.valider)
         w.append(self.recherche)
         # filtres de recherche (Super + Espace) : Tout · Fichiers · Applications · IA
         self.mode = "tout"; filt = boite(False, 6); prem = None
@@ -2248,18 +2265,24 @@ class MenuDemarrer:
                 v = boite(True, 0); v.append(label(os.path.basename(f))); v.append(label(os.path.dirname(f).replace(os.path.expanduser("~"), "~"), "attenue", "petit", ellipsize=True)); bx.append(v)
                 b.set_child(bx); b.connect("clicked", lambda _b, f=f: (self.shell.fermer(), apps.ouvrir_fichier(f))); self.res.append(self.avec_apercu(b, f))
         if len(q) >= (2 if mode == "fichiers" else 3) and not S.DEMO and mode in ("tout", "fichiers"):
-            maison = os.path.expanduser("~")
-            tout_pc = mode == "fichiers"          # filtre Fichiers : tout le PC (disques et clés montés compris)
-            trouves_f = [l for l in S.out(["plocate", "-i", "-l", "200" if tout_pc else "40", "--", self.recherche.get_text().strip()], 2).splitlines()
-                         if (l.startswith(maison + "/") and "/." not in l[len(maison):] or tout_pc and l.startswith(("/media/", "/mnt/", "/run/media/", "/srv/")))
-                         and l not in fic][:20 if tout_pc else 6]
-            if trouves_f:
-                self.res.append(label("Fichiers", "section"))
-                for f in trouves_f:
-                    b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat")
-                    bx = boite(False, 12); bx.append(gicon_image(apps.icone_fichier(f), 24))
-                    v = boite(True, 0); v.append(label(os.path.basename(f))); v.append(label(os.path.dirname(f).replace(maison, "~"), "attenue", "petit", ellipsize=True)); bx.append(v)
-                    b.set_child(bx); b.connect("clicked", lambda _b, f=f: (self.shell.fermer(), apps.ouvrir_fichier(f))); self.res.append(self.avec_apercu(b, f))
+            # plocate en arrière-plan : les applis s'affichent tout de suite, les fichiers arrivent ensuite
+            maison = os.path.expanduser("~"); tout_pc = mode == "fichiers"; zone = boite(True, 4); self.res.append(zone)
+            brut_f = self.recherche.get_text().strip(); jeton = self._jeton = getattr(self, "_jeton", 0) + 1
+            def chercher_f():
+                L = [l for l in S.out(["plocate", "-i", "-l", "200" if tout_pc else "40", "--", brut_f], 2).splitlines()
+                     if (l.startswith(maison + "/") and "/." not in l[len(maison):] or tout_pc and l.startswith(("/media/", "/mnt/", "/run/media/", "/srv/")))
+                     and l not in fic][:20 if tout_pc else 6]
+                def afficher():
+                    if jeton != self._jeton or not L: return False
+                    zone.append(label("Fichiers", "section"))
+                    for f in L:
+                        b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat")
+                        bx = boite(False, 12); bx.append(gicon_image(apps.icone_fichier(f), 24))
+                        v = boite(True, 0); v.append(label(os.path.basename(f))); v.append(label(os.path.dirname(f).replace(maison, "~"), "attenue", "petit", ellipsize=True)); bx.append(v)
+                        b.set_child(bx); b.connect("clicked", lambda _b, f=f: (self.shell.fermer(), apps.ouvrir_fichier(f))); zone.append(self.avec_apercu(b, f))
+                    return False
+                GLib.idle_add(afficher)
+            threading.Thread(target=chercher_f, daemon=True).start()
         if mode != "tout":
             if self.res.get_first_child() is None: self.res.append(label("Aucun résultat.", "attenue"))
             self.vue("res"); return
@@ -2274,7 +2297,13 @@ class MenuDemarrer:
             self._premier = lambda: (self.shell.fermer(), S.detacher(["xdg-open", "https://duckduckgo.com/?q=" + GLib.uri_escape_string(brut, None, False)]))
         self.vue("res")
 
+    def _rebond(self, *_):
+        """Recherche lancée 90 ms après la dernière touche (pas à chaque lettre)."""
+        if getattr(self, "_rb", None): GLib.source_remove(self._rb)
+        self._rb = GLib.timeout_add(90, lambda: (setattr(self, "_rb", None), self.chercher(), False)[2])
+
     def valider(self, *_):
+        if getattr(self, "_rb", None): GLib.source_remove(self._rb); self._rb = None; self.chercher()
         if self.recherche.get_text().strip() and getattr(self, "_premier", None):
             self._premier()
 

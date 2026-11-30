@@ -12,7 +12,8 @@ from . import config, systeme as S, apps, medias, copie, etiquettes as ET, corbe
 from .ui import *
 from .appli import preparer
 
-ATTR = "standard::*,time::modified,thumbnail::path"
+# pas de « standard::* » : le type exact oblige à lire le début de chaque fichier (très lent sur OneDrive / NAS)
+ATTR = "standard::name,standard::display-name,standard::is-hidden,standard::is-backup,standard::type,standard::size,standard::icon,standard::symbolic-icon,standard::fast-content-type,standard::is-symlink,time::modified"
 VUES = [("windows", "Windows", "list"), ("galerie", "Galerie", "layout-grid"), ("mac", "Mac", "columns-3"), ("arbre", "Arbre", "network")]
 
 def taille_txt(info):
@@ -26,8 +27,10 @@ def date_txt(info):
 
 def type_txt(info):
     if info.get_file_type() == Gio.FileType.DIRECTORY: return "Dossier"
-    ct = info.get_content_type() or ""
-    return Gio.content_type_get_description(ct) if ct else ""
+    ct = info.get_attribute_string("standard::fast-content-type") or info.get_content_type() or ""
+    return _DESC.get(ct) or _DESC.setdefault(ct, Gio.content_type_get_description(ct) if ct else "")
+
+_DESC = {}
 
 def fichier_de(info): return info.get_attribute_object("standard::file")
 
@@ -409,7 +412,7 @@ class Fichiers(Gtk.Application):
             f = Gtk.SignalListItemFactory()
             f.connect("setup", lambda _f, it: it.set_child(boite(False, 8)))
             def bind(_f, it):
-                bx = it.get_child(); vider(bx); info = it.get_item(); rempl(bx, info)
+                bx = it.get_child(); vider(bx); info = it.get_item(); rempl(bx, info); bx._pos = it.get_position()
             f.connect("bind", bind)
             c = Gtk.ColumnViewColumn(title=titre, factory=f, expand=expand, resizable=True)
             if larg: c.set_fixed_width(larg)
@@ -440,7 +443,7 @@ class Fichiers(Gtk.Application):
         self.mod_windows.connect("selection-changed", lambda *_: self.apercu_bientot())
         self.cv.sort_by_column(nom, Gtk.SortType.ASCENDING)
         self.cv.connect("activate", lambda cv, pos: self.ouvrir(fichier_de(self.tri.get_item(pos)).get_path()))
-        g = Gtk.GestureClick(button=3); g.connect("pressed", self.clic_droit_windows); self.cv.add_controller(g)
+        g = Gtk.GestureClick(button=3); g.set_propagation_phase(Gtk.PropagationPhase.CAPTURE); g.connect("pressed", self.clic_droit_windows); self.cv.add_controller(g)
         ds = Gtk.DragSource(actions=Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
         ds.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(Gdk.FileList.new_from_list([Gio.File.new_for_path(p) for p in self.selection()])) if self.selection() else None)
         self.cv.add_controller(ds)
@@ -460,6 +463,10 @@ class Fichiers(Gtk.Application):
     def clic_droit_windows(self, g, n, x, y):
         t0 = time.time()
         try:
+            w = self.cv.pick(x, y, Gtk.PickFlags.DEFAULT)          # clic droit sur une ligne non sélectionnée : elle le devient (comme Windows)
+            while w is not None and not hasattr(w, "_pos"): w = w.get_parent()
+            if w is not None and not self.mod_windows.is_selected(w._pos): self.mod_windows.select_item(w._pos, True)
+            elif w is None: self.mod_windows.unselect_all()
             sel = self.selection()
             pop = popover_menu(self.cv, self.menu_fichiers(sel) if sel else self.menu_dossier())
         except Exception:
@@ -497,7 +504,7 @@ class Fichiers(Gtk.Application):
         f.connect("setup", setup); f.connect("bind", bind); f.connect("unbind", unbind)
         self.grille = Gtk.GridView(model=self.sel_base, factory=f, max_columns=12, min_columns=2, enable_rubberband=True)
         self.grille.connect("activate", lambda gv, pos: self.ouvrir(fichier_de(self.tri.get_item(pos)).get_path()))
-        g = Gtk.GestureClick(button=3); g.connect("pressed", lambda g_, n, x, y: popover_menu(self.grille, self.menu_fichiers(self.selection()) if self.selection() else self.menu_dossier())); self.grille.add_controller(g)
+        g = Gtk.GestureClick(button=3); g.set_propagation_phase(Gtk.PropagationPhase.CAPTURE); g.connect("pressed", lambda g_, n, x, y: popover_menu(self.grille, self.menu_fichiers(self.selection()) if self.selection() else self.menu_dossier())); self.grille.add_controller(g)
         sc = Gtk.ScrolledWindow(); sc.set_child(self.grille); self.pile.add_named(sc, "galerie")
 
     def demander_miniature(self, p):

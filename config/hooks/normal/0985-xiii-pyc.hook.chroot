@@ -1,0 +1,4 @@
+#!/bin/sh
+# xiii-maj: relancer
+# OS XIII — modules Python d'OS XIII précompilés (.pyc) : les applis s'ouvrent sans recompiler leurs modules à chaque lancement
+python3 -m compileall -q -j 0 /usr/lib/xiii || true

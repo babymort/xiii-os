@@ -6,7 +6,7 @@
 # Données : ~/XIII/.factures/factures.json (communes à tous les projets, pour garder une numérotation unique).
 #   xiii-facturo [FICHIER_DEVISO.json]
 # Application développée par Matthieu Lamotte.
-import os, sys, json, time, uuid, datetime
+import os, sys, json, time, uuid, datetime, subprocess
 
 DOSSIER = os.path.expanduser("~/XIII/.factures")
 FICHIER = os.path.join(DOSSIER, "factures.json")
@@ -191,10 +191,17 @@ def page(v, rafraichir, fenetre=None):
             except GLib.Error: return
             except Exception as e: etat.set_text(str(e)); return
             n = depuis_deviso(d, P); sauver(d); rafraichir(); etat.set_text("%d facture(s) préparée(s) depuis DEVISO" % len(n))
-        dlg.open(fenetre or v.get_root(), None, fin)
-    h.append(bouton("Depuis un devis DEVISO", "file-down", "fantome", rappel=importer))
-    h.append(bouton("Nouvelle facture", "plus", "pilule", rappel=lambda: (editer(d, nouvelle(d), rafraichir, fenetre or v.get_root()))))
-    h.append(bouton(None, "settings", "plat", tip="Vos coordonnées, numérotation, TVA", rappel=lambda: reglages(d, rafraichir, fenetre or v.get_root()))); v.append(h)
+        dlg.open(fenetre, None, fin)
+    if fenetre is not None: fenetre._importer = importer
+    if fenetre is None:          # page du mode Production (bureau) : les fenêtres s'ouvrent dans l'appli FACTURO (pas au-dessus du fond d'écran)
+        appli = lambda *a: subprocess.Popen(["xiii-facturo"] + list(a), start_new_session=True)
+        h.append(bouton("Depuis un devis DEVISO", "file-down", "fantome", rappel=lambda: appli("--importer")))
+        h.append(bouton("Nouvelle facture", "plus", "pilule", rappel=lambda: appli("--nouvelle")))
+        h.append(bouton(None, "settings", "plat", tip="Vos coordonnées, numérotation, TVA", rappel=lambda: appli("--reglages"))); v.append(h)
+    else:
+        h.append(bouton("Depuis un devis DEVISO", "file-down", "fantome", rappel=importer))
+        h.append(bouton("Nouvelle facture", "plus", "pilule", rappel=lambda: (editer(d, nouvelle(d), rafraichir, fenetre))))
+        h.append(bouton(None, "settings", "plat", tip="Vos coordonnées, numérotation, TVA", rappel=lambda: reglages(d, rafraichir, fenetre))); v.append(h)
     etat = label("", "attenue", "petit"); v.append(etat)
     if not d["emetteur"].get("nom"): v.append(label("Renseignez d'abord vos coordonnées (roue crantée) : elles figurent sur chaque facture.", "attenue", wrap=True))
     tot_du = sum(totaux(f)["du"] for f in d["factures"] if f.get("numero") and f["type"] != "avoir")
@@ -203,7 +210,7 @@ def page(v, rafraichir, fenetre=None):
         t = totaux(f); r = boite(False, 10, "studio-carte")
         r.append(label(f.get("numero") or "Brouillon", "gras")); r.append(label("%s · %s · %s" % (TYPES[f["type"]], f["client"].get("nom") or "—", f.get("projet") or ""), hexpand=True, ellipsize=True))
         r.append(label(statut(f), "petit", "attenue")); r.append(label(euros(t["ttc"]), "gras"))
-        r.append(bouton(None, "pencil", "plat", tip="Modifier", rappel=lambda f=f: editer(d, f, rafraichir, fenetre or v.get_root())))
+        r.append(bouton(None, "pencil", "plat", tip="Modifier", rappel=lambda f=f: editer(d, f, rafraichir, fenetre) if fenetre else subprocess.Popen(["xiii-facturo", "--editer", f["id"]], start_new_session=True)))
         r.append(bouton(None, "file-text", "plat", tip="PDF", rappel=lambda f=f: (etat.set_text("PDF : " + exporter(d, f)), sauver(d))))
         v.append(r)
 
@@ -269,12 +276,12 @@ def editer(d, f, rafraichir, parent):
 
 
 def main():
-    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    a = [x for x in sys.argv[1:] if not x.startswith("--") and x.endswith(".json")]
     if "--test" in sys.argv: return test()
     if a:
         d = charger(); depuis_deviso(d, lire_deviso(a[0])); sauver(d)
     import gi; gi.require_version("Gtk", "4.0")
-    from gi.repository import Gtk, Gio
+    from gi.repository import Gtk, Gio, GLib
     from .appli import preparer
     from .ui import boite
     app = Gtk.Application(application_id="fr.xiii.facturo", flags=Gio.ApplicationFlags.NON_UNIQUE)
@@ -284,6 +291,13 @@ def main():
         def remplir():
             v = boite(True, 10, margin_top=20, margin_bottom=20, margin_start=24, margin_end=24); page(v, remplir, w); sc.set_child(v)
         remplir(); w.set_child(sc); w.present()
+        a2 = sys.argv[1:]; d = charger()
+        if "--importer" in a2: GLib.idle_add(lambda: (w._importer(), False)[1])
+        elif "--nouvelle" in a2: editer(d, nouvelle(d), remplir, w)
+        elif "--reglages" in a2: reglages(d, remplir, w)
+        elif "--editer" in a2:
+            f = next((x for x in d["factures"] if x["id"] == a2[a2.index("--editer") + 1]), None)
+            if f: editer(d, f, remplir, w)
     app.connect("activate", act); sys.exit(app.run([]))
 
 

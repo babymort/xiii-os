@@ -64,103 +64,12 @@ def media():
 
 # ---------------------------------------------------------------- interface
 def main():
+    """Écran verrouillé = l'écran de connexion d'OS XIII (mêmes modèle, fond, photo, widgets), en verrou de session."""
     from . import config
-    cfg = config.charger()
-    if not cfg.get("verrou_xiii", True): sys.exit(3)
-    import gi; gi.require_version("Gtk", "4.0")
-    try: gi.require_version("Gtk4SessionLock", "1.0")
-    except ValueError: sys.exit(3)
-    from gi.repository import Gtk, Gdk, GLib, Gtk4SessionLock as SL
-    from .ui import boite, label, bouton, ico
-    from .appli import preparer
-    from . import theme, systeme as S
-
-    app = Gtk.Application(application_id="fr.xiii.verrou")
-    etat = {"verrouille": False, "fenetres": [], "code": 0}
-
-    def fin(code=0):
-        etat["code"] = code
-        try: os.remove(ETAT)
-        except OSError: pass
-        app.quit()
-
-    def activer(app):
-        app.hold(); preparer("""
-            .verrou-fond { background-size: cover; background-position: center; }
-            .verrou-heure { font-size: 112px; font-weight: 300; color: white; text-shadow: 0 2px 18px alpha(black, .45); }
-            .verrou-date { font-size: 24px; color: alpha(white, .92); text-shadow: 0 1px 8px alpha(black, .5); }
-            .verrou-widget { background: alpha(black, .32); border-radius: 12px; padding: 12px 16px; color: white; }
-            .verrou-mdp { min-width: 300px; border-radius: 22px; padding: 6px 16px; background: alpha(black, .35); color: white; }
-            .verrou-erreur { color: #ffb4a8; }""")
-        fond = theme.image_verrou(cfg.get("verrou_fond", "/usr/share/xiii/wallpapers/xiii-connexion.png"), theme.palette(cfg))
-        css = Gtk.CssProvider(); css.load_from_string(".verrou-fond { background-image: url('file://%s'); }" % fond)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
-        lock = SL.Instance.new()
-        lock.connect("locked", lambda *_: (etat.update(verrouille=True), open(ETAT, "w").write(str(os.getpid()))))
-        lock.connect("failed", lambda *_: fin(3))
-        lock.connect("unlocked", lambda *_: fin(0))
-        if not lock.lock(): fin(3); return
-        mons = Gdk.Display.get_default().get_monitors()
-        for i in range(mons.get_n_items()):
-            w = fenetre(lock, i == 0); lock.assign_window_to_monitor(w, mons.get_item(i)); w.present()
-        app._lock = lock
-
-    def fenetre(lock, principal):
-        w = Gtk.Window(); w.add_css_class("verrou-fond"); etat["fenetres"].append(w)
-        o = Gtk.Overlay(); w.set_child(o); o.set_child(Gtk.Box(hexpand=True, vexpand=True))
-        haut = boite(True, 0, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=90)
-        h = label("", "verrou-heure", xalign=.5); d = label("", "verrou-date", xalign=.5); haut.append(h); haut.append(d); o.add_overlay(haut)
-        rang = boite(False, 12, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=300); o.add_overlay(rang)
-        def tic():
-            n = datetime.datetime.now(); h.set_text(n.strftime("%H:%M")); d.set_text(texte_date(n)); return True
-        tic(); GLib.timeout_add_seconds(1, tic)
-        if principal:
-            choix = cfg.get("verrou_widgets", [k for k, _ in WIDGETS])
-            def widget(ic, txt, extra=None):
-                b = boite(False, 10, "verrou-widget"); b.append(ico(ic, 20, "#ffffff")); b.append(label(txt, ellipsize=True, largeur=34))
-                if extra: b.append(extra)
-                rang.append(b)
-            def remplir():
-                while rang.get_first_child(): rang.remove(rang.get_first_child())
-                for k in choix:
-                    if k == "batterie":
-                        bt = S.batterie()
-                        if bt: widget("battery-charging" if bt.get("charge") else "battery-medium", "%d %% · %s" % (bt["pct"], bt["etat"]))
-                    elif k == "agenda" and etat.get("rdv"): widget("calendar-clock", etat["rdv"])
-                    elif k == "meteo" and etat.get("meteo"):
-                        from . import panneaux as P
-                        m = etat["meteo"]; ic, nom = P.METEO.get(m["code"], ("cloud", "")); widget(ic, "%d° · %s · %s" % (m["t"], nom, cfg.get("meteo_ville", "")))
-                    elif k == "media" and etat.get("media"):
-                        joue, t = etat["media"]
-                        widget("music", t, bouton(None, "pause" if joue else "play", "plat", tip="Lecture / pause", rappel=lambda: (S.detacher(["playerctl", "play-pause"]), GLib.timeout_add(400, rafraichir_fond))))
-                return False
-            def rafraichir_fond():
-                def f():
-                    etat["rdv"] = prochain_rdv(); etat["media"] = media()
-                    if "meteo" in choix and (not etat.get("meteo_t") or time.time() - etat["meteo_t"] > 1200):
-                        try:
-                            from . import panneaux as P
-                            etat["meteo"] = P.meteo(cfg.get("meteo_lat", 48.85), cfg.get("meteo_lon", 2.35)); etat["meteo_t"] = time.time()
-                        except Exception: pass
-                    GLib.idle_add(remplir)
-                threading.Thread(target=f, daemon=True).start(); return True
-            rafraichir_fond(); GLib.timeout_add_seconds(30, rafraichir_fond)
-            bas = boite(True, 8, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=110); o.add_overlay(bas)
-            nom = pwd.getpwuid(os.getuid()); bas.append(label((nom.pw_gecos.split(",")[0] or nom.pw_name), "gras", "verrou-date", xalign=.5))
-            e = Gtk.PasswordEntry(show_peek_icon=True, placeholder_text="Mot de passe (ou Entrée : visage, empreinte)"); e.add_css_class("verrou-mdp"); bas.append(e)
-            msg = label("", "petit", "verrou-erreur", xalign=.5); bas.append(msg)
-            def valider(*_):
-                mdp = e.get_text(); e.set_sensitive(False); msg.set_text("Vérification…")
-                def f():
-                    ok = verifier(mdp)
-                    def apres():
-                        if ok: lock.unlock(); return False
-                        e.set_text(""); e.set_sensitive(True); e.grab_focus(); msg.set_text("Mot de passe incorrect"); return False
-                    GLib.idle_add(apres)
-                threading.Thread(target=f, daemon=True).start()
-            e.connect("activate", valider)
-            GLib.idle_add(lambda: (e.grab_focus(), False)[1])
-        return w
-
-    app.connect("activate", activer)
-    app.run([]); sys.exit(etat["code"])
+    if not config.charger().get("verrou_xiii", True): sys.exit(3)
+    try:
+        import gi; gi.require_version("Gtk4SessionLock", "1.0")
+    except (ValueError, ImportError): sys.exit(3)
+    os.environ["XIII_VERROU"] = "1"
+    from . import accueil
+    accueil.main()
