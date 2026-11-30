@@ -918,6 +918,12 @@ PY
 
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import stadiview as s; print(("OK        " if s.URL.startswith("https://codeload.github.com/thebuggeddev/") and not s.installe() else "ÉCHEC     ")+"StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production")' >> $R 2>&1
 grep -q xiii-stadiview.desktop /usr/lib/xiii/xiii/modes.py || echo "ÉCHEC     StadiView absent du mode Production" >> $R
+echo "== Espaces (outils regroupés)" >> $R
+for e in echanges image video plateau documents entretien ailleurs; do
+  xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
+  grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R
+done
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import apps; L=[a.get_id() for a in apps.toutes()]; x=[i for i in L if i.startswith("xiii-") and not i.startswith("xiii-espace")]; print(("OK        " if "xiii-envoi.desktop" not in L and "xiii-espace-echanges.desktop" in L else "ÉCHEC     ")+"menu : %d applis XIII visibles hors espaces : %s" % (len(x), " ".join(sorted(x))))' >> $R 2>&1
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"

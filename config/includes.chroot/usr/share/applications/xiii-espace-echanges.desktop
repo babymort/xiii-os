@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Échanges et transferts
+Comment=Envoyer, recevoir et synchroniser des fichiers, des écrans et le presse-papiers
+Exec=xiii-espace echanges
+Icon=xiii-espace-echanges
+Categories=XIII;Utility;
+Keywords=Appareils proches;Liens et codes;Syncthing;Warpinator;LocalSend;Vérifier une copie;Diffuser mon écran;Recevoir un écran;Tablette en second écran;Assistance à distance;PhoneBox;Écran du téléphone;Presse-papiers;Test de débit;Appareils du réseau;QR code Wi-Fi;
+Terminal=false

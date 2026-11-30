@@ -1,0 +1,6 @@
+#!/bin/sh
+# OS XIII — démarre un service local (s'il ne tourne pas) puis ouvre son interface web : xiii-service-web COMMANDE URL
+c=$1; u=$2
+pgrep -x "$(basename "$c")" >/dev/null || (command -v "$c" >/dev/null && "$c" >/dev/null 2>&1 &)
+i=0; while [ $i -lt 20 ] && ! curl -s -o /dev/null "$u"; do sleep 0.5; i=$((i+1)); done
+exec firefox-esr --new-window "$u"

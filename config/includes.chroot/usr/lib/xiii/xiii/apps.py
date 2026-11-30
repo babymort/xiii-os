@@ -1,6 +1,6 @@
 # OS XIII — applications installées, catégories du menu Démarrer, fichiers récents, lancement.
 # Application développée par Matthieu Lamotte.
-import os, re, urllib.parse
+import os, re, sys, urllib.parse
 from gi.repository import Gio, GLib, Gdk
 
 CATEGORIES = [  # (clé, nom affiché, icône Lucide, catégories freedesktop)
@@ -29,6 +29,12 @@ CACHES = {"lxpolkit.desktop", "blueman-adapters.desktop", "nm-applet.desktop", "
           "gnome-disk-image-writer.desktop", "imv-dir.desktop", "qv4l2.desktop", "qvidcap.desktop", "nano.desktop", "lstopo.desktop",
           "org.freedesktop.IBus.Panel.Emojier.desktop", "org.freedesktop.IBus.Panel.Extension.Gtk3.desktop", "yelp.desktop", "cups.desktop",
           "io.github.ilya_zlobintsev.LACT.desktop", "foot.desktop", "org.xfce.mousepad-settings.desktop"}
+
+try:                                     # outils rangés dans un espace (espaces.py) : un seul raccourci par famille
+    from .espaces import membres as _m
+    CACHES = CACHES | _m()
+except Exception as _e:
+    print("espaces :", _e, file=sys.stderr)
 
 IA = {"com.anthropic.Claude.desktop", "xiii-claude-code.desktop"}
 

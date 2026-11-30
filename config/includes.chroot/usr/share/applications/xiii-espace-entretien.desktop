@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Entretien du PC
+Comment=Santé, sauvegardes, nettoyage, pilotes, dépannage
+Exec=xiii-espace entretien
+Icon=xiii-espace-entretien
+Categories=XIII;Utility;
+Keywords=Moniteur système;Mission Center;Santé du PC;Bilan matériel;Test webcam;Sauvegarde XIII;Kopia;Récupérer un ancien PC;Clé OS XIII;BleachBit;Czkawka;Diagnostic;Réparer OS XIII;Pilotes;Pi-hole;Ventoy;balenaEtcher;
+Terminal=false

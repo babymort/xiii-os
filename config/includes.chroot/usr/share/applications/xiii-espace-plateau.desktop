@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Plateau et direct
+Comment=Régie, tally, NDI, intercom, lumière, flux, prompteur
+Exec=xiii-espace plateau
+Icon=xiii-espace-plateau
+Categories=XIII;Utility;
+Keywords=Écran de régie;Blackmagic;Tally;Timecode LTC;Prompteur;NDI;Multiview;Retour plateau;Serveur de flux;NDI pour OBS;Intercom XIII;DMX;QLC+;Bitfocus Companion;Companion Satellite;StadiView;
+Terminal=false

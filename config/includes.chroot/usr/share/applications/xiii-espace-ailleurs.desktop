@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Applis d'ailleurs
+Comment=Windows, Android, Mac, machines virtuelles, paquets
+Exec=xiii-espace ailleurs
+Icon=xiii-espace-ailleurs
+Categories=XIII;Utility;
+Keywords=Applis Windows;Applis Android;Applis Mac;Windows en machine virtuelle;GNOME Boxes;Store GitHub;Fichier .deb;Dyad;
+Terminal=false

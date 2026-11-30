@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Photo et retouche
+Comment=Voir, retoucher, agrandir, convertir des images
+Exec=xiii-espace image
+Icon=xiii-espace-image
+Categories=XIII;Utility;
+Keywords=XIII Photos;Pinta;Flameshot;Agrandir;Upscayl;Convertir;Pipette;Icônes des applis;Fonds d'écran;Polices;Natron;
+Terminal=false
