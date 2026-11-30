@@ -377,8 +377,8 @@ window.xiii-surface {{ background: transparent; }}
 .barre-verticale .barre {{ padding: 8px 0; }}
 window.barre-flottante, window.barre-dock {{ background: transparent; }}
 .barre-petite button.tb {{ min-height: 32px; min-width: 32px; padding: 1px 4px; }} .barre-grande button.tb {{ min-height: 50px; min-width: 50px; padding: 3px 8px; }}
-@keyframes xiii-rebond {{ 0% {{ transform: translateY(0); }} 30% {{ transform: translateY(-10px); }} 50% {{ transform: translateY(0); }} 65% {{ transform: translateY(-4px); }} 80%, 100% {{ transform: translateY(0); }} }}
-@keyframes xiii-rebond-cote {{ 0% {{ transform: translateX(0); }} 30% {{ transform: translateX(8px); }} 50% {{ transform: translateX(0); }} 65% {{ transform: translateX(3px); }} 80%, 100% {{ transform: translateX(0); }} }}
+@keyframes xiii-rebond {{ 0% {{ transform: translateY(0); }} 30% {{ transform: translateY(-10px); }} 50% {{ transform: translateY(0); }} 65% {{ transform: translateY(-4px); }} 80% {{ transform: translateY(0); }} 100% {{ transform: translateY(0); }} }}
+@keyframes xiii-rebond-cote {{ 0% {{ transform: translateX(0); }} 30% {{ transform: translateX(8px); }} 50% {{ transform: translateX(0); }} 65% {{ transform: translateX(3px); }} 80% {{ transform: translateX(0); }} 100% {{ transform: translateX(0); }} }}
 button.tb.rebond {{ animation: xiii-rebond 900ms ease-in-out infinite; }} .barre-verticale button.tb.rebond {{ animation-name: xiii-rebond-cote; }}
 .ile.ile-minuteur {{ border-color: alpha({p['accent']},0.8); }} .ile.ile-fini {{ border-color: alpha({p['accent']},1); background: alpha({p['accent']},0.35); }}
 .ile.ile-programme {{ border-color: #e5534b; box-shadow: 0 0 0 2px alpha(#e5534b,0.55), 0 8px 28px alpha(black,0.45); }} .ile.ile-preview {{ border-color: #3fb950; }}

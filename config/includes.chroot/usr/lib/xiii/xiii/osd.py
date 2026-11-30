@@ -14,17 +14,22 @@ STYLES = [("android", "Android : pilule au bord droit"), ("pilule", "Pilule en b
 CIBLE = "@DEFAULT_AUDIO_SINK@"
 
 
+def _run(c, **k):
+    try: return subprocess.run(c, timeout=2, **k)
+    except (OSError, subprocess.SubprocessError): return None      # pas de PipeWire (machine virtuelle, test) : l'indicateur s'affiche quand même
+
+
 def lire():
     """(volume 0..1.5, muet)"""
-    o = subprocess.run(["wpctl", "get-volume", CIBLE], capture_output=True, text=True).stdout
+    r = _run(["wpctl", "get-volume", CIBLE], capture_output=True, text=True); o = r.stdout if r else ""
     m = re.search(r"([\d.]+)", o or "")
     return (float(m.group(1)) if m else 0.0), "MUTED" in (o or "")
 
 
 def regler(v=None, pas=None, muet=None):
-    if muet is not None: subprocess.run(["wpctl", "set-mute", CIBLE, "toggle" if muet == "bascule" else ("1" if muet else "0")])
-    if pas is not None: subprocess.run(["wpctl", "set-volume", "-l", "1.0", CIBLE, "%d%%%s" % (abs(pas), "+" if pas > 0 else "-")])
-    if v is not None: subprocess.run(["wpctl", "set-volume", "-l", "1.0", CIBLE, "%.2f" % max(0, min(1, v))])
+    if muet is not None: _run(["wpctl", "set-mute", CIBLE, "toggle" if muet == "bascule" else ("1" if muet else "0")])
+    if pas is not None: _run(["wpctl", "set-volume", "-l", "1.0", CIBLE, "%d%%%s" % (abs(pas), "+" if pas > 0 else "-")])
+    if v is not None: _run(["wpctl", "set-volume", "-l", "1.0", CIBLE, "%.2f" % max(0, min(1, v))])
 
 
 class OSD:
