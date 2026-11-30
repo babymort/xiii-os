@@ -155,6 +155,16 @@ def css():
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 5); _css_ok = True
 
 
+def parent_normal(w):
+    """Fenêtre parente d'un dialogue : jamais une surface du bureau (layer-shell), sinon le dialogue reste coincé sous le fond d'écran."""
+    r = w.get_root() if w else None
+    if not isinstance(r, Gtk.Window): return None
+    try:
+        from gi.repository import Gtk4LayerShell as LS
+        if LS.is_layer_window(r): return None
+    except Exception: pass
+    return r
+
 def nid(): return uuid.uuid4().hex[:10]
 
 def S_notifier(titre, texte=""):
@@ -271,8 +281,9 @@ def initiales(nom):
     return "".join(x[0] for x in p[:2]).upper() or "?"
 
 def fenetre(parent, titre, l=560, h=640):
-    w = Gtk.Window(title=titre, modal=True, default_width=l, default_height=h)
-    if parent and isinstance(parent.get_root(), Gtk.Window): w.set_transient_for(parent.get_root())
+    pr = parent_normal(parent)
+    w = Gtk.Window(title=titre, modal=pr is not None, default_width=l, default_height=h)
+    if pr: w.set_transient_for(pr)
     return w
 
 
@@ -958,7 +969,7 @@ class Studio:
                 from .projets import lire_xiii
                 o = lire_xiii(chemin)
                 if o: importer(o)
-            dlg.open(ancre.get_root() if isinstance(ancre.get_root(), Gtk.Window) else None, None, fin)
+            dlg.open(parent_normal(ancre), None, fin)
         items = [("file-down", "%s — %s" % (os.path.basename(f)[:40], time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(f)))), (lambda o=o: importer(o))) for f, o in L[:8]]
         popover_menu(ancre, items + ([None] if items else []) + [("folder-open", "Choisir un fichier exporté de la Suite…", fichier)])
 
