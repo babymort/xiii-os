@@ -48,6 +48,20 @@ def texture(chemin, l, h):
         return None
 
 
+CACHE_V = os.path.expanduser("~/.cache/xiii/vignettes-fonds")
+
+def vignette_cache(chemin):
+    """Vignette 320×180 gardée en cache (les fonds font 2560 px : les décoder à chaque ouverture prenait plus d'une seconde)."""
+    import hashlib
+    try: c = os.path.join(CACHE_V, hashlib.md5(("%s:%s" % (chemin, os.path.getmtime(chemin))).encode()).hexdigest() + ".png")
+    except OSError: return None
+    if not os.path.exists(c):
+        try:
+            os.makedirs(CACHE_V, exist_ok=True); GdkPixbuf.Pixbuf.new_from_file_at_scale(chemin, 320, 180, True).savev(c, "png", [], [])
+        except Exception: return None
+    return c
+
+
 def flou(chemin):
     try:
         pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(chemin, 48, 27, False)
@@ -74,7 +88,7 @@ class Anneau(Gtk.Application):
         self.fixe = Gtk.Fixed(); ov.add_overlay(self.fixe)
         self.vignettes = []
         for k, f in enumerate(self.L):
-            p = Gtk.Picture.new_for_paintable(texture(f, 320, 180)); p.set_content_fit(Gtk.ContentFit.COVER); p.set_can_shrink(True)
+            p = Gtk.Picture(); p.set_content_fit(Gtk.ContentFit.COVER); p.set_can_shrink(True)
             p.add_css_class("fa-vignette"); p.set_overflow(Gtk.Overflow.HIDDEN); p.set_tooltip_text(os.path.basename(f))
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, k=k: self.aller(k) if k != self.i else self.appliquer()); p.add_controller(g)
             self.fixe.put(p, 0, 0); self.vignettes.append(p)
@@ -94,6 +108,13 @@ class Anneau(Gtk.Application):
         sc.connect("scroll", lambda c, dx, dy: (self.aller(self.i + (1 if (dy or dx) > 0 else -1)), True)[1]); w.add_controller(sc)
         self.fixe.add_tick_callback(self.tic)
         w.fullscreen(); w.present(); self.choisir(self.i)
+        import threading                       # vignettes chargées après l'affichage, la plus proche d'abord
+        ordre = sorted(range(len(self.L)), key=lambda k: abs(k - self.i))
+        def charger():
+            for k in ordre:
+                c = vignette_cache(self.L[k])
+                if c: GLib.idle_add(lambda k=k, c=c: (self.vignettes[k].set_filename(c), False)[1])
+        threading.Thread(target=charger, daemon=True).start()
 
     def pas(self):
         return 2 * math.pi / max(1, len(self.L))
