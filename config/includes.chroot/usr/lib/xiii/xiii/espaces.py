@@ -18,6 +18,7 @@ ESPACES = {
                                      ("pack", "sunshine", None), ("pack", "lanmouse", None)]),
         ("Réseau", [("app", "xiii-debit", "Test de débit"), ("app", "xiii-scanip", "Appareils du réseau"), ("app", "xiii-qrwifi", "QR code Wi-Fi")])]),
     "image": ("Photo et retouche", "image", "Voir, retoucher, agrandir, convertir des images", [
+        ("Créer avec l'IA", [("pack", "canvix", "Design XIII")]),
         ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "pinta", None), ("pack", "flameshot", None)]),
         ("Agrandir et convertir", [("app", "xiii-agrandir", "Agrandir (IA)"), ("pack", "upscayl", None), ("app", "xiii-convertir", "Convertir")]),
         ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices"),

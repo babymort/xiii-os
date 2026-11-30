@@ -2049,6 +2049,9 @@ class Parametres(Gtk.Application):
             h.append(bouton("Installer", None, "pilule", rappel=installer))
         c.append(h)
 
+        c.append(groupe_titre("Outils XIII dans les IA"))
+        c.append(reglage("plug", "Brancher les outils XIII à toutes les IA installées", "Claude Desktop, Claude Code, Gemini CLI, Codex (ChatGPT) : PC, projet, Suite XIII, Design XIII",
+                         droite=bouton("Brancher", None, "fantome", rappel=lambda: S.en_fond(lambda: __import__("xiii.ia_liens", fromlist=["x"]).resume(__import__("xiii.ia_liens", fromlist=["x"]).brancher()), lambda r: self.toast(str(r))))))
         c.append(groupe_titre("Claude Desktop"))
         c.append(reglage("message-square", "Nouvelle conversation", "Discuter, joindre des fichiers, créer des documents — raccourci Super+C",
                          clic=lambda: CL.ouvrir("claude://claude.ai/new?surface=chat&source=desktop_action")))

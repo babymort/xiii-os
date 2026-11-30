@@ -924,6 +924,27 @@ for e in echanges image video plateau documents entretien jeux suite ailleurs; d
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R
 done
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import apps; L=[a.get_id() for a in apps.toutes()]; x=[i for i in L if i.startswith("xiii-") and not i.startswith("xiii-espace")]; print(("OK        " if "xiii-envoi.desktop" not in L and "xiii-espace-echanges.desktop" in L else "ÉCHEC     ")+"menu : %d applis XIII visibles hors espaces : %s" % (len(x), " ".join(sorted(x))))' >> $R 2>&1
+echo "== IA branchées (MCP) et Design XIII" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os, json, threading, subprocess, tempfile, http.server
+sys.path.insert(0, "/usr/lib/xiii")
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(s):
+        m = json.loads(s.rfile.read(int(s.headers["Content-Length"]))); ok = s.headers.get("Authorization") == "Bearer jt"
+        r = json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": {"serverInfo": {"name": "canvix"}} if ok else None}).encode()
+        s.send_response(200); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(r))); s.end_headers(); s.wfile.write(r)
+    def log_message(s, *a): pass
+srv = http.server.HTTPServer(("127.0.0.1", 8797), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+h = tempfile.mkdtemp(); os.makedirs(h + "/.config/xiii"); os.makedirs(h + "/.gemini"); os.makedirs(h + "/.codex")
+json.dump({"url": "http://127.0.0.1:8797/api/mcp", "jeton": "jt"}, open(h + "/.config/xiii/canvix-mcp", "w"))
+p = subprocess.run(["xiii-ia-liens", "pont", "canvix"], input='{"jsonrpc":"2.0","id":1,"method":"initialize"}\n', capture_output=True, text=True, env=dict(os.environ, HOME=h), timeout=20)
+b = subprocess.run(["xiii-ia-liens"], capture_output=True, text=True, env=dict(os.environ, HOME=h), timeout=60).stdout.strip()
+g = json.load(open(h + "/.gemini/settings.json"))["mcpServers"]; c = open(h + "/.codex/config.toml").read()
+ok = '"canvix"' in p.stdout and "design-xiii" in g and "os-xiii" in g and "[mcp_servers.design-xiii]" in c
+print(("OK        " if ok else "ÉCHEC     ") + "IA : pont MCP vers Design XIII, branchement Gemini CLI + Codex (%s) %s" % (b, p.stderr[-200:]))
+from xiii import conteneurs as C, pack as P, espaces as E
+print(("OK        " if "canvix" in C.SERVICES and "canvix" in P.PAR_CLE else "ÉCHEC     ") + "Design XIII (Canvix) : pack et espace Photo")
+PY
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"

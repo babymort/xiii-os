@@ -4,7 +4,7 @@
 # Rien ne tourne avant le premier clic ; ensuite le service redémarre avec le PC (podman-restart.service) et s'ouvre dans
 # une fenêtre d'application (Firefox en mode app). Source dans les listes : « conteneur:CLÉ ».
 # Application développée par Matthieu Lamotte.
-import os, shutil, subprocess, secrets, time, urllib.request
+import os, json, shutil, subprocess, secrets, time, urllib.request
 
 DOSSIER = "/var/lib/xiii/conteneurs"
 SERVICES = {
@@ -19,6 +19,10 @@ SERVICES = {
     "paperless": {"nom": "Paperless-ngx", "compose": "https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.sqlite.yml",
                   "env_modele": "https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.env", "env": "docker-compose.env",
                   "sed": "$ a PAPERLESS_OCR_LANGUAGE=fra\\nPAPERLESS_TIME_ZONE=Europe/Paris\\nPAPERLESS_SECRET_KEY=@S1@", "url": "http://127.0.0.1:8000"},
+    "canvix": {"nom": "Design XIII (Canvix)", "compose": "https://raw.githubusercontent.com/mir-ashiq/canvix/main/docker-compose.prebuilt.yml",
+               "env_modele": "https://raw.githubusercontent.com/mir-ashiq/canvix/main/.env.docker.prebuilt.example", "env": ".env",
+               "sed": "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=@S2@/; $ a CANVIX_PORT=8796\\nCANVIX_MCP_TOKEN=@JETON@", "url": "http://127.0.0.1:8796",
+               "apres": "ia_liens"},
     "immich": {"nom": "Immich", "compose": "https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml",
                "env_modele": "https://github.com/immich-app/immich/releases/latest/download/example.env", "env": ".env",
                "sed": "s/^DB_PASSWORD=.*/DB_PASSWORD=@S2@/", "url": "http://127.0.0.1:2283"},
@@ -53,7 +57,8 @@ def installer(cle, progres=lambda t: None):
         pre += "mkdir -p /etc/systemd/resolved.conf.d; printf '[Resolve]\\nDNSStubListener=no\\n' > /etc/systemd/resolved.conf.d/xiii-pihole.conf; systemctl restart systemd-resolved 2>/dev/null; "
     if "compose" in s:
         d = os.path.join(DOSSIER, cle)
-        sed = s.get("sed", "").replace("@S1@", secrets.token_hex(32)).replace("@S2@", secrets.token_hex(12))
+        jeton = secrets.token_hex(24)
+        sed = s.get("sed", "").replace("@S1@", secrets.token_hex(32)).replace("@S2@", secrets.token_hex(12)).replace("@JETON@", jeton)
         cmd = pre + "mkdir -p %s && cd %s && curl -fsSL %s -o docker-compose.yaml && curl -fsSL %s -o %s && " % (q(d), q(d), q(s["compose"]), q(s["env_modele"]), q(s["env"]))
         if sed: cmd += "sed -i %s %s && " % (q(sed), q(s["env"]))
         if s.get("prepa"): cmd += s["prepa"] + " && "
@@ -68,6 +73,12 @@ def installer(cle, progres=lambda t: None):
             progres("Mot de passe de l'interface %s : %s (gardé dans ~/.config/xiii)" % (s["nom"], mdp))
     if r.returncode: raise RuntimeError(((r.stderr or "").strip().splitlines() or ["installation annulée"])[-1][:200])
     os.makedirs(MARQUES, exist_ok=True); open(os.path.join(MARQUES, cle), "w").write(time.strftime("%F %T\n"))
+    if "compose" in s and "@JETON@" in s.get("sed", ""):          # jeton MCP gardé côté utilisateur (pont vers Claude, Gemini, Codex)
+        f = os.path.expanduser("~/.config/xiii/%s-mcp" % cle); os.makedirs(os.path.dirname(f), exist_ok=True)
+        open(f, "w").write(json.dumps({"url": s["url"] + "/api/mcp", "jeton": jeton})); os.chmod(f, 0o600)
+    if s.get("apres") == "ia_liens":
+        from . import ia_liens
+        progres("Branchement de Design XIII aux IA installées… " + ia_liens.resume(ia_liens.brancher()))
 
 
 def lancer(cle):

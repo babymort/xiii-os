@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 55 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : 56 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -64,6 +64,8 @@ PACK = [
      ["paperless-ngx", "paperless"], "#17541f", "archive"),
     ("immich", "Immich", "Photothèque auto-hébergée (comme Google Photos) : photos de plateau, téléphones", "conteneur:immich", None, "Graphics;Photography;",
      ["immich"], "#4250af", "images"),
+    ("canvix", "Design XIII (Canvix)", "Visuels, affiches, posts, présentations ; Claude, Gemini ou ChatGPT créent et modifient avec vous", "conteneur:canvix", None, "Graphics;",
+     ["canvix"], "#7d2ae8", "pen-tool"),
     ("stirling", "Stirling PDF", "Boîte à outils PDF : fusionner, découper, OCR, compresser, signer, convertir", "conteneur:stirling", None, "Office;",
      ["stirling-pdf", "stirlingpdf"], "#c62828", "file-stack"),
     ("pihole", "Pi-hole", "Bloqueur de pubs et de pisteurs pour tout le réseau de la maison", "conteneur:pihole", None, "Network;",
