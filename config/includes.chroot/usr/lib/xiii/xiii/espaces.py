@@ -14,14 +14,18 @@ ESPACES = {
         ("Écrans", [("app", "xiii-diffuser", "Diffuser mon écran"), ("app", "xiii-recevoir", "Recevoir un écran"), ("app", "xiii-tablette", "Tablette en second écran"),
                     ("app", "xiii-assistance", "Assistance à distance")]),
         ("Téléphone", [("app", "xiii-phonebox", "PhoneBox"), ("app", "xiii-miroir", "Écran du téléphone"), ("app", "xiii-presse-telephone", "Presse-papiers")]),
+        ("Cloud, NAS et autres PC", [("app", "xiii-lecteurs", "Lecteurs réseau et cloud"), ("pack", "rclone", None), ("pack", "rustdesk", None),
+                                     ("pack", "sunshine", None), ("pack", "lanmouse", None)]),
         ("Réseau", [("app", "xiii-debit", "Test de débit"), ("app", "xiii-scanip", "Appareils du réseau"), ("app", "xiii-qrwifi", "QR code Wi-Fi")])]),
     "image": ("Photo et retouche", "image", "Voir, retoucher, agrandir, convertir des images", [
         ("Voir et retoucher", [("app", "xiii-photos", "XIII Photos (retouche : touche E)"), ("pack", "pinta", None), ("pack", "flameshot", None)]),
         ("Agrandir et convertir", [("app", "xiii-agrandir", "Agrandir (IA)"), ("pack", "upscayl", None), ("app", "xiii-convertir", "Convertir")]),
-        ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices")]),
+        ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices"),
+                              ("app", "xiii-demarrage", "Animation de démarrage"), ("pack", "nwgdock", None)]),
         ("Effets visuels", [("pack", "natron", None)])]),
     "video": ("Vidéo et son", "clapperboard", "Lire, enregistrer, monter, stabiliser, mesurer, transcrire", [
-        ("Lire et contrôler", [("app", "xiii-lecteur", "XIII Lecteur"), ("app", "xiii-lut", "LUT"), ("app", "xiii-mires", "Mires"), ("app", "xiii-mesure-audio", "Mesure audio")]),
+        ("Lire et contrôler", [("app", "xiii-lecteur", "XIII Lecteur"), ("app", "xiii-lut", "LUT"), ("app", "xiii-mires", "Mires"), ("app", "xiii-mesure-audio", "Mesure audio"),
+                              ("app", "xiii-vignette", "Vignette flottante"), ("app", "xiii-plex", "Plex")]),
         ("Enregistrer", [("app", "xiii-enregistreur", "Écran et webcam"), ("app", "xiii-dictaphone", "Dictaphone"), ("pack", "obs", None), ("pack", "ardour", None)]),
         ("Monter et traiter", [("pack", "shotcut", None), ("pack", "kdenlive", None), ("pack", "losslesscut", None), ("pack", "handbrake", None),
                                ("pack", "gyroflow", None), ("pack", "audacity", None), ("app", "xiii-resolve", "DaVinci Resolve")]),
@@ -47,13 +51,32 @@ ESPACES = {
                         ("app", "xiii-webcam", "Test webcam")]),
         ("Sauvegarder", [("app", "xiii-sauvegarde", "Sauvegarde XIII"), ("pack", "kopia", None), ("app", "xiii-recuperer", "Récupérer un ancien PC"), ("app", "xiii-cle", "Clé OS XIII")]),
         ("Nettoyer", [("pack", "bleachbit", None), ("pack", "czkawka", None)]),
+        ("Commander le PC", [("app", "xiii-controle-vocal", "Contrôle vocal")]),
         ("Dépanner", [("app", "xiii-diagnostic", "Diagnostic"), ("app", "xiii-reparer", "Réparer OS XIII"), ("app", "xiii-pilotes", "Pilotes"), ("pack", "pihole", None)]),
         ("Clés USB", [("pack", "ventoy", None), ("pack", "etcher", None)])]),
+    "jeux": ("Jeux", "gamepad-2", "Consoles, boutiques et émulateurs, à la manette", [
+        ("Jouer", [("app", "xiii-console", "Console XIII"), ("app", "xiii-barre-jeu", "Barre de jeu"), ("pack", "heroic", None)]),
+        ("Émulateurs", [("pack", "pcsx2", None), ("pack", "ppsspp", None), ("pack", "ryujinx", None)])]),
+    "suite": ("Suite XIII", "layout-grid", "Tous les outils de production de la Suite XIII, hors ligne", [
+        ("Outils", [("glob", "xiii-suite-", None)])]),
     "ailleurs": ("Applis d'ailleurs", "boxes", "Windows, Android, Mac, machines virtuelles, paquets", [
         ("Systèmes", [("app", "xiii-windows", "Applis Windows"), ("app", "xiii-android", "Applis Android"), ("app", "xiii-mac", "Applis Mac"), ("app", "xiii-vm", "Windows en machine virtuelle"),
                       ("pack", "boxes", None)]),
         ("Installer", [("app", "xiii-store-github", "Store GitHub"), ("app", "xiii-paquets", "Fichier .deb"), ("pack", "dyad", None)])]),
 }
+
+
+def _glob(prefixe, dossier="/usr/share/applications"):
+    try: return sorted(f for f in os.listdir(dossier) if f.startswith(prefixe) and f.endswith(".desktop"))
+    except OSError: return []
+
+
+def _deplier(L):
+    R = []
+    for t, i, l in L:
+        if t == "glob": R += [("app", f[:-8], None) for f in _glob(i)]
+        else: R.append((t, i, l))
+    return R
 
 
 def membres():
@@ -64,6 +87,7 @@ def membres():
         for _s, L in sections:
             for t, i, _l in L:
                 if t == "app": S.add(i + ".desktop")
+                elif t == "glob": S.update(x for x in _glob(i) if x != "xiii-suite-accueil.desktop")
                 elif i in PAR_CLE:
                     S.add(nom_desktop(i)); S.update(n + ".desktop" for n in PAR_CLE[i][6])
     return S
@@ -73,7 +97,8 @@ def mots_cles(cle):
     from .pack import PAR_CLE
     M = []
     for _s, L in ESPACES[cle][3]:
-        for t, i, l in L: M.append((l or (PAR_CLE[i][1] if i in PAR_CLE else i)).split(" (")[0])
+        for t, i, l in L:
+            if t != "glob": M.append((l or (PAR_CLE[i][1] if i in PAR_CLE else i)).split(" (")[0])
     return M
 
 
@@ -103,7 +128,7 @@ def main():
         for sec, L in sections:
             v.append(label(sec, "groupe-titre"))
             fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=2, homogeneous=True, row_spacing=6, column_spacing=6)
-            for typ, i, lib in L:
+            for typ, i, lib in _deplier(L):
                 if typ == "pack" and i not in PAR_CLE: continue
                 if typ == "app" and not Gio.DesktopAppInfo.new(i + ".desktop"): continue
                 b = Gtk.Button(); b.add_css_class("plat"); b.add_css_class("tuile-espace"); r = boite(False, 10)
@@ -124,6 +149,7 @@ def main():
 def desktops(dest="/usr/share/applications"):
     """(construction / ZZ) un raccourci par espace, avec les noms des outils comme mots-clés de recherche."""
     for cle, (nom, ic, phrase, _s) in ESPACES.items():
+        if cle == "suite": continue          # l'accueil de la Suite XIII (xiii-suite-accueil) reste l'entrée du menu
         open(os.path.join(dest, "xiii-espace-%s.desktop" % cle), "w").write(
             "[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=xiii-espace %s\nIcon=xiii-espace-%s\nCategories=XIII;Utility;\nKeywords=%s;\nTerminal=false\n"
             % (nom, phrase, cle, cle, ";".join(mots_cles(cle))))

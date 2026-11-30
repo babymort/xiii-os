@@ -919,7 +919,7 @@ PY
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import stadiview as s; print(("OK        " if s.URL.startswith("https://codeload.github.com/thebuggeddev/") and not s.installe() else "ÉCHEC     ")+"StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production")' >> $R 2>&1
 grep -q xiii-stadiview.desktop /usr/lib/xiii/xiii/modes.py || echo "ÉCHEC     StadiView absent du mode Production" >> $R
 echo "== Espaces (outils regroupés)" >> $R
-for e in echanges image video plateau documents entretien ailleurs; do
+for e in echanges image video plateau documents entretien jeux suite ailleurs; do
   xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R
 done

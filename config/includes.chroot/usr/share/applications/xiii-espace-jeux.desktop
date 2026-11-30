@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Jeux
+Comment=Consoles, boutiques et émulateurs, à la manette
+Exec=xiii-espace jeux
+Icon=xiii-espace-jeux
+Categories=XIII;Utility;
+Keywords=Console XIII;Barre de jeu;Heroic;PCSX2;PPSSPP;Ryujinx;
+Terminal=false
