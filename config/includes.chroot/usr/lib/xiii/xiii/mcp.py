@@ -276,7 +276,7 @@ def studio_taches(a):
 def studio_tache_ajouter(a):
     import uuid
     from xiii.studio import Donnees
-    d = Donnees(a.get("projet")); t = {"id": uuid.uuid4().hex[:10], "titre": a["titre"], "priorite": a.get("priorite", "normale"), "statut": "a_faire",
+    d = Donnees(a.get("projet")); t = {"id": uuid.uuid4().hex[:10], "titre": a["titre"], "priorite": a.get("priorite") if a.get("priorite") in ("haute", "moyenne", "basse") else "moyenne", "statut": "a_faire",
                                       "echeance": a.get("echeance"), "cree": time.time()}
     d.taches().append(t); d.ecrire("taches"); return t
 
@@ -321,7 +321,7 @@ OUTILS = [
      dict(O(id={"type": "string"}), required=["id"]), facture_emettre, False),
     ("studio_taches", "Studio XIII : tâches du projet actif (ou d'un projet), à faire, faites ou toutes.",
      O(projet={"type": "string"}, etat={"type": "string", "enum": ["a_faire", "fait", "toutes"]}), studio_taches, True),
-    ("studio_tache_ajouter", "Studio XIII : ajoute une tâche (échéance AAAA-MM-JJ, priorité basse / normale / haute).",
+    ("studio_tache_ajouter", "Studio XIII : ajoute une tâche (échéance AAAA-MM-JJ, priorité basse / moyenne / haute).",
      dict(O(titre={"type": "string"}, echeance={"type": "string"}, priorite={"type": "string"}, projet={"type": "string"}), required=["titre"]), studio_tache_ajouter, False),
     ("studio_carte_ajouter", "Studio XIII : ajoute une carte au tableau actif (colonne au choix, sinon la première).",
      dict(O(titre={"type": "string"}, colonne={"type": "string"}, note={"type": "string"}, projet={"type": "string"}), required=["titre"]), studio_carte, False),

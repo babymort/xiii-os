@@ -373,7 +373,7 @@ class Studio:
         tb = boite(True, 6, "studio-bloc"); tb.append(titre_bloc("list-checks", "Tâches de la semaine", bouton(None, "plus", "plat", tip="Ajouter", taille=14, rappel=lambda: self.ouvrir_page("taches"))))
         fin = aujourdhui() + datetime.timedelta(days=7)
         T = [t for t in self.d.taches() if t.get("statut") != "fait" and (not t.get("echeance") or lire_date(t["echeance"]) and lire_date(t["echeance"]) <= fin)]
-        T.sort(key=lambda t: (t.get("echeance") or "9999", ["haute", "moyenne", "basse"].index(t.get("priorite", "moyenne"))))
+        T.sort(key=lambda t: (t.get("echeance") or "9999", {"haute": 0, "moyenne": 1, "basse": 2}.get(t.get("priorite", "moyenne"), 1)))
         if not T: tb.append(label("Rien d'urgent cette semaine.", "attenue", "petit"))
         for t in T[:8]: tb.append(self.ligne_tache(t, compacte=True))
         g2.append(tb)
@@ -691,7 +691,7 @@ class Studio:
             if self.vue_taches == "semaine": return d is None or d <= a + datetime.timedelta(days=7)
             if self.vue_taches == "mois": return d is None or (d.year, d.month) <= (a.year, a.month)
             return True
-        L = sorted([t for t in T if garde(t)], key=lambda t: (t.get("statut") == "fait", t.get("echeance") or "9999", ["haute", "moyenne", "basse"].index(t.get("priorite", "moyenne"))))
+        L = sorted([t for t in T if garde(t)], key=lambda t: (t.get("statut") == "fait", t.get("echeance") or "9999", {"haute": 0, "moyenne": 1, "basse": 2}.get(t.get("priorite", "moyenne"), 1)))
         if not L: v.append(label("Aucune tâche ici.", "attenue"))
         for t in L: v.append(self.ligne_tache(t))
 
