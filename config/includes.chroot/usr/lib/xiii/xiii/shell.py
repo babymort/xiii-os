@@ -1,7 +1,7 @@
 # OS XIII — le bureau : barre des tâches (bas, façon Windows 11), barre du haut (réglages rapides),
 # menu Démarrer avec catégories, panneaux rapides, notifications, fond d'écran, veille, lumière nocturne.
 # Application développée par Matthieu Lamotte.
-import os, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
+import os, shutil, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
@@ -349,6 +349,7 @@ class Shell(Gtk.Application):
             if nom == "demarrer": nom = "launchpad"
             elif nom == "demarrer-recherche": nom = "spotlight"
         if nom in ("launchpad", "spotlight") and nom not in self._defs: nom = "demarrer"
+        if nom == "fondu": self.fondu_ecran(3000); return        # xiii-ctl fondu : essai du passage jour / nuit
         if nom.startswith("menu-mac-"):          # xiii-ctl menu-mac-2 : ouvre le 3e menu de la barre des menus (vérifications)
             if getattr(self, "menus_mac", None) and nom[9:].isdigit() and int(nom[9:]) < len(self.menus_mac.titres):
                 b, fn = self.menus_mac.titres[int(nom[9:])]; self.menus_mac.ouvrir(b, fn)
@@ -1859,9 +1860,33 @@ class Shell(Gtk.Application):
                 self._auto = e; c = self.cfg
                 f = theme.fond_assorti(c)
                 if f != c["fond"]: config.modifier(fond=f)
+                self.fondu_ecran()
                 theme.appliquer_systeme(c); self.p = theme.palette(c); couleurs(c); self.css.load_from_string(theme.css_shell(c))
             self._auto = e
         return True
+
+    def fondu_ecran(self, duree=900):
+        """Passage jour / nuit en douceur : une photo de l'écran posée par-dessus s'efface pendant que le thème change."""
+        if S.DEMO or not shutil.which("grim"): return
+        import tempfile
+        from .vues import surface
+        mons = Gdk.Display.get_default().get_monitors()
+        for i in range(mons.get_n_items()):
+            m = mons.get_item(i); f = os.path.join(tempfile.gettempdir(), "xiii-fondu-%d.png" % i)
+            try: subprocess.run(["grim", "-o", m.get_connector() or "", f], timeout=2, check=True)
+            except Exception: continue
+            w = surface(self, "xiii-fondu", clavier=LS.KeyboardMode.NONE); LS.set_monitor(w, m)
+            p = Gtk.Picture.new_for_filename(f); p.set_content_fit(Gtk.ContentFit.FILL); w.set_child(p); w.present()
+            debut = time.monotonic()
+            def pas(w=w, f=f):
+                x = (time.monotonic() - debut) * 1000 / duree
+                if x >= 1:
+                    w.destroy()
+                    try: os.remove(f)
+                    except OSError: pass
+                    return False
+                w.set_opacity(1 - x * x * (3 - 2 * x)); return True
+            GLib.timeout_add(16, pas)
 
     # ============================================================== profils de travail
     def menu_profils(self, parent):

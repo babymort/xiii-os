@@ -1014,7 +1014,8 @@ foot -T zz-creation >/dev/null 2>&1 & sleep 1.5; grim -s 0.5 /out/mode-creation-
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="multicam")'; sleep 3; grim -s 0.5 /out/mode-multicam-rail.png
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="classique")'; sleep 2
 for s in android pilule ligne rond; do python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, osd_style='$s')"; sleep 1; xiii-ctl volume-plus; sleep 0.5; grim -s 0.5 /out/volume-$s.png; done
-grep -q Traceback /out/shell.log && echo "PLANTAGE  shell après mode Création / volume" >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles) : sans erreur" >> $R
+xiii-ctl fondu; sleep 1.2; grim -s 0.5 /out/fondu-jour-nuit.png; sleep 2.5
+grep -q Traceback /out/shell.log && echo "PLANTAGE  shell après mode Création / volume / fondu jour-nuit" >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur" >> $R
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"
