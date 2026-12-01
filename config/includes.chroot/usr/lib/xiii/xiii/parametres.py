@@ -2138,6 +2138,8 @@ class Parametres(Gtk.Application):
         c.append(groupe_titre("Passerelles avec l'ordinateur"))
         c.append(reglage("palette", "Même thème pour l'ordinateur et la Suite", "Clair ou sombre choisi d'un côté s'applique de l'autre",
                          droite=interrupteur(self.cfg.get("suite_theme_commun", True), lambda v: self.regler(suite_theme_commun=v))))
+        c.append(reglage("bell", "Garder les outils fermés en arrière-plan", "Rappels PLANO, échéances, messages d'équipe : notifiés même après avoir fermé l'outil (4 outils au plus)",
+                         droite=interrupteur(self.cfg.get("suite_arriere_plan", True), lambda v: self.regler(suite_arriere_plan=v))))
         c.append(reglage("folder-kanban", "Fichiers s'ouvre sur le projet actif", "Avec « Récents du projet » dans les dossiers intelligents",
                          droite=interrupteur(self.cfg.get("fichiers_depart_projet", True), lambda v: self.regler(fichiers_depart_projet=v))))
         c.append(reglage("bell", "Notifications de la Suite", "Rappels, échéances et messages d'équipe en notifications"))

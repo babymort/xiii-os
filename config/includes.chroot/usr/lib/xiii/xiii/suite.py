@@ -367,6 +367,11 @@ class Suite(Gtk.Application):
         return v
 
     def fenetre(self, oid, vue=None, apres=None):
+        cachee = next((x for x in getattr(self, "caches", []) if x._oid == oid), None) if vue is None and oid != "index" else None
+        if cachee:                                         # outil fermé mais resté en arrière-plan : il revient tel quel
+            self.caches.remove(cachee); self.fenetres.append(cachee); cachee.set_visible(True); cachee.present()
+            if apres: apres(cachee)
+            return cachee
         w = Gtk.ApplicationWindow(application=self, title=nom_outil(oid), default_width=1400, default_height=880)
         w.set_icon_name("xiii-suite-" + oid if oid != "index" else "xiii-suite")
         v = vue or self.nouvelle_vue()
@@ -379,8 +384,17 @@ class Suite(Gtk.Application):
         if vue is None:
             v.load_uri(self.base() + ("/" if oid == "index" else "/%s.html" % oid))
         w.present(); self.fenetres.append(w)
-        w.connect("close-request", lambda ww: (self.fenetres.remove(ww) if ww in self.fenetres else None, False)[1])
+        w.connect("close-request", self.fermer)
         return w
+
+    def fermer(self, w):
+        """Fermer un outil le garde en arrière-plan (4 au plus) : ses rappels et messages arrivent toujours en notification.
+        Réglage « suite_arriere_plan » (Paramètres › Suite XIII)."""
+        if w in self.fenetres: self.fenetres.remove(w)
+        if not config.charger().get("suite_arriere_plan", True) or getattr(w, "_oid", "index") == "index" or getattr(self, "_quitter", False): return False
+        self.caches = getattr(self, "caches", []); self.caches.append(w); w.set_visible(False)
+        while len(self.caches) > 4: self.caches.pop(0).destroy()
+        return True
 
     def _app_id(self, w, oid):
         """Chaque outil a son identifiant Wayland : sa propre icône dans la barre des tâches."""
