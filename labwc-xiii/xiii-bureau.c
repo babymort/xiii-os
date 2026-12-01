@@ -383,6 +383,41 @@ scene_quitter(struct server *server)
 	}
 }
 
+/* $XDG_RUNTIME_DIR/xiii-fenetres.json : [{"app_id", "title", "x", "y", "l", "h", "active"}, …] (fenêtres visibles, de la plus haute à la plus basse) */
+static void
+fenetres_ecrire(struct server *server)
+{
+	static char buf[32768];
+	size_t n = 0;
+	buf[n++] = '[';
+	bool premier = true;
+	struct view *v;
+	wl_list_for_each(v, &server->views, link) {
+		if (!v->mapped || v->minimized || v->workspace != server->workspaces.current || n > sizeof(buf) - 1024) {
+			continue;
+		}
+		n += (size_t)snprintf(buf + n, sizeof(buf) - n, "%s{\"app_id\":", premier ? "" : ",");
+		json_chaine(buf, sizeof(buf), &n, view_get_string_prop(v, "app_id"));
+		n += (size_t)snprintf(buf + n, sizeof(buf) - n, ",\"title\":");
+		json_chaine(buf, sizeof(buf), &n, view_get_string_prop(v, "title"));
+		n += (size_t)snprintf(buf + n, sizeof(buf) - n, ",\"x\":%d,\"y\":%d,\"l\":%d,\"h\":%d,\"active\":%s}",
+			v->current.x, v->current.y, v->current.width, v->current.height, v == server->active_view ? "true" : "false");
+		premier = false;
+	}
+	buf[n++] = ']';
+	buf[n] = 0;
+	const char *d = getenv("XDG_RUNTIME_DIR");
+	char chemin[512], tmp[520];
+	snprintf(chemin, sizeof(chemin), "%s/xiii-fenetres.json", d ? d : "/tmp");
+	snprintf(tmp, sizeof(tmp), "%s.tmp", chemin);
+	FILE *f = fopen(tmp, "w");
+	if (f) {
+		fputs(buf, f);
+		fclose(f);
+		rename(tmp, chemin);
+	}
+}
+
 static int
 scene_signal(int sig, void *data)
 {
@@ -396,6 +431,10 @@ scene_signal(int sig, void *data)
 			c = '0';
 		}
 		fclose(f);
+	}
+	if (c == 'g') {          /* « g » : écrire la position des fenêtres (capture d'une fenêtre, vignettes) */
+		fenetres_ecrire(server);
+		return 0;
 	}
 	bool voulu = c == '1';
 	if (voulu == scene) {
