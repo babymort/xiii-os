@@ -545,6 +545,8 @@ try:
 except Exception as e:
   print("ÉCHEC     clavier (touches lentes, remplacement) : %r" % e)
 PY
+sh -n /etc/grub.d/01_xiii_essais && grep -q "panic=10" /etc/default/grub.d/xiii-panic.cfg && grep -q -- "--id" /etc/grub.d/41_xiii_secours && grep -q xiii_essais=0 /usr/local/sbin/xiii-demarrage-suivi \
+  && echo "OK        plantage du noyau : redémarrage seul, compteur GRUB vers le noyau de secours" >> $R || echo "ÉCHEC     plantage du noyau (compteur GRUB)" >> $R
 echo "== Calculatrice, barre de jeu, réinitialiser ce PC" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os, json, shutil; sys.path.insert(0, "/usr/lib/xiii")

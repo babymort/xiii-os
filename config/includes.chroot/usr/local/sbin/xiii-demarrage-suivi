@@ -4,7 +4,7 @@
 #           pris avant la dernière installation existe, le système revient automatiquement en arrière.
 #           Avec « xiii.restaurer=N » (menu de démarrage « Revenir à… »), restaure l'instantané N puis redémarre.
 #   ok    : une fois le bureau atteint et stable. Remet le compteur à zéro, garde une copie du noyau qui marche
-#           (entrée « Démarrage de secours »), note un éventuel arrêt brutal précédent.
+#           (entrée « Démarrage de secours »), remet à 0 le compteur de GRUB (plantage du noyau), note un éventuel arrêt brutal précédent.
 set -u
 V=/var/lib/xiii; C=$V/echecs-demarrage; BON=$V/dernier-bon-demarrage; mkdir -p $V
 EV=/var/log/xiii/evenements.log
@@ -36,6 +36,7 @@ debut)
   fi;;
 ok)
   echo 0 > $C; rm -f $V/retour-auto-fait; touch $BON
+  [ -f /boot/efi/EFI/xiii-essais.env ] && grub-editenv /boot/efi/EFI/xiii-essais.env set xiii_essais=0 2>/dev/null
   # le démarrage précédent s'est-il terminé proprement ?
   if journalctl -b -1 -n 0 >/dev/null 2>&1 && ! journalctl -b -1 _PID=1 -o cat 2>/dev/null | tail -n 40 | grep -qiE "Reached target.*(Power-Off|Reboot|Halt|Kexec)|Shutting down|System Power Off|System Reboot"; then
     [ -f $V/arret-brutal-note ] && [ "$(cat $V/arret-brutal-note)" = "$(journalctl --list-boots -q 2>/dev/null | tail -2 | head -1 | awk '{print $2}')" ] || {

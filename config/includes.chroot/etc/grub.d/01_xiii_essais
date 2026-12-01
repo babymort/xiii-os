@@ -1,0 +1,18 @@
+#!/bin/sh
+# OS XIII — compteur de démarrages tenu par GRUB lui-même (marche même si le noyau plante avant le système) :
+# chaque démarrage l'augmente, le bureau atteint le remet à 0 (xiii-demarrage-suivi ok). Au 3e démarrage raté
+# d'affilée, GRUB choisit « démarrage de secours » (dernier noyau qui a fonctionné).
+# GRUB ne sait pas écrire sur Btrfs : le compteur est rangé sur la partition EFI (FAT). PC en BIOS ancien : sans effet.
+F=/boot/efi/EFI/xiii-essais.env
+[ -f /boot/xiii-secours/vmlinuz ] && [ -d /boot/efi/EFI ] || exit 0
+[ -f $F ] || grub-editenv $F create 2>/dev/null || exit 0
+cat <<'G'
+if search --no-floppy --set=xiii_esp --file /EFI/xiii-essais.env; then
+  load_env -f ($xiii_esp)/EFI/xiii-essais.env xiii_essais
+  if [ "$xiii_essais" = "2" ]; then set xiii_essais=3; set default="xiii-secours"
+  elif [ "$xiii_essais" = "3" ]; then set default="xiii-secours"
+  elif [ "$xiii_essais" = "1" ]; then set xiii_essais=2
+  else set xiii_essais=1; fi
+  save_env -f ($xiii_esp)/EFI/xiii-essais.env xiii_essais
+fi
+G

@@ -15,9 +15,9 @@ PREP=$(prepare_grub_to_access_device "$DEV" | sed 's/^/\t/')
 chemin() { ${grub_mkrelpath} "$1"; }
 K=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1); V=${K#/boot/vmlinuz-}
 
-entree() {  # titre, noyau, initrd, options
+entree() {  # titre, noyau, initrd, options[, identifiant]
   cat <<G
-menuentry '$1' --class xiii --class os {
+menuentry '$1' --class xiii --class os ${5:+--id $5} {
 	load_video
 	insmod gzio
 $PREP
@@ -28,7 +28,7 @@ $PREP
 G
 }
 if [ -f /boot/xiii-secours/vmlinuz ] && [ -f /boot/xiii-secours/initrd.img ]; then
-  entree "OS XIII — démarrage de secours (noyau $(cat /boot/xiii-secours/version 2>/dev/null))" "$(chemin /boot/xiii-secours/vmlinuz)" "$(chemin /boot/xiii-secours/initrd.img)" "quiet splash"
+  entree "OS XIII — démarrage de secours (noyau $(cat /boot/xiii-secours/version 2>/dev/null))" "$(chemin /boot/xiii-secours/vmlinuz)" "$(chemin /boot/xiii-secours/initrd.img)" "quiet splash" xiii-secours
   RK=/boot/xiii-secours/vmlinuz; RI=/boot/xiii-secours/initrd.img
 else
   RK=$K; RI=/boot/initrd.img-$V
