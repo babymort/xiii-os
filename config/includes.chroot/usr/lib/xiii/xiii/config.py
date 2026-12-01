@@ -47,7 +47,7 @@ DEFAUTS = {
     "haut_secondes": False,
     "haut_pourcentage": True,
     "horloge_24h": True,
-    "ne_pas_deranger": False, "concentration": None, "concentration_fin": 0, "concentration_modes": {}, "concentration_saute": [], "launchpad_dossiers": [], "tray_ordre": [], "tray_visibles": [], "fonds_bureaux": {}, "presse_sync": False, "fond_dynamique": "", "android_fenetres": False, "connexion_modele": "xiii", "connexion_widgets": ["meteo", "batterie"], "connexion_message": "", "connexion_secondes": False, "connexion_fond": "compte", "bureau_piles": "", "automatisations": [], "temps_ecran": True, "temps_limites": {}, "extraits": [], "presse_sync_code": "", "presse_sync_nom": "", "concentration_session_mode": "travail", "conc_nuit": False,
+    "ne_pas_deranger": False, "concentration": None, "concentration_fin": 0, "concentration_modes": {}, "concentration_saute": [], "launchpad_dossiers": [], "tray_ordre": [], "tray_visibles": [], "fonds_bureaux": {}, "presse_sync": False, "fond_dynamique": "", "android_fenetres": False, "connexion_modele": "xiii", "connexion_widgets": ["meteo", "batterie"], "connexion_message": "", "connexion_secondes": False, "connexion_fond": "compte", "bureau_piles": "", "automatisations": [], "temps_ecran": True, "temps_limites": {}, "extraits": [], "extraits_auto": False, "presse_sync_code": "", "presse_sync_nom": "", "concentration_session_mode": "travail", "conc_nuit": False,
     # saison 3 — phase B (graphisme)
     "accent_auto": False, "icones_tierces": True, "fond_anime": False,
     "sons_systeme": True, "sons_volume": 70,

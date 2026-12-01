@@ -1,0 +1,13 @@
+[Unit]
+Description=OS XIII — touches lentes et remplacement de texte pendant la frappe
+After=systemd-udev-settle.service keyd.service
+ConditionPathExists=/etc/xiii/clavier.json
+
+[Service]
+ExecStart=/usr/local/sbin/xiii-clavier
+Restart=on-failure
+RestartSec=3
+MemoryMax=60M
+
+[Install]
+WantedBy=multi-user.target

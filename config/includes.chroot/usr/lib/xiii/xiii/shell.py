@@ -1766,6 +1766,28 @@ class Shell(Gtk.Application):
             try: p.wait(2)
             except Exception: p.kill()
 
+    def extraits_auto(self, c):
+        """Remplacement pendant la frappe : publie les abréviations au service xiii-clavier et tape le texte qu'il demande."""
+        uid = os.getuid(); f = "/run/xiii-clavier/abrev-%d.json" % uid; tape = "/run/xiii-clavier/tape-%d" % uid
+        if not (c.get("extraits_auto") and os.path.isdir("/run/xiii-clavier")):
+            try: os.remove(f)
+            except OSError: pass
+            return
+        from .outils import EXTRAITS_DEFAUT, developper
+        L = c.get("extraits") or EXTRAITS_DEFAUT
+        try:
+            import json; json.dump([e["a"] for e in L if e["a"].isalnum()], open(f, "w")); os.chmod(f, 0o644)
+        except OSError: return
+        if getattr(self, "_tape_suivi", None): return
+        def lu():
+            try: a = open(tape).read().strip(); os.remove(tape)
+            except OSError: return True
+            L2 = config.charger().get("extraits") or EXTRAITS_DEFAUT
+            e = next((x for x in L2 if x["a"].lower() == a), None)
+            if e: threading.Thread(target=lambda: subprocess.run(["wtype", developper(e["t"])]), daemon=True).start()
+            return True
+        self._tape_suivi = GLib.timeout_add(150, lu)
+
     def services(self, premier=False):
         c = dict(self.cfg); c["fond"] = self.fond_actuel()          # un fond par bureau virtuel (Vue des tâches › clic droit)
         if os.path.exists(c["fond"]):
@@ -1778,6 +1800,7 @@ class Shell(Gtk.Application):
         GLib.idle_add(lambda: (self.publier_ecran(), False)[1])
         if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
         else: self.arreter("presse_sync")
+        self.extraits_auto(c)
         if c["lumiere_nocturne"]:
             t = int(c["nocturne_temp"]); self.processus("nuit", ["wlsunset", "-t", str(t), "-T", str(t + 1), "-S", "00:00", "-s", "23:59", "-d", "60"])
         else:

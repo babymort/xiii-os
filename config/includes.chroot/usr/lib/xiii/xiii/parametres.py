@@ -1071,6 +1071,13 @@ class Parametres(Gtk.Application):
             b = boite(False, 6); b.append(bouton("Ajouter", "plus", "fantome", rappel=lambda: (L.append({"a": "", "t": ""}), remplir())))
             b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: (enregistrer(), self.toast("Remplacements enregistrés")))); zone.append(b)
         remplir()
+        def auto(on):
+            self.regler(extraits_auto=on)
+            S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-clavier-reglage", "auto", "on" if on else "off"]).returncode,
+                      lambda r: self.toast(("Remplacement pendant la frappe activé" if on else "Remplacement pendant la frappe désactivé") if r == 0 else "Non modifié"))
+        c.append(reglage("type", "Remplacer pendant la frappe", "Tapez l'abréviation puis Espace, n'importe où : elle est remplacée par le texte. "
+                         "Choisissez des abréviations qui ne sont pas des mots (adr1, sig, …). Lettres et chiffres seulement.",
+                         droite=interrupteur(self.cfg.get("extraits_auto", False), auto)))
 
     def p_ecranconnexion(self, c, cle):
         cfg = self.cfg
@@ -3039,6 +3046,13 @@ class Parametres(Gtk.Application):
         c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante",
                          droite=interrupteur(rem, lambda on: S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-touches-remanentes", "on" if on else "off"]).returncode,
                                                                        lambda r: self.toast(("Touches rémanentes activées" if on else "Touches rémanentes désactivées") if r == 0 else "Non modifié")))))
+        try: lentes = int(__import__("json").load(open("/etc/xiii/clavier.json")).get("lentes") or 0)
+        except Exception: lentes = 0
+        CHOIX = [(0, "Désactivées"), (200, "0,2 s"), (400, "0,4 s"), (700, "0,7 s"), (1000, "1 s")]
+        dl = Gtk.DropDown.new_from_strings([n for _v, n in CHOIX]); dl.set_selected(min(range(len(CHOIX)), key=lambda i: abs(CHOIX[i][0] - lentes)))
+        dl.connect("notify::selected", lambda d, _p: S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-clavier-reglage", "lentes", str(CHOIX[d.get_selected()][0])]).returncode,
+                                                              lambda r: self.toast("Touches lentes : " + CHOIX[d.get_selected()][1] if r == 0 else "Non modifié")))
+        c.append(reglage("keyboard", "Touches lentes", "Une touche ne compte que si elle reste appuyée ce temps-là (évite les frappes accidentelles)", droite=dl))
         c.append(groupe_titre("Dictée partout"))
         c.append(reglage("mic", "Écrire en parlant", "Super + Alt + H dans n'importe quelle application : parlez, le texte s'écrit là où est le curseur. "
                          "Dites « virgule », « point », « à la ligne », « point d'interrogation ». Hors ligne.",

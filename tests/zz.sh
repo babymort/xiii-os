@@ -523,6 +523,28 @@ python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import con
 grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après fond dynamique)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
 
 grep -q '  fenetre)' /usr/local/bin/xiii-capture && grep -q 'xiii-fenetres.json' /usr/local/bin/xiii-capture && echo "OK        capture d'une fenêtre (menu des captures)" >> $R || echo "ÉCHEC     capture d'une fenêtre" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import importlib.machinery, importlib.util, os, time, tempfile
+try:
+  l = importlib.machinery.SourceFileLoader("xc", "/usr/local/sbin/xiii-clavier"); m = importlib.util.module_from_spec(importlib.util.spec_from_loader("xc", l)); l.exec_module(m)
+  E = m.E; m.R = tempfile.mkdtemp()
+  class F:
+    def __init__(s): s.ev = []
+    def write(s, t, c, v): s.ev.append((c, v))
+    def syn(s): pass
+  k = m.Clavier(); k.ui = F(); k.dispo = "fr"; k.uid = os.getuid(); k.abrev = {"adr1"}; k.cfg = {}
+  for c in (E.KEY_Q, E.KEY_D, E.KEY_R, E.KEY_1, E.KEY_SPACE): k.touche(c, 1); k.touche(c, 0)
+  bs = sum(1 for c, v in k.ui.ev if c == E.KEY_BACKSPACE and v == 1); demande = open(os.path.join(m.R, "tape-%d" % os.getuid())).read()
+  k2 = m.Clavier(); k2.ui = F(); k2.cfg = {"lentes": 200}
+  k2.touche(E.KEY_A, 1); k2.touche(E.KEY_A, 0); bref = list(k2.ui.ev)
+  k2.touche(E.KEY_B, 1); time.sleep(0.25); k2.select = None
+  for c in [c for c, t in k2.attente.items() if time.monotonic() >= t]: k2.attente.pop(c); k2.emis.add(c); k2.emettre(c, 1)
+  k2.touche(E.KEY_B, 0); long_ = k2.ui.ev[len(bref):]
+  ok = bs == 5 and demande == "adr1" and bref == [] and long_ == [(E.KEY_B, 1), (E.KEY_B, 0)]
+  print(("OK        " if ok else "ÉCHEC     ") + "clavier : « adr1 » + Espace → %d retours arrière, demande %r ; touches lentes : appui bref ignoré %s, appui long %s" % (bs, demande, bref == [], long_))
+except Exception as e:
+  print("ÉCHEC     clavier (touches lentes, remplacement) : %r" % e)
+PY
 echo "== Calculatrice, barre de jeu, réinitialiser ce PC" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os, json, shutil; sys.path.insert(0, "/usr/lib/xiii")

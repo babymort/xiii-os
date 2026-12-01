@@ -1,0 +1,116 @@
+#!/usr/bin/python3
+# OS XIII — service clavier (root) : touches lentes et remplacement de texte pendant la frappe.
+#   Touches lentes : une touche ne compte que si elle reste appuyée N ms (/etc/xiii/clavier.json : {"lentes": 300}).
+#   Remplacement : l'abréviation tapée puis Espace est effacée et la session tape le texte (wtype, côté utilisateur).
+#     La session écrit ses abréviations dans /run/xiii-clavier/abrev-UID.json (sans les textes) ; le service écrit
+#     l'abréviation reconnue dans /run/xiii-clavier/tape-UID, la barre de la session la développe et la tape.
+# Les touches ne sont ni enregistrées ni envoyées ailleurs : seules les 32 dernières lettres restent en mémoire.
+import json, os, select, sys, time
+import evdev
+from evdev import ecodes as E
+
+R = "/run/xiii-clavier"
+NOM = "xiii-clavier"
+AZERTY = {E.KEY_Q: "a", E.KEY_A: "q", E.KEY_W: "z", E.KEY_Z: "w", E.KEY_SEMICOLON: "m", E.KEY_M: None}
+
+
+def reglages():
+    try: return json.load(open("/etc/xiii/clavier.json"))
+    except Exception: return {}
+
+
+def disposition():
+    try: return "fr" if "fr" in open("/etc/default/keyboard").read().split("XKBLAYOUT=")[1].split("\n")[0] else "us"
+    except Exception: return "fr"
+
+
+def lettre(code, dispo):
+    if dispo == "fr" and code in AZERTY: return AZERTY[code]
+    n = E.KEY.get(code)
+    n = n[0] if isinstance(n, list) else n
+    if not n or not n.startswith("KEY_"): return None
+    c = n[4:].lower()
+    return c if len(c) == 1 and c.isalnum() else None
+
+
+def abreviations():
+    """(uid, {abréviation}) de la dernière session qui les a publiées"""
+    m = None
+    for f in os.listdir(R) if os.path.isdir(R) else []:
+        if f.startswith("abrev-") and f.endswith(".json"):
+            p = os.path.join(R, f)
+            if not m or os.path.getmtime(p) > os.path.getmtime(m): m = p
+    if not m: return None, set()
+    try: return int(m[len(R) + 7:-5]), {a.lower() for a in json.load(open(m)) if a.isalnum()}
+    except Exception: return None, set()
+
+
+class Clavier:
+    def __init__(self):
+        self.ui = None; self.dev = {}; self.buf = ""; self.attente = {}; self.emis = set()
+        self.cfg = {}; self.lu = 0; self.uid, self.abrev = None, set(); self.dispo = disposition()
+
+    def scanner(self):
+        for p in evdev.list_devices():
+            if p in self.dev: continue
+            try:
+                d = evdev.InputDevice(p)
+                if d.name == NOM or E.KEY_A not in d.capabilities().get(E.EV_KEY, []): d.close(); continue
+                d.grab(); self.dev[p] = d
+                if not self.ui: self.ui = evdev.UInput.from_device(d, name=NOM)
+            except (OSError, IOError): pass
+
+    def emettre(self, code, val):
+        self.ui.write(E.EV_KEY, code, val); self.ui.syn()
+
+    def touche(self, code, val):
+        lentes = int(self.cfg.get("lentes") or 0)
+        if lentes and val == 1: self.attente[code] = time.monotonic() + lentes / 1000; return
+        if lentes and val in (0, 2):
+            self.attente.pop(code, None)
+            if code not in self.emis: return
+            if val == 0: self.emis.discard(code)
+        self.emettre(code, val)
+        if val == 1: self.saisie(code)
+
+    def saisie(self, code):
+        if not self.abrev: return
+        c = lettre(code, self.dispo)
+        if c: self.buf = (self.buf + c)[-32:]; return
+        if code in (E.KEY_LEFTSHIFT, E.KEY_RIGHTSHIFT, E.KEY_CAPSLOCK): return
+        if code == E.KEY_BACKSPACE: self.buf = self.buf[:-1]; return
+        if code == E.KEY_SPACE:
+            for a in sorted(self.abrev, key=len, reverse=True):
+                if self.buf.endswith(a) and (len(self.buf) == len(a) or not self.buf[-len(a) - 1].isalnum()):
+                    time.sleep(0.03)
+                    for _ in range(len(a) + 1): self.emettre(E.KEY_BACKSPACE, 1); self.emettre(E.KEY_BACKSPACE, 0)
+                    f = os.path.join(R, "tape-%d" % self.uid)
+                    open(f, "w").write(a); os.chown(f, self.uid, -1); os.chmod(f, 0o600)
+                    break
+        self.buf = ""
+
+    def tour(self):
+        if time.monotonic() > self.lu:
+            self.cfg = reglages(); self.uid, self.abrev = abreviations(); self.scanner(); self.lu = time.monotonic() + 3
+        prets = [c for c, t in self.attente.items() if time.monotonic() >= t]
+        for c in prets: self.attente.pop(c); self.emis.add(c); self.emettre(c, 1); self.saisie(c)
+        r, _w, _x = select.select(list(self.dev.values()), [], [], 0.02)
+        for d in r:
+            try:
+                for ev in d.read():
+                    if ev.type == E.EV_KEY: self.touche(ev.code, ev.value)
+                    elif ev.type not in (E.EV_SYN, E.EV_MSC): self.ui.write(ev.type, ev.code, ev.value); self.ui.syn()
+            except OSError:
+                self.dev = {p: x for p, x in self.dev.items() if x is not d}
+
+
+def main():
+    os.makedirs(R, exist_ok=True); os.chmod(R, 0o1733)
+    k = Clavier()
+    while True:
+        try: k.tour()
+        except Exception as e: print("xiii-clavier :", e, file=sys.stderr); time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()
