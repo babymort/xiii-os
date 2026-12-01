@@ -524,8 +524,14 @@ grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après fond dynamiq
 
 grep -q '  fenetre)' /usr/local/bin/xiii-capture && grep -q 'xiii-fenetres.json' /usr/local/bin/xiii-capture && echo "OK        capture d'une fenêtre (menu des captures)" >> $R || echo "ÉCHEC     capture d'une fenêtre" >> $R
 python3 - >> $R 2>&1 <<'PY'
-import importlib.machinery, importlib.util, os, time, tempfile
+import importlib.machinery, importlib.util, os, sys, time, tempfile, types
 try:
+  try: import evdev
+  except ImportError:                  # python3-evdev s'installe au premier réglage : ici, codes Linux suffisants pour la logique
+    C = dict(KEY_ESC=1, KEY_1=2, KEY_BACKSPACE=14, KEY_Q=16, KEY_W=17, KEY_R=19, KEY_A=30, KEY_D=32, KEY_SEMICOLON=39, KEY_LEFTSHIFT=42,
+             KEY_Z=44, KEY_B=48, KEY_M=50, KEY_RIGHTSHIFT=54, KEY_SPACE=57, KEY_CAPSLOCK=58, EV_SYN=0, EV_KEY=1, EV_MSC=4)
+    ec = types.SimpleNamespace(**C); ec.KEY = {v: k for k, v in C.items() if k.startswith("KEY_")}
+    sys.modules["evdev"] = types.SimpleNamespace(ecodes=ec); sys.modules["evdev.ecodes"] = ec
   l = importlib.machinery.SourceFileLoader("xc", "/usr/local/sbin/xiii-clavier"); m = importlib.util.module_from_spec(importlib.util.spec_from_loader("xc", l)); l.exec_module(m)
   E = m.E; m.R = tempfile.mkdtemp()
   class F:
