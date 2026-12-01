@@ -1014,6 +1014,9 @@ foot -T zz-creation >/dev/null 2>&1 & sleep 1.5; grim -s 0.5 /out/mode-creation-
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="multicam")'; sleep 3; grim -s 0.5 /out/mode-multicam-rail.png
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, mode_bureau="classique")'; sleep 2
 for s in android pilule ligne rond; do python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, osd_style='$s')"; sleep 1; xiii-ctl volume-plus; sleep 0.5; grim -s 0.5 /out/volume-$s.png; done
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=25 -t 3 -pix_fmt yuv420p /tmp/veille.mp4 && python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, veille_video="/tmp/veille.mp4")'
+xiii-veille video > /out/veille-video.log 2>&1 & sleep 3; grim -s 0.5 /out/veille-video.png; pkill -f "xiii.veille"
+grep -q Traceback /out/veille-video.log && echo "ÉCHEC     écran de veille vidéo" >> $R || echo "OK        écran de veille vidéo (voir veille-video.png)" >> $R
 xiii-ctl fondu; sleep 1.2; grim -s 0.5 /out/fondu-jour-nuit.png; sleep 2.5
 grep -q Traceback /out/shell.log && echo "PLANTAGE  shell après mode Création / volume / fondu jour-nuit" >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur" >> $R
 echo "== Interface en anglais" >> $R

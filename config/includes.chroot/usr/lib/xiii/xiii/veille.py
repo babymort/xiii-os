@@ -1,4 +1,5 @@
-# OS XIII — écran de veille utile : horloge plateau, mire de barres, ou conducteur CONDUCO en grand.
+# OS XIII — écran de veille utile : horloge plateau, mire de barres, conducteur CONDUCO en grand, ou vidéo en boucle
+# (un fichier ou un dossier de vidéos, au hasard, sans le son).
 # Se ferme au moindre mouvement de souris ou à la moindre touche.
 # Application développée par Matthieu Lamotte.
 import sys, time, datetime, math
@@ -38,6 +39,7 @@ window.veille { background: #050505; }
         elif self.mode == "conducteur": w.set_child(self.conducteur())
         elif self.mode == "flip": w.set_child(self.flip())
         elif self.mode == "logo": w.set_child(self.logo())
+        elif self.mode == "video": w.set_child(self.video() or self.horloge())
         else: w.set_child(self.horloge())
         w.present()
 
@@ -45,6 +47,17 @@ window.veille { background: #050505; }
         if time.time() - self.t0 < 1.5: return
         if self.pos and (abs(self.pos[0] - x) + abs(self.pos[1] - y)) > 6: self.quit()
         self.pos = (x, y)
+
+    def video(self):
+        import os, random
+        s = os.path.expanduser(self.cfg.get("veille_video") or "")
+        if os.path.isdir(s):
+            L = [os.path.join(s, f) for f in os.listdir(s) if f.lower().endswith((".mp4", ".mov", ".mkv", ".webm", ".m4v"))]
+            s = random.choice(L) if L else ""
+        if not os.path.isfile(s): return None
+        m = Gtk.MediaFile.new_for_filename(s); m.set_loop(True); m.set_muted(True); m.play()
+        p = Gtk.Picture.new_for_paintable(m); p.set_content_fit(Gtk.ContentFit.COVER); self.media = m
+        return p
 
     def horloge(self):
         v = boite(True, 6, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)

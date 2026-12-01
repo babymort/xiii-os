@@ -2003,8 +2003,17 @@ class Parametres(Gtk.Application):
                                                                                 lambda v, k=k: self.regler(coins=dict(self.cfg.get("coins", {}), **{k: v})), 220)))
         c.append(groupe_titre("Écran de veille"))
         c.append(reglage("timer", "Écran de veille", "Affiché après inactivité, avant le verrouillage",
-                         droite=deroulant([("aucun", "Aucun"), ("horloge", "Horloge plateau"), ("mire", "Mire de barres"), ("conducteur", "Conducteur CONDUCO"), ("flip", "Horloge à volets"), ("logo", "Logo XIII flottant")],
+                         droite=deroulant([("aucun", "Aucun"), ("horloge", "Horloge plateau"), ("mire", "Mire de barres"), ("conducteur", "Conducteur CONDUCO"), ("flip", "Horloge à volets"), ("logo", "Logo XIII flottant"), ("video", "Vidéo en boucle")],
                                           cfg.get("veille_mode", "horloge"), lambda v: self.regler(veille_mode=v), 220)))
+        def choisir_video(dossier):
+            d = Gtk.FileDialog(title="Vidéo de l'écran de veille" if not dossier else "Dossier de vidéos (une au hasard)")
+            fin = (lambda d, r: self.regler(veille_video=d.select_folder_finish(r).get_path())) if dossier else (lambda d, r: self.regler(veille_video=d.open_finish(r).get_path()))
+            def ok(d, r):
+                try: fin(d, r); self.toast("Vidéo de veille : " + os.path.basename(self.cfg.get("veille_video", "")))
+                except Exception: pass
+            (d.select_folder if dossier else d.open)(self.win, None, ok)
+        vv = boite(False, 6); vv.append(bouton("Un fichier…", None, "fantome", rappel=lambda: choisir_video(False))); vv.append(bouton("Un dossier…", None, "fantome", rappel=lambda: choisir_video(True)))
+        c.append(reglage("film", "Vidéo de veille", os.path.basename(cfg.get("veille_video") or "") or "Aucune vidéo choisie", droite=vv))
         c.append(reglage("timer", "Délai", None, droite=deroulant([(str(s), t) for s, t in ((60, "1 minute"), (180, "3 minutes"), (300, "5 minutes"), (600, "10 minutes"))],
                                                                   str(cfg.get("veille_delai", 300)), lambda v: self.regler(veille_delai=int(v)))))
         c.append(reglage("eye", "Aperçu", None, droite=bouton("Voir", None, "fantome", rappel=lambda: S.detacher(["xiii-veille", self.cfg.get("veille_mode", "horloge")]))))

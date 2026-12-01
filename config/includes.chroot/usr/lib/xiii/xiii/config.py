@@ -67,7 +67,7 @@ DEFAUTS = {
     "meteo_unite": "celsius",
     "lumiere_nocturne": False,
     "nocturne_temp": 4000,
-    "veille_ecran": 600,
+    "veille_ecran": 600, "veille_video": "",
     "verrou_actif": True,
     "mode_tournage": False,
     "profil": "normal",
