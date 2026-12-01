@@ -761,6 +761,8 @@ class Fichiers(Gtk.Application):
             items += [("image-down" if os.path.exists("/usr/share/xiii/lucide/image-down.svg") else "image", "Redimensionner %s…" % ("les %d images" % len(L) if len(L) > 1 else "l'image"), lambda: self.redimensionner(L))]
         if all(re.search(r"\.(jpe?g|png|webp|tiff?|bmp|heic|mp4|mov|mkv|webm|avi|m4v|mxf|mts)$", q, re.I) for q in L):
             items += [("image-up" if os.path.exists("/usr/share/xiii/lucide/image-up.svg") else "image", "Agrandir par IA…", lambda: S.detacher(["xiii-agrandir"] + L))]
+            if len(L) > 1:
+                items += [("clapperboard" if os.path.exists("/usr/share/xiii/lucide/clapperboard.svg") else "video", "Créer un petit film…", lambda: S.detacher(["xiii-film"] + sorted(L)))]
         from . import convertir as CV                                  # Convertir (façon Format Factory)
         fmts = CV.formats_pour(L) if not any(os.path.isdir(q) for q in L) else []
         if fmts:
