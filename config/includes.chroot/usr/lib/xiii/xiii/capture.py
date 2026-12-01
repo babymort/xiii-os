@@ -9,7 +9,7 @@ from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LS
 from . import config
 from .ui import boite, label, ico
 
-MODES = [("zone", "scan", "Zone"), ("moniteur", "monitor", "Un écran"), ("ecran", "maximize", "Écran entier")]
+MODES = [("zone", "scan", "Zone"), ("fenetre", "app-window", "Une fenêtre"), ("moniteur", "monitor", "Un écran"), ("ecran", "maximize", "Écran entier")]
 VIDEO = [("video zone", "square-dashed", "Vidéo d'une zone"), ("video ecran", "video", "Vidéo de l'écran"), ("video zone gif", "film", "GIF animé")]
 EXTRAS = [("texte", "scan-text", "Copier le texte"), ("qr", "qr-code", "Lire un QR code")]
 

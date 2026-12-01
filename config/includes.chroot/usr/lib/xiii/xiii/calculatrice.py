@@ -1,6 +1,6 @@
 # OS XIII — Calculatrice XIII (comme la Calculatrice de Windows 11 / macOS) : standard, scientifique (degrés ou radians),
 # programmeur (hexadécimal, décimal, octal, binaire, opérations sur les bits), conversions d'unités et devises du jour,
-# historique. Le clavier marche partout (Entrée = résultat, Échap = effacer, Ctrl + C copie le résultat).
+# graphiques de fonctions (jusqu'à 3 courbes, zoom à la molette, glisser pour se déplacer), historique. Le clavier marche partout (Entrée = résultat, Échap = effacer, Ctrl + C copie le résultat).
 # Application développée par Matthieu Lamotte.
 import ast, math, operator, sys
 import gi
@@ -15,7 +15,7 @@ OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast
 UN = {ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Invert: operator.invert}
 
 
-def evaluer(expr, degres=True, entier=False):
+def evaluer(expr, degres=True, entier=False, x=None):
     t = expr.strip().replace("×", "*").replace("÷", "/").replace("−", "-").replace(",", ".").replace("^", "**").replace("π", "pi").replace("√", "sqrt")
     t = t.replace(" mod ", "%").replace("XOR", "^").replace("AND", "&").replace("OR", "|") if entier else t.replace(" mod ", "%")
     while "!" in t:                                      # factorielle : 5! → fact(5)
@@ -36,6 +36,7 @@ def evaluer(expr, degres=True, entier=False):
          "sqrt": math.sqrt, "ln": math.log, "log": math.log10, "log2": math.log2, "exp": math.exp, "abs": abs, "fact": lambda x: math.factorial(int(x)),
          "arrondi": round, "cbrt": lambda x: math.copysign(abs(x) ** (1 / 3), x)}
     C = {"pi": math.pi, "e": math.e, "tau": math.tau}
+    if x is not None: C["x"] = x
 
     def ev(n):
         if isinstance(n, ast.Expression): return ev(n.body)
@@ -95,7 +96,7 @@ class Calculatrice(Gtk.Application):
         r = boite(False, 0)
         g = boite(True, 8, hexpand=True, margin_start=16, margin_end=16, margin_top=12, margin_bottom=16)
         h = boite(False, 6)
-        self.modes = Gtk.DropDown.new_from_strings(["Standard", "Scientifique", "Programmeur", "Conversions"]); self.modes.connect("notify::selected", self.changer_mode)
+        self.modes = Gtk.DropDown.new_from_strings(["Standard", "Scientifique", "Programmeur", "Conversions", "Graphiques"]); self.modes.connect("notify::selected", self.changer_mode)
         h.append(self.modes)
         self.b_deg = Gtk.ToggleButton(label="DEG"); self.b_deg.set_active(True); self.b_deg.set_tooltip_text("Degrés / radians")
         self.b_deg.connect("toggled", lambda b: (setattr(self, "degres", b.get_active()), b.set_label("DEG" if b.get_active() else "RAD"), self.calculer(apercu=True)))
@@ -116,10 +117,12 @@ class Calculatrice(Gtk.Application):
         self.construire_clavier(); w.present(); self.e.grab_focus()
 
     def changer_mode(self, d, _p):
-        self.mode = ["standard", "scientifique", "programmeur", "conversions"][d.get_selected()]
+        self.mode = ["standard", "scientifique", "programmeur", "conversions", "graphiques"][d.get_selected()]
         self.b_deg.set_visible(self.mode == "scientifique")
-        conv = self.mode == "conversions"; self.grille.set_visible(not conv); self.conv.set_visible(conv)
-        if conv: self.construire_conversions()
+        conv = self.mode in ("conversions", "graphiques"); self.grille.set_visible(not conv); self.conv.set_visible(conv)
+        self.e.set_visible(not conv); self.l.set_visible(not conv)
+        if self.mode == "graphiques": self.construire_graphiques()
+        elif conv: self.construire_conversions()
         else: self.construire_clavier()
         self.calculer(apercu=True)
 
@@ -227,6 +230,61 @@ class Calculatrice(Gtk.Application):
                 b.connect("clicked", lambda _b, x=x: Gdk.Display.get_default().get_clipboard().set_text(x.split(" = ")[-1].split(" (")[0])); res.append(b)
             if e.get_text().strip() and not L: res.append(U["label"]("Unité non reconnue", "attenue"))
         e.connect("changed", maj); GLib.idle_add(lambda: (e.grab_focus(), False)[1])
+
+    def construire_graphiques(self):
+        U = self.U; U["vider"](self.conv)
+        COUL = [(0.94, 0.70, 0.47), (0.45, 0.75, 0.95), (0.60, 0.85, 0.50)]
+        v = {"cx": 0.0, "cy": 0.0, "ech": 40.0}             # centre et pixels par unité
+        champs = []
+        for i, defaut in enumerate(["sin(x)", "x^2/4", ""]):
+            e = Gtk.Entry(placeholder_text="f(x) = …  ex. x^3 - 2x, sqrt(x), ln(x)", text=defaut); e.set_tooltip_text(f"Courbe {i + 1}")
+            e.add_css_class("calc-expr"); champs.append(e); self.conv.append(e)
+        da = Gtk.DrawingArea(vexpand=True, hexpand=True); da.set_size_request(-1, 300); self.conv.append(da)
+        info = U["label"]("Molette : zoom · glisser : déplacer · double-clic : recentrer", "attenue"); self.conv.append(info)
+
+        def courbe(expr):
+            import re
+            expr = re.sub(r"(\d)\s*x", r"\1*x", expr)          # 2x → 2*x
+            return lambda x: evaluer(expr, degres=False, x=x)
+
+        def dessiner(_a, cr, L, H):
+            ox, oy, s = L / 2 - v["cx"] * s_(), H / 2 + v["cy"] * s_(), s_()
+            cr.set_source_rgba(0.5, 0.5, 0.5, 0.15); pas = 10 ** math.floor(math.log10(80 / s))
+            if 80 / s / pas > 5: pas *= 5
+            elif 80 / s / pas > 2: pas *= 2
+            k = math.floor(-ox / s / pas)
+            while ox + k * pas * s < L: X = ox + k * pas * s; cr.move_to(X, 0); cr.line_to(X, H); k += 1
+            k = math.floor((oy - H) / s / pas)
+            while oy - k * pas * s > 0: Y = oy - k * pas * s; cr.move_to(0, Y); cr.line_to(L, Y); k += 1
+            cr.set_line_width(1); cr.stroke()
+            cr.set_source_rgba(0.6, 0.6, 0.6, 0.8); cr.move_to(ox, 0); cr.line_to(ox, H); cr.move_to(0, oy); cr.line_to(L, oy); cr.stroke()
+            cr.set_font_size(11); cr.move_to(ox + 4, 12); cr.show_text(f"y   (grille : {pas:g})"); cr.move_to(L - 12, oy - 4); cr.show_text("x")
+            cr.set_line_width(2.2)
+            for i, e in enumerate(champs):
+                if not e.get_text().strip(): continue
+                f = courbe(e.get_text()); cr.set_source_rgb(*COUL[i]); levé = True
+                for px in range(0, int(L) + 1, 2):
+                    try:
+                        y = f((px - ox) / s); Y = oy - y * s
+                        if not math.isfinite(Y) or abs(Y) > 1e5: raise ValueError
+                        if levé: cr.move_to(px, Y)
+                        else: cr.line_to(px, Y)
+                        levé = False
+                    except Exception: levé = True
+                cr.stroke()
+
+        def s_(): return v["ech"]
+        da.set_draw_func(dessiner)
+        for e in champs: e.connect("changed", lambda *_: da.queue_draw())
+        m = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
+        m.connect("scroll", lambda _c, _dx, dy: (v.update(ech=min(4000, max(2, v["ech"] * (0.85 if dy > 0 else 1.18)))), da.queue_draw(), True)[2])
+        da.add_controller(m)
+        gl = Gtk.GestureDrag(); dep = {}
+        gl.connect("drag-begin", lambda *_: dep.update(cx=v["cx"], cy=v["cy"]))
+        gl.connect("drag-update", lambda _g, dx, dy: (v.update(cx=dep["cx"] - dx / v["ech"], cy=dep["cy"] + dy / v["ech"]), da.queue_draw()))
+        da.add_controller(gl)
+        c2 = Gtk.GestureClick(); c2.connect("pressed", lambda _g, n, *_: n == 2 and (v.update(cx=0.0, cy=0.0, ech=40.0), da.queue_draw()))
+        da.add_controller(c2)
 
 
 def main():

@@ -1,6 +1,6 @@
 #!/bin/bash
 # OS XIII — captures d'écran et enregistrement vidéo
-#   xiii-capture zone | ecran | moniteur | delai | menu
+#   xiii-capture zone | fenetre | ecran | moniteur | delai | menu
 #   xiii-capture video [zone|ecran] [son|gif]   (2e appel : arrête l'enregistrement en cours ; gif : converti en GIF animé à l'arrêt)
 #   xiii-capture texte     copier le texte d'une zone de l'écran (reconnaissance de caractères, hors ligne : tesseract)
 #   xiii-capture qr        lire un QR code ou un code-barres à l'écran (zbarimg)
@@ -67,6 +67,12 @@ qr() {
 case "$1" in
   zone) G=$(slurp -d -b 1a1a1a88 -c f0b378 -w 2) || exit 0; image "$G" ;;
   ecran|"") image "" ;;
+  fenetre)   # une fenêtre : labwc-XIII écrit la position des fenêtres, on clique celle à capturer
+    R=${XDG_RUNTIME_DIR:-/tmp}; A=$(cat "$R/xiii-scene" 2>/dev/null || echo 0); rm -f "$R/xiii-fenetres.json"
+    echo g > "$R/xiii-scene"; pkill -USR1 -x labwc; sleep 0.2; echo "$A" > "$R/xiii-scene"
+    G=$(python3 -c 'import json,sys
+for f in json.load(open(sys.argv[1])): print(f"{f[\"x\"]},{f[\"y\"]} {f[\"l\"]}x{f[\"h\"]} {f[\"title\"][:60]}")' "$R/xiii-fenetres.json" 2>/dev/null | slurp -r -b 1a1a1a55 -c f0b378 -f "%x,%y %wx%h") || exit 0
+    image "$G" ;;
   moniteur) G=$(slurp -o -b 1a1a1a55 -c f0b378) || exit 0; image "$G" ;;
   delai) notify-send -a "Capture" -t 2500 "Capture dans 5 secondes…" "Préparez l'écran"; sleep 5; image "" ;;
   video) video "$2" "$3" ;;

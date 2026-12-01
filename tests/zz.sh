@@ -519,6 +519,7 @@ verifier "Paramètres › fond dynamique" "xiii.parametres" /out/p-fond-dyn.log;
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, fond_dynamique="")'; sleep 1
 grep -q Traceback /out/shell.log && { echo "PLANTAGE  barre (après fond dynamique)"; grep -A8 Traceback /out/shell.log | tail -9; } >> $R
 
+grep -q '  fenetre)' /usr/local/bin/xiii-capture && grep -q 'xiii-fenetres.json' /usr/local/bin/xiii-capture && echo "OK        capture d'une fenêtre (menu des captures)" >> $R || echo "ÉCHEC     capture d'une fenêtre" >> $R
 echo "== Calculatrice, barre de jeu, réinitialiser ce PC" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os, json, shutil; sys.path.insert(0, "/usr/lib/xiii")
@@ -528,6 +529,8 @@ try: evaluer("__import__('os').system('true')"); sur = False
 except Exception: sur = True
 ok = r == ["84", "0,5", "1 024", "120", "4", "0,333333333333", 15, 6, "FF"] and sur
 print(("OK        " if ok else "ÉCHEC     ") + "calculatrice : %s, code Python refusé %s" % (r, sur))
+g = [round(evaluer(f, degres=False, x=2), 3) for f in ("x^2/4", "sin(x)", "3*x - 1")]
+print(("OK        " if g == [1.0, 0.909, 5] else "ÉCHEC     ") + "calculatrice, graphiques : f(2) = %s" % g)
 from xiii import reinitialiser as RZ
 h = "/tmp/maison-test"; shutil.rmtree(h, ignore_errors=True); os.makedirs(h + "/.config/xiii"); os.makedirs(h + "/Documents")
 json.dump({"theme": "violet", "meteo_ville": "Lyon"}, open(h + "/.config/xiii/reglages.json", "w")); open(h + "/Documents/devis.txt", "w").write("garder")
