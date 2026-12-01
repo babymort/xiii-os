@@ -73,3 +73,4 @@ speech-dispatcher-espeak-ng
 espeak-ng
 wvkbd
 python3-evdev
+fonts-inter

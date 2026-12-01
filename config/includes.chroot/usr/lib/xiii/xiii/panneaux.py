@@ -332,7 +332,7 @@ class Centre(Panneau):
         w.append(pied)
 
     def tuile(self, icone, nom, sous, on, rappel, page=None, dispo=True):
-        b = Gtk.Button(); b.add_css_class("tuile")
+        b = Gtk.Button(); b.add_css_class("tuile"); b._nom = "Mode sombre" if nom.startswith("Thème") else nom
         if on: b.add_css_class("on")
         bx = boite(True, 2)
         i = ico(icone, 18, self.shell.p["sur_accent"] if on else "t"); i.set_halign(Gtk.Align.START); bx.append(i)
@@ -374,7 +374,9 @@ class Centre(Panneau):
             self.tuile("cast", "Diffuser", "TV, téléphone, PC", False, lambda: (sh.fermer(), S.detacher("xiii-diffuser"))),
         ]
         self._t_profil = T[7]
-        for t in T: self.grille.append(t)
+        cachees = set(c.get("centre_masquees") or [])            # réglages rapides modulables (Paramètres › Personnalisation)
+        for t in T:
+            if getattr(t, "_nom", None) not in cachees: self.grille.append(t)
         self.r_lum.set_visible(lum is not None)
         if lum is not None: self.s_lum.poser(lum)
         vider(self.i_vol); self.i_vol.append(ico(icone_volume(vol, muet), 18)); self.s_vol.poser(vol)
@@ -522,8 +524,15 @@ def image_notif(n, taille=32):
     im.set_pixel_size(taille); im.set_valign(Gtk.Align.START)
     return im
 
+TUILES_RAPIDES = ["Wi-Fi", "Bluetooth", "Mode avion", "Ne pas déranger", "Concentration", "Lumière nocturne", "Économie", "Mode sombre", "Profil", "Capture", "Diffuser"]
+
+
 def carte_notif(n, shell, volet=False):
     c = boite(False, 12, "notif" if volet else "toast")
+    gd = Gtk.GestureDrag(); gd.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)       # glisser sur le côté : la notification s'efface
+    gd.connect("drag-update", lambda _g, dx, _dy: c.set_opacity(max(0.2, 1 - abs(dx) / 240)))
+    gd.connect("drag-end", lambda _g, dx, _dy: shell.serveur.fermer(n.id) if abs(dx) > 120 else c.set_opacity(1))
+    c.add_controller(gd)
     c.set_size_request(340 if not volet else -1, -1)
     c.append(image_notif(n))
     v = boite(True, 2, hexpand=True)

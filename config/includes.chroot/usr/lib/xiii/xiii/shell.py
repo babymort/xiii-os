@@ -281,6 +281,10 @@ class Shell(Gtk.Application):
         if self.cfg.get("barre_taille") in ("petite", "grande"): w.add_css_class("barre-" + self.cfg["barre_taille"])
         if style == "flottante": w.add_css_class("barre-flottante")
         if style == "dock": w.add_css_class("barre-dock")
+        for x in ("barre-pilule", "barre-fine", "barre-studio"): w.remove_css_class(x)
+        if style == "pilule": w.add_css_class("barre-flottante"); w.add_css_class("barre-pilule")
+        if self.cfg.get("barre_fine"): w.add_css_class("barre-fine")
+        self.barre_studio(w)
         if vert: w.add_css_class("barre-verticale")
         o = Gtk.Orientation.VERTICAL if vert else Gtk.Orientation.HORIZONTAL
         for bx in (self.cb, self.groupe, self.taches, self.droite, getattr(self, "zone_notif", None)):
@@ -317,6 +321,26 @@ class Shell(Gtk.Application):
         IB.ancrer_panneaux(self, ecart, HH)
         if getattr(self, "ecrans", None): self.ecrans.replacer()
         if getattr(self, "mica", None): self.mica.tout()
+
+    def barre_studio(self, w):
+        """Barre « Studio » : timecode de l'ordinateur (ou LTC) et pastille d'enregistrement toujours visibles."""
+        on = bool(self.cfg.get("barre_studio"))
+        if not hasattr(self, "droite"): return
+        if on: w.add_css_class("barre-studio")
+        if not on:
+            if getattr(self, "_tc", None): self._tc.set_visible(False)
+            return
+        if not getattr(self, "_tc", None):
+            self._tc = boite(False, 6, "barre-tc", valign=Gtk.Align.CENTER); self._tc_rec = label("●", "barre-rec"); self._tc_l = label("", "chiffre", "barre-tc-l")
+            self._tc.append(self._tc_rec); self._tc.append(self._tc_l); self.droite.prepend(self._tc)
+            def tic():
+                if not self._tc.get_visible(): return True
+                fps = int(self.cfg.get("timecode_fps", 25)) or 25; n = time.time(); lt = time.localtime(n)
+                self._tc_l.set_text("%02d:%02d:%02d:%02d" % (lt.tm_hour, lt.tm_min, lt.tm_sec, int((n % 1) * fps)))
+                self._tc_rec.set_visible(os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-enregistrement")))
+                return True
+            GLib.timeout_add(100, tic)
+        self._tc.set_visible(True)
 
     def _touche(self, ctrl, keyval, code, etat):
         if keyval == Gdk.KEY_Escape:
@@ -365,6 +389,8 @@ class Shell(Gtk.Application):
         if nom.startswith("mode-"):          # xiii-ctl mode-classique : change de mode (utilisé par la console du mode Gaming)
             config.modifier(mode_bureau=nom[5:]); return
         if nom == "flash": self.flash_ecran(); return
+        if nom == "ne-pas-deranger": config.modifier(ne_pas_deranger=not self.cfg.get("ne_pas_deranger")); return
+        if nom == "veille-maintenant": S.detacher(["xiii-veille"]); return
         if nom.startswith("volume"):           # touches son : indicateur façon Android (osd.py)
             if not hasattr(self, "osd"):
                 from .osd import OSD; self.osd = OSD(self)
@@ -1699,7 +1725,7 @@ class Shell(Gtk.Application):
         if theme.imitation(ancien) != theme.imitation(cfg) or (theme.imitation(cfg) and theme.palette(ancien)["accent"] != self.p["accent"]):
             self.construire_barre(); self.positionner_barre(); self.maj_zone()       # Démarrer, Dock, Corbeille… refaits
         if (ancien.get("barre_masquee"), ancien.get("barre_modes_masquee")) != (cfg.get("barre_masquee"), cfg.get("barre_modes_masquee")): self.visibilite_barre()
-        if (ancien.get("barre_position"), ancien.get("barre_forme"), ancien.get("barre_alignement"), ancien.get("dock_masquage"), ancien.get("barre_taille"), ancien.get("barre_auto")) != (cfg.get("barre_position"), cfg.get("barre_forme"), cfg.get("barre_alignement"), cfg.get("dock_masquage"), cfg.get("barre_taille"), cfg.get("barre_auto")):
+        if (ancien.get("barre_position"), ancien.get("barre_forme"), ancien.get("barre_alignement"), ancien.get("dock_masquage"), ancien.get("barre_taille"), ancien.get("barre_auto"), ancien.get("barre_fine"), ancien.get("barre_studio")) != (cfg.get("barre_position"), cfg.get("barre_forme"), cfg.get("barre_alignement"), cfg.get("dock_masquage"), cfg.get("barre_taille"), cfg.get("barre_auto"), cfg.get("barre_fine"), cfg.get("barre_studio")):
             self.positionner_barre()
             if ancien.get("barre_taille") != cfg.get("barre_taille"): self.maj_taches()
         if any(ancien.get(k) != cfg.get(k) for k in ("profil", "mode_tournage", "barre_tournage", "barre_position")): self.maj_barre_tournage()
@@ -1723,6 +1749,8 @@ class Shell(Gtk.Application):
         if ancien.get("barre_style") != cfg.get("barre_style"): self.maj_taches()
         if ancien.get("indic_style") != cfg.get("indic_style") or ancien.get("notif_petites") != cfg.get("notif_petites"): self.maj_icones(); self.maj_zone()
         if ancien.get("ia") != cfg.get("ia") and hasattr(self, "b_ia"): self.maj_bouton_ia()
+        if ancien.get("modes_affichage") != cfg.get("modes_affichage") and hasattr(self, "vue_mode"):
+            self.vue_mode.mode = None; self.vue_mode.appliquer(cfg.get("mode_bureau", "classique"))
         if ancien.get("mode_bureau") != cfg.get("mode_bureau") and hasattr(self, "vue_mode"):
             self.appliquer_mode(cfg.get("mode_bureau", "classique"))
             if hasattr(self, "sel_mode"): self.remplir_selecteur()

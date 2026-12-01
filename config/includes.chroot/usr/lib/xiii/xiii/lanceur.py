@@ -1,6 +1,6 @@
 # OS XIII — Lanceur (Alt + Espace) : une barre de recherche au centre de l'écran, la plus légère possible.
 # Applications, paramètres, projets, fichiers (index plocate, en arrière-plan) et petits calculs ; flèches pour choisir,
-# Entrée pour ouvrir, Échap pour fermer. La surface est créée une fois puis gardée : l'ouverture est instantanée.
+# Entrée pour ouvrir, Échap pour fermer ; « > » pour les commandes (veille, captures, modes…). 5 styles (Paramètres › Personnalisation). La surface est créée une fois puis gardée : l'ouverture est instantanée.
 # Application développée par Matthieu Lamotte.
 import os, threading, subprocess
 from gi.repository import Gtk, Gdk, GLib
@@ -9,6 +9,18 @@ from . import apps, systeme as S
 from .ui import boite, label, ico, gicon_image, sans_accents
 
 MAX = 9
+STYLES = [("centre", "Barre centrée", "Une ligne qui s'élargit avec les résultats (façon PowerToys)"),
+          ("spotlight", "Spotlight", "Grand champ, aperçu du résultat à droite"),
+          ("sections", "Par sections", "Applis, Paramètres, Fichiers, Calcul séparés"),
+          ("commandes", "Commandes", "Les actions proposées dès l'ouverture ; « > » pour les chercher"),
+          ("haut", "Compact en haut", "Fine bande sous le haut de l'écran, comme une barre d'adresse")]
+COMMANDES = [("moon", "Mettre en veille", "xiii-ctl veille-maintenant"), ("lock", "Verrouiller", "xiii-verrou"),
+             ("camera", "Capture d'une zone", "xiii-capture zone"), ("app-window", "Capture d'une fenêtre", "xiii-capture fenetre"),
+             ("video", "Enregistrer l'écran", "xiii-capture video ecran"), ("layout-dashboard", "Mode Classique", "xiii-ctl mode-classique"),
+             ("clapperboard", "Mode Production", "xiii-ctl mode-production"), ("film", "Mode Fiction", "xiii-ctl mode-fiction"),
+             ("grid-2x2", "Mode Multicam", "xiii-ctl mode-multicam"), ("palette", "Mode Création", "xiii-ctl mode-creation"),
+             ("bell-off", "Ne pas déranger", "xiii-ctl ne-pas-deranger"), ("settings", "Paramètres", "xiii-parametres"),
+             ("power", "Éteindre", "systemctl poweroff"), ("rotate-ccw", "Redémarrer", "systemctl reboot")]
 
 
 class Lanceur:
@@ -17,16 +29,23 @@ class Lanceur:
 
     # ------------------------------------------------------------ surface
     def _construire(self):
+        st = self.style = self.shell.cfg.get("lanceur_style", "centre")
         w = Gtk.Window(application=self.shell); self.w = w
         LS.init_for_window(w); LS.set_namespace(w, "xiii-lanceur"); LS.set_layer(w, LS.Layer.OVERLAY)
-        LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 180)
+        LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 8 if st == "haut" else 140 if st == "spotlight" else 180)
         LS.set_keyboard_mode(w, LS.KeyboardMode.EXCLUSIVE); w.add_css_class("xiii-surface")
-        v = boite(True, 6, "panneau", "lanceur"); v.set_size_request(640, -1); w.set_child(v)
+        v = boite(True, 6, "panneau", "lanceur", "lanceur-" + st); v.set_size_request({"spotlight": 560, "haut": 900}.get(st, 640), -1)
+        if st == "spotlight":
+            h = boite(False, 0); h.append(v); self.apercu = boite(True, 8, "panneau", "lanceur-apercu"); self.apercu.set_size_request(300, -1); self.apercu.set_visible(False)
+            h.append(self.apercu); w.set_child(h)
+        else: w.set_child(v)
         self.e = Gtk.Entry(placeholder_text="Rechercher une appli, un fichier, un paramètre…", hexpand=True); self.e.add_css_class("recherche"); self.e.add_css_class("lanceur-champ")
         self.e.connect("changed", self._change); self.e.connect("activate", lambda *_: self._ouvrir(self.liste.get_selected_row()))
         v.append(self.e)
         self.liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.liste.add_css_class("lanceur-liste")
         self.liste.connect("row-activated", lambda _l, r: self._ouvrir(r)); v.append(self.liste)
+        if st == "sections": self.liste.set_header_func(self._entete)
+        if st == "spotlight": self.liste.connect("row-selected", self._apercu)
         k = Gtk.EventControllerKey(); k.set_propagation_phase(Gtk.PropagationPhase.CAPTURE); k.connect("key-pressed", self._touche); w.add_controller(k)
         w.connect("notify::is-active", lambda win, _p: GLib.timeout_add(150, lambda: (self.fermer() if self.w.get_visible() and not self.w.is_active() else None, False)[1]) if not win.is_active() else None)
 
@@ -35,8 +54,31 @@ class Lanceur:
         else: self.ouvrir()
 
     def ouvrir(self):
+        if self.w and self.style != self.shell.cfg.get("lanceur_style", "centre"): self.w.destroy(); self.w = None
         if not self.w: self._construire()
-        self.e.set_text(""); self._afficher([]); self.w.present(); self.e.grab_focus()
+        self.e.set_text(""); self._afficher(self._commandes("") if self.style == "commandes" else []); self.w.present(); self.e.grab_focus()
+
+    def _commandes(self, q):
+        return [(ic, None, n, "Commande", lambda c=c: S.detacher(["sh", "-c", c])) for ic, n, c in COMMANDES if q in sans_accents(n)]
+
+    @staticmethod
+    def _section(sous):
+        return "Calcul" if sous.startswith("Calcul") else "Applications" if sous == "Application" else "Paramètres" if sous.startswith("Paramètres") else "Commandes" if sous == "Commande" else "Fichiers"
+
+    def _entete(self, row, avant):
+        i = row.get_index(); s = self._section(self.items[i][3]) if i < len(self.items) else ""
+        if avant is None or (avant.get_index() < len(self.items) and self._section(self.items[avant.get_index()][3]) != s):
+            row.set_header(label(s.upper(), "petit", "attenue", "lanceur-section", xalign=0))
+        else: row.set_header(None)
+
+    def _apercu(self, _l, row):
+        from .ui import vider
+        vider(self.apercu)
+        if not row or row.get_index() >= len(self.items): self.apercu.set_visible(False); return
+        ic, gic, titre, sous, _f = self.items[row.get_index()]
+        im = gicon_image(gic, 96) if gic is not None else ico(ic or "file", 72, "c"); im.set_halign(Gtk.Align.CENTER); self.apercu.append(im)
+        self.apercu.append(label(titre, "titre", xalign=0.5, wrap=True)); self.apercu.append(label(sous, "attenue", xalign=0.5, wrap=True))
+        self.apercu.append(label("Entrée pour ouvrir", "petit", "attenue", xalign=0.5)); self.apercu.set_visible(True)
 
     def fermer(self):
         if self.w: self.w.set_visible(False)
@@ -49,7 +91,8 @@ class Lanceur:
 
     def _change(self, *_):
         self.gen += 1; g = self.gen; brut = self.e.get_text().strip(); q = sans_accents(brut)
-        if not q: self._afficher([]); return
+        if not q: self._afficher(self._commandes("") if self.style == "commandes" else []); return
+        if brut.startswith(">"): self._afficher(self._commandes(sans_accents(brut[1:].strip()))); return
         R = []
         expr = brut.lstrip("=").replace(",", ".").replace("x", "*").replace("÷", "/")
         if expr and all(c in "0123456789.+-*/() %" for c in expr) and any(c in expr for c in "+-*/%") and any(c.isdigit() for c in expr):
@@ -60,6 +103,7 @@ class Lanceur:
         A = [(not n.startswith(q), n, a) for n, d, a in self._apps() if q in n or (len(q) > 2 and q in d)]
         for _p, _n, a in sorted(A, key=lambda x: (x[0], x[1]))[:6]:
             R.append((None, a.get_icon(), a.get_display_name(), "Application", lambda a=a: apps.lancer(a)))
+        R += self._commandes(q)[:2]
         try:
             from .pages_index import INDEX
             for cle, t, ic, chemin, mots in INDEX:

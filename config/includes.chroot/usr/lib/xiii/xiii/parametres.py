@@ -15,7 +15,7 @@ from .panneaux import METEO
 FONDS_PERSO = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds")
 RC = os.path.join(GLib.get_user_config_dir(), "labwc", "rc.xml")
 PASTILLES_MAC = ["#8e8e93", "#007aff", "#0a84ff", "#34c759", "#ff9500", "#af52de", "#5856d6", "#ff3b30", "#ff2d55", "#30b0c7", "#ffcc00", "#64d2ff", "#a2845e", "#5ac8fa", "#ff9f0a"]
-CLES_THEME = {"theme", "imitation_apparence", "accent", "icones_tierces", "transparence", "animations", "taille_texte", "curseur_taille", "police", "verrou_fond", "theme_perso", "contraste", "densite"}
+CLES_THEME = {"theme", "icones_style", "curseur_style", "animations_douces", "sons_feutres", "imitation_apparence", "accent", "icones_tierces", "transparence", "animations", "taille_texte", "curseur_taille", "police", "verrou_fond", "theme_perso", "contraste", "densite"}
 
 # ------------------------------------------------------------------------------------------------ rc.xml de labwc
 def rc_lire():
@@ -123,6 +123,9 @@ class Parametres(Gtk.Application):
 
     def regler(self, **kw):
         """Enregistre des réglages ; propage le thème au système si besoin."""
+        if ("fond" in kw and self.cfg.get("accent_fond") and kw.get("accent_fond", True)) or kw.get("accent_fond"):
+            a = theme.couleur_dominante(kw.get("fond") or self.cfg.get("fond"))
+            if a: kw["accent"] = a
         if {"theme", "accent", "theme_perso", "imitation_apparence"} & set(kw) and "fond" not in kw and theme.fond_par_defaut(self.cfg.get("fond")):
             c2 = dict(self.cfg); c2.update(kw); kw["fond"] = theme.fond_assorti(c2)
         acc_avant = self.cfg.get("accent")
@@ -1083,7 +1086,12 @@ class Parametres(Gtk.Application):
         cfg = self.cfg
         MOD = [("xiii", "XIII", "Grande horloge en haut, compte au centre"), ("onze", "Façon Windows 11", "Horloge large et grasse, compte en bas"),
                ("macos", "Façon macOS", "Date puis heure fine en haut, compte dans une carte en bas"), ("studio", "Studio", "Horloge façon timecode à gauche, widgets en colonne, compte à droite"),
-               ("minimal", "Minimal", "Rien que le compte, sur le fond flouté")]
+               ("minimal", "Minimal", "Rien que le compte, sur le fond flouté"),
+               ("glisse", "Glisser pour ouvrir", "L'heure seule ; une touche ou un clic fait glisser le compte (Windows 11)"),
+               ("carte", "Carte centrée", "Fond flouté, avatar et mot de passe dans une carte"),
+               ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau uni à droite"),
+               ("multi", "Plusieurs comptes", "Les comptes en ligne en bas, pour un ordinateur partagé"),
+               ("regie", "Régie", "Heure à la seconde, météo et rendez-vous à gauche, connexion à droite")]
         c.append(info("L'écran qui s'affiche au démarrage. Chaque compte a le sien : celui-ci apparaît quand votre compte est choisi."))
         def apercu():
             import json, tempfile
@@ -1646,7 +1654,79 @@ class Parametres(Gtk.Application):
         for k, n, _ in theme.THEMES:
             b = bouton(n, None, "pilule" if self.cfg["theme"] == k else "fantome", rappel=lambda k=k: self.regler(theme=k)); r.append(b)
         v.append(r); h.append(v); c.append(h)
+        self.p_styles(c)
         self.p_categorie(c, "perso")
+
+    # --------------------------------------------------------------- galerie de styles (barre, modes, Alt+Tab, connexion, Alt+Espace)
+    BARRES = [("", "Actuelle", "Garder la barre telle qu'elle est réglée"),
+              ("pilule", "Flottante en pilule", "Centrée, détachée du bord, icônes seules, trait d'accent sous l'appli active"),
+              ("fine", "Fine", "Toute la largeur, 32 px, horloge compacte"),
+              ("onglets", "Onglets", "Le nom de chaque appli à côté de son icône"),
+              ("laterale", "Latérale", "Verticale à gauche : idéale sur un écran large"),
+              ("studio", "Studio", "Fine, avec le timecode et la pastille d'enregistrement toujours visibles")]
+    PRESETS_BARRE = {"pilule": dict(barre_forme="pilule", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="icones", barre_position="bas", barre_taille="normale"),
+                     "fine": dict(barre_forme="classique", barre_masquee=False, barre_fine=True, barre_studio=False, barre_style="icones", barre_position="bas", barre_taille="petite"),
+                     "onglets": dict(barre_forme="classique", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="onglets", barre_position="bas", barre_taille="normale"),
+                     "laterale": dict(barre_forme="classique", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="icones", barre_position="gauche", barre_taille="normale"),
+                     "studio": dict(barre_forme="classique", barre_masquee=False, barre_fine=True, barre_studio=True, barre_style="icones", barre_position="bas", barre_taille="petite")}
+
+    def galerie(self, c, titre, options, actuel, choisir, icone="layout-template"):
+        c.append(groupe_titre(titre))
+        fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, min_children_per_line=1, column_spacing=10, row_spacing=10, homogeneous=True)
+        for k, nom, desc in options:
+            b = Gtk.Button(); b.add_css_class("carte-style")
+            if k == actuel: b.add_css_class("choisi")
+            v = boite(True, 4); h = boite(False, 8); h.append(ico("check" if k == actuel else icone, 16, "c" if k == actuel else "d")); h.append(label(nom, "gras", hexpand=True, xalign=0)); v.append(h)
+            v.append(label(desc, "petit", "attenue", wrap=True, xalign=0)); b.set_child(v)
+            b.connect("clicked", lambda _b, k=k: (choisir(k), self.aller(self.page, False))); fl.append(b)
+        c.append(fl)
+
+    def p_styles(self, c):
+        from . import modes as MO, lanceur as LA
+        from .vues import AltTab
+        cfg = self.cfg
+        self.galerie(c, "Barre des tâches", self.BARRES, cfg.get("barre_modele", ""), lambda k: self.regler(barre_modele=k, **self.PRESETS_BARRE.get(k, {})), "panel-bottom")
+        self.galerie(c, "Modes Production, Fiction, Multicam et Création", MO.AFFICHAGES, cfg.get("modes_affichage", "colonnes"), lambda k: self.regler(modes_affichage=k), "layout-dashboard")
+        self.galerie(c, "Alt + Tab", AltTab.STYLES, cfg.get("alttab_style", "vignettes"), lambda k: self.regler(alttab_style=k), "app-window")
+        self.galerie(c, "Alt + Espace (recherche)", LA.STYLES, cfg.get("lanceur_style", "centre"), lambda k: self.regler(lanceur_style=k), "search")
+        CX = [("glisse", "Glisser pour ouvrir", "L'heure seule ; une touche fait glisser le compte (Windows 11)"), ("carte", "Carte centrée", "Fond flouté, connexion dans une carte"),
+              ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau à droite"), ("multi", "Plusieurs comptes", "Les comptes en ligne en bas"),
+              ("regie", "Régie", "Heure à la seconde, météo et rendez-vous, connexion à droite"), ("xiii", "XIII", "L'écran d'origine")]
+        self.galerie(c, "Écran de connexion", CX, cfg.get("connexion_modele", "xiii"), lambda k: self.regler(connexion_modele=k), "log-in")
+        c.append(reglage("log-in", "Appliquer à l'écran de connexion", "Mot de passe administrateur ; visible au prochain démarrage",
+                         droite=bouton("Appliquer", None, "fantome", rappel=lambda: S.en_fond(theme.appliquer_connexion, lambda ok: self.toast("Écran de connexion mis à jour" if ok is True else "Annulé"), dict(self.cfg)))))
+        NOUVEAUX = [(k, n, d) for k, n, d in theme.THEMES if k in ("fluent", "graphite", "colloid", "encre", "papier")]
+        self.galerie(c, "Thèmes complets", NOUVEAUX, cfg.get("theme"), lambda k: self.regler(theme=k), "palette")
+        c.append(groupe_titre("Finitions"))
+        c.append(reglage("pipette", "Couleur d'accent tirée du fond d'écran", "Comme Windows 11 et Android ; suit chaque changement de fond",
+                         droite=interrupteur(cfg.get("accent_fond", False), lambda on: self.regler(accent_fond=on))))
+        c.append(reglage("droplets", "Matière Mica", "Barre et panneaux teintés par le fond d'écran flouté", droite=interrupteur(cfg.get("flou_panneaux", False), lambda on: self.regler(flou_panneaux=on))))
+        c.append(reglage("shapes", "Icônes", "XIII, Fluent (Windows 11) ou Papirus ; les icônes XIII complètent celles qui manquent",
+                         droite=deroulant([("xiii", "XIII"), ("fluent", "Fluent"), ("papirus", "Papirus")], cfg.get("icones_style", "xiii"), lambda v: self.regler(icones_style=v), 160)))
+        def curseur(v):
+            self.regler(curseur_style=v)
+            if v == "bibata" and not any(os.path.isdir(d + "/Bibata-Modern-Classic") for d in ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"))):
+                S.en_fond(lambda: subprocess.run(["pkexec", "apt-get", "install", "-y", "bibata-cursor-theme"]).returncode,
+                          lambda r: (self.regler(curseur_style="bibata"), self.toast("Curseurs Bibata installés")) if r == 0 else self.toast("Curseurs Bibata non installés"))
+        c.append(reglage("mouse-pointer-2", "Curseurs", "XIII, Fluent ou Bibata (nets en 4K)",
+                         droite=deroulant([("xiii", "XIII"), ("fluent", "Fluent"), ("bibata", "Bibata")], cfg.get("curseur_style", "xiii"), curseur, 160)))
+        c.append(reglage("type", "Police de l'interface", "Inter, IBM Plex Sans ou Noto Sans",
+                         droite=deroulant([("IBM Plex Sans", "IBM Plex Sans"), ("Inter", "Inter"), ("Noto Sans", "Noto Sans")], cfg.get("police", "IBM Plex Sans"), lambda v: self.regler(police=v), 180)))
+        c.append(reglage("a-large-small", "Taille du texte", None, droite=deroulant([("0.9", "Petite"), ("1.0", "Normale"), ("1.15", "Grande")], str(cfg.get("taille_texte", 1.0)),
+                                                                                    lambda v: self.regler(taille_texte=float(v)), 160)))
+        c.append(reglage("wand-sparkles", "Animations calmes", "Durées de 150 à 250 ms, mouvement amorti ; « Animations » coupé = aucune animation",
+                         droite=interrupteur(cfg.get("animations_douces", False), lambda on: self.regler(animations_douces=on))))
+        c.append(reglage("volume-1", "Sons système feutrés", "Plus bas et plus doux", droite=interrupteur(cfg.get("sons_feutres", False), lambda on: self.regler(sons_feutres=on))))
+        from .panneaux import TUILES_RAPIDES
+        cach = set(cfg.get("centre_masquees") or [])
+        c.append(groupe_titre("Réglages rapides affichés"))
+        fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, column_spacing=6, row_spacing=6)
+        for n in TUILES_RAPIDES:
+            tb = Gtk.ToggleButton(label=n, active=n not in cach)
+            tb.connect("toggled", lambda b, n=n: self.regler(centre_masquees=sorted((set(self.cfg.get("centre_masquees") or []) - {n}) if b.get_active() else (set(self.cfg.get("centre_masquees") or []) | {n}))))
+            fl.append(tb)
+        c.append(fl)
+        c.append(info("Glisser une notification sur le côté l'efface ; elles sont regroupées par appli. Fonds sobres XIII : Paramètres › Fond d'écran."))
 
     def p_theme(self, c, cle):
         cfg = self.cfg; p = theme.palette(cfg)
@@ -1880,7 +1960,7 @@ class Parametres(Gtk.Application):
             if v == "sans": self.regler(barre_masquee=True, haut_applis=True)
             else: self.regler(barre_forme=v, barre_masquee=False)
         c.append(reglage("panel-bottom", "Forme", "Classique, Flottante, Dock, Île dynamique ou Sans barre",
-                         droite=deroulant([("classique", "Classique"), ("flottante", "Flottante"), ("dock", "Dock"), ("ile", "Île dynamique"), ("sans", "Sans barre")], forme, chg_forme, 180)))
+                         droite=deroulant([("classique", "Classique"), ("flottante", "Flottante"), ("pilule", "Pilule"), ("dock", "Dock"), ("ile", "Île dynamique"), ("sans", "Sans barre")], forme, chg_forme, 180)))
         if cfg.get("barre_forme") == "dock" and not cfg.get("barre_masquee"):
             c.append(reglage("eye", "Dock : se cacher tout seul", "Il apparaît quand la souris touche le bord de l'écran",
                              droite=interrupteur(cfg.get("dock_masquage", True), lambda on: self.regler(dock_masquage=on))))

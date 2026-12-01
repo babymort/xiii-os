@@ -629,7 +629,7 @@ sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémane
 grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
 
 echo "== Modèles d'écran de connexion, convertisseur, Android natif" >> $R
-for m in xiii onze macos studio minimal; do
+for m in xiii onze macos studio minimal glisse carte partage multi regie; do
   printf '{"modele": "%s", "widgets": ["meteo", "agenda", "batterie", "message", "machine"], "message": "Studio B — régie", "secondes": true, "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": "Paris"}, "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}' $m > /tmp/ecran-$m.json
   XIII_DEMO=1 XIII_ACCUEIL_ECRAN=/tmp/ecran-$m.json xiii-accueil > /out/accueil-$m.log 2>&1 & sleep 3.5; grim -s 0.5 /out/connexion-modele-$m.png
   grep -q Traceback /out/accueil-$m.log && { echo "PLANTAGE  écran de connexion, modèle $m"; grep -A6 Traceback /out/accueil-$m.log | tail -7; } >> $R || echo "OK        écran de connexion, modèle $m" >> $R
@@ -1026,8 +1026,34 @@ grep -q Traceback /out/veille-video.log && echo "ÉCHEC     écran de veille vid
 mkdir -p /tmp/film && ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=f=440 -t 3 -shortest /tmp/film/a.mp4 && ffmpeg -loglevel error -y -f lavfi -i color=red:s=800x600 -frames:v 1 /tmp/film/b.jpg
 d=$(xiii-film --titre "Essai ZZ" --sortie /tmp/film/film.mp4 /tmp/film/a.mp4 /tmp/film/b.jpg >/dev/null 2>/out/film.log && ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/film/film.mp4)
 python3 -c "import sys; d=float('${d:-0}'); print(('OK        ' if 6.0 < d < 6.8 else 'ÉCHEC     ') + 'petit film en 3 clics : %.1f s (vidéo 3 s + photo 4 s - fondu)' % d)" >> $R
+echo "== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)" >> $R
+cfg() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
+foot -T zz-style-1 >/dev/null 2>&1 & foot -T zz-style-2 >/dev/null 2>&1 & sleep 1.5
+for s in vignettes grille liste eventail applis; do cfg "alttab_style='$s'"; sleep 0.8; xiii-ctl alttab; sleep 0.6; grim -s 0.5 /out/alttab-$s.png; wtype -k Escape; sleep 0.3; done
+for s in centre spotlight sections commandes haut; do cfg "lanceur_style='$s'"; sleep 0.6; xiii-ctl lanceur; sleep 0.5; [ $s = commandes ] || wtype "par"; sleep 0.6; grim -s 0.5 /out/lanceur-$s.png; wtype -k Escape; sleep 0.3; done
+pkill -f "foot -T zz-style"
+for b in pilule fine onglets laterale studio; do
+  python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config, parametres as P; config.modifier(_histo=False, barre_modele='$b', **P.Parametres.PRESETS_BARRE['$b'])"; sleep 2; grim -s 0.5 /out/barre-$b.png
+done
+cfg "barre_modele='', barre_forme='classique', barre_fine=False, barre_studio=False, barre_style='icones', barre_position='bas', barre_taille='normale'"; sleep 1
+for a in tuiles rail etapes palette moniteur; do cfg "mode_bureau='production', modes_affichage='$a'"; sleep 2.5; grim -s 0.5 /out/mode-affichage-$a.png; done
+cfg "mode_bureau='creation', modes_affichage='etapes'"; sleep 2; grim -s 0.5 /out/mode-creation-etapes.png
+cfg "mode_bureau='classique', modes_affichage='colonnes'"; sleep 1.5
+for th in fluent graphite colloid encre papier; do cfg "theme='$th'"; sleep 2; grim -s 0.5 /out/theme-$th.png; done
+cfg "theme='sombre'"; sleep 1.5
+xiii-parametres --page perso > /out/parametres-styles.log 2>&1 & sleep 5; grim -s 0.5 /out/parametres-styles.png; pkill -f "xiii.parametres"
+grep -q Traceback /out/parametres-styles.log && echo "PLANTAGE  Paramètres › Personnalisation (galerie de styles)" >> $R || echo "OK        Paramètres › Personnalisation : galerie de styles" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import theme, config
+from PIL import Image
+Image.new("RGB", (64, 64), (30, 90, 200)).save("/tmp/fond-bleu.png")
+a = theme.couleur_dominante("/tmp/fond-bleu.png")
+r, g, b = theme.hex_rgb(a) if a else (0, 0, 0)
+print(("OK        " if a and b > r and b > g else "ÉCHEC     ") + "accent tiré du fond d'écran : %s pour un fond bleu" % a)
+PY
 xiii-ctl fondu; sleep 1.2; grim -s 0.5 /out/fondu-jour-nuit.png; sleep 2.5
-grep -q Traceback /out/shell.log && echo "PLANTAGE  shell après mode Création / volume / fondu jour-nuit" >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur" >> $R
+grep -q Traceback /out/shell.log && { echo "PLANTAGE  shell après mode Création / volume / fondu / styles"; grep -B2 -A8 Traceback /out/shell.log | tail -12; } >> $R || echo "OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur" >> $R
 echo "== Interface en anglais" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["LANG"] = "en_US.UTF-8"

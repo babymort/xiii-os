@@ -28,6 +28,11 @@ THEMES = [("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signatu
           ("soleil", "Plein soleil", "Contraste maximal, lisible en extérieur"),
           ("rainbow", "Rainbow", "Nuit violette, barre arc-en-ciel"),
           ("sepia", "Pellicule", "Sépia, papier, machine à écrire"),
+          ("fluent", "Fluent XIII", "Surfaces sombres façon Windows 11, coins 8 px, accent bleu"),
+          ("graphite", "Graphite XIII", "Gris neutres, accent ambre, presque sans couleur : pour les longues journées"),
+          ("colloid", "Colloid XIII", "Rond et doux, ombres légères, tons bleu-gris"),
+          ("encre", "Encre", "Noir profond, texte blanc cassé, accent rouge tally : régie et écrans OLED"),
+          ("papier", "Papier", "Clair chaud et très contrasté : bureautique, devis, lecture"),
           ("perso", "Thème perso", "Vos couleurs, vos arrondis, vos ombres")]
 NOMS_THEMES = {k: n for k, n, _ in THEMES}
 
@@ -47,6 +52,11 @@ SKINS = {
     "regie": dict(fond="#000000", panneau="#0a0000", carte="#140000", carte2="#0a0000", texte="#ff3b30", attenue="#992018", bord="#5a0f0a", acc="#ff3b30", r=8, plat=True),
     "soleil": dict(fond="#ffffff", panneau="#ffffff", carte="#ffffff", carte2="#f2f2f2", texte="#000000", attenue="#222222", bord="#000000", acc="#0033cc", r=6, plat=True, clair=True, fort=True),
     "rainbow": dict(fond="#1a1033", panneau="#241747", carte="#2e1f5a", carte2="#261a4d", texte="#ffffff", attenue="#bfb2e6", bord="#7d5fd6", acc="#ffd166", r=12, verre=True, arcenciel=True),
+    "fluent": dict(fond="#202020", panneau="#272727", carte="#2d2d2d", carte2="#292929", texte="#ffffff", attenue="#c5c5c5", bord="rgba(255,255,255,0.08)", acc="#4cc2ff", r=8, plat=True, police="Inter"),
+    "graphite": dict(fond="#18181a", panneau="#1f1f22", carte="#26262a", carte2="#212124", texte="#e6e6e8", attenue="#9a9aa0", bord="#2f2f34", acc="#f0b378", r=6, plat=True),
+    "colloid": dict(fond="#1e2129", panneau="#242832", carte="#2b303b", carte2="#262a34", texte="#e8ebf2", attenue="#9aa3b5", bord="rgba(255,255,255,0.07)", acc="#5b9bd5", r=14, plat=True),
+    "encre": dict(fond="#000000", panneau="#0a0a0a", carte="#111111", carte2="#0c0c0c", texte="#f2efe9", attenue="#8c8780", bord="#1f1f1f", acc="#e5484d", r=8, plat=True),
+    "papier": dict(fond="#f3efe6", panneau="#fbf8f2", carte="#ffffff", carte2="#f4efe5", texte="#1a1714", attenue="#4f4943", bord="#d8d0c2", acc="#b4561a", r=8, plat=True, clair=True),
     "sepia": dict(fond="#e9dcc2", panneau="#f4ead6", carte="#fbf5e8", carte2="#eadcbf", texte="#3b2a1a", attenue="#7a6248", bord="#b49a74", acc="#8a4b14", r=4, plat=True, clair=True, police="Courier Prime"),
 }
 from . import imitation as IMIT
@@ -198,7 +208,7 @@ def palette(cfg):
              rayon="%dpx" % s["r"], rayon_petit="%dpx" % max(0, s["r"] // 2 + (1 if s["r"] else 0)),
              lueur="none" if not verre else "0 0 48px alpha(%s,0.12)" % A,
              police=s.get("police") or cfg.get("police", "IBM Plex Sans"),
-             anim="none" if not cfg.get("animations", True) else "all 150ms ease",
+             anim="none" if not cfg.get("animations", True) else "all 220ms cubic-bezier(0.2, 0, 0, 1)" if cfg.get("animations_douces") else "all 150ms ease",
              densite={"compact": .7, "aere": 1.35}.get(cfg.get("densite", "normal"), 1.0),
              fort=s.get("fort", False) or contraste, phosphore=s.get("phosphore", False), neon=s.get("neon", False), pixel=s.get("pixel", False),
              arcenciel=s.get("arcenciel", False), acc2=s.get("acc2") or melange(A, "#ff7a30", .45), liquide=bool(s.get("liquide")) and cfg.get("animations", True) is not None)
@@ -358,12 +368,34 @@ window.xiii-surface {{ background: transparent; }}
 .pastille-nom label {{ color: {p['accent_texte']}; font-weight: 700; font-size: 13px; }}
 .haut-titre {{ font-weight: 600; font-size: 13px; }}
 .alttab {{ padding: 18px; border-radius: 20px; }}
+.tuile-grande {{ min-height: 232px; }} .tuile-grande image {{ -gtk-icon-size: 56px; }}
+.etapes {{ border-radius: {p['rayon']}; }} .etape {{ padding: 14px; margin-right: 10px; border-radius: {p['rayon']}; background: alpha({p['texte']},0.03); border: 1px solid {p['bord']}; }}
+.etape-num {{ min-width: 24px; min-height: 24px; border-radius: 12px; background: {p['accent']}; color: {p['sur_accent']}; font-weight: 700; font-size: 13px; }}
+.etape-outil, .palette-outil, .bande-outil {{ padding: 8px 10px; border-radius: 8px; }}
+.palette-champ {{ font-size: 20px; min-height: 48px; border-radius: 12px; }}
+.moniteur {{ border-radius: {p['rayon']}; background: alpha(black,0.25); border: 1px solid {p['bord']}; padding: 12px; }}
+.bande-outil {{ min-width: 84px; }}
+.barre-pilule {{ border-radius: 999px; padding: 0 10px; }}
+.barre-pilule .tb-ind.actif {{ min-width: 16px; min-height: 3px; border-radius: 2px; background: {p['accent']}; }}
+.barre-fine .tb {{ padding: 2px 6px; }} .barre-fine {{ font-size: 13px; }}
+.barre-tc {{ padding: 0 10px; margin: 4px 4px; border-radius: 6px; background: alpha({p['texte']},0.06); }}
+.barre-tc-l {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; }}
+.barre-rec {{ color: #e5484d; font-size: 12px; }}
 .alttab-carte {{ padding: 14px 10px; border-radius: 12px; border: 2px solid transparent; }}
 .alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
+.alttab-liste {{ padding: 8px; }} .alttab-ligne {{ padding: 8px 12px; border-radius: 8px; }}
+.alttab-appli {{ padding: 16px 8px; }}
+.alttab-eventail > .alttab-carte {{ margin: 0 -28px; background: {p['carte']}; box-shadow: 0 8px 24px alpha(black,0.35); transition: transform 180ms ease-out; }}
+.alttab-eventail > .alttab-pli0 {{ transform: scale(1.0); }} .alttab-eventail > .alttab-pli1 {{ transform: scale(0.94); }}
+.alttab-eventail > .alttab-pli2 {{ transform: scale(0.88); }} .alttab-eventail > .alttab-pli3, .alttab-eventail > .alttab-pli4 {{ transform: scale(0.82); }}
+.alttab-eventail > .alttab-carte.alttab-sel {{ transform: scale(1.06) translateY(-10px); background: {p['carte']}; }}
 .scene-barre {{ background: transparent; }}
 .flash-ecran {{ background: alpha({p['accent']},0.45); }}
 .lanceur {{ padding: 10px; border-radius: 12px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
+.lanceur-spotlight .lanceur-champ {{ font-size: 24px; min-height: 52px; }} .lanceur-apercu {{ padding: 20px; margin-left: 8px; border-radius: 12px; }}
+.lanceur-haut {{ padding: 6px; border-radius: 10px; }} .lanceur-haut .lanceur-champ {{ font-size: 15px; min-height: 32px; }}
+.lanceur-section {{ padding: 8px 10px 2px; letter-spacing: 1px; font-weight: 600; }}
 .lanceur-liste {{ background: transparent; }} .lanceur-liste row {{ border-radius: 12px; }} .lanceur-liste row:selected {{ background: alpha({p['accent']},0.22); }}
 .scene-carte {{ padding: 8px; border-radius: 12px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}
 .scene-carte:hover {{ background: alpha({p['accent']},0.16); border-color: alpha({p['accent']},0.6); }}
@@ -496,6 +528,9 @@ button.fil-lien label {{ font-family: "Space Grotesk", sans-serif; font-weight: 
 button.fil-lien:hover label {{ color: {p['accent_texte']}; }}
 .reglage {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: {int(12 * p['densite'])}px 16px; min-height: {int(40 * p['densite'])}px; }}
 button.reglage {{ box-shadow: none; }}
+.carte-style {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: 12px 14px; box-shadow: none; }}
+.carte-style:hover {{ border-color: alpha({p['accent']},0.5); }}
+.carte-style.choisi {{ border: 2px solid {p['accent']}; background: alpha({p['accent']},0.08); }}
 button.reglage:hover {{ background: alpha({p['accent']},0.06); border-color: alpha({p['accent']},0.35); }}
 .reglage-titre {{ font-weight: 500; }}
 .reglage-sous {{ font-size: 13px; color: {p['attenue']}; }}
@@ -631,6 +666,25 @@ def fond_assorti(cfg):
         return fond_theme(cfg)
     return cfg.get("fond")
 
+def couleur_dominante(chemin):
+    """Couleur d'accent tirée du fond d'écran (comme Windows 11 / Android) : la teinte la plus présente parmi les
+    couleurs assez vives, rendue lisible sur fond sombre comme sur fond clair."""
+    try:
+        from PIL import Image
+        import colorsys
+        im = Image.open(chemin).convert("RGB"); im.thumbnail((96, 96))
+        q = im.quantize(colors=12).convert("RGB").getcolors(96 * 96) or []
+        best = None
+        for n, (r, g, b) in sorted(q, reverse=True):
+            h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if s > 0.22 and 0.15 < l < 0.85: best = (h, s); break
+        if not best: return None
+        r, g, b = colorsys.hls_to_rgb(best[0], 0.68, min(0.85, max(0.55, best[1])))
+        return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+    except Exception:
+        return None
+
+
 def nom_icones(cfg):
     """Thème d'icônes : XIII (cuivre) ou copie teintée à la couleur d'accent du thème ;
     sans les icônes XIII des logiciels tiers si l'utilisateur préfère leurs logos d'origine."""
@@ -639,6 +693,13 @@ def nom_icones(cfg):
         base = IMIT.icones(p_["imitation"], not p_["clair"])
         if base:
             c2 = dict(cfg); c2["theme"] = "sombre"; c2["accent"] = p_["accent"]
+            return IMIT.enveloppe(base, nom_icones(c2))
+    if cfg.get("icones_style") in ("fluent", "papirus"):         # icônes au choix (Paramètres › Personnalisation), XIII en renfort
+        base = IMIT.icones("onze", not p_["clair"]) if cfg["icones_style"] == "fluent" else None
+        if cfg["icones_style"] == "papirus":
+            base = next((n for n in (("Papirus" if p_["clair"] else "Papirus-Dark"), "Papirus") if os.path.exists("/usr/share/icons/%s/index.theme" % n)), None)
+        if base:
+            c2 = dict(cfg); c2["icones_style"] = "xiii"
             return IMIT.enveloppe(base, nom_icones(c2))
     A = p_["accent"].lower()
     tierces = cfg.get("icones_tierces", True)
@@ -740,6 +801,8 @@ def appliquer_systeme(cfg):
     icones = nom_icones(cfg)
     imit = p.get("imitation")
     cur_theme = (IMIT.curseur(imit) if imit else None) or "XIII-curseur"
+    choix = {"fluent": "Fluent-cursors", "bibata": "Bibata-Modern-Classic" if not clair else "Bibata-Modern-Ice"}.get(cfg.get("curseur_style"))
+    if choix and any(os.path.isdir(os.path.join(d, choix, "cursors")) for d in ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"))): cur_theme = choix
     deco_gtk, deco_gnome = IMIT.disposition_gtk(imit)
     pan = p["panneau_plein"]; att = couleur_pleine(p["attenue"], pan); bord = couleur_pleine(p["bord"], pan)
     # GTK 3 : thème complet généré
@@ -755,7 +818,7 @@ gtk-cursor-theme-name={cur_theme}
 gtk-cursor-theme-size={curseur}
 gtk-xft-dpi={dpi}
 gtk-enable-animations={anim}
-gtk-sound-theme-name=XIII
+gtk-sound-theme-name={"XIII-feutre" if cfg.get("sons_feutres") and os.path.isdir("/usr/share/sounds/XIII-feutre") else "XIII"}
 gtk-enable-event-sounds={"true" if cfg.get("sons_systeme", True) else "false"}
 gtk-decoration-layout={deco_gtk}
 """)

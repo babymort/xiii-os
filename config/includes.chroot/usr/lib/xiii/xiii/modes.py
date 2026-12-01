@@ -20,6 +20,13 @@ MODES = [  # clé, nom, icône, description, profil appliqué
     ("gaming", "Gaming", "gamepad-2", "Façon console : Steam Big Picture, émulateurs, jeux", "jeu"),
 ]
 PAR_CLE = {m[0]: m for m in MODES}
+AFFICHAGES = [("colonnes", "Colonnes", "L'affichage d'origine : colonnes d'outils et onglets"),
+              ("tuiles", "Tableau de bord", "Tuiles de tailles variées, comme les widgets de Windows 11"),
+              ("rail", "Rail + scène", "Les outils dans la colonne de gauche, la zone de travail au centre"),
+              ("etapes", "Par étapes", "Préparation, tournage, montage, livraison : les outils de chaque étape"),
+              ("palette", "Palette", "Un écran presque vide : on tape le nom d'un outil"),
+              ("moniteur", "Moniteur", "Grande zone d'image et outils en bande dessous, comme en régie")]
+AFFICHAGES_CLES = [a[0] for a in AFFICHAGES]
 
 # outils proposés par mode : (type, id, nom, icône) — type suite = outil de la Suite XIII, app = .desktop, cmd = commande
 OUTILS = {
@@ -181,8 +188,98 @@ class VueMode:
         if mode == "classique":
             self.w.set_visible(False); return
         vider(self.corps)
-        getattr(self, "v_" + ("tuiles" if mode in ("fiction", "multicam") else mode))(mode)
+        aff = self.shell.cfg.get("modes_affichage", "colonnes")
+        if aff in AFFICHAGES_CLES and aff != "colonnes" and mode in ("production", "fiction", "multicam", "creation"): getattr(self, "a_" + aff)(mode)
+        else: getattr(self, "v_" + ("tuiles" if mode in ("fiction", "multicam") else mode))(mode)
         self.w.present()
+
+    # ----------------------------------------------------------------- 5 affichages au choix (Paramètres › Personnalisation)
+    def outils_du_mode(self, mode):
+        if mode == "production": return self.outils_prod()
+        if mode == "creation": return [o for _t, _c, L in CREATION for o in L if o[0] != "app" or apps.par_id(o[1])]
+        return [o for o in OUTILS.get(mode, []) if o[0] != "app" or apps.par_id(o[1]) or o[1] == "xiii-blackmagic.desktop"]
+
+    def a_tuiles(self, mode):
+        """Tableau de bord en tuiles de tailles variées, comme les widgets de Windows 11."""
+        self.entete(mode)
+        sc = Gtk.ScrolledWindow(vexpand=True); g = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True, margin_start=28, margin_end=28, margin_bottom=24); sc.set_child(g)
+        L = self.outils_du_mode(mode); x = y = 0
+        for n, (t, i, nom, ic) in enumerate(L):
+            grand = n < 2; b = self.tuile(mode, t, i, nom, ic, False)
+            if grand: b.add_css_class("tuile-grande")
+            l_ = 2 if grand else 1
+            if x + l_ > 6: x, y = 0, y + 1
+            g.attach(b, x, y, l_, 2 if grand else 1); x += l_
+            if grand and x >= 4: pass
+        y += 2; g.attach(self.zone_fenetres(), 0, y + 1, 6, 1)
+        self.corps.append(sc)
+
+    def a_rail(self, mode):
+        """Colonne d'outils (rail à gauche) et la scène au centre : les applis ouvertes en grand, rien d'autre."""
+        self.entete(mode)
+        z = self.zone_fenetres(); z.set_margin_start(28); z.set_margin_end(28); z.set_vexpand(True)
+        vide = boite(True, 8, "mode-vide", valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, vexpand=True)
+        vide.append(ico("panel-left", 48, "d")); vide.append(label("Choisissez un outil dans la colonne de gauche", "attenue"))
+        self.corps.append(z); self.corps.append(vide)
+        GLib.idle_add(lambda: (vide.set_visible(not z.get_visible()), False)[1])
+
+    ETAPES = [("Préparation", "#a371f7", ("syno", "dossier", "documents", "deviso", "planno", "casto", "repero", "scripto", "storyboardo", "decoup", "index", "plano", "callsheeto", "matos")),
+              ("Tournage", "#f0b378", ("cadro", "sono", "lumo", "conduco", "runo", "graphico", "melango", "xiii-tally.desktop", "xiii-timecode.desktop", "xiii-prompteur.desktop", "xiii-regie.desktop", "xiii-multiview.desktop", "xiii-ndi.desktop", "xiii-retour.desktop", "xiii-mires.desktop", "xiii-mesure-audio.desktop", "xiii-blackmagic.desktop", "xiii-stadiview.desktop")),
+              ("Montage", "#4cc2ff", ("backupo", "encodo", "xiii-lut.desktop")),
+              ("Livraison", "#3fb950", ("xiii-facturo.desktop",))]
+
+    def a_etapes(self, mode):
+        """Le déroulé du projet de gauche à droite, avec les outils de chaque étape."""
+        self.entete(mode)
+        L = self.outils_du_mode(mode)
+        if mode == "creation":
+            cols = [(titre, coul, [o for o in Lc if o in L]) for titre, coul, Lc in CREATION]
+        else:
+            cols = [(titre, coul, [o for o in L if o[1] in ids]) for titre, coul, ids in self.ETAPES]
+            reste = [o for o in L if not any(o in c[2] for c in cols)]
+            if reste: cols.append(("Autres", "#8b949e", reste))
+        hs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vexpand=True); r = boite(False, 0, "etapes", margin_start=28, margin_end=28, valign=Gtk.Align.START); hs.set_child(r)
+        for n, (titre, coul, c) in enumerate([x for x in cols if x[2]]):
+            col = boite(True, 6, "etape", hexpand=True)
+            h = boite(False, 8); h.append(label(str(n + 1), "etape-num")); h.append(label(titre, "gras")); col.append(h)
+            for t, i, nom, ic in c:
+                b = Gtk.Button(); b.add_css_class("etape-outil"); x = boite(False, 10); x.append(icone_outil(t, i, ic, 24)); x.append(label(nom, xalign=0, ellipsize=True)); b.set_child(x)
+                b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.ouvrir(t, i, nom, ic)); col.append(b)
+            r.append(col)
+        self.corps.append(hs); self.corps.append(self.zone_fenetres())
+
+    def a_palette(self, mode):
+        """Presque rien à l'écran : on tape le nom d'un outil, Entrée l'ouvre."""
+        L = self.outils_du_mode(mode); _, nom_m, ic_m, _d, _p = PAR_CLE[mode]
+        v = boite(True, 14, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, vexpand=True); v.set_size_request(560, -1)
+        h = boite(False, 10, halign=Gtk.Align.CENTER); h.append(ico(ic_m, 28, "c")); h.append(label(nom_m, "grand-titre")); v.append(h)
+        e = Gtk.SearchEntry(placeholder_text="Tapez le nom d'un outil (%d disponibles)…" % len(L)); e.add_css_class("palette-champ"); v.append(e)
+        fl = Gtk.FlowBox(max_children_per_line=6, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8, homogeneous=True); v.append(fl)
+        def remplir(*_):
+            from .ui import sans_accents
+            q = sans_accents(e.get_text()); vider(fl); self._pal = [o for o in L if q in sans_accents(o[2])]
+            for t, i, nom, ic in self._pal[:12]:
+                b = Gtk.Button(); b.add_css_class("palette-outil"); x = boite(True, 4); x.append(icone_outil(t, i, ic, 28)); x.append(label(nom, "petit", xalign=0.5, ellipsize=True)); b.set_child(x)
+                b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.ouvrir(t, i, nom, ic)); fl.append(b)
+        e.connect("search-changed", remplir); e.connect("activate", lambda *_: self._pal and self.ouvrir(*self._pal[0])); remplir()
+        self.corps.append(v); self.corps.append(self.zone_fenetres())
+        GLib.idle_add(lambda: (e.grab_focus(), False)[1])
+
+    def a_moniteur(self, mode):
+        """Une grande zone d'image (applis ouvertes ou Multiview) et les outils en bande dessous, comme une régie."""
+        self.entete(mode)
+        scene = boite(True, 8, "moniteur", vexpand=True, margin_start=28, margin_end=28)
+        z = self.zone_fenetres(); scene.append(z)
+        vide = boite(True, 10, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, vexpand=True)
+        vide.append(ico("monitor-play", 56, "d")); vide.append(label("Écran de contrôle", "titre")); vide.append(label("Les applis ouvertes s'affichent ici en grand", "attenue"))
+        if apps.par_id("xiii-multiview.desktop"): vide.append(bouton("Ouvrir le Multiview", "grid-2x2", "pilule", rappel=lambda: lancer_outil("app", "xiii-multiview.desktop")))
+        scene.append(vide); GLib.idle_add(lambda: (vide.set_visible(not z.get_visible()), False)[1])
+        self.corps.append(scene)
+        hs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER); bande = boite(False, 8, "bande-outils", margin_start=28, margin_end=28, margin_bottom=16); hs.set_child(bande)
+        for t, i, nom, ic in self.outils_du_mode(mode):
+            b = Gtk.Button(); b.add_css_class("bande-outil"); b.set_tooltip_text(nom); x = boite(True, 4); x.append(icone_outil(t, i, ic, 32)); x.append(label(nom, "petit", ellipsize=True, largeur=10)); b.set_child(x)
+            b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.ouvrir(t, i, nom, ic)); bande.append(b)
+        self.corps.append(hs)
 
     # ----------------------------------------------------------------- Création
     def v_creation(self, mode):

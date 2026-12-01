@@ -24,7 +24,7 @@ DEFAUTS = {
     "verrou_xiii": True, "verrou_widgets": ["meteo", "agenda", "batterie", "media"],      # écran verrouillé XIII (verrou.py)
     "langue": "", "osd_style": "android",              # indicateur de volume : android, pilule, ligne, rond, aucun                                     # interface : "" = langue du système, "fr", "en" (i18n.py)
     "barre_alignement": "centre",   # centre | gauche
-    "barre_style": "icones",        # icones | onglets
+    "barre_style": "icones", "barre_fine": False, "barre_studio": False, "barre_modele": "", "alttab_style": "vignettes", "lanceur_style": "centre", "modes_affichage": "colonnes", "connexion_style": "", "accent_fond": False, "icones_style": "xiii", "curseur_style": "xiii", "police_interface": "", "animations_douces": False, "notifs_groupees": True, "sons_feutres": False, "centre_masquees": [],        # icones | onglets
     "indic_style": "icone",
     "fichiers_vue": "windows",
     "ia": "claude", "ia_largeur": 480, "maj_auto": True, "maj_vue": "",      # windows | mac | arbre

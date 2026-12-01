@@ -385,31 +385,64 @@ class AltTab:
         # sans le clavier au bout de 0,7 s (aucune touche reçue), la liste ne reste pas affichée
         GLib.timeout_add(700, lambda: (self.fermer() if self.w.get_visible() and not self.w.is_active() and not getattr(self, "_src", 0) else None, False)[1])
 
+    STYLES = [("vignettes", "Vignettes en ligne", "Grandes vignettes centrées, titre dessous (Windows 11)"),
+              ("grille", "Grille", "Toutes les fenêtres en mosaïque"),
+              ("liste", "Liste compacte", "Icône, nom, titre et mémoire sur une ligne : rapide sur un PC modeste"),
+              ("eventail", "Éventail", "Fenêtres en éventail, légère perspective"),
+              ("applis", "Par appli", "Une icône par logiciel, sa fenêtre la plus récente")]
+
     def construire(self):
         from . import memoire as MEM
-        bx = boite(False, 14, "panneau", "alttab"); self.cartes = []; ram = []
+        st = self.shell.cfg.get("alttab_style", "vignettes")
+        if st == "applis":                                  # une entrée par appli : sa fenêtre la plus récente
+            vus, L = {}, []
+            for f in self.fen:
+                if f.app_id not in vus: vus[f.app_id] = 0; L.append(f)
+                vus[f.app_id] += 1
+            self.fen, self._nb = L, vus; self.i = min(self.i, len(L) - 1)
+        if st == "liste": bx = boite(True, 2, "panneau", "alttab", "alttab-liste")
+        elif st == "grille":
+            bx = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=min(5, len(self.fen)), selection_mode=Gtk.SelectionMode.NONE, row_spacing=10, column_spacing=10, homogeneous=True)
+            bx.add_css_class("panneau"); bx.add_css_class("alttab")
+        else: bx = boite(False, 14 if st != "eventail" else 0, "panneau", "alttab", "alttab-" + st)
+        self.cartes = []; ram = []
         for n, f in enumerate(self.fen):
             a = apps.pour_fenetre(f.app_id)
-            c = boite(True, 8, "alttab-carte"); c.set_size_request(240, -1)
-            # en haut : petit logo + nom de l'appli (comme Windows), mémoire utilisée, croix pour fermer
-            h = boite(False, 8); h.append(gicon_image(a.get_icon(), 20) if a else ico("app-window", 20, "c"))
-            h.append(label(a.get_display_name() if a else (f.app_id or "Application"), "gras", "petit", hexpand=True, ellipsize=True, largeur=18))
-            lr = label("", "petit", "attenue", "chiffre"); h.append(lr); ram.append((lr, f.app_id, a.get_executable() if a else None))
-            x = bouton(None, "x", "plat", taille=12, role="d", tip="Fermer la fenêtre", rappel=lambda f=f: self.fermer_fenetre(f)); h.append(x)
-            c.append(h)
-            # dessous : l'aperçu de la fenêtre, ou le grand logo de l'appli tant qu'il n'y a pas d'aperçu (plus de zone vide)
-            mp = self.shell.miniatures.chemin(f) if getattr(self.shell, "miniatures", None) else None
-            if mp:
-                pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(224, 126); pic.add_css_class("miniature"); c.append(pic)
+            icone = lambda t: gicon_image(a.get_icon(), t) if a else ico("app-window", t, "c")
+            nom = a.get_display_name() if a else (f.app_id or "Application")
+            lr = label("", "petit", "attenue", "chiffre"); ram.append((lr, f.app_id, a.get_executable() if a else None))
+            if st == "liste":
+                c = boite(False, 10, "alttab-carte", "alttab-ligne"); c.set_size_request(560, -1)
+                c.append(icone(24)); v = boite(True, 0, hexpand=True); v.append(label(nom, "gras", xalign=0, ellipsize=True))
+                v.append(label(f.titre or "", "petit", "attenue", xalign=0, ellipsize=True, largeur=60)); c.append(v); c.append(lr)
+            elif st == "applis":
+                c = boite(True, 6, "alttab-carte", "alttab-appli"); c.set_size_request(120, -1); im = icone(64); im.set_halign(Gtk.Align.CENTER); c.append(im)
+                c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=14))
+                k = self._nb.get(f.app_id, 1); c.append(label("%d fenêtres" % k if k > 1 else " ", "petit", "attenue", xalign=0.5))
             else:
-                ph = boite(True, 6, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(224, 126)
-                im = gicon_image(a.get_icon(), 64) if a else ico("app-window", 56, "c"); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im)
-                c.append(ph)
-            c.append(label(f.titre or "", "petit", "attenue", xalign=0, ellipsize=True, largeur=28))
+                L_, H_ = (240, 126) if st != "grille" else (200, 112)
+                c = boite(True, 8, "alttab-carte"); c.set_size_request(L_, -1)
+                h = boite(False, 8); h.append(icone(20))
+                h.append(label(nom, "gras", "petit", hexpand=True, ellipsize=True, largeur=18)); h.append(lr)
+                h.append(bouton(None, "x", "plat", taille=12, role="d", tip="Fermer la fenêtre", rappel=lambda f=f: self.fermer_fenetre(f)))
+                c.append(h)
+                mp = self.shell.miniatures.chemin(f) if getattr(self.shell, "miniatures", None) else None
+                if mp:
+                    pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(L_ - 16, H_); pic.add_css_class("miniature"); c.append(pic)
+                else:
+                    ph = boite(True, 6, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(L_ - 16, H_)
+                    im = icone(64); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im); c.append(ph)
+                c.append(label(f.titre or "", "petit", "attenue", xalign=0 if st != "vignettes" else 0.5, ellipsize=True, largeur=28))
+                if st == "eventail": c.add_css_class("alttab-pli%d" % min(4, abs(n - len(self.fen) // 2)))
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, n=n: (setattr(self, "i", n), self.choisir())); c.add_controller(g)
             self.cartes.append(c); bx.append(c)
-        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True)
-        sc.set_max_content_width(1500); sc.set_child(bx); self.w.set_child(sc); self.marquer()
+        if st == "liste":
+            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True); sc.set_max_content_height(640)
+        else:
+            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER if st != "grille" else Gtk.PolicyType.AUTOMATIC,
+                                    propagate_natural_width=True, propagate_natural_height=True)
+            sc.set_max_content_width(1500); sc.set_max_content_height(760)
+        sc.set_child(bx); self.w.set_child(sc); self.marquer()
         def memoire():               # lecture de /proc en arrière-plan : la liste s'affiche sans attendre
             try: P = MEM.processus()
             except Exception: return

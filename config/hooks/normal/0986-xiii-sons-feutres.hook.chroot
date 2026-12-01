@@ -1,0 +1,13 @@
+#!/bin/sh
+# OS XIII — thème de sons « XIII feutré » (Paramètres › Personnalisation) : les sons XIII plus bas et plus doux.
+# xiii-maj: relancer
+S=/usr/share/sounds/XIII; D=/usr/share/sounds/XIII-feutre
+[ -d $S/stereo ] && command -v ffmpeg >/dev/null || exit 0
+mkdir -p $D/stereo
+for f in $S/stereo/*.wav $S/stereo/*.oga; do
+  [ -f "$f" ] || continue
+  ffmpeg -loglevel error -y -i "$f" -af "volume=0.45,lowpass=f=3800,afade=t=in:d=0.02" "$D/stereo/$(basename "$f")" || true
+done
+sed -e 's/^Name=.*/Name=XIII feutré/' -e 's/^Inherits=.*//' $S/index.theme > $D/index.theme 2>/dev/null || printf '[Sound Theme]\nName=XIII feutré\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n' > $D/index.theme
+grep -q '^Inherits=' $D/index.theme || sed -i '/^\[Sound Theme\]/a Inherits=XIII' $D/index.theme
+true
