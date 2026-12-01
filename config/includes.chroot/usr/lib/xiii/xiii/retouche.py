@@ -1,6 +1,6 @@
 # OS XIII — retouche photo de base (comme Photos de Windows 11 / macOS) pour Photos XIII (touche E) :
 # pivoter, redresser, recadrer (format libre ou 1:1, 4:3, 3:2, 16:9, 9:16), lumière, contraste, saturation, chaleur,
-# netteté, vignettage, filtres (N&B, sépia, vif, doux, froid, film). L'original n'est jamais modifié :
+# netteté, vignettage, filtres (N&B, sépia, vif, doux, froid, film), gomme magique (on peint ce qui gêne, il est effacé). L'original n'est jamais modifié :
 # « Enregistrer une copie » crée « photo (retouchée).jpg » à côté, avec les infos de prise de vue (EXIF).
 # Application développée par Matthieu Lamotte.
 import os
@@ -61,7 +61,43 @@ def appliquer(im, r):
         d.ellipse((-w // 16, -h // 16, w // 4 + w // 16, h // 4 + h // 16), fill=255)
         m = m.filter(ImageFilter.GaussianBlur(max(w, h) // 40 or 1)).resize((w, h))
         sombre = ImageEnhance.Brightness(im).enhance(1 - .6 * r["vignette"]); im = Image.composite(im, sombre, m)
+    if r.get("gomme"): im = gommer(im, r["gomme"])
     return im
+
+
+def gommer(im, traits):
+    """Gomme magique : traits = [(x, y, rayon)] en fractions de l'image ; la zone est remplie depuis ses bords
+    (diffusion « pelure d'oignon » puis lissage), sans réseau ni modèle à télécharger."""
+    import numpy as np
+    w, h = im.size; m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+    for x, y, r in traits:
+        R = r * max(w, h); d.ellipse((x * w - R, y * h - R, x * w + R, y * h + R), fill=255)
+    bb = m.getbbox()
+    if not bb: return im
+    mg = int(max(w, h) * 0.03) + 4
+    x0, y0, x1, y1 = max(0, bb[0] - mg), max(0, bb[1] - mg), min(w, bb[2] + mg), min(h, bb[3] + mg)
+    a = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32).copy()
+    trou = np.asarray(m.crop((x0, y0, x1, y1))) > 127
+    connu = ~trou; a[trou] = 0
+    for _ in range(4000):
+        if connu.all(): break
+        s = np.zeros_like(a); n = np.zeros(connu.shape, np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx or dy:
+                    k = np.roll(np.roll(connu, dy, 0), dx, 1); n += k
+                    s += np.roll(np.roll(a, dy, 0), dx, 1) * k[..., None]
+        bord = ~connu & (n > 0)
+        if not bord.any(): break
+        a[bord] = s[bord] / n[bord][:, None]; connu |= bord
+    res = Image.fromarray(a.clip(0, 255).astype("uint8"))
+    lisse = res.filter(ImageFilter.GaussianBlur(2))
+    mm = Image.fromarray((trou * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2))
+    res = Image.composite(lisse, res, mm)
+    bruit = Image.effect_noise(res.size, 6).convert("RGB")                        # un peu de grain pour éviter l'aspect « plastique »
+    res = Image.composite(Image.blend(res, bruit, .04), res, mm)
+    out = im.copy(); out.paste(Image.composite(res, im.crop((x0, y0, x1, y1)), mm.point(lambda v: min(255, v * 2))), (x0, y0))
+    return out
 
 
 def enregistrer_copie(chemin, r):

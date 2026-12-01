@@ -143,6 +143,10 @@ class Photos(Gtk.Application):
             barre.append(bouton(None, ic, "plat", tip=tip, rappel=f))
         v.append(barre)
         self.a = Vue(); self.b = Vue()
+        gd = Gtk.GestureDrag(); dep = [0, 0]                                     # gomme magique : peindre sur la photo
+        gd.connect("drag-begin", lambda g, x, y: (dep.__setitem__(slice(0, 2), [x, y]), self.gomme_point(x, y, True) or g.set_state(Gtk.EventSequenceState.DENIED)))
+        gd.connect("drag-update", lambda _g, dx, dy: self.gomme_point(dep[0] + dx, dep[1] + dy, False))
+        self.a.pic.add_controller(gd)
         self.zone = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True, vexpand=True); self.zone.set_start_child(self.a.w); self.zone.set_resize_start_child(True)
         ov = Gtk.Overlay(); ov.set_child(self.zone)
         self.p_infos = boite(True, 4, "ph-infos", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=12, margin_end=12); self.p_infos.set_visible(False); ov.add_overlay(self.p_infos)
@@ -282,7 +286,7 @@ class Photos(Gtk.Application):
         p = self.L[self.i]
         try: self.ret_img, _ex = RT.ouvrir(source_affichable(p), 1600)
         except Exception as e: self.titre.set_text("Retouche impossible : %s" % e); return
-        self.retouche = dict(RT.DEFAUT); self.ret_p = p; self.p_texte.set_visible(False); self.texte_on = False
+        self.retouche = dict(RT.DEFAUT, gomme=[]); self.gomme_on = False; self.ret_p = p; self.p_texte.set_visible(False); self.texte_on = False
         self.construire_retouche(); self.p_retouche.set_visible(True); self.apercu_retouche()
 
     def construire_retouche(self):
@@ -307,9 +311,29 @@ class Photos(Gtk.Application):
         for k, n in RT.FILTRES:
             b = Gtk.ToggleButton(label=n, active=r["filtre"] == k); b.connect("toggled", lambda b, k=k: b.get_active() and self.regler_retouche(filtre=k, _refaire=True)); fl.append(b)
         c.append(fl)
-        b = boite(False, 6); b.append(bouton("Réinitialiser", None, "fantome", rappel=lambda: (self.retouche.update(RT.DEFAUT), self.construire_retouche(), self.apercu_retouche())))
+        c.append(label("Gomme magique", "petit", "attenue"))
+        gg = boite(False, 6); c.append(gg)
+        tg = Gtk.ToggleButton(label="Peindre ce qu'il faut effacer", active=self.gomme_on, hexpand=True); tg.set_tooltip_text("Passez sur l'objet à effacer, il disparaît")
+        tg.connect("toggled", lambda b: setattr(self, "gomme_on", b.get_active())); gg.append(tg)
+        gg.append(bouton(None, "undo-2", "fantome", tip="Annuler le dernier coup de gomme", rappel=lambda: r.get("gomme") and (r["gomme"].pop(), self.regler_retouche())))
+        self.taille_gomme = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.005, 0.08, 0.005); self.taille_gomme.set_value(0.02)
+        self.taille_gomme.set_draw_value(False); self.taille_gomme.set_tooltip_text("Taille de la gomme"); c.append(self.taille_gomme)
+        b = boite(False, 6); b.append(bouton("Réinitialiser", None, "fantome", rappel=lambda: (self.retouche.update(RT.DEFAUT, gomme=[]), self.construire_retouche(), self.apercu_retouche())))
         b.append(bouton("Enregistrer une copie", "check", "pilule", rappel=self.enregistrer_retouche)); v.append(b)
         v.append(label("L'original n'est pas modifié.", "attenue", "petit"))
+
+    def gomme_point(self, x, y, nouveau):
+        """x, y dans l'image affichée (Gtk.Picture, ajustée « contenir ») → fractions de l'image retouchée"""
+        if self.retouche is None or not getattr(self, "gomme_on", False): return False
+        pic = self.a.pic; pa = pic.get_paintable()
+        if not pa: return False
+        W, H = pic.get_width(), pic.get_height(); w, h = pa.get_intrinsic_width(), pa.get_intrinsic_height()
+        k = min(W / w, H / h); ox, oy = (W - w * k) / 2, (H - h * k) / 2
+        fx, fy = (x - ox) / (w * k), (y - oy) / (h * k)
+        if not (0 <= fx <= 1 and 0 <= fy <= 1): return False
+        g = self.retouche.setdefault("gomme", []); pt = (round(fx, 4), round(fy, 4), self.taille_gomme.get_value())
+        if nouveau or not g or abs(g[-1][0] - fx) + abs(g[-1][1] - fy) > pt[2] / 2: g.append(pt); self.regler_retouche()
+        return True
 
     def regler_retouche(self, _refaire=False, **kw):
         if self.retouche is None: return

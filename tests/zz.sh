@@ -531,6 +531,11 @@ ok = r == ["84", "0,5", "1 024", "120", "4", "0,333333333333", 15, 6, "FF"] and 
 print(("OK        " if ok else "ÉCHEC     ") + "calculatrice : %s, code Python refusé %s" % (r, sur))
 g = [round(evaluer(f, degres=False, x=2), 3) for f in ("x^2/4", "sin(x)", "3*x - 1")]
 print(("OK        " if g == [1.0, 0.909, 5] else "ÉCHEC     ") + "calculatrice, graphiques : f(2) = %s" % g)
+from xiii import retouche as RT
+from PIL import Image, ImageDraw
+im = Image.new("RGB", (400, 300), (40, 120, 200)); ImageDraw.Draw(im).rectangle((180, 130, 220, 170), fill=(255, 0, 0))
+px = RT.gommer(im, [(0.5, 0.5, 0.08)]).getpixel((200, 150))
+print(("OK        " if px[0] < 90 and px[2] > 160 else "ÉCHEC     ") + "photos, gomme magique : objet rouge effacé %s" % (px,))
 from xiii import reinitialiser as RZ
 h = "/tmp/maison-test"; shutil.rmtree(h, ignore_errors=True); os.makedirs(h + "/.config/xiii"); os.makedirs(h + "/Documents")
 json.dump({"theme": "violet", "meteo_ville": "Lyon"}, open(h + "/.config/xiii/reglages.json", "w")); open(h + "/Documents/devis.txt", "w").write("garder")
