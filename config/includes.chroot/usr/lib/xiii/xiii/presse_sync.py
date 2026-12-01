@@ -3,13 +3,15 @@
 # Presse-papiers partagé) : il sert de clé de chiffrement (AES-GCM), rien ne passe en clair, un PC sans le code ne voit rien.
 #   xiii-presse-sync            service (lancé par la barre quand le partage est activé)
 # Découverte : annonce UDP en diffusion toutes les 5 s (port 8743) ; copie : datagramme chiffré envoyé à chaque PC du groupe.
-# Texte seulement (jusqu'à 32 Ko).
+# Texte (jusqu'à 32 Ko) et images (PNG, jusqu'à 20 Mo) : l'annonce d'une image passe en UDP, l'image elle-même
+# est récupérée en TCP (même port), chiffrée de bout en bout avec la même clé.
 # Application développée par Matthieu Lamotte.
 import os, sys, json, time, socket, hashlib, secrets, threading, subprocess
 
 PORT = 8743
 MAGIQUE = b"XIIIPP1"
 MAX = 32000
+MAX_IMAGE = 20 * 1024 * 1024
 # mots de passe copiés par le Coffre XIII, KeePassXC, Bitwarden… (marqués « x-kde-passwordManagerHint ») : jamais envoyés
 SECRET = "wl-paste --list-types 2>/dev/null | grep -q x-kde-passwordManagerHint && { cat >/dev/null; printf '\\000'; exit 0; }; "
 
@@ -52,6 +54,10 @@ class Sync:
         self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); self.s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         self.s.bind(("0.0.0.0", port))
         self.lire_flux = lire_flux
+        self.image = None               # (empreinte, octets PNG) : dernière image copiée ici, servie aux PC du groupe
+        self.ecrire_image = lambda png: subprocess.run(["wl-copy", "--type", "image/png"], input=png, timeout=10)
+        self.t = socket.socket(socket.AF_INET, socket.SOCK_STREAM); self.t.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.t.bind(("0.0.0.0", port)); self.t.listen(4)
 
     # ---- réseau
     def annoncer(self, dest=("255.255.255.255", None)):
@@ -71,6 +77,47 @@ class Sync:
         self.envoyes += n
         return n
 
+    def envoyer_image(self, png):
+        h = hashlib.sha256(png).hexdigest()
+        if h == self.dernier or not png or len(png) > MAX_IMAGE: return 0
+        self.dernier = h; self.image = (h, png); n = 0
+        p = MAGIQUE + b"I" + self.groupe + chiffrer(self.cle, {"id": self.id, "nom": self.nom, "h": h, "taille": len(png)})
+        for adr, (_nom, vu) in list(self.pairs.items()):
+            if time.time() - vu < 30:
+                try: self.s.sendto(p, adr); n += 1
+                except OSError: pass
+        self.envoyes += n
+        return n
+
+    def servir(self):
+        """TCP : un PC du groupe demande l'image (groupe + empreinte) ; réponse = image chiffrée, précédée de sa taille."""
+        while True:
+            try: c, _a = self.t.accept()
+            except OSError: return
+            try:
+                c.settimeout(10); d = c.recv(8 + 64)
+                if self.image and d[:8] == self.groupe and d[8:].decode() == self.image[0]:
+                    from Cryptodome.Cipher import AES
+                    n = secrets.token_bytes(12); ch = AES.new(self.cle, AES.MODE_GCM, nonce=n); x, tag = ch.encrypt_and_digest(self.image[1])
+                    c.sendall(len(x).to_bytes(4, "big") + n + tag + x)
+            except Exception: pass
+            finally: c.close()
+
+    def recuperer_image(self, adr, h, taille):
+        from Cryptodome.Cipher import AES
+        if taille > MAX_IMAGE: return None
+        with socket.create_connection((adr[0], adr[1]), timeout=10) as c:
+            c.sendall(self.groupe + h.encode()); b = b""
+            while len(b) < 32 + taille + 4:
+                x = c.recv(1 << 20)
+                if not x: break
+                b += x
+        n = int.from_bytes(b[:4], "big"); ch = AES.new(self.cle, AES.MODE_GCM, nonce=b[4:16])
+        png = ch.decrypt_and_verify(b[32:32 + n], b[16:32])
+        if hashlib.sha256(png).hexdigest() != h: return None
+        self.dernier = h; self.recus += 1; self.ecrire_image(png)
+        return png
+
     def recevoir(self, b, adr):
         if not b.startswith(MAGIQUE) or b[8:16] != self.groupe: return None
         try: m = dechiffrer(self.cle, b[16:])
@@ -81,6 +128,9 @@ class Sync:
         if b[7:8] == b"T" and isinstance(m.get("t"), str):
             t = m["t"]; self.dernier = hashlib.sha256(t.encode()).hexdigest(); self.recus += 1
             self.ecrire(t); return t
+        if b[7:8] == b"I" and isinstance(m.get("h"), str):
+            threading.Thread(target=lambda: self.recuperer_image(adr, m["h"], int(m.get("taille", 0))), daemon=True).start()
+            return "image"
         return None
 
     def boucle_reception(self):
@@ -114,8 +164,23 @@ class Sync:
                 print("presse-sync :", e, file=sys.stderr)
             time.sleep(3)
 
+    def boucle_images(self):
+        """Chaque image copiée ici (capture, copier depuis une appli) : annoncée aux PC du groupe."""
+        f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-presse-image.png")
+        while True:
+            try:
+                p = subprocess.Popen(["wl-paste", "--watch", "sh", "-c", SECRET.replace("printf '\\000'", "true") +
+                                      "cat >/dev/null; wl-paste --list-types | grep -q '^image/png' && wl-paste --type image/png > '%s' && echo ok" % f],
+                                     stdout=subprocess.PIPE, text=True)
+                for _l in p.stdout:
+                    try: self.envoyer_image(open(f, "rb").read())
+                    except OSError: pass
+            except Exception as e:
+                print("presse-sync :", e, file=sys.stderr)
+            time.sleep(3)
+
     def demarrer(self):
-        for f in (self.boucle_reception, self.boucle_annonce) + ((self.boucle_presse,) if self.lire_flux else ()):
+        for f in (self.boucle_reception, self.boucle_annonce, self.servir) + ((self.boucle_presse, self.boucle_images) if self.lire_flux else ()):
             threading.Thread(target=f, daemon=True).start()
 
 

@@ -469,6 +469,9 @@ try:
   n = a.envoyer("Copié sur le PC A"); a.pairs[("127.0.0.1", 18803)] = ("intrus", time.time()); a.envoyer("Deuxième copie"); time.sleep(0.6)
   ok = n == 1 and recu["b"] == ["Copié sur le PC A", "Deuxième copie"] and recu["c"] == [] and [v[0] for v in b.pairs.values()] == ["PC-A"]
   print(("OK        " if ok else "ÉCHEC     ") + "presse-papiers entre PC : B a reçu %s, PC sans le code : %s" % (recu["b"], recu["c"] or "rien"))
+  img = []; b.ecrire_image = img.append; png = b"\x89PNG" + bytes(range(256)) * 8000      # 2 Mo : trop gros pour un datagramme
+  a.envoyer_image(png); time.sleep(2)
+  print(("OK        " if img == [png] else "ÉCHEC     ") + "presse-papiers entre PC, image de %d Ko reçue intacte : %s" % (len(png) // 1024, img == [png]))
 except Exception as e:
   print("ÉCHEC     presse-papiers entre PC : %r" % e)
 PY
