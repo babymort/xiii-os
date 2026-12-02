@@ -1026,6 +1026,22 @@ grep -q Traceback /out/veille-video.log && echo "ÉCHEC     écran de veille vid
 mkdir -p /tmp/film && ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=f=440 -t 3 -shortest /tmp/film/a.mp4 && ffmpeg -loglevel error -y -f lavfi -i color=red:s=800x600 -frames:v 1 /tmp/film/b.jpg
 d=$(xiii-film --titre "Essai ZZ" --sortie /tmp/film/film.mp4 /tmp/film/a.mp4 /tmp/film/b.jpg >/dev/null 2>/out/film.log && ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/film/film.mp4)
 python3 -c "import sys; d=float('${d:-0}'); print(('OK        ' if 6.0 < d < 6.8 else 'ÉCHEC     ') + 'petit film en 3 clics : %.1f s (vidéo 3 s + photo 4 s - fondu)' % d)" >> $R
+mkdir -p /tmp/siteweb && cd /tmp/siteweb && python3 -c 'from PIL import Image; Image.new("RGB",(64,64),(220,60,60)).save("ic.png")' \
+  && printf '<html><head><title>(3) Messagerie test</title><link rel="icon" href="ic.png"></head><body><h1>Site épinglé</h1></body></html>' > index.html
+python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & SRV=$!; cd /; sleep 1
+id=$(xiii-site --epingler http://127.0.0.1:8765/ "Messagerie" 2>/out/site.log)
+xiii-site http://127.0.0.1:8765/ >> /out/site.log 2>&1 & sleep 5; grim -s 0.5 /out/site-epingle.png
+python3 - "$id" >> $R 2>&1 <<'PY'
+import sys, os, json; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import config
+i = sys.argv[1]; d = os.path.expanduser("~/.local/share/applications/" + i)
+ic = [l for l in open(d) if l.startswith("Icon=")][0][5:].strip() if os.path.exists(d) else ""
+b = json.load(open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-badges.json"))).get(i) if os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-badges.json")) else None
+ok = os.path.exists(d) and ic.endswith(".png") and os.path.exists(ic) and i in config.charger()["epingles"] and b == 3
+print(("OK        " if ok else "ÉCHEC     ") + "site web épinglé : %s, icône du site %s, dans la barre %s, pastille %s" % (i, os.path.basename(ic) or "aucune", i in config.charger()["epingles"], b))
+PY
+grep -q Traceback /out/site.log && echo "PLANTAGE  site web épinglé" >> $R
+pkill -f "xiii-site http"; xiii-site --retirer "$id"; kill $SRV
 echo "== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)" >> $R
 cfg() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
 foot -T zz-style-1 >/dev/null 2>&1 & foot -T zz-style-2 >/dev/null 2>&1 & sleep 1.5

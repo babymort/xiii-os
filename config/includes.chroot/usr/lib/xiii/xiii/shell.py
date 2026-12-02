@@ -373,7 +373,8 @@ class Shell(Gtk.Application):
             if nom == "demarrer": nom = "launchpad"
             elif nom == "demarrer-recherche": nom = "spotlight"
         if nom in ("launchpad", "spotlight") and nom not in self._defs: nom = "demarrer"
-        if nom == "fondu": self.fondu_ecran(3000); return        # xiii-ctl fondu : essai du passage jour / nuit
+        if nom == "fondu": self.fondu_ecran(3000); return
+        if nom == "epingler-site": self.epingler_site(); return        # xiii-ctl fondu : essai du passage jour / nuit
         if nom.startswith("menu-mac-"):          # xiii-ctl menu-mac-2 : ouvre le 3e menu de la barre des menus (vérifications)
             if getattr(self, "menus_mac", None) and nom[9:].isdigit() and int(nom[9:]) < len(self.menus_mac.titres):
                 b, fn = self.menus_mac.titres[int(nom[9:])]; self.menus_mac.ouvrir(b, fn)
@@ -570,6 +571,7 @@ class Shell(Gtk.Application):
             ("app-window", "Applications installées", lambda: self.parametres("apps")),
             ("gauge", "Bilan matériel", lambda: S.detacher("xiii-bilan")), ("cpu", "Pilotes", lambda: S.detacher("xiii-bilan --pilotes")),
             ("hard-drive", "Disques", lambda: S.detacher("gnome-disks")), ("wifi", "Réseau", lambda: self.parametres("reseau")),
+            None, ("globe", "Épingler un site web…", self.epingler_site),
             None, ("settings", "Paramètres", lambda: self.parametres("accueil")), ("folder", "Explorateur de fichiers", lambda: S.detacher("thunar")),
             None, ("log-out", "Se déconnecter", lambda: S.detacher("labwc --exit")), ("power", "Éteindre", lambda: S.detacher("systemctl poweroff"))]))
         self.boutons_panneaux["demarrer"] = [self.b_start]
@@ -711,6 +713,11 @@ class Shell(Gtk.Application):
 
     def notifs_de(self, a, fs):
         """Nombre de notifications en attente d'une application (nom, identifiant ou desktop-entry)."""
+        if a and a.get_id().startswith("xiii-site-"):        # site épinglé : le compteur vient du titre de la page
+            try:
+                import json
+                return int(json.load(open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-badges.json"))).get(a.get_id(), 0))
+            except Exception: return 0
         if not self.serveur: return 0
         noms = set()
         if a:
@@ -823,6 +830,8 @@ class Shell(Gtk.Application):
                 ep = cle in self.cfg["epingles"]
                 items.append(("pin-off" if ep else "pin", "Désépingler de la barre" if ep else "Épingler à la barre", lambda: self.epingler(cle, not ep)))
                 items.append(("swatch-book", "Changer l'icône…", lambda: S.detacher(["xiii-icones", "--app", a.get_id()])))
+                if a.get_id().startswith("xiii-site-"):
+                    items.append(("trash-2", "Retirer ce site", lambda: (S.detacher(["xiii-site", "--retirer", a.get_id()]), GLib.timeout_add(600, lambda: (setattr(self, "cfg", config.charger()), self.maj_taches(), False)[2]))))
             if fs:
                 items.append(None)
                 items.append(("x", "Fermer la fenêtre" if len(fs) == 1 else "Fermer toutes les fenêtres", lambda: [self.fenetres.fermer(f) for f in fs]))
@@ -918,6 +927,23 @@ class Shell(Gtk.Application):
             dt = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
             dt.connect("drop", lambda t, v, x, y: (GLib.idle_add(lambda: (self.deposer_zone(v, None, True), False)[1]), True)[1] if str(v).startswith("tray:") else False)
             self.zone_notif.add_controller(dt)
+
+    def epingler_site(self):
+        """Petite fenêtre : adresse et nom ; le site devient une icône de la barre (xiii-site)."""
+        w = Gtk.Window(title="Épingler un site web", modal=False); w.set_default_size(420, -1)
+        v = boite(True, 10, margin_start=18, margin_end=18, margin_top=16, margin_bottom=16); w.set_child(v)
+        v.append(label("Épingler un site web", "titre")); v.append(label("Il s'ouvrira dans sa propre fenêtre, avec son icône dans la barre et ses notifications.", "attenue", wrap=True, xalign=0))
+        u = Gtk.Entry(placeholder_text="Adresse, ex. web.whatsapp.com"); n = Gtk.Entry(placeholder_text="Nom (facultatif)"); v.append(u); v.append(n)
+        etat = label("", "petit", "attenue", xalign=0); v.append(etat)
+        ok = bouton("Épingler", "pin", "pilule"); v.append(ok)
+        def go(*_):
+            if not u.get_text().strip(): return
+            ok.set_sensitive(False); etat.set_text("Récupération de l'icône du site…")
+            def fini(r):
+                if r and r.returncode == 0: w.close(); self.cfg = config.charger(); self.maj_taches()
+                else: etat.set_text("Échec : vérifiez l'adresse"); ok.set_sensitive(True)
+            S.en_fond(lambda: subprocess.run(["xiii-site", "--epingler", u.get_text().strip()] + ([n.get_text().strip()] if n.get_text().strip() else []), capture_output=True, timeout=30), fini)
+        ok.connect("clicked", go); u.connect("activate", go); n.connect("activate", go); w.present()
 
     def epingler(self, cle, on, liste="epingles"):
         L = list(self.cfg[liste])
@@ -1817,6 +1843,17 @@ class Shell(Gtk.Application):
             return True
         self._tape_suivi = GLib.timeout_add(150, lu)
 
+    def suivre_badges_sites(self):
+        """Pastilles des sites épinglés : relues quand le fichier des compteurs change."""
+        if getattr(self, "_badges_suivi", None): return
+        f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-badges.json"); vu = [0]
+        def tic():
+            try: m = os.path.getmtime(f)
+            except OSError: return True
+            if m != vu[0]: vu[0] = m; self.maj_taches()
+            return True
+        self._badges_suivi = GLib.timeout_add_seconds(2, tic)
+
     def services(self, premier=False):
         c = dict(self.cfg); c["fond"] = self.fond_actuel()          # un fond par bureau virtuel (Vue des tâches › clic droit)
         if os.path.exists(c["fond"]):
@@ -1830,6 +1867,7 @@ class Shell(Gtk.Application):
         if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
         else: self.arreter("presse_sync")
         self.extraits_auto(c)
+        self.suivre_badges_sites()
         if c["lumiere_nocturne"]:
             t = int(c["nocturne_temp"]); self.processus("nuit", ["wlsunset", "-t", str(t), "-T", str(t + 1), "-S", "00:00", "-s", "23:59", "-d", "60"])
         else:

@@ -1697,6 +1697,14 @@ class Parametres(Gtk.Application):
                          droite=bouton("Appliquer", None, "fantome", rappel=lambda: S.en_fond(theme.appliquer_connexion, lambda ok: self.toast("Écran de connexion mis à jour" if ok is True else "Annulé"), dict(self.cfg)))))
         NOUVEAUX = [(k, n, d) for k, n, d in theme.THEMES if k in ("fluent", "graphite", "colloid", "encre", "papier")]
         self.galerie(c, "Thèmes complets", NOUVEAUX, cfg.get("theme"), lambda k: self.regler(theme=k), "palette")
+        c.append(groupe_titre("Sites web épinglés"))
+        for f in sorted(os.listdir(os.path.expanduser("~/.local/share/applications"))) if os.path.isdir(os.path.expanduser("~/.local/share/applications")) else []:
+            if f.startswith("xiii-site-"):
+                try: nom = next(l[5:].strip() for l in open(os.path.expanduser("~/.local/share/applications/" + f)) if l.startswith("Name="))
+                except Exception: nom = f
+                c.append(reglage("globe", nom, None, droite=bouton("Retirer", None, "fantome", rappel=lambda f=f: (subprocess.run(["xiii-site", "--retirer", f]), self.aller(self.page, False)))))
+        c.append(reglage("pin", "Épingler un site web", "Il s'ouvre dans sa fenêtre, avec son icône et ses notifications dans la barre",
+                         droite=bouton("Épingler…", None, "fantome", rappel=lambda: subprocess.Popen(["xiii-ctl", "epingler-site"]))))
         c.append(groupe_titre("Finitions"))
         c.append(reglage("pipette", "Couleur d'accent tirée du fond d'écran", "Comme Windows 11 et Android ; suit chaque changement de fond",
                          droite=interrupteur(cfg.get("accent_fond", False), lambda on: self.regler(accent_fond=on))))
