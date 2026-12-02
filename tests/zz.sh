@@ -1041,7 +1041,7 @@ ok = os.path.exists(d) and ic.endswith(".png") and os.path.exists(ic) and i in c
 print(("OK        " if ok else "ÉCHEC     ") + "site web épinglé : %s, icône du site %s, dans la barre %s, pastille %s" % (i, os.path.basename(ic) or "aucune", i in config.charger()["epingles"], b))
 PY
 grep -q Traceback /out/site.log && echo "PLANTAGE  site web épinglé" >> $R
-pkill -f "xiii-site http"; xiii-site --retirer "$id"; kill $SRV
+pkill -f "sites_web import main"; xiii-site --retirer "$id"; kill $SRV
 echo "== Imports depuis les modes" >> $R
 cfg2() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
 cfg2 "mode_bureau='production'"; sleep 3; grim -s 0.5 /out/mode-import-0.png
