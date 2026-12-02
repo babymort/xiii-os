@@ -15,7 +15,7 @@ from .panneaux import METEO
 FONDS_PERSO = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds")
 RC = os.path.join(GLib.get_user_config_dir(), "labwc", "rc.xml")
 PASTILLES_MAC = ["#8e8e93", "#007aff", "#0a84ff", "#34c759", "#ff9500", "#af52de", "#5856d6", "#ff3b30", "#ff2d55", "#30b0c7", "#ffcc00", "#64d2ff", "#a2845e", "#5ac8fa", "#ff9f0a"]
-CLES_THEME = {"theme", "icones_style", "curseur_style", "animations_douces", "sons_feutres", "imitation_apparence", "accent", "icones_tierces", "transparence", "animations", "taille_texte", "curseur_taille", "police", "verrou_fond", "theme_perso", "contraste", "densite"}
+CLES_THEME = {"theme", "fen_arrondi", "fen_ombres", "fen_bordure", "fen_bordure_accent", "fen_boutons", "police_mono", "contraste", "accent_modes", "icones_style", "curseur_style", "animations_douces", "sons_feutres", "imitation_apparence", "accent", "icones_tierces", "transparence", "animations", "taille_texte", "curseur_taille", "police", "verrou_fond", "theme_perso", "contraste", "densite"}
 
 # ------------------------------------------------------------------------------------------------ rc.xml de labwc
 def rc_lire():
@@ -130,7 +130,7 @@ class Parametres(Gtk.Application):
             c2 = dict(self.cfg); c2.update(kw); kw["fond"] = theme.fond_assorti(c2)
         acc_avant = self.cfg.get("accent")
         self.cfg = config.modifier(**kw)
-        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso"} & set(kw):
+        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso", "fen_transparence_inactives"} & set(kw):
             from . import labwc_xiii as LX
             if LX.present(): S.en_fond(LX.synchro, lambda *_: None, dict(self.cfg))
         if CLES_THEME & set(kw) or self.cfg.get("accent") != acc_avant:
@@ -1731,6 +1731,156 @@ class Parametres(Gtk.Application):
             fl.append(tb)
         c.append(fl)
         c.append(info("Glisser une notification sur le côté l'efface ; elles sont regroupées par appli. Fonds sobres XIII : Paramètres › Fond d'écran."))
+        self.p_reglages_fins(c)
+
+    def p_reglages_fins(self, c):
+        """Les réglages fins : barre, bureau, fenêtres, couleurs, menu, notifications, connexion, profils."""
+        cfg = self.cfg
+        def champ(cle, aide, largeur=170, valider=None):
+            e = Gtk.Entry(text=str(cfg.get(cle) or ""), placeholder_text=aide); e.set_size_request(largeur, -1)
+            def ok(*_):
+                v = e.get_text().strip()
+                if valider and v and not valider(v): self.toast("Format attendu : " + aide); return
+                self.regler(**{cle: v})
+            e.connect("activate", ok); f = Gtk.EventControllerFocus(); f.connect("leave", ok); e.add_controller(f); return e
+        import re as _re
+        heures = lambda v: bool(_re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", v))
+        def dossier(cle, titre):
+            def choisir():
+                d = Gtk.FileDialog(title=titre)
+                def fin(d, r):
+                    try: self.regler(**{cle: d.select_folder_finish(r).get_path()}); self.aller(self.page, False)
+                    except Exception: pass
+                d.select_folder(self.win, None, fin)
+            h = boite(False, 6); h.append(bouton(os.path.basename(cfg.get(cle) or "") or "Choisir…", None, "fantome", rappel=choisir))
+            if cfg.get(cle): h.append(bouton(None, "x", "plat", tip="Retirer", rappel=lambda: (self.regler(**{cle: ""}), self.aller(self.page, False))))
+            return h
+        # ---- barre
+        c.append(groupe_titre("Barre des tâches, en détail"))
+        c.append(reglage("move", "Épingler en glissant", "Glissez une appli du menu Démarrer sur la barre pour l'épingler ; glissez une icône pour la déplacer"))
+        c.append(reglage("monitor", "Barre des autres écrans", None, droite=deroulant([("complete", "Complète"), ("reduite", "Applis ouvertes seulement")],
+                                                                                   cfg.get("barre_secondaires", "complete"), lambda v: self.regler(barre_secondaires=v), 210)))
+        c.append(reglage("eye-off", "Masquer la barre quand une fenêtre la touche", "Elle revient quand la souris approche du bord",
+                         droite=interrupteur(cfg.get("barre_auto", False), lambda on: self.regler(barre_auto=on))))
+        fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, column_spacing=6, row_spacing=6)
+        masq = set(cfg.get("barre_droite_masquee") or [])
+        for k, nom in (("etat", "Wi-Fi, son, batterie"), ("date", "Date"), ("heure", "Heure"), ("cloche", "Notifications")):
+            tb = Gtk.ToggleButton(label=nom, active=k not in masq)
+            tb.connect("toggled", lambda b, k=k: self.regler(barre_droite_masquee=sorted((set(self.cfg.get("barre_droite_masquee") or []) - {k}) if b.get_active() else (set(self.cfg.get("barre_droite_masquee") or []) | {k}))))
+            fl.append(tb)
+        c.append(reglage("panel-right", "Zone de droite", "Ce qui s'affiche à droite de la barre")); c.append(fl)
+        c.append(reglage("clock", "Horloge", None, droite=deroulant([("24", "24 h"), ("24s", "24 h + secondes"), ("12", "12 h"), ("12s", "12 h + secondes")],
+                         ("24" if cfg.get("horloge_24h", True) else "12") + ("s" if cfg.get("haut_secondes") else ""),
+                         lambda v: self.regler(horloge_24h=v.startswith("24"), haut_secondes=v.endswith("s")), 170)))
+        c.append(reglage("globe", "Deuxième fuseau horaire", "Sous l'heure, ex. America/New_York, Asia/Tokyo", droite=champ("horloge_fuseau2", "Europe/London", 200)))
+        c.append(reglage("scaling", "Taille des icônes de la barre", None, droite=deroulant([("0", "Selon la taille de la barre"), ("24", "24 px"), ("28", "28 px"), ("32", "32 px"), ("40", "40 px"), ("48", "48 px")],
+                         str(cfg.get("barre_icones_px") or 0), lambda v: self.regler(barre_icones_px=int(v)), 210)))
+        # ---- bureau
+        c.append(groupe_titre("Bureau"))
+        c.append(reglage("layout-grid", "Icônes du bureau", None, droite=interrupteur(cfg.get("icones_bureau", True), lambda on: self.regler(icones_bureau=on))))
+        c.append(reglage("arrow-down-a-z", "Tri des icônes", None, droite=deroulant([("nom", "Nom"), ("date", "Date"), ("type", "Type")], cfg.get("bureau_tri", "nom"), lambda v: self.regler(bureau_tri=v), 150)))
+        c.append(reglage("scaling", "Taille des icônes", None, droite=deroulant([("petite", "Petites"), ("normale", "Normales"), ("grande", "Grandes")], cfg.get("bureau_taille", "normale"), lambda v: self.regler(bureau_taille=v), 150)))
+        c.append(reglage("layout-panel-left", "Widgets sur le bureau", "Horloge, météo, agenda, note, timecode", droite=bouton("Choisir…", None, "fantome", rappel=lambda: self.aller("widgets"))))
+        # ---- fenêtres
+        c.append(groupe_titre("Fenêtres"))
+        c.append(reglage("square-round-corner", "Coins des fenêtres", None, droite=deroulant([("", "Selon le thème"), ("0", "Droits"), ("4", "4 px"), ("8", "8 px"), ("12", "12 px")],
+                         str(cfg.get("fen_arrondi") or ""), lambda v: self.regler(fen_arrondi=v), 160)))
+        c.append(reglage("box", "Ombres", None, droite=deroulant([("", "Selon le thème"), ("aucune", "Aucune"), ("legere", "Légères"), ("marquee", "Marquées")], cfg.get("fen_ombres") or "", lambda v: self.regler(fen_ombres=v), 160)))
+        c.append(reglage("app-window", "Boutons des fenêtres", None, droite=deroulant([("", "Selon le thème"), ("droite", "À droite"), ("droite-sans", "À droite, sans réduire"), ("gauche", "À gauche"), ("gauche-sans", "À gauche, sans réduire")],
+                         cfg.get("fen_boutons") or "", lambda v: self.regler(fen_boutons=v), 220)))
+        c.append(reglage("frame", "Bordure de la fenêtre active", None, droite=deroulant([("", "Selon le thème"), ("aucune", "Aucune"), ("fine", "Fine"), ("marquee", "Marquée")], cfg.get("fen_bordure") or "", lambda v: self.regler(fen_bordure=v), 160)))
+        c.append(reglage("palette", "Bordure à la couleur d'accent", None, droite=interrupteur(cfg.get("fen_bordure_accent", True), lambda on: self.regler(fen_bordure_accent=on))))
+        c.append(reglage("blend", "Fenêtres inactives transparentes", None, droite=deroulant([("100", "Non"), ("95", "Un peu (95 %)"), ("88", "Moyennement (88 %)"), ("80", "Nettement (80 %)")],
+                         str(cfg.get("fen_transparence_inactives") or 100), lambda v: self.regler(fen_transparence_inactives=int(v)), 200)))
+        c.append(reglage("layout-panel-top", "Grille d'ancrage", "Zones où poser les fenêtres (Super + Z)", droite=bouton("Régler…", None, "fantome", rappel=lambda: S.detacher(["xiii-ctl", "dispositions"]))))
+        # ---- couleurs et texte
+        c.append(groupe_titre("Couleurs et texte"))
+        from .modes import MODES
+        am = dict(cfg.get("accent_modes") or {})
+        for k, nom, ic, _d, _p in MODES:
+            if k == "classique": continue
+            b = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False)); rg = Gdk.RGBA(); rg.parse(am.get(k) or cfg.get("accent", "#f0b378")); b.set_rgba(rg)
+            def chg(b, _p, k=k):
+                x = b.get_rgba(); d = dict(self.cfg.get("accent_modes") or {}); d[k] = "#%02x%02x%02x" % (int(x.red * 255), int(x.green * 255), int(x.blue * 255)); self.regler(accent_modes=d)
+            b.connect("notify::rgba", chg)
+            h = boite(False, 6); h.append(b)
+            if am.get(k): h.append(bouton(None, "x", "plat", tip="Accent général", rappel=lambda k=k: (self.regler(accent_modes={x: v for x, v in (self.cfg.get("accent_modes") or {}).items() if x != k}), self.aller(self.page, False))))
+            c.append(reglage(ic, "Accent du mode " + nom, None, droite=h))
+        c.append(reglage("sun-moon", "Thème Auto à heures fixes", "Clair entre ces heures, sombre le reste du temps ; vide = selon le soleil", droite=champ("theme_heures", "07:30-19:30", 150, heures)))
+        c.append(reglage("contrast", "Contraste", None, droite=deroulant([("0", "Normal"), ("1", "Renforcé"), ("2", "Élevé")],
+                         {False: "0", "moyen": "1", True: "2"}.get(cfg.get("contraste", False), "0"), lambda v: self.regler(contraste={"0": False, "1": "moyen", "2": True}[v]), 150)))
+        c.append(reglage("terminal", "Police à chasse fixe", "Timecode, terminal, journaux", droite=deroulant([("", "IBM Plex Mono"), ("JetBrains Mono", "JetBrains Mono"), ("Noto Sans Mono", "Noto Sans Mono"), ("DejaVu Sans Mono", "DejaVu Sans Mono")],
+                         cfg.get("police_mono") or "", lambda v: self.regler(police_mono=v), 190)))
+        c.append(reglage("rows-3", "Espacement des menus", None, droite=deroulant([("compact", "Compact"), ("normal", "Normal"), ("aere", "Aéré")], cfg.get("densite", "normal"), lambda v: self.regler(densite=v), 150)))
+        c.append(reglage("moon-star", "Lumière nocturne programmée", "Plus chaude entre ces heures, ex. 21:00-07:00 ; vide = à la main", droite=champ("nocturne_heures", "21:00-07:00", 150, heures)))
+        c.append(reglage("thermometer", "Intensité", None, droite=deroulant([("5000", "Légère"), ("4000", "Moyenne"), ("3200", "Forte"), ("2600", "Très forte")],
+                         str(cfg.get("nocturne_temp", 4000)), lambda v: self.regler(nocturne_temp=int(v)), 150)))
+        # ---- menu et panneaux
+        c.append(groupe_titre("Menu Démarrer et panneaux"))
+        c.append(reglage("layout-grid", "Menu Démarrer", None, droite=deroulant([("epingles", "Épinglés seuls"), ("recents", "Épinglés + récents"), ("categories", "Par catégories")],
+                         "categories" if cfg.get("menu_vue") == "categories" else ("recents" if cfg.get("menu_recommandes", True) else "epingles"),
+                         lambda v: self.regler(menu_vue="categories" if v == "categories" else "epingles", menu_recommandes=v != "epingles"), 200)))
+        c.append(reglage("columns-3", "Colonnes d'applis", None, droite=deroulant([("0", "Selon la taille"), ("4", "4"), ("5", "5"), ("6", "6"), ("7", "7"), ("8", "8")],
+                         str(cfg.get("menu_colonnes") or 0), lambda v: self.regler(menu_colonnes=int(v)), 160)))
+        c.append(reglage("rows-3", "Lignes d'applis épinglées", None, droite=deroulant([("0", "Toutes"), ("2", "2"), ("3", "3"), ("4", "4")], str(cfg.get("menu_lignes") or 0), lambda v: self.regler(menu_lignes=int(v)), 160)))
+        from .panneaux import TUILES_RAPIDES
+        ordre = [x for x in (cfg.get("centre_ordre") or []) if x in TUILES_RAPIDES] + [x for x in TUILES_RAPIDES if x not in (cfg.get("centre_ordre") or [])]
+        c.append(reglage("arrow-up-down", "Ordre des réglages rapides", "Flèches pour monter ou descendre une tuile"))
+        lb = boite(True, 2)
+        for i, n in enumerate(ordre):
+            r = boite(False, 6, "reglage"); r.append(label(n, hexpand=True, xalign=0))
+            def bouger(d, i=i):
+                L = list(ordre); j = i + d
+                if 0 <= j < len(L): L[i], L[j] = L[j], L[i]; self.regler(centre_ordre=L); self.aller(self.page, False)
+            r.append(bouton(None, "chevron-up", "plat", tip="Monter", rappel=lambda b=bouger: b(-1))); r.append(bouton(None, "chevron-down", "plat", tip="Descendre", rappel=lambda b=bouger: b(1)))
+            lb.append(r)
+        c.append(lb)
+        c.append(reglage("bell", "Position des notifications", None, droite=deroulant([("bas-droite", "En bas à droite"), ("haut-droite", "En haut à droite"), ("haut-centre", "En haut au centre")],
+                         cfg.get("notif_position", "bas-droite"), lambda v: self.regler(notif_position=v), 200)))
+        c.append(reglage("timer", "Durée des notifications", None, droite=deroulant([("3", "3 s"), ("6", "6 s"), ("10", "10 s"), ("20", "20 s")], str(cfg.get("notif_duree", 6)), lambda v: self.regler(notif_duree=int(v)), 150)))
+        # ---- connexion et verrouillage
+        c.append(groupe_titre("Connexion et verrouillage"))
+        c.append(reglage("user", "Photo et fond du compte", "Chaque compte a les siens sur l'écran de connexion", droite=bouton("Compte…", None, "fantome", rappel=lambda: self.aller("compte"))))
+        c.append(reglage("message-square", "Message sur l'écran verrouillé", "Ex. « Si trouvé : 06 12 34 56 78 »", droite=champ("connexion_message", "Message", 240)))
+        c.append(reglage("images", "Diaporama", "Les photos d'un dossier défilent en fond (12 au plus)", droite=dossier("connexion_diaporama", "Dossier du diaporama")))
+        # ---- profils et export
+        c.append(groupe_titre("Profils de personnalisation"))
+        P = dict(cfg.get("profils_perso") or {})
+        for nom in sorted(P):
+            h = boite(False, 6)
+            h.append(bouton("Appliquer", None, "fantome", rappel=lambda nom=nom: (self.regler(**{k: v for k, v in P[nom].items() if k in config.CLES_PERSO}), self.toast("Profil « %s » appliqué" % nom), self.aller(self.page, False))))
+            h.append(bouton(None, "trash-2", "plat", tip="Supprimer", rappel=lambda nom=nom: (self.regler(profils_perso={k: v for k, v in P.items() if k != nom}), self.aller(self.page, False))))
+            c.append(reglage("bookmark", nom, None, droite=h))
+        e = Gtk.Entry(placeholder_text="Nom, ex. Régie, Bureau, Présentation"); e.set_size_request(240, -1)
+        def garder(*_):
+            n = e.get_text().strip()
+            if not n: return
+            P[n] = {k: self.cfg.get(k) for k in config.CLES_PERSO}; self.regler(profils_perso=P); self.toast("Profil « %s » enregistré" % n); self.aller(self.page, False)
+        e.connect("activate", garder)
+        h = boite(False, 6); h.append(e); h.append(bouton("Enregistrer", None, "fantome", rappel=garder))
+        c.append(reglage("bookmark-plus", "Enregistrer l'apparence actuelle", None, droite=h))
+        def exporter():
+            d = Gtk.FileDialog(title="Exporter la personnalisation", initial_name="personnalisation-XIII.json")
+            def fin(d, r):
+                try:
+                    import json; f = d.save_finish(r).get_path()
+                    json.dump({"os_xiii_personnalisation": 1, "reglages": {k: self.cfg.get(k) for k in config.CLES_PERSO}, "profils": self.cfg.get("profils_perso") or {}}, open(f, "w"), ensure_ascii=False, indent=1)
+                    self.toast("Exporté : " + os.path.basename(f))
+                except Exception: pass
+            d.save(self.win, None, fin)
+        def importer():
+            d = Gtk.FileDialog(title="Importer une personnalisation")
+            def fin(d, r):
+                try:
+                    import json; x = json.load(open(d.open_finish(r).get_path()))
+                    if not x.get("os_xiii_personnalisation"): self.toast("Ce fichier n'est pas une personnalisation OS XIII"); return
+                    kw = {k: v for k, v in x.get("reglages", {}).items() if k in config.CLES_PERSO}
+                    kw["profils_perso"] = dict(self.cfg.get("profils_perso") or {}, **x.get("profils", {})); self.regler(**kw)
+                    self.toast("Personnalisation importée"); self.aller(self.page, False)
+                except Exception: self.toast("Import impossible")
+            d.open(self.win, None, fin)
+        h = boite(False, 6); h.append(bouton("Exporter…", "download", "fantome", rappel=exporter)); h.append(bouton("Importer…", "upload", "fantome", rappel=importer))
+        c.append(reglage("file-json", "Exporter ou importer", "Toute l'apparence dans un fichier, pour la retrouver sur un autre PC", droite=h))
 
     def p_theme(self, c, cle):
         cfg = self.cfg; p = theme.palette(cfg)

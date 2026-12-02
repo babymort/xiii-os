@@ -138,6 +138,12 @@ def comptes():
     return list(LightDM.UserList.get_instance().get_users())
 
 
+def diapos(u):
+    d = os.path.join(PUBLIC, u.get_name())
+    try: return sorted(os.path.join(d, f) for f in os.listdir(d) if f.startswith("diapo-"))
+    except OSError: return []
+
+
 def image_compte(u, quoi):
     """Photo ou fond publiés par la session (/var/lib/xiii/connexion/<compte>/), sinon ceux d'AccountsService."""
     for f in (os.path.join(PUBLIC, u.get_name(), quoi), (u.get_image() if quoi == "photo" else u.get_background())):
@@ -252,6 +258,19 @@ class Accueil(Gtk.Application):
             except Exception: pass
         l = Gtk.Label(label=(u.get_display_name() or u.get_name())[:1].upper()); l.add_css_class("avatar-grand" if taille > 60 else "avatar-petit"); return l
 
+    def diaporama(self, u):
+        """Les photos du dossier choisi défilent en fond, une toutes les 15 s, en fondu."""
+        if getattr(self, "_diapo", None): GLib.source_remove(self._diapo); self._diapo = None
+        L = diapos(u)
+        if not L: return
+        i = [0]
+        def suivante():
+            i[0] = (i[0] + 1) % len(L)
+            try: self.fond.set_filename(L[i[0]])
+            except Exception: pass
+            return True
+        self.fond.set_filename(L[0]); self._diapo = GLib.timeout_add_seconds(15, suivante)
+
     def choisir(self, u):
         if self.g.get_in_authentication(): self.g.cancel_authentication()
         self.u = u
@@ -265,6 +284,7 @@ class Accueil(Gtk.Application):
                 self.fond.set_paintable(Gdk.Texture.new_for_pixbuf(pb))
             else: self.fond.set_filename(f)
         except Exception: pass
+        self.diaporama(u)
         while self.b_comptes.get_first_child(): self.b_comptes.remove(self.b_comptes.get_first_child())
         if len(self.L) > 1:
             for x in self.L:

@@ -24,7 +24,7 @@ DEFAUTS = {
     "verrou_xiii": True, "verrou_widgets": ["meteo", "agenda", "batterie", "media"],      # écran verrouillé XIII (verrou.py)
     "langue": "", "osd_style": "android",              # indicateur de volume : android, pilule, ligne, rond, aucun                                     # interface : "" = langue du système, "fr", "en" (i18n.py)
     "barre_alignement": "centre",   # centre | gauche
-    "barre_style": "icones", "lanceur_sections": False, "barre_studio": False, "barre_modele": "", "alttab_style": "vignettes", "lanceur_style": "centre", "modes_affichage": "colonnes", "accent_fond": False, "icones_style": "xiii", "curseur_style": "xiii", "animations_douces": False, "sons_feutres": False, "centre_masquees": [],        # icones | onglets
+    "barre_style": "icones", "lanceur_sections": False, "barre_studio": False, "barre_modele": "", "alttab_style": "vignettes", "lanceur_style": "centre", "modes_affichage": "colonnes", "accent_fond": False, "icones_style": "xiii", "curseur_style": "xiii", "animations_douces": False, "sons_feutres": False, "centre_masquees": [], "barre_icones_px": 0, "horloge_fuseau2": "", "bureau_tri": "nom", "bureau_taille": "normale", "fen_arrondi": "", "fen_ombres": "", "fen_bordure": "", "fen_bordure_accent": True, "fen_boutons": "", "fen_transparence_inactives": 100, "accent_modes": {}, "theme_heures": "", "police_mono": "", "nocturne_heures": "", "menu_colonnes": 0, "menu_lignes": 0, "menu_recents_nb": 6, "centre_ordre": [], "notif_position": "bas-droite", "notif_duree": 6, "barre_droite_masquee": [], "barre_secondaires": "complete", "connexion_diaporama": "", "profils_perso": {},        # icones | onglets
     "indic_style": "icone",
     "fichiers_vue": "windows",
     "ia": "claude", "ia_largeur": 480, "maj_auto": True, "maj_vue": "",      # windows | mac | arbre
@@ -112,6 +112,16 @@ def charger():
             if c[k] == "sections": c["lanceur_sections"] = True
             c[k] = m[c[k]]
     return c
+
+# réglages d'apparence : ceux que gardent les profils de personnalisation et l'export (Paramètres › Personnalisation)
+CLES_PERSO = ("theme", "accent", "accent_fond", "accent_modes", "fond", "flou_panneaux", "icones_style", "curseur_style", "police", "police_mono", "taille_texte",
+              "contraste", "densite", "animations", "animations_douces", "sons_feutres", "theme_heures", "lumiere_nocturne", "nocturne_heures", "nocturne_temp",
+              "barre_modele", "barre_forme", "barre_position", "barre_taille", "barre_style", "barre_studio", "barre_icones_px", "barre_droite_masquee",
+              "barre_secondaires", "barre_auto", "horloge_24h", "haut_secondes", "horloge_fuseau2", "alttab_style", "lanceur_style", "lanceur_sections",
+              "modes_affichage", "connexion_modele", "connexion_message", "connexion_diaporama", "icones_bureau", "widgets_bureau", "bureau_tri", "bureau_taille",
+              "fen_arrondi", "fen_ombres", "fen_bordure", "fen_bordure_accent", "fen_boutons", "fen_transparence_inactives", "menu_taille", "menu_colonnes",
+              "menu_lignes", "menu_recents_nb", "menu_recommandes", "centre_masquees", "centre_ordre", "notif_position", "notif_duree")
+
 
 def enregistrer(c):
     os.makedirs(DOSSIER, exist_ok=True)

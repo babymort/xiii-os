@@ -1,7 +1,7 @@
 # OS XIII — le bureau : barre des tâches (bas, façon Windows 11), barre du haut (réglages rapides),
 # menu Démarrer avec catégories, panneaux rapides, notifications, fond d'écran, veille, lumière nocturne.
 # Application développée par Matthieu Lamotte.
-import os, shutil, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
+import os, re, shutil, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
@@ -195,7 +195,7 @@ class Shell(Gtk.Application):
         # bulles de notification
         self.bulles = Gtk.Window(application=self)
         couche(self.bulles, LS.Layer.OVERLAY, (B, R), {B: HB + 10, R: 10}, ns="xiii-bulles")
-        self.pile = boite(True, 8); self.bulles.set_child(self.pile)
+        self.pile = boite(True, 8); self.bulles.set_child(self.pile); self.placer_bulles()
         self.aligner_menu()
         self.vue_taches = vues.VueTaches(self); self.dispositions = vues.Dispositions(self); self.coins = vues.Coins(self)
         self.bureau = Bureau(self)
@@ -259,6 +259,7 @@ class Shell(Gtk.Application):
         if not hasattr(self, "barre"): return
         global HB
         HB = TAILLES_BARRE.get(self.cfg.get("barre_taille"), TAILLES_BARRE["normale"])[0]
+        if self.cfg.get("barre_icones_px"): HB = max(HB, int(self.cfg["barre_icones_px"]) + 18)
         T, B, L, R = LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT
         pos = self.position_barre(); style = self.cfg.get("barre_forme", "classique")
         vert = pos in ("gauche", "droite")
@@ -362,7 +363,7 @@ class Shell(Gtk.Application):
         return theme.imitation(self.cfg)
 
     def taille_icone(self):
-        t = TAILLES_BARRE.get(self.cfg.get("barre_taille"), TAILLES_BARRE["normale"])[1]
+        t = int(self.cfg.get("barre_icones_px") or 0) or TAILLES_BARRE.get(self.cfg.get("barre_taille"), TAILLES_BARRE["normale"])[1]
         return t + 12 if self.imit() == "macos" else t        # icônes du Dock plus grandes
 
     def basculer(self, nom):
@@ -580,6 +581,9 @@ class Shell(Gtk.Application):
         self.b_vue.set_child(ico("layout-dashboard", 19)); self.b_vue.connect("clicked", lambda *_: self.basculer("vue"))
         clic_droit(self.b_vue, lambda: self.basculer("dispositions"))
         self.taches = boite(False, 2)
+        dtb = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)        # appli glissée depuis le menu Démarrer sur un vide de la barre : épinglée au bout
+        dtb.connect("drop", lambda _t, v, *_: (GLib.idle_add(lambda: (self.epingler(v, True), False)[1]), True)[1] if str(v).endswith(".desktop") else False)
+        self.taches.add_controller(dtb)
         for x in (self.b_start, self.b_cherche, self.b_vue, self.taches): self.groupe.append(x)
         # droite : horloge + notifications
         droite = boite(False, 2, margin_end=8)
@@ -612,11 +616,20 @@ class Shell(Gtk.Application):
             cbu = Gtk.Button(); cbu.add_css_class("coin-bureau"); cbu.set_size_request(8, -1); cbu.set_tooltip_text("Afficher le bureau (Super + D)")
             cbu.connect("clicked", lambda *_: (self.fermer(), self.afficher_bureau())); droite.append(cbu)
         self.cb = cb; self.droite = droite
-        self.placer_barre(); self.maj_barre_tournage()
+        self.placer_barre(); self.maj_barre_tournage(); self.zone_droite()
         im = self.imit()
         if im == "onze": IB.barre_onze(self)
         elif im == "macos": IB.barre_mac(self)
         self.barre.set_child(cb)
+
+    ZONE_DROITE = [("etat", "Wi-Fi, son, batterie"), ("date", "Date"), ("heure", "Heure"), ("cloche", "Notifications")]
+
+    def zone_droite(self):
+        """Éléments de droite de la barre affichés ou non (Paramètres › Personnalisation)."""
+        m = set(self.cfg.get("barre_droite_masquee") or [])
+        self.zone_notif.set_visible("etat" not in m); self.l_date.set_visible("date" not in m)
+        self.b_heure.set_visible(not ("heure" in m and "date" in m)); self.l_heure.set_visible("heure" not in m)
+        self.b_cloche.set_visible("cloche" not in m)
 
     def placer_barre(self):
         cb = self.cb
@@ -1087,6 +1100,8 @@ class Shell(Gtk.Application):
         from .modes import PAR_CLE
         k = k if k in PAR_CLE else "classique"
         self.vue_mode.appliquer(k)
+        if (self.cfg.get("accent_modes") or {}) and not premier:          # accent par mode : le thème suit le mode
+            theme.appliquer_systeme(self.cfg); self.p = theme.palette(self.cfg); self.css.load_from_string(theme.css_shell(self.cfg))
         self.visibilite_barre(k)
         self.bureau.w.set_visible(k == "classique" and bool(self.cfg.get("icones_bureau", True) or self.cfg.get("widgets_bureau")))
         prof = PAR_CLE[k][4]
@@ -1558,20 +1573,35 @@ class Shell(Gtk.Application):
         os.makedirs(d, exist_ok=True); os.chmod(d, 0o755)
         face = os.path.expanduser("~/.face")
         sig = json.dumps([fond, os.path.getmtime(fond) if os.path.exists(fond) else 0, os.path.getmtime(face) if os.path.exists(face) else 0])
-        try:
-            if open(os.path.join(d, ".sig")).read() == sig: return
-        except OSError: pass
+        try: deja = open(os.path.join(d, ".sig")).read() == sig
+        except OSError: deja = False
         from gi.repository import GdkPixbuf
         try:
-            if os.path.exists(fond) and not fond.lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
+            if deja: pass
+            elif os.path.exists(fond) and not fond.lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
                 pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(fond, 1920, 1920, True); pb.savev(os.path.join(d, "fond.tmp"), "jpeg", ["quality"], ["88"])
                 os.replace(os.path.join(d, "fond.tmp"), os.path.join(d, "fond")); os.chmod(os.path.join(d, "fond"), 0o644)
-            if os.path.exists(face):
+            if os.path.exists(face) and not deja:
                 pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(face, 256, 256, True); pb.savev(os.path.join(d, "photo.tmp"), "png", [], [])
                 os.replace(os.path.join(d, "photo.tmp"), os.path.join(d, "photo")); os.chmod(os.path.join(d, "photo"), 0o644)
             open(os.path.join(d, ".sig"), "w").write(sig)
         except Exception as e:
             print("connexion :", e, file=sys.stderr)
+        # diaporama de l'écran de connexion / verrouillage : jusqu'à 12 photos du dossier choisi, copiées en petit
+        src = os.path.expanduser(self.cfg.get("connexion_diaporama") or "")
+        L = sorted(os.path.join(src, f) for f in os.listdir(src) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")))[:12] if os.path.isdir(src) else []
+        sigd = json.dumps([(f, os.path.getmtime(f)) for f in L])
+        try:
+            if open(os.path.join(d, ".sig-diapo")).read() == sigd: return
+        except OSError: pass
+        for f in os.listdir(d):
+            if f.startswith("diapo-"): os.remove(os.path.join(d, f))
+        for i, f in enumerate(L):
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 1920, 1920, True); pb.savev(os.path.join(d, "diapo-%02d" % i), "jpeg", ["quality"], ["85"])
+                os.chmod(os.path.join(d, "diapo-%02d" % i), 0o644)
+            except Exception: pass
+        open(os.path.join(d, ".sig-diapo"), "w").write(sigd)
 
     def compter_temps(self):
         """Temps d'écran : 30 s de plus pour l'appli au premier plan (pas quand l'écran est verrouillé)."""
@@ -1652,7 +1682,14 @@ class Shell(Gtk.Application):
         h = n.strftime(fmt)
         if h != self.l_heure.get_text():
             self.l_heure.set_text(h)
-            self.l_date.set_text(n.strftime("%d/%m/%Y") if self.imit() == "onze" else "%d %s %d" % (n.day, MOIS[n.month - 1], n.year))
+            d = n.strftime("%d/%m/%Y") if self.imit() == "onze" else "%d %s %d" % (n.day, MOIS[n.month - 1], n.year)
+            z = self.cfg.get("horloge_fuseau2")                  # deuxième fuseau horaire sous l'heure : « New York 08:14 »
+            if z:
+                try:
+                    from zoneinfo import ZoneInfo
+                    d = "%s %s" % (z.split("/")[-1].replace("_", " "), datetime.datetime.now(ZoneInfo(z)).strftime("%H:%M" if self.cfg["horloge_24h"] else "%I:%M %p"))
+                except Exception: pass
+            self.l_date.set_text(d)
         if getattr(self, "menus_mac", None): self.menus_mac.tic()
         if self.fenetres: self.maj_titre()
         if n.minute != getattr(self, "_minute_alarme", None):          # alarmes d'Horloge XIII : la barre veille, appli fermée ou non
@@ -1707,9 +1744,18 @@ class Shell(Gtk.Application):
         self.pile.prepend(c)
         while len(self._enfants(self.pile)) > 3: self.pile.remove(self.pile.get_last_child())
         self.bulles.present()
-        delai = n.delai if n.delai and n.delai > 0 else (12000 if n.urgence >= 2 else 6000)
+        delai = n.delai if n.delai and n.delai > 0 else (12000 if n.urgence >= 2 else int(self.cfg.get("notif_duree", 6)) * 1000)
         if n.urgence < 2 or n.delai > 0:
             GLib.timeout_add(delai, lambda: (self.retirer_bulle(n.id), False)[1])
+
+    def placer_bulles(self):
+        """Position des notifications : bas droite (défaut), haut droite, haut centre (Paramètres › Personnalisation)."""
+        HB = TAILLES_BARRE.get(self.cfg.get("barre_taille"), TAILLES_BARRE["normale"])[0]
+        pos = self.cfg.get("notif_position", "bas-droite"); w = self.bulles
+        for e in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT): LS.set_anchor(w, e, False); LS.set_margin(w, e, 0)
+        if pos == "haut-droite": LS.set_anchor(w, LS.Edge.TOP, True); LS.set_anchor(w, LS.Edge.RIGHT, True); LS.set_margin(w, LS.Edge.TOP, 44); LS.set_margin(w, LS.Edge.RIGHT, 10)
+        elif pos == "haut-centre": LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 44)
+        else: LS.set_anchor(w, LS.Edge.BOTTOM, True); LS.set_anchor(w, LS.Edge.RIGHT, True); LS.set_margin(w, LS.Edge.BOTTOM, HB + 10); LS.set_margin(w, LS.Edge.RIGHT, 10)
 
     def _enfants(self, b):
         L = []; c = b.get_first_child()
@@ -1753,13 +1799,18 @@ class Shell(Gtk.Application):
         if (ancien.get("barre_position"), ancien.get("barre_forme"), ancien.get("barre_alignement"), ancien.get("dock_masquage"), ancien.get("barre_taille"), ancien.get("barre_auto"), ancien.get("barre_studio")) != (cfg.get("barre_position"), cfg.get("barre_forme"), cfg.get("barre_alignement"), cfg.get("dock_masquage"), cfg.get("barre_taille"), cfg.get("barre_auto"), cfg.get("barre_studio")):
             self.positionner_barre()
             if ancien.get("barre_taille") != cfg.get("barre_taille"): self.maj_taches()
+        if ancien.get("barre_icones_px") != cfg.get("barre_icones_px"): self.positionner_barre(); self.maj_taches()
+        if ancien.get("notif_position") != cfg.get("notif_position"): self.placer_bulles()
+        if ancien.get("barre_droite_masquee") != cfg.get("barre_droite_masquee"): self.zone_droite()
+        if any(ancien.get(k) != cfg.get(k) for k in ("menu_taille", "menu_colonnes", "menu_lignes", "menu_recents_nb")) and "demarrer" in self.panneaux:
+            w, _o = self.panneaux["demarrer"]; self.menu = MenuDemarrer(self); w.set_child(self.menu.widget); self.panneaux["demarrer"] = (w, self.menu)
         if any(ancien.get(k) != cfg.get(k) for k in ("profil", "mode_tournage", "barre_tournage", "barre_position")): self.maj_barre_tournage()
         if getattr(self, "mica", None) and any(ancien.get(k) != cfg.get(k) for k in ("flou_panneaux", "fond", "theme", "imitation_apparence", "accent", "vieux_pc")):
             GLib.timeout_add(400, lambda: (self.mica.tout(), False)[1])
         if getattr(self, "ecrans", None) and any(ancien.get(k) != cfg.get(k) for k in ("ecran_principal", "barre_tous_ecrans", "modes_ecrans", "barre_applis_ecrans", "barre_masquee", "barre_modes_masquee", "theme", "barre_taille")):
             self.ecrans.maj()
         if ancien.get("automatisations") != cfg.get("automatisations") and getattr(self, "auto", None): GLib.idle_add(lambda: (self.auto.configurer(), False)[1])
-        if ancien.get("bureau_piles") != cfg.get("bureau_piles") and hasattr(self, "bureau"): GLib.idle_add(lambda: (self.bureau.remplir(), False)[1])
+        if any(ancien.get(k) != cfg.get(k) for k in ("bureau_piles", "bureau_tri", "bureau_taille")) and hasattr(self, "bureau"): GLib.idle_add(lambda: (self.bureau.remplir(), False)[1])
         if any(ancien.get(k) != cfg.get(k) for k in ("concentration", "concentration_fin", "concentration_modes")):
             GLib.idle_add(lambda: (self.maj_concentration(), False)[1])
         if hasattr(self, "ile") and any(ancien.get(k) != cfg.get(k) for k in ("ile_survol", "ile_minuteur", "ile_tally", "ile_media", "ile_meteo")): self.ile.maj()
@@ -1867,7 +1918,11 @@ class Shell(Gtk.Application):
         else: self.arreter("presse_sync")
         self.extraits_auto(c)
         self.suivre_badges_sites()
-        if c["lumiere_nocturne"]:
+        h = c.get("nocturne_heures") or ""
+        if re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", h) and not c["lumiere_nocturne"]:       # programmée : chaude le soir, neutre le matin
+            a, b = h.split("-"); t = int(c["nocturne_temp"])
+            self.processus("nuit", ["wlsunset", "-t", str(t), "-T", "6500", "-s", a, "-S", b, "-d", "1200"])
+        elif c["lumiere_nocturne"]:
             t = int(c["nocturne_temp"]); self.processus("nuit", ["wlsunset", "-t", str(t), "-T", str(t + 1), "-S", "00:00", "-s", "23:59", "-d", "60"])
         else:
             self.arreter("nuit")
@@ -2078,6 +2133,7 @@ class MenuDemarrer:
     def __init__(self, shell):
         self.shell = shell
         lg, ht, self.COLS = self.TAILLES.get(shell.cfg.get("menu_taille", "normal"), self.TAILLES["normal"])
+        if shell.cfg.get("menu_colonnes"): self.COLS = int(shell.cfg["menu_colonnes"]); lg = max(lg, self.COLS * 96 + 48)
         w = boite(True, 12, "panneau"); w.set_size_request(lg, ht); self.widget = w
         self.recherche = Gtk.Entry(placeholder_text="Rechercher des applications, des paramètres, des fichiers…", hexpand=True)
         self.recherche.add_css_class("recherche")
@@ -2202,7 +2258,8 @@ class MenuDemarrer:
         sig = (tuple(self.shell.cfg["menu_epingles"]), getattr(self.shell, "_gen_apps", 0))
         if force or sig != getattr(self, "_sig_ep", None):
             self._sig_ep = sig; vider(self.grille_ep)
-            for i in self.shell.cfg["menu_epingles"]:
+            nmax = int(self.shell.cfg.get("menu_lignes") or 0) * self.COLS or 999        # lignes d'applis épinglées affichées
+            for i in [x for x in self.shell.cfg["menu_epingles"] if apps.par_id(x)][:nmax]:
                 a = apps.par_id(i)
                 if a: self.grille_ep.append(self.tuile_app(a))
         if not self.shell.cfg["menu_recommandes"]:
@@ -2210,7 +2267,7 @@ class MenuDemarrer:
         self.bloc_rec.set_visible(True)
         def lire():
             L = []
-            for f in apps.recents(6):
+            for f in apps.recents(int(self.shell.cfg.get("menu_recents_nb") or 6)):
                 try: L.append((f, os.path.getmtime(f)))
                 except OSError: L.append((f, None))
             return L

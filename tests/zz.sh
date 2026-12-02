@@ -1065,6 +1065,25 @@ config.modifier(_histo=False, alttab_style='eventail', lanceur_style='sections',
 c=config.charger(); ok=(c['alttab_style'],c['lanceur_style'],c['lanceur_sections'],c['theme'],c['modes_affichage'])==('vignettes','centre',True,'sombre','colonnes')
 print(('OK        ' if ok else 'ÉCHEC     ')+'styles en double retirés : anciens choix rangés sur les styles gardés %s' % ((c['alttab_style'],c['lanceur_style'],c['theme'],c['modes_affichage']),))
 config.modifier(_histo=False, lanceur_sections=False)" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os, datetime; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import config, theme
+try:
+  c = config.modifier(_histo=False, fen_boutons="gauche-sans", fen_arrondi="4", fen_ombres="aucune", contraste="moyen", police_mono="DejaVu Sans Mono", accent_modes={"production": "#3fb950"}, mode_bureau="production")
+  theme.appliquer_systeme(c)
+  rc = open(os.path.expanduser("~/.config/labwc/rc.xml")).read()
+  p = theme.palette(c); css = theme.css_shell(c)
+  n = datetime.datetime.now(); h = "%02d:00-%02d:59" % (n.hour, n.hour)
+  config.modifier(_histo=False, theme_heures=h); jour1 = theme.jour(); config.modifier(_histo=False, theme_heures="00:00-00:01" if n.hour else "23:00-23:01"); jour2 = theme.jour()
+  ok = "close,max:" in rc and "<cornerRadius>4<" in rc and p["accent"] == "#3fb950" and "DejaVu Sans Mono" in css and jour1 and not jour2
+  print(("OK        " if ok else "ÉCHEC     ") + "réglages fins : boutons à gauche %s, coins 4 px %s, accent du mode %s, police mono %s, thème à heures fixes %s/%s"
+        % ("close,max:" in rc, "<cornerRadius>4<" in rc, p["accent"], "DejaVu Sans Mono" in css, jour1, jour2))
+except Exception as e:
+  import traceback; print("ÉCHEC     réglages fins : %r" % e); traceback.print_exc(file=sys.stdout)
+finally:
+  config.modifier(_histo=False, fen_boutons="", fen_arrondi="", fen_ombres="", contraste=False, police_mono="", accent_modes={}, mode_bureau="classique", theme_heures="")
+  theme.appliquer_systeme(config.charger())
+PY
 grep -q Traceback /out/parametres-styles.log && echo "PLANTAGE  Paramètres › Personnalisation (galerie de styles)" >> $R || echo "OK        Paramètres › Personnalisation : galerie de styles" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys; sys.path.insert(0, "/usr/lib/xiii")

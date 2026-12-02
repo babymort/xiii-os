@@ -70,7 +70,12 @@ class Bureau:
     def remplir(self):
         vider(self.grille)
         try:
-            noms = sorted((n for n in os.listdir(self.dossier) if not n.startswith(".")), key=lambda n: (not os.path.isdir(os.path.join(self.dossier, n)), n.lower()))
+            tri = self.shell.cfg.get("bureau_tri", "nom")              # nom | date | type (Paramètres › Personnalisation)
+            def cle(n):
+                p = os.path.join(self.dossier, n)
+                k = -os.path.getmtime(p) if tri == "date" else os.path.splitext(n)[1].lower() if tri == "type" else ""
+                return (not os.path.isdir(p), k, n.lower())
+            noms = sorted((n for n in os.listdir(self.dossier) if not n.startswith(".")), key=cle)
         except OSError:
             noms = []
         mode = self.shell.cfg.get("bureau_piles", "")
@@ -107,14 +112,15 @@ class Bureau:
         return b
 
     def icone(self, p):
-        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); b.add_css_class("icone-bureau"); b.set_size_request(92, 84)
+        tx = {"petite": (72, 32), "grande": (120, 64)}.get(self.shell.cfg.get("bureau_taille"), (92, 44))
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); b.add_css_class("icone-bureau"); b.set_size_request(tx[0], tx[0] - 8)
         nom = os.path.basename(p); gicon = None
         if p.endswith(".desktop"):
             try:
                 a = Gio.DesktopAppInfo.new_from_filename(p); gicon = a.get_icon(); nom = a.get_display_name()
             except Exception:
                 a = None
-        b.append(gicon_image(gicon or apps.icone_fichier(p), 44))
+        b.append(gicon_image(gicon or apps.icone_fichier(p), tx[1]))
         l = label(nom, "app-nom", xalign=0.5, wrap=True, ellipsize=True, largeur=12); l.set_lines(2); b.append(l)
         b.set_tooltip_text(nom)
         g = Gtk.GestureClick(); g.connect("pressed", lambda gg, n, x, y: self.ouvrir(p) if n == 2 else None); b.add_controller(g)

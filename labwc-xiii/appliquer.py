@@ -24,7 +24,7 @@ def inclure(fichier, apres_ligne):
 
 # réglages <xiii>…</xiii> de rc.xml
 modifier("include/config/rcxml.h", "\tint gap;\n", "\tint gap;\n\n\t/* OS XIII */\n\tbool xiii_animations;\n\tint xiii_anim_ms;\n\tbool xiii_ontop_frame;\n"
-         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n\tbool xiii_snap_groups;\n\tbool xiii_desktops_primary_only;\n\tbool xiii_desktops_per_output;\n")
+         "\tchar *xiii_ontop_color;\n\tbool xiii_shake;\n\tchar *xiii_maximize_hover_cmd;\n\tbool xiii_snap_groups;\n\tbool xiii_desktops_primary_only;\n\tbool xiii_desktops_per_output;\n\tint xiii_inactive_opacity;\n")
 modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "animations.xiii")) {\n\t\tset_bool(content, &rc.xiii_animations);\n'
          '\t} else if (!strcasecmp(nodename, "animationDuration.xiii")) {\n\t\trc.xiii_anim_ms = atoi(content);\n'
@@ -35,10 +35,11 @@ modifier("src/config/rcxml.c", '\t} else if (!strcmp(nodename, "gap.core")) {',
          '\t} else if (!strcasecmp(nodename, "snapGroups.xiii")) {\n\t\tset_bool(content, &rc.xiii_snap_groups);\n'
          '\t} else if (!strcasecmp(nodename, "desktopsPrimaryOnly.xiii")) {\n\t\tset_bool(content, &rc.xiii_desktops_primary_only);\n'
          '\t} else if (!strcasecmp(nodename, "desktopsPerOutput.xiii")) {\n\t\tset_bool(content, &rc.xiii_desktops_per_output);\n'
+         '\t} else if (!strcasecmp(nodename, "inactiveOpacity.xiii")) {\n\t\trc.xiii_inactive_opacity = atoi(content);\n'
          '\t} else if (!strcmp(nodename, "gap.core")) {')
 modifier("src/config/rcxml.c", "\trc.gap = 0;\n", '\trc.gap = 0;\n\trc.xiii_animations = true;\n\trc.xiii_anim_ms = 200;\n\trc.xiii_ontop_frame = true;\n'
          '\txstrdup_replace(rc.xiii_ontop_color, "#f0b378");\n\trc.xiii_shake = true;\n\tzfree(rc.xiii_maximize_hover_cmd);\n'
-         '\trc.xiii_snap_groups = true;\n\trc.xiii_desktops_primary_only = false;\n\trc.xiii_desktops_per_output = false;\n')
+         '\trc.xiii_snap_groups = true;\n\trc.xiii_desktops_primary_only = false;\n\trc.xiii_desktops_per_output = false;\n\trc.xiii_inactive_opacity = 100;\n')
 modifier("src/meson.build", "  'workspaces.c',\n", "  'workspaces.c',\n  'xiii.c',\n  'xiii-bureau.c',\n")
 
 # animations : ouverture (et retour d'une fenêtre réduite), réduction

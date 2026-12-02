@@ -375,6 +375,8 @@ class Centre(Panneau):
         ]
         self._t_profil = T[7]
         cachees = set(c.get("centre_masquees") or [])            # réglages rapides modulables (Paramètres › Personnalisation)
+        ordre = c.get("centre_ordre") or []                         # ordre choisi dans Paramètres › Personnalisation
+        T = sorted(T, key=lambda x: ordre.index(x._nom) if getattr(x, "_nom", None) in ordre else 100 + T.index(x))
         for t in T:
             if getattr(t, "_nom", None) not in cachees: self.grille.append(t)
         self.r_lum.set_visible(lum is not None)

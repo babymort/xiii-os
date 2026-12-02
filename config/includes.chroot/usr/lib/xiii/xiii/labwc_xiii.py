@@ -54,7 +54,7 @@ def regler(rc=RC, recharger=True, **kv):
 def synchro(cfg, rc=RC, recharger=True):
     """Aligne labwc-XIII sur les réglages d'OS XIII : animations (Paramètres › Apparence et Accessibilité), couleur d'accent."""
     return regler(rc, recharger, animations=bool(cfg.get("animations", True) and cfg.get("animations_fenetres", True)),
-                  ontopColor=cfg.get("accent") or "#f0b378")
+                  ontopColor=cfg.get("accent") or "#f0b378", inactiveOpacity=int(cfg.get("fen_transparence_inactives") or 100))
 
 
 def scene_active():

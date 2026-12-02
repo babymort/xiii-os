@@ -198,6 +198,7 @@ class Ecrans:
                 a = apps.pour_fenetre(f.app_id); cle = a.get_id() if a else ("x:" + (f.app_id or f.titre))
                 groupes.setdefault(cle, []).append(f); info[cle] = a
             ordre = [p for p in sh.cfg["epingles"] if apps.par_id(p)] + [k for k in groupes if k not in sh.cfg["epingles"]]
+            if sh.cfg.get("barre_secondaires") == "reduite": ordre = [k for k in ordre if groupes.get(k)]     # écrans secondaires : applis ouvertes seulement
             L = []
             for cle in ordre:
                 a = info.get(cle) or (apps.par_id(cle) if not cle.startswith("x:") else None)

@@ -108,6 +108,13 @@ def rgba(h, a):
 def jour():
     """Vrai entre le lever et le coucher du soleil (thème Auto), d'après la position météo ; sinon 7 h – 19 h."""
     import datetime, math
+    try:                                                   # heures fixes choisies (Paramètres › Personnalisation) : « 07:30-19:00 »
+        from . import config
+        h = config.charger().get("theme_heures") or ""
+        if re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", h):
+            n = datetime.datetime.now().strftime("%H:%M"); a, b = h.split("-")
+            return a <= n < b
+    except Exception: pass
     try:
         from . import config
         c = config.charger(); lat, lon = float(c.get("meteo_lat", 48.85)), float(c.get("meteo_lon", 2.35))
@@ -188,12 +195,14 @@ def palette(cfg):
     if s.get("imitation") and A.lower() == "#f0b378": A = s["acc_defaut"]      # accent d'origine du système imité
     if t in ("sobre", "sobrec") and A.lower() == "#f0b378":
         A = "#ff8a3d" if t == "sobre" else "#c2570c"  # accents du thème Sobre de la suite
+    A = (cfg.get("accent_modes") or {}).get(cfg.get("mode_bureau")) or A     # accent propre à chaque mode (Production orange, Fiction violet…)
     clair = s.get("clair", False)
     verre = cfg.get("transparence", True) and s.get("verre", False)
     contraste = cfg.get("contraste", False)
     al = (".78" if s.get("liquide") else ".93") if verre else "1"
     p = dict(theme=t, fond=s["fond"], panneau=rgba(s["panneau"], al) if not s["panneau"].startswith("rgba") else s["panneau"], panneau_plein=s["panneau"],
-             carte=s["carte"], carte2=s["carte2"], texte=s["texte"], attenue=s["attenue"] if not contraste else s["texte"], bord=s["bord"] if not contraste else rgba(s["texte"] if s["texte"].startswith("#") else "#888888", .55),
+             carte=s["carte"], carte2=s["carte2"], texte=s["texte"], attenue=s["attenue"] if not contraste else s["texte"] if contraste is True else melange(s["attenue"], s["texte"], .5),
+             bord=s["bord"] if not contraste else rgba(s["texte"] if s["texte"].startswith("#") else "#888888", .55 if contraste is True else .3),
              survol=rgba("#000000" if clair else "#ffffff", .06), ombre="rgba(60,40,20,0.18)" if clair else "rgba(0,0,0,0.50)",
              accent_texte=lisible(A, s["carte"] if s["carte"].startswith("#") else s["fond"]), clair=clair)
     # textes atténués toujours lisibles (ZZ : Régie nuit, Game Boy, Pellicule étaient sous le seuil)
@@ -206,7 +215,7 @@ def palette(cfg):
              police=s.get("police") or cfg.get("police", "IBM Plex Sans"),
              anim="none" if not cfg.get("animations", True) else "all 220ms cubic-bezier(0.2, 0, 0, 1)" if cfg.get("animations_douces") else "all 150ms ease",
              densite={"compact": .7, "aere": 1.35}.get(cfg.get("densite", "normal"), 1.0),
-             fort=s.get("fort", False) or contraste, phosphore=s.get("phosphore", False), neon=s.get("neon", False), pixel=s.get("pixel", False),
+             fort=s.get("fort", False) or contraste is True, mono=cfg.get("police_mono") or "IBM Plex Mono", phosphore=s.get("phosphore", False), neon=s.get("neon", False), pixel=s.get("pixel", False),
              arcenciel=s.get("arcenciel", False), acc2=s.get("acc2") or melange(A, "#ff7a30", .45), liquide=bool(s.get("liquide")) and cfg.get("animations", True) is not None)
     # glassglow (Sombre, Clair, Cyberpunk, Rainbow, perso vitré) : barres et panneaux en verre teinté de l'accent, lueur ambre
     g1, g2 = melange(A, "#f0b429", .45), melange(A, "#ff8a3d", .45)
@@ -296,7 +305,7 @@ label {{ color: {p['texte']}; }}
 .onglet-mode {{ border-radius: 999px; padding: 6px 16px; background: transparent; border: none; }}
 .onglet-mode.actif {{ background: {p['accent']}; }}
 .onglet-mode.actif label {{ color: {p['sur_accent']}; }}
-.timecode-geant {{ font-family: "IBM Plex Mono", monospace; font-size: 42px; font-weight: 700; color: {p['accent_texte']}; }}
+.timecode-geant {{ font-family: "{p['mono']}", monospace; font-size: 42px; font-weight: 700; color: {p['accent_texte']}; }}
 .carte-jeu {{ background: {p['panneau_verre'] if p['verre'] else p['carte']}; border: 2px solid {p['bord']}; border-radius: 22px; padding: 24px; transition: all 150ms ease; }}
 .carte-jeu:hover, .carte-jeu:focus-visible {{ border-color: {p['accent']}; box-shadow: 0 0 24px alpha({p['accent']}, .45); }}
 .sel-mode {{ background: alpha({p['texte']}, .06); border-radius: 999px; padding: 2px; }}
@@ -374,7 +383,7 @@ window.xiii-surface {{ background: transparent; }}
 .barre-pilule {{ border-radius: 999px; padding: 0 10px; }}
 .barre-pilule .tb-ind.actif {{ min-width: 16px; min-height: 3px; border-radius: 2px; background: {p['accent']}; }}
 .barre-tc {{ padding: 0 10px; margin: 4px 4px; border-radius: 6px; background: alpha({p['texte']},0.06); }}
-.barre-tc-l {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; }}
+.barre-tc-l {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; }}
 .barre-rec {{ color: #e5484d; font-size: 12px; }}
 .alttab-carte {{ padding: 14px 10px; border-radius: 12px; border: 2px solid transparent; }}
 .alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
@@ -405,12 +414,12 @@ button.tb.rebond {{ animation: xiii-rebond 900ms ease-in-out infinite; }} .barre
 .ile.ile-minuteur {{ border-color: alpha({p['accent']},0.8); }} .ile.ile-fini {{ border-color: alpha({p['accent']},1); background: alpha({p['accent']},0.35); }}
 .ile.ile-programme {{ border-color: #e5534b; box-shadow: 0 0 0 2px alpha(#e5534b,0.55), 0 8px 28px alpha(black,0.45); }} .ile.ile-preview {{ border-color: #3fb950; }}
 .ile-pastille {{ min-width: 8px; min-height: 8px; border-radius: 6px; background: #e5534b; }} .ile-pastille.preview {{ background: #3fb950; }}
-.ile-chrono {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; }}
+.ile-chrono {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; }}
 .ile {{ background: alpha(#0c0b0a,0.94); border-radius: 22px; padding: 6px 16px; border: 1px solid alpha({p['texte']},0.10); box-shadow: 0 8px 28px alpha(black,0.45);
         transition: padding 220ms ease, border-radius 220ms ease; }}
 .ile.ile-ouverte {{ border-radius: 26px; padding: 12px 18px; }}
 .ile.ile-rec {{ border-color: alpha(#e5534b,0.8); }} .ile.ile-media {{ border-color: alpha({p['accent']},0.45); }}
-.ile-compacte {{ min-height: 26px; }} .ile-texte {{ font-weight: 600; font-size: 13px; }} .ile-heure {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; color: alpha({p['texte']},0.75); }}
+.ile-compacte {{ min-height: 26px; }} .ile-texte {{ font-weight: 600; font-size: 13px; }} .ile-heure {{ font-family: "{p['mono']}", monospace; font-size: 13px; color: alpha({p['texte']},0.75); }}
 .ile-logo {{ font-size: 14px; }} .ile-grande {{ margin-top: 8px; margin-bottom: 4px; }}
 .ile-carte {{ border-radius: 12px; padding: 4px 10px; background: alpha({p['texte']},0.07); }}
 .coin-bureau {{ min-width: 8px; padding: 0; margin: 4px 0 4px 6px; border-radius: 6px; background: transparent; border-left: 1px solid alpha({p['texte']},0.18); box-shadow: none; }}
@@ -480,10 +489,10 @@ button.tuile.on label {{ color: {p['sur_accent']}; }}
 .notif-app {{ font-size: 13px; color: {p['attenue']}; font-weight: 600; }}
 .notif-titre {{ font-weight: 600; }}
 .notif-corps {{ color: {p['attenue']}; font-size: 13px; }}
-.niveau {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; color: {p['attenue']}; min-width: 38px; }}
+.niveau {{ font-family: "{p['mono']}", monospace; font-size: 13px; color: {p['attenue']}; min-width: 38px; }}
 .grand {{ font-size: 34px; font-weight: 700; }}
 .meteo-grand {{ font-size: 40px; font-weight: 300; }}
-.timecode {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; color: {p['accent_texte']}; background: alpha({p['accent']},0.10); border-radius: 5px; padding: 1px 8px; }}
+.timecode {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; color: {p['accent_texte']}; background: alpha({p['accent']},0.10); border-radius: 5px; padding: 1px 8px; }}
 .voile-vue {{ background: rgba(0,0,0,0.55); }}
 .vue-active {{ border-color: {p['accent']}; }}
 .dispo-cadre {{ background: {p['carte2']}; border: 1px solid {p['bord']}; border-radius: 6px; }}
@@ -534,8 +543,8 @@ button.vignette {{ padding: 3px; border-radius: {p['rayon_petit']}; border: 2px 
 button.vignette.sel {{ border-color: {p['accent']}; }}
 button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .apercu-theme {{ border-radius: {p['rayon_petit']}; border: 1px solid {p['bord']}; }}
-.mono {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; }}
-.journal {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
+.mono {{ font-family: "{p['mono']}", monospace; font-size: 13px; }}
+.journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
 """ + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "")
@@ -850,15 +859,21 @@ selection-foreground={h(p['sur_accent'])}
     foot = os.path.join(conf, "foot", "foot.ini")
     try: ft = open(foot).read()
     except OSError: ft = "font=IBM Plex Mono:size=11\npad=10x8\n"
+    ft0 = ft
     if "xiii-couleurs.ini" not in ft:
         ft = re.sub(r"\[colors\][^\[]*", "", ft).rstrip() + "\ninclude=%s\n" % os.path.join(conf, "foot", "xiii-couleurs.ini")
-        _ecrire(foot, ft)
+    if cfg.get("police_mono"): ft = re.sub(r"(?m)^font=[^:\n]*", "font=" + cfg["police_mono"], ft)
+    if ft != ft0: _ecrire(foot, ft)
     # fenêtres (labwc) : thème XIII aux couleurs du thème, ou thème complet Façon Windows 11 / macOS
     titre_fond = melange(pan, p["fond"], .5)
+    bw = {"aucune": 0, "fine": 1, "marquee": 3}.get(cfg.get("fen_bordure"), 1 if p['rayon'] != '0px' else 2)
+    sa = {"aucune": 0, "legere": 10, "marquee": 28}.get(cfg.get("fen_ombres"), 0 if p['rayon'] == '0px' else 18)
+    si = {"aucune": 0, "legere": 5, "marquee": 16}.get(cfg.get("fen_ombres"), 0 if p['rayon'] == '0px' else 10)
+    bord_actif = A if cfg.get("fen_bordure_accent", True) else bord
     if imit:
         IMIT.ecrire_theme_labwc(imit, p, _ecrire)
         _ecrire(f"{conf}/labwc/themerc-override", "# Façon %s : tout est dans ~/.local/share/themes\n" % IMIT.NOMS[imit])
-    else: _ecrire(f"{conf}/labwc/themerc-override", f"""window.active.border.color: {A}
+    else: _ecrire(f"{conf}/labwc/themerc-override", f"""window.active.border.color: {bord_actif}
 window.inactive.border.color: {bord}
 window.active.title.bg.color: {titre_fond}
 window.inactive.title.bg.color: {titre_fond}
@@ -875,9 +890,9 @@ osd.bg.color: {pan}
 osd.border.color: {A}
 osd.label.text.color: {p['texte']}
 window.switcher.width: 600
-border.width: {1 if p['rayon'] != '0px' else 2}
-window.active.shadow.size: {0 if p['rayon'] == '0px' else 18}
-window.inactive.shadow.size: {0 if p['rayon'] == '0px' else 10}
+border.width: {bw}
+window.active.shadow.size: {sa}
+window.inactive.shadow.size: {si}
 window.active.shadow.color: {'#00000040' if p['clair'] else '#00000080'}
 window.inactive.shadow.color: {'#00000022' if p['clair'] else '#00000050'}
 """)
@@ -889,7 +904,9 @@ window.inactive.shadow.color: {'#00000022' if p['clair'] else '#00000050'}
         if th is None: th = ET.SubElement(r, "theme")
         rayon = int(re.sub(r"\D", "", p['rayon']) or 0)
         rl = IMIT.rc_labwc(imit)
-        for cle, val in (("name", rl["nom"]), ("cornerRadius", rl["rayon"] or str(min(12, rayon))), ("dropShadows", "no" if rayon == 0 or _leger() else "yes")):
+        arr = cfg.get("fen_arrondi")
+        for cle, val in (("name", rl["nom"]), ("cornerRadius", str(arr) if arr not in (None, "") else rl["rayon"] or str(min(12, rayon))),
+                         ("dropShadows", "no" if (rayon == 0 and not cfg.get("fen_ombres")) or cfg.get("fen_ombres") == "aucune" or _leger() else "yes")):
             e = th.find(cle)
             if e is None: e = ET.SubElement(th, cle)
             e.text = val
@@ -899,6 +916,10 @@ window.inactive.shadow.color: {'#00000022' if p['clair'] else '#00000050'}
         lay = tb.find("layout")
         if lay is None: lay = ET.SubElement(tb, "layout")
         lay.text = rl["layout"]
+        b = cfg.get("fen_boutons")                       # boutons de fenêtre : à droite / à gauche, avec ou sans « réduire »
+        if b in ("droite", "gauche", "droite-sans", "gauche-sans"):
+            bt = "close,iconify,max" if not b.endswith("sans") else "close,max"
+            lay.text = bt + ":" if b.startswith("gauche") else "icon:" + ",".join(reversed(bt.split(",")))
         sh = tb.find("showTitle")
         if sh is None: sh = ET.SubElement(tb, "showTitle")
         sh.text = "yes"

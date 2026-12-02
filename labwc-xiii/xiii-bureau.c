@@ -455,10 +455,45 @@ scene_signal_init(struct server *server)
 	wl_event_loop_add_signal(server->wl_event_loop, SIGUSR1, scene_signal, server);
 }
 
+/* fenêtres inactives un peu transparentes (rc.xml <xiii><inactiveOpacity>85</inactiveOpacity>) ; 100 = désactivé */
+static void
+opacite_buffers(struct wlr_scene_node *n, float al)
+{
+	if (n->type == WLR_SCENE_NODE_TREE) {
+		struct wlr_scene_node *c;
+		wl_list_for_each(c, &wlr_scene_tree_from_node(n)->children, link) {
+			opacite_buffers(c, al);
+		}
+	} else if (n->type == WLR_SCENE_NODE_BUFFER) {
+		wlr_scene_buffer_set_opacity(wlr_scene_buffer_from_node(n), al);
+	}
+}
+
+static void
+inactives_maj(struct view *active)
+{
+	static bool applique;
+	int pc = rc.xiii_inactive_opacity;
+	if (pc <= 0 || pc > 100) {
+		pc = 100;
+	}
+	if (pc == 100 && !applique) {
+		return;
+	}
+	applique = pc < 100;
+	struct view *v;
+	wl_list_for_each(v, &active->server->views, link) {
+		if (v->mapped && v->scene_tree) {
+			opacite_buffers(&v->scene_tree->node, v == active ? 1.0f : pc / 100.0f);
+		}
+	}
+}
+
 /* appelé à la fin de desktop_focus_view() */
 void
 xiii_focus(struct view *view, bool raise)
 {
+	inactives_maj(view);
 	init(view->server);
 	if (occupe) {
 		return;
