@@ -1,6 +1,6 @@
 # OS XIII — applications installées, catégories du menu Démarrer, fichiers récents, lancement.
 # Application développée par Matthieu Lamotte.
-import os, re, sys, urllib.parse
+import os, subprocess, re, sys, urllib.parse
 from gi.repository import Gio, GLib, Gdk
 
 CATEGORIES = [  # (clé, nom affiché, icône Lucide, catégories freedesktop)
@@ -138,6 +138,26 @@ def noter_usage(a):
         os.makedirs(os.path.dirname(USAGE), exist_ok=True); json.dump(d, open(USAGE, "w"))
     except Exception: pass
 
+_ESPACE_DE = None
+
+
+def espace_de(desktop_id):
+    """Espace qui héberge cet outil (xiii-tally.desktop → « plateau »), ou None."""
+    global _ESPACE_DE
+    if _ESPACE_DE is None:
+        _ESPACE_DE = {}
+        try:
+            from .espaces import ESPACES, _deplier
+            from .pack import nom_desktop
+            for cle, (_n, _i, _d, sections) in ESPACES.items():
+                if cle == "suite": continue
+                for _s, L in sections:
+                    for t, i, _l in _deplier(L):
+                        _ESPACE_DE[(i + ".desktop") if t == "app" else nom_desktop(i)] = cle
+        except Exception: pass
+    return _ESPACE_DE.get(desktop_id)
+
+
 def lancer(a, fichiers=None, dediee=False):
     noter_usage(a)
     try:
@@ -149,6 +169,9 @@ def lancer(a, fichiers=None, dediee=False):
         if fichiers:
             a.launch([Gio.File.new_for_path(f) for f in fichiers], ctx)
         else:
+            esp = espace_de(a.get_id())           # outil rangé dans un espace : il s'ouvre DANS son espace
+            if esp:
+                subprocess.Popen(["xiii-espace", esp, "--outil", a.get_id()[:-8]], start_new_session=True); return True
             a.launch([], ctx)
         return True
     except Exception:

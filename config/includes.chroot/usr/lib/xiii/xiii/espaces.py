@@ -1,5 +1,9 @@
-# OS XIII — espaces : les outils qui se ressemblent regroupés dans une seule fenêtre (moins d'applis dans le menu).
-# Chaque espace = sections de tuiles ; un clic ouvre l'outil (XIII, ou du Pack conseillé : installé au premier clic).
+# OS XIII — espaces : les outils qui se ressemblent regroupés dans UNE application (moins d'applis dans le menu).
+# Volet à gauche (sections, outils), l'outil choisi s'affiche à droite, DANS l'espace :
+#  • outils XIII : ils tournent dans l'espace (hote.embarquer), restent actifs d'un onglet à l'autre ;
+#  • logiciels du Pack conseillé : leur fenêtre est accrochée à la page (labwc-XIII), sans cadre, cachée hors de son onglet ;
+#    les services web (Stirling PDF, Immich, Paperless…) s'affichent directement dans la page ;
+#  • un logiciel pas encore installé : sa page propose de l'installer, puis il s'ouvre au même endroit.
 # Les outils regroupés disparaissent du menu (apps.CACHES) mais restent trouvables : la recherche mène à leur espace,
 # et ils s'ouvrent toujours par clic droit (Fichiers) ou par leur commande.
 #   xiii-espace CLÉ
@@ -112,41 +116,125 @@ def ouvrir(t, i):
     S.detacher(["gtk-launch", i])
 
 
+def module_de(desktop_id):
+    """Outil XIII derrière un raccourci : (module, arguments) d'après la commande xiii-… (from xiii.X import main)."""
+    import re, shlex
+    from gi.repository import Gio
+    a = Gio.DesktopAppInfo.new(desktop_id + ".desktop")
+    if not a: return None, []
+    try: L = shlex.split(a.get_commandline() or "")
+    except ValueError: return None, []
+    L = [x for x in L if not x.startswith("%")]
+    if not L: return None, []
+    import shutil
+    f = shutil.which(L[0]) or L[0]
+    try: s = open(f, errors="replace").read(4000)
+    except OSError: return None, []
+    m = re.search(r"from xiii\.(\w+) import main", s)
+    return (m.group(1), L[1:]) if m else (None, [])
+
+
+def ident_pack(x):
+    """app_id probable de la fenêtre d'un logiciel du pack (le premier de ses noms connus, en préfixe)."""
+    return (x[6][0].lower() + "*") if x[6] else None
+
+
 def main():
-    cle = (sys.argv[1:] or ["echanges"])[0]
+    a_ = sys.argv[1:]
+    cle = (a_ or ["echanges"])[0]
+    outil = a_[a_.index("--outil") + 1] if "--outil" in a_ else None
     if cle not in ESPACES: print("espaces :", " ".join(ESPACES)); return 2
     nom, ic, phrase, sections = ESPACES[cle]
     import gi; gi.require_version("Gtk", "4.0")
-    from gi.repository import Gtk, Gio
-    from .ui import boite, label, ico, gicon_image
-    from .appli import preparer
+    from gi.repository import Gtk, Gio, GLib
+    from .ui import boite, label, ico, gicon_image, bouton
+    from .appli import preparer, Volet, page
     from .pack import PAR_CLE
-    from . import logiciels as LG
-    app = Gtk.Application(application_id="fr.xiii.espace." + cle, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-    def act(app):
-        if app.get_windows(): app.get_windows()[0].present(); return
-        preparer(""".tuile-espace { border-radius: 12px; padding: 12px; min-width: 190px; } .tuile-espace:hover { background: alpha(@accent_bg_color, .16); }""")
-        w = Gtk.ApplicationWindow(application=app, title=nom, default_width=980, default_height=680)
-        v = boite(True, 14, margin_top=24, margin_bottom=24, margin_start=24, margin_end=24)
-        h = boite(False, 12); h.append(ico(ic, 30, "c")); t = boite(True, 2, hexpand=True); t.append(label(nom, "page-titre")); t.append(label(phrase, "attenue")); h.append(t); v.append(h)
+    from . import logiciels as LG, hote
+    app = Gtk.Application(application_id="fr.xiii.espace." + cle, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    etat = {"vivants": {}, "w": None}
+
+    def titre_de(typ, i, lib):
+        if typ == "pack": return lib or PAR_CLE[i][1]
+        a = Gio.DesktopAppInfo.new(i + ".desktop")
+        return lib or (a.get_display_name() if a else i)
+
+    def poser(k, contenu, titre, sous=""):
+        cont = boite(True, 0); barre = boite(False, 8, "barre-web")
+        barre.append(label(titre + (("  ·  " + sous) if sous else ""), "petit", "attenue", hexpand=True, ellipsize=True))
+        w = etat["w"]
+        barre.append(bouton(None, "maximize", "plat", taille=14, tip="Plein écran", rappel=lambda: w.unfullscreen() if w.is_fullscreen() else w.fullscreen()))
+        cont.append(barre); cont.append(Gtk.Separator()); contenu.set_vexpand(True); cont.append(contenu)
+        x = V.pile.get_child_by_name(k)
+        if x: V.pile.remove(x)
+        V.pile.add_named(cont, k); V.pile.set_visible_child_name(k); etat["vivants"][k] = cont
+
+    def montrer(typ, i, lib):
+        k = typ + ":" + i
+        if k in etat["vivants"]: V.pile.set_visible_child_name(k); return
+        titre = titre_de(typ, i, lib)
+        if typ == "pack":
+            x = PAR_CLE[i]; src = x[3]
+            if not LG.installe(src):
+                sc, v = page(titre, x[2], x[8] if len(x) > 8 else "package")
+                v.append(label("Pas encore installé sur cet ordinateur.", "attenue"))
+                et = label("", "petit", "attenue")
+                def installer():
+                    et.set_text("Installation en cours… la page s'ouvrira toute seule."); Gio.Subprocess.new(["xiii-pack", i], 0)
+                    def attendre():
+                        if LG.installe(src): x_ = V.pile.get_child_by_name(k); x_ and V.pile.remove(x_); montrer(typ, i, lib); return False
+                        return True
+                    GLib.timeout_add_seconds(3, attendre)
+                v.append(bouton("Installer " + titre, "download", "pilule", rappel=installer)); v.append(et)
+                x_ = V.pile.get_child_by_name(k)
+                if x_: V.pile.remove(x_)
+                V.pile.add_named(sc, k); V.pile.set_visible_child_name(k); return
+            if src.startswith("conteneur:"):
+                from . import conteneurs as CT
+                s = CT.SERVICES.get(src.split(":", 1)[1], {})
+                Gio.Subprocess.new(["xiii-pack", i], 0)                 # démarre le service si besoin
+                if s.get("url"): poser(k, hote.page_web(s["url"]), titre, "service local"); return
+            ident = ident_pack(x)
+            if ident: poser(k, hote.Accroche(["xiii-pack", i], ident, titre), titre, "affiché dans « %s »" % nom); return
+            Gio.Subprocess.new(["xiii-pack", i], 0); return
+        mod, args = module_de(i)
+        w = None
+        if mod: w, appli = hote.embarquer(mod, args); etat.setdefault("applis", {})[k] = appli
+        if w is not None: poser(k, w, titre); return
+        # outil sans fenêtre GTK (capture, script…) : il s'ouvre à part
+        Gio.Subprocess.new(["gtk-launch", i], 0)
+
+    def activer(a):
+        if etat["w"]: etat["w"].present(); return
+        preparer(""".tuile-espace { border-radius: 12px; padding: 12px; min-width: 190px; } .tuile-espace:hover { background: alpha(@accent_bg_color, .16); }
+                    .barre-web { padding: 6px 10px; }""")
+        w = Gtk.ApplicationWindow(application=a, title=nom, default_width=1240, default_height=800); etat["w"] = w
+        global V
+        V = Volet(nom, phrase)
+        # accueil : toutes les tuiles, avec la recherche
+        sc, v = page(nom, phrase, ic)
         rech = Gtk.SearchEntry(placeholder_text="Chercher un outil dans « %s »" % nom); v.append(rech); blocs = []
+        V.ajouter("accueil", "house", "Vue d'ensemble", widget=sc)
         for sec, L in sections:
             tt = label(sec, "groupe-titre"); v.append(tt)
-            fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=2, homogeneous=True, row_spacing=6, column_spacing=6)
+            fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, min_children_per_line=2, homogeneous=True, row_spacing=6, column_spacing=6)
+            premier = True
             for typ, i, lib in _deplier(L):
                 if typ == "pack" and i not in PAR_CLE: continue
                 if typ == "app" and not Gio.DesktopAppInfo.new(i + ".desktop"): continue
                 b = Gtk.Button(); b.add_css_class("plat"); b.add_css_class("tuile-espace"); r = boite(False, 10)
                 if typ == "pack":
-                    x = PAR_CLE[i]; titre, desc = lib or x[1], x[2]
-                    r.append(gicon_image(Gio.ThemedIcon.new("xiii-pack-" + i), 32))
-                    if not LG.installe(x[3]): desc += " · installé au premier clic"
+                    x = PAR_CLE[i]; titre, desc = lib or x[1], x[2]; gic = Gio.ThemedIcon.new("xiii-pack-" + i)
+                    if not LG.installe(x[3]): desc += " · s'installe au premier clic"
                 else:
-                    a = Gio.DesktopAppInfo.new(i + ".desktop"); titre, desc = lib or a.get_display_name(), a.get_description() or ""
-                    r.append(gicon_image(a.get_icon(), 32))
+                    a_ = Gio.DesktopAppInfo.new(i + ".desktop"); titre, desc = lib or a_.get_display_name(), a_.get_description() or ""; gic = a_.get_icon()
+                r.append(gicon_image(gic, 32))
                 c = boite(True, 2); c.append(label(titre, "gras", ellipsize=True)); c.append(label(desc, "petit", "attenue", wrap=True, largeur=30)); r.append(c)
                 b.set_child(r); b.set_tooltip_text(desc); b.set_size_request(240, 76); b._q = (titre + " " + desc).lower()
-                b.connect("clicked", lambda _b, t=typ, i=i: ouvrir(t, i)); fb.append(b)
+                kk = typ + ":" + i
+                b.connect("clicked", lambda _b, kk=kk: V.aller(kk)); fb.append(b)
+                V.ajouter(kk, gic, titre.split(" (")[0], rappel=lambda t=typ, i=i, l=lib: montrer(t, i, l), section=sec if premier else None)
+                premier = False
             v.append(fb); blocs.append((tt, fb))
         def filtrer(e):
             q = e.get_text().strip().lower()
@@ -156,8 +244,19 @@ def main():
                     ok = not q or q in c.get_child()._q; c.set_visible(ok); n += ok; c = c.get_next_sibling()
                 tt.set_visible(n > 0); fb.set_visible(n > 0)
         rech.connect("search-changed", filtrer)
-        sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc); w.present()
-    app.connect("activate", act); sys.exit(app.run([]))
+        w.set_child(V.racine); V.aller("accueil"); w.present()
+
+    def ligne(a, cl):
+        activer(a)
+        args = cl.get_arguments()[1:]
+        if "--outil" in args:
+            o = args[args.index("--outil") + 1]
+            o = o.removesuffix(".desktop")
+            k = next((t + ":" + i for _s, L in sections for t, i, _l in _deplier(L) if o in (i, "xiii-pack-" + i)), None)
+            if k: V.aller(k)
+        return 0
+    app.connect("command-line", ligne)
+    sys.exit(app.run(sys.argv[:1] + a_))
 
 
 def desktops(dest="/usr/share/applications"):

@@ -29,8 +29,9 @@ class Volet:
         self.nav = boite(True, 2, "volet", "nav"); self.nav.set_hexpand(False); self.nav.set_size_request(230, -1)
         self.nav.append(label(titre, "titre-astoria", margin_bottom=4, margin_start=8))
         if sous: self.nav.append(label(sous, "petit", "attenue", margin_start=8, margin_bottom=12, wrap=True, largeur=26))
-        self.liste = boite(True, 2); self.nav.append(self.liste)
-        self.pied = boite(True, 2, vexpand=True, valign=Gtk.Align.END); self.nav.append(self.pied)
+        self.liste = boite(True, 2)
+        sl = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, propagate_natural_height=True); sl.set_child(self.liste); self.nav.append(sl)
+        self.pied = boite(True, 2, valign=Gtk.Align.END); self.nav.append(self.pied)
         self.pied.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=8, wrap=True, largeur=26))
         self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, hexpand=True, vexpand=True)
         self.racine.append(self.nav); self.racine.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)); self.racine.append(self.pile)
@@ -39,7 +40,10 @@ class Volet:
     def ajouter(self, cle, icone, nom, widget=None, rappel=None, section=None):
         if section: self.liste.append(label(section, "section", margin_start=8, margin_top=8))
         b = Gtk.Button(); b.add_css_class("onglet")
-        bx = boite(False, 10); bx.append(ico(icone, 16, "c")); bx.append(label(nom, ellipsize=True, hexpand=True)); b.set_child(bx)
+        bx = boite(False, 10)
+        if icone is not None and not isinstance(icone, str): bx.append(gicon_image(icone, 16))          # icône d'appli (Gio.Icon)
+        else: bx.append(ico(icone or "chevron-right", 16, "c"))
+        bx.append(label(nom, ellipsize=True, hexpand=True)); b.set_child(bx)
         b.connect("clicked", lambda *_: self.aller(cle)); self.liste.append(b); self.boutons[cle] = b
         if widget is not None: self.pile.add_named(widget, cle)
         if rappel: self.rappels[cle] = rappel
