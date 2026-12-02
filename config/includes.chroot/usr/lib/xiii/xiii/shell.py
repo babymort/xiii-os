@@ -374,7 +374,9 @@ class Shell(Gtk.Application):
             elif nom == "demarrer-recherche": nom = "spotlight"
         if nom in ("launchpad", "spotlight") and nom not in self._defs: nom = "demarrer"
         if nom == "fondu": self.fondu_ecran(3000); return
-        if nom == "epingler-site": self.epingler_site(); return        # xiii-ctl fondu : essai du passage jour / nuit
+        if nom == "epingler-site": self.epingler_site(); return
+        if nom == "essai-dialogue":                          # ZZ : un sélecteur de fichiers ouvert depuis le shell (pages des modes)
+            Gtk.FileDialog(title="Essai ZZ").open(None, None, lambda d, r: None); return        # xiii-ctl fondu : essai du passage jour / nuit
         if nom.startswith("menu-mac-"):          # xiii-ctl menu-mac-2 : ouvre le 3e menu de la barre des menus (vérifications)
             if getattr(self, "menus_mac", None) and nom[9:].isdigit() and int(nom[9:]) < len(self.menus_mac.titres):
                 b, fn = self.menus_mac.titres[int(nom[9:])]; self.menus_mac.ouvrir(b, fn)

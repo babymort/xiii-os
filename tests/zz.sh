@@ -1042,6 +1042,16 @@ print(("OK        " if ok else "ÉCHEC     ") + "site web épinglé : %s, icône
 PY
 grep -q Traceback /out/site.log && echo "PLANTAGE  site web épinglé" >> $R
 pkill -f "xiii-site http"; xiii-site --retirer "$id"; kill $SRV
+echo "== Imports depuis les modes" >> $R
+cfg2() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
+cfg2 "mode_bureau='production'"; sleep 3; grim -s 0.5 /out/mode-import-0.png
+xiii-facturo --importer > /out/facturo-import.log 2>&1 & sleep 4; grim -s 0.5 /out/mode-import-facturo.png
+R2=${XDG_RUNTIME_DIR:-/tmp}; A2=$(cat $R2/xiii-scene 2>/dev/null || echo 0); echo g > $R2/xiii-scene; pkill -USR1 -x labwc; sleep 0.3; echo "$A2" > $R2/xiii-scene
+cp $R2/xiii-fenetres.json /out/mode-import-fenetres.json 2>/dev/null
+wtype -k Escape; sleep 0.5; pkill -f "xiii.facturo"; sleep 0.5
+xiii-ctl essai-dialogue; sleep 3; grim -s 0.5 /out/mode-import-shell.png; wtype -k Escape; sleep 0.5
+grep -q Traceback /out/facturo-import.log && echo "PLANTAGE  FACTURO › importer depuis le mode Production" >> $R || echo "OK        FACTURO › importer depuis le mode Production (voir mode-import-*.png)" >> $R
+cfg2 "mode_bureau='classique'"; sleep 1.5
 echo "== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)" >> $R
 cfg() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
 foot -T zz-style-1 >/dev/null 2>&1 & foot -T zz-style-2 >/dev/null 2>&1 & sleep 1.5

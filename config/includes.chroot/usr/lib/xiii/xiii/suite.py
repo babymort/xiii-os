@@ -557,6 +557,15 @@ class Suite(Gtk.Application):
     def restaurer(self, f):
         """Projet complet de la Suite (.xiii) : toutes les données des outils restaurées dans la Suite de l'ordinateur."""
         if not os.path.isfile(f): return
+        # les outils gardés en arrière-plan ont encore les anciennes données en mémoire : ils les réécriraient par-dessus le projet
+        # importé (outils vides). On les ferme, puis on recharge les outils ouverts une fois la restauration faite.
+        for w in getattr(self, "caches", []): w.destroy()
+        self.caches = []
+        def recharger():
+            for w in list(self.fenetres):
+                if getattr(w, "_oid", "index") != "index" and getattr(w, "_vue", None): w._vue.reload()
+            return False
+        GLib.timeout_add(6000, recharger)
         self.fenetre("index", apres=JS_RESTAURER % json.dumps(self._dep(f)))
         self.notifier("Projet XIII importé", "« %s » : les outils de la Suite retrouvent toutes leurs données" % os.path.basename(f))
 

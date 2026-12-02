@@ -77,6 +77,8 @@ def importer(f):
         fi = fiche_du_paquet(o)
         if fi: ecrire_fiche(nom, fi)
         subprocess.Popen(["xiii-suite", "--restaurer", cible], start_new_session=True)
+    else:                                   # export d'un seul outil : on l'ouvre aussi dans son outil, qui importe les données
+        subprocess.Popen(["xiii-suite", "--ouvrir", cible], start_new_session=True)
     return nom
 
 
