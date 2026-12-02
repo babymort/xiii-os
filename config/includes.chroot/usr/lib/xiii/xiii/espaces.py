@@ -47,8 +47,12 @@ ESPACES = {
         ("Équipe et lumière", [("pack", "mumble", None), ("pack", "ola", None), ("pack", "qlcplus", None)]),
         ("Boutons", [("pack", "companion", None), ("pack", "satellite", None)]),
         ("Repérage", [("app", "xiii-stadiview", "StadiView")])]),
+    "organisation": ("Projets et agenda", "calendar-check", "Projets, factures, agenda, heure, calculs et notes : le bureau de production", [
+        ("Projets", [("app", "xiii-studio", "Studio XIII"), ("app", "xiii-facturo", "FACTURO (factures)")]),
+        ("Temps", [("app", "xiii-calendrier", "Calendrier"), ("app", "xiii-horloge", "Horloge, alarmes, minuteurs")]),
+        ("Notes et calculs", [("app", "xiii-notes", "Notes XIII"), ("app", "xiii-memos", "Mémos"), ("app", "xiii-calculatrice", "Calculatrice")])]),
     "documents": ("Documents et PDF", "file-text", "Écrire, numériser, archiver, signer, garder ses mots de passe", [
-        ("Écrire", [("app", "xiii-notes", "Notes XIII"), ("app", "xiii-memos", "Mémos"), ("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
+        ("Écrire", [("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
         ("PDF et numérisation", [("pack", "stirling", None), ("pack", "xournalpp", None), ("app", "xiii-scanner", "Numériser"), ("pack", "gimagereader", None),
                                  ("app", "xiii-archives", "Archives (.zip…)")]),
         ("Classer", [("pack", "paperless", None), ("pack", "immich", None)]),

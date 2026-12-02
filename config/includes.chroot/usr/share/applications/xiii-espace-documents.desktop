@@ -5,5 +5,5 @@ Comment=Écrire, numériser, archiver, signer, garder ses mots de passe
 Exec=xiii-espace documents
 Icon=xiii-espace-documents
 Categories=XIII;Utility;
-Keywords=Notes XIII;Mémos;ONLYOFFICE;Joplin;Rnote;Stirling PDF;Xournal++;Numériser;gImageReader;Archives;Paperless-ngx;Immich;Coffre XIII;KeePassXC;Bitwarden;Thunderbird;Chatwoot;
+Keywords=ONLYOFFICE;Joplin;Rnote;Stirling PDF;Xournal++;Numériser;gImageReader;Archives;Paperless-ngx;Immich;Coffre XIII;KeePassXC;Bitwarden;Thunderbird;Chatwoot;
 Terminal=false

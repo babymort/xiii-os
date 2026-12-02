@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Projets et agenda
+Comment=Projets, factures, agenda, heure, calculs et notes : le bureau de production
+Exec=xiii-espace organisation
+Icon=xiii-espace-organisation
+Categories=XIII;Utility;
+Keywords=Studio XIII;FACTURO;Calendrier;Horloge, alarmes, minuteurs;Notes XIII;Mémos;Calculatrice;
+Terminal=false

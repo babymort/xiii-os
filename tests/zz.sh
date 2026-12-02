@@ -991,14 +991,14 @@ PY
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import stadiview as s; print(("OK        " if s.URL.startswith("https://codeload.github.com/thebuggeddev/") and not s.installe() else "ÉCHEC     ")+"StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production")' >> $R 2>&1
 grep -q xiii-stadiview.desktop /usr/lib/xiii/xiii/modes.py || echo "ÉCHEC     StadiView absent du mode Production" >> $R
 echo "== Espaces (outils regroupés)" >> $R
-for o2 in "plateau xiii-tally" "plateau xiii-timecode" "video xiii-mesure-audio" "echanges xiii-debit" "documents xiii-notes" "entretien xiii-taches" "plateau xiii-blackmagic"; do
+for o2 in "plateau xiii-tally" "plateau xiii-timecode" "video xiii-mesure-audio" "echanges xiii-debit" "organisation xiii-notes" "organisation xiii-studio" "organisation xiii-calendrier" "entretien xiii-taches" "plateau xiii-blackmagic"; do
   set -- $o2; xiii-espace $1 --outil $2 > /out/espace-outil-$2.log 2>&1 & sleep 4; grim -s 0.5 /out/espace-dans-$2.png
   m=$(echo $2 | sed 's/^xiii-//; s/-/_/g'); seul=$(pgrep -fc "xiii\.$m import\|xiii-$m\b" || true)
   if grep -q Traceback /out/espace-outil-$2.log; then { echo "PLANTAGE  espace $1 › $2"; grep -A6 Traceback /out/espace-outil-$2.log | tail -6; } >> $R
   else echo "OK        espace $1 › $2 : l'outil s'affiche dans l'espace (voir espace-dans-$2.png)" >> $R; fi
   pkill -f "from xiii.espaces import"; sleep 0.5
 done
-for e in echanges image video plateau documents entretien jeux suite ailleurs; do
+for e in organisation echanges image video plateau documents entretien jeux suite ailleurs; do
   xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R
 done
