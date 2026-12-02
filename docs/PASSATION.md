@@ -28,25 +28,11 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Dernier état
-- Dernier ZZ : commit 6903600, 375 OK, 0 échec.
+- Dernier ZZ : commit 17eae4e, 376 OK, 0 échec.
 - Fait récemment : galerie de styles (Paramètres › Personnalisation), une seule barre dans les modes, Alt + Tab « par appli » et « éventail » corrigés.
 
-## À faire (validé par Matthieu le 02/12)
-1. **Épingler des sites web dans la barre des tâches** : favicon, fenêtre à part (mode application), badge de notifications.
-2. **Retirer les doublons de la galerie de styles** :
-   Alt + Tab = vignettes, liste, par appli ; Alt + Espace = centrée (sections en option), Spotlight, commandes ;
-   barres = classique, pilule, latérale + option timecode pour toutes ; modes = origine, étapes, palette, moniteur ;
-   fusionner les thèmes et écrans de connexion en double (Graphite/Sombre, Fluent/Façon Windows 11, Encre/Régie nuit, carte/Minimal, glisser/Windows 11).
-   Migrer les réglages déjà enregistrés vers les styles gardés.
-3. **30 réglages de personnalisation**, tous dans Paramètres › Personnalisation :
-   épinglage par glisser-déposer ; barre différente par écran ; masquage seulement si une fenêtre touche la barre ;
-   zone de droite au choix et ordonnée ; horloge (format, secondes, 2e fuseau) ; taille des icônes de barre 24–48 px ;
-   icônes du bureau (grille, taille, tri, vide) ; widgets sur le bureau ; arrondi des fenêtres 0/4/8/12 ; ombres ;
-   boutons de fenêtre gauche/droite ; bordure de la fenêtre active ; grille d'ancrage perso ; transparence des inactives ;
-   accent par mode ; thème à heure fixe ; 3 niveaux de contraste ; police monospace ; espacement des menus ;
-   lumière nocturne programmée ; menu Démarrer (épinglés / récents / recommandés) ; lignes et colonnes du menu ;
-   ordre des réglages rapides ; position des notifications ; durée des notifications ; fond et photo par compte ;
-   message sur l'écran verrouillé ; diaporama de verrouillage ; profils de personnalisation ; export / import.
+## Fait le 02/12
+Sites web épinglés, galerie sans doublons, 30 réglages fins (ZZ 17eae4e : 376 OK, 0 échec).
 
 ## Restent ouverts (hors de portée ici)
 Shell à 300 Mo, traductions, licence et EULA NDI (décision de Matthieu), flou réel, menu global GTK 4, HDR, Miracast,
