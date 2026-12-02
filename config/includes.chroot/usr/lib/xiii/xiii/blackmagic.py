@@ -133,6 +133,20 @@ def lancer(fichier):
     except Exception: pass
     S.detacher(["gtk-launch", os.path.basename(fichier)]); return True
 
+def ident_fenetre(fichier):
+    """app_id probable de la fenêtre d'un logiciel lancé par ce raccourci : StartupWMClass, sinon le nom de l'exécutable
+    (« atem software control* » pour un logiciel Windows : Wine nomme la fenêtre d'après le .exe)."""
+    try: t = open(fichier, errors="replace").read()
+    except OSError: return None
+    m = re.search(r"(?m)^StartupWMClass=(.+)$", t)
+    if m: return m.group(1).strip()
+    ex = (re.search(r"(?m)^Exec=(.*)$", t) or [None, ""])[1]
+    m = re.search(r'([^\\/"]+)\.exe', ex, re.I)
+    if m: return m.group(1).strip().lower() + "*"
+    b = os.path.basename(ex.split()[0]) if ex.split() else ""
+    return (b.lower() + "*") if b else None
+
+
 def windows_installe(nom):
     return any(nom.lower() in x["nom"].lower() for L in logiciels_installes().values() for x in L)
 
@@ -185,7 +199,7 @@ class Blackmagic(Gtk.Application):
         if not L: return
         v.append(label("Installés sur ce PC", "section"))
         for x in L:
-            self.ligne(v, "app-window", x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda f=x["fichier"]: lancer(f)))
+            self.ligne(v, "app-window", x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda x=x: self.ouvrir_natif(x)))
 
     def p_installes(self, v):
         if not self.installes:
@@ -201,7 +215,7 @@ class Blackmagic(Gtk.Application):
             t = boite(False, 8); t.append(label(n, "section", hexpand=True))
             t.append(bouton("Voir", None, "plat", taille=13, rappel=lambda k=k: self.volet.aller(k))); v.append(t)
             for x in self.installes[k]:
-                self.ligne(v, ic, x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda f=x["fichier"]: lancer(f)))
+                self.ligne(v, ic, x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda x=x: self.ouvrir_natif(x)))
 
     # ------------------------------------------------------------------ pages
     def page(self, k):
@@ -310,13 +324,13 @@ class Blackmagic(Gtk.Application):
         self.ligne(v, "check" if ver else "circle-alert", "Pilote Desktop Video", ("Installé · version %s" % ver) if ver else "Non installé",
                    bouton("Paramètres", None, "pilule", rappel=lambda: S.detacher(["xiii-parametres", "--page", "acquisition"])))
         if shutil.which("BlackmagicDesktopVideoSetup"):
-            self.ligne(v, "settings", "Blackmagic Desktop Video Setup", "Formats, connecteurs, mise à jour du firmware des cartes", bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("BlackmagicDesktopVideoSetup")))
+            self.ligne(v, "settings", "Blackmagic Desktop Video Setup", "Formats, connecteurs, mise à jour du firmware des cartes", bouton("Ouvrir", None, "fantome", rappel=lambda: self.ouvrir_cmd("Desktop Video Setup", ["BlackmagicDesktopVideoSetup"], "blackmagicdesktopvideo*")))
         if shutil.which("MediaExpress") or os.path.exists("/usr/bin/MediaExpress"):
-            self.ligne(v, "film", "Media Express", "Capture et lecture", bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("MediaExpress")))
+            self.ligne(v, "film", "Media Express", "Capture et lecture", bouton("Ouvrir", None, "fantome", rappel=lambda: self.ouvrir_cmd("Media Express", ["MediaExpress"], "mediaexpress*")))
 
     def p_resolve(self, v):
         r = resolve()
-        if r: self.ligne(v, "check", "DaVinci Resolve", "Installé", bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher([r])))
+        if r: self.ligne(v, "check", "DaVinci Resolve", "Installé", bouton("Ouvrir", None, "pilule", rappel=lambda: self.ouvrir_cmd("DaVinci Resolve", [r], "resolve*")))
         else:
             self.ligne(v, "download", "DaVinci Resolve pour Linux", "L'assistant vérifie la carte graphique, installe les pilotes, repère le fichier téléchargé et installe Resolve",
                        bouton("Assistant d'installation", None, "pilule", rappel=lambda: S.detacher(["xiii-resolve"])))
@@ -418,6 +432,7 @@ class Blackmagic(Gtk.Application):
         self.remplacer(k, cont)
 
     def nom_onglet(self, k):
+        if k.startswith("natif:"): return k[6:]
         return next((c[1] for c in CATEGORIES if c[0] == k), None) or next((x[1] for x in INTERNES if x[0] == k), "StadiView")
 
     def cadre(self, k, titre, contenu, sous=""):
@@ -427,6 +442,7 @@ class Blackmagic(Gtk.Application):
         barre.append(lb)
         barre.append(bouton(None, "maximize", "plat", taille=14, tip="Plein écran", rappel=lambda: self.win.unfullscreen() if self.win.is_fullscreen() else self.win.fullscreen()))
         bvol = bouton("Fenêtre volante", "picture-in-picture-2", "fantome", taille=14, rappel=lambda: self.detacher(k)); barre.append(bvol)
+        bvol.set_visible(not k.startswith("natif:"))           # un logiciel accroché suit la fenêtre principale
         cont.append(barre); cont.append(Gtk.Separator()); contenu.set_vexpand(True); cont.append(contenu)
         self.webs[k] = {"vue": contenu, "cont": cont, "barre": barre, "bvol": bvol}
         self.remplacer(k, cont)
@@ -441,6 +457,21 @@ class Blackmagic(Gtk.Application):
             self.remplacer(k, sc); return
         self.applis = getattr(self, "applis", {}); self.applis[k] = app            # garde l'outil vivant
         self.cadre(k, n, w, d)
+
+    def ouvrir_natif(self, x):
+        """Logiciel installé (Linux ou Windows) affiché DANS Blackmagic XIII : sa fenêtre est accrochée à la page."""
+        from . import hote
+        k = "natif:" + x["nom"]; ident = ident_fenetre(x["fichier"])
+        if k in self.webs: self.volet.pile.set_visible_child_name(k); return
+        if not ident: lancer(x["fichier"]); return
+        a = hote.Accroche(["gtk-launch", os.path.basename(x["fichier"])], ident, x["nom"])
+        self.cadre(k, x["nom"], a, x["origine"] + "  ·  affiché dans Blackmagic XIII")
+
+    def ouvrir_cmd(self, nom, cmd, ident):
+        from . import hote
+        k = "natif:" + nom
+        if k in self.webs: self.volet.pile.set_visible_child_name(k); return
+        self.cadre(k, nom, hote.Accroche(cmd, ident, nom), "affiché dans Blackmagic XIII")
 
     def ouvrir_stadiview(self):
         from . import stadiview as SV, hote

@@ -90,6 +90,29 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import con
 sleep 4; grim -s 0.5 /out/bureau-fond-anime.png; pgrep -f xiii.fond_anime >/dev/null && echo "OK        fond animé lancé" >> $R || echo "ÉCHEC     fond animé non lancé" >> $R
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, fond_anime=False, widgets_bureau=[])"
 xiii-blackmagic > /out/bm.log 2>&1 & sleep 5; grim -s 0.5 /out/blackmagic-mes-logiciels.png; verifier "Blackmagic XIII (logiciels détectés)" "xiii.blackmagic" /out/bm.log; pkill -f xiii.blackmagic
+cat > /tmp/accroche.py <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+import gi; gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, GLib
+from xiii import hote
+app = Gtk.Application(application_id="fr.xiii.essaiaccroche")
+def act(a):
+    w = Gtk.ApplicationWindow(application=a, title="Hôte ZZ"); w.set_default_size(1000, 700)
+    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); v.append(Gtk.Label(label="Barre de l'appli hôte", margin_top=20, margin_bottom=20))
+    v.append(hote.Accroche(["foot", "-a", "zz-accroche", "-T", "Logiciel accroché"], "zz-accroche", "foot")); w.set_child(v); w.present()
+    GLib.timeout_add_seconds(12, lambda: a.quit())
+app.connect("activate", act); app.run([])
+PY
+python3 /tmp/accroche.py > /out/accroche.log 2>&1 & sleep 5; grim -s 0.5 /out/accroche.png
+R3=${XDG_RUNTIME_DIR:-/tmp}; A3=$(cat $R3/xiii-scene 2>/dev/null || echo 0); echo g > $R3/xiii-scene; pkill -USR1 -x labwc; sleep 0.3; echo "$A3" > $R3/xiii-scene
+python3 - >> $R 2>&1 <<'PY'
+import json, os
+F = json.load(open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-fenetres.json")))
+h = next((f for f in F if f["app_id"] == "fr.xiii.essaiaccroche"), None); c = next((f for f in F if f["app_id"] == "zz-accroche"), None)
+ok = bool(h and c and h["x"] <= c["x"] < h["x"] + h["l"] and c["y"] > h["y"] + 30 and c["x"] + c["l"] <= h["x"] + h["l"] + 2 and c["y"] + c["h"] <= h["y"] + h["h"] + 2)
+print(("OK        " if ok else "ÉCHEC     ") + "logiciel tiers accroché dans une appli XIII : hôte %s, logiciel %s" % (h and (h["x"], h["y"], h["l"], h["h"]), c and (c["x"], c["y"], c["l"], c["h"])))
+PY
+pkill -f /tmp/accroche.py; pkill -f "zz-accroche"; sleep 0.5
 for pg in tally multiview retour timecode mesure mires lut regie_xiii prompteur; do
   XIII_PAGE=$pg xiii-blackmagic > /out/bm-$pg.log 2>&1 & sleep 4; grim -s 0.5 /out/blackmagic-dans-$pg.png
   n=$(pgrep -fc "xiii\.(tally|multiview|retour|ltc|mesure_audio|mires|lut|regie|prompteur) import" || true)

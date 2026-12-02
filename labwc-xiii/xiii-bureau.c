@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <wayland-server-core.h>
 #include <wlr/types/wlr_output_layout.h>
 #include "config/rcxml.h"
@@ -418,6 +419,139 @@ fenetres_ecrire(struct server *server)
 	}
 }
 
+/* ------------------------------------------------------------------ fenêtres accrochées (applis dans une autre appli)
+ * Une appli XIII (Blackmagic XIII, Studio…) héberge la fenêtre d'un logiciel tiers dans un emplacement de son interface.
+ * Elle écrit $XDG_RUNTIME_DIR/xiii-accroches, une ligne par fenêtre :
+ *     app_id_hote <TAB> app_id_client <TAB> x <TAB> y <TAB> largeur <TAB> hauteur <TAB> visible(0/1)
+ * (x, y relatifs à la fenêtre hôte) puis envoie SIGUSR2 à labwc. La fenêtre cliente perd son cadre, suit l'hôte quand il
+ * bouge, passe devant lui quand il est activé, et se cache quand son onglet n'est pas affiché. */
+#define ACCR_MAX 16
+static struct accroche {
+	char hote[128], client[128];
+	int x, y, l, h;
+	bool visible;
+} accr[ACCR_MAX];
+static int n_accr;
+
+/* « nom » exact, ou « debut* » : la première fenêtre dont l'app_id (sans tenir compte des majuscules) commence ainsi */
+static struct view *
+vue_par_app_id(struct server *server, const char *id)
+{
+	size_t n = strlen(id);
+	bool prefixe = n && id[n - 1] == '*';
+	struct view *v;
+	wl_list_for_each(v, &server->views, link) {
+		const char *a = view_get_string_prop(v, "app_id");
+		if (!v->mapped || !a) {
+			continue;
+		}
+		if (prefixe ? !strncasecmp(a, id, n - 1) : !strcmp(a, id)) {
+			return v;
+		}
+	}
+	return NULL;
+}
+
+static void
+accroches_appliquer(struct server *server, struct view *seul_hote)
+{
+	for (int i = 0; i < n_accr; i++) {
+		struct accroche *a = &accr[i];
+		struct view *h = vue_par_app_id(server, a->hote);
+		struct view *c = vue_par_app_id(server, a->client);
+		if (!c || (seul_hote && h != seul_hote)) {
+			continue;
+		}
+		bool montrer = a->visible && h && !h->minimized;
+		if (!montrer) {
+			if (!c->minimized) {
+				view_minimize(c, true);
+			}
+			continue;
+		}
+		if (c->minimized) {
+			view_minimize(c, false);
+		}
+		view_set_ssd_mode(c, LAB_SSD_MODE_NONE);
+		struct wlr_box g = { h->current.x + a->x, h->current.y + a->y, a->l, a->h };
+		if (g.x != c->pending.x || g.y != c->pending.y || g.width != c->pending.width || g.height != c->pending.height) {
+			view_move_resize(c, g);
+		}
+		view_move_to_front(c);
+	}
+}
+
+static void
+accroches_lire(struct server *server)
+{
+	const char *d = getenv("XDG_RUNTIME_DIR");
+	char chemin[512], ligne[512];
+	snprintf(chemin, sizeof(chemin), "%s/xiii-accroches", d ? d : "/tmp");
+	FILE *f = fopen(chemin, "r");
+	n_accr = 0;
+	if (f) {
+		while (n_accr < ACCR_MAX && fgets(ligne, sizeof(ligne), f)) {
+			struct accroche *a = &accr[n_accr];
+			int vis = 0;
+			if (sscanf(ligne, "%127[^\t]\t%127[^\t]\t%d\t%d\t%d\t%d\t%d", a->hote, a->client, &a->x, &a->y, &a->l, &a->h, &vis) == 7
+					&& a->l > 0 && a->h > 0) {
+				a->visible = vis;
+				n_accr++;
+			}
+		}
+		fclose(f);
+	}
+	accroches_appliquer(server, NULL);
+}
+
+static int
+accroches_signal(int sig, void *data)
+{
+	accroches_lire(data);
+	return 0;
+}
+
+/* l'hôte bouge, change de taille ou passe devant : ses fenêtres accrochées suivent (appelé par xiii_ecran_maj / xiii_focus) */
+static void
+accroches_suivre(struct view *view)
+{
+	static bool dedans;
+	if (dedans || !n_accr || !view) {
+		return;
+	}
+	const char *a = view_get_string_prop(view, "app_id");
+	if (!a) {
+		return;
+	}
+	for (int i = 0; i < n_accr; i++) {
+		if (!strcmp(accr[i].hote, a)) {
+			dedans = true;
+			accroches_appliquer(view->server, view);
+			dedans = false;
+			return;
+		}
+	}
+}
+
+/* début de view_minimize() : l'hôte réduit ou rouvert emmène ses fenêtres accrochées */
+void
+xiii_accroches_reduire(struct view *view, bool reduire)
+{
+	const char *a = view_get_string_prop(view, "app_id");
+	if (!a || !n_accr) {
+		return;
+	}
+	for (int i = 0; i < n_accr; i++) {
+		if (strcmp(accr[i].hote, a) || !accr[i].visible) {
+			continue;
+		}
+		struct view *c = vue_par_app_id(view->server, accr[i].client);
+		if (c && c != view && c->minimized != reduire) {
+			view_minimize(c, reduire);
+		}
+	}
+}
+
 static int
 scene_signal(int sig, void *data)
 {
@@ -453,6 +587,7 @@ static void
 scene_signal_init(struct server *server)
 {
 	wl_event_loop_add_signal(server->wl_event_loop, SIGUSR1, scene_signal, server);
+	wl_event_loop_add_signal(server->wl_event_loop, SIGUSR2, accroches_signal, server);
 }
 
 /* fenêtres inactives un peu transparentes (rc.xml <xiii><inactiveOpacity>85</inactiveOpacity>) ; 100 = désactivé */
@@ -494,6 +629,7 @@ void
 xiii_focus(struct view *view, bool raise)
 {
 	inactives_maj(view);
+	accroches_suivre(view);
 	init(view->server);
 	if (occupe) {
 		return;
@@ -702,6 +838,7 @@ void
 xiii_ecran_maj(struct view *view)
 {
 	init(view->server);
+	accroches_suivre(view);
 	if (!view->mapped || !output_is_usable(view->output)) {
 		return;
 	}

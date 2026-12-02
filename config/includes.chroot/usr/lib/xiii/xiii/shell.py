@@ -29,6 +29,11 @@ def glisser_deposer(b, cle, deposer):
     b.add_controller(dt)
 
 
+def accroches():
+    try: return [l.split("\t")[1] for l in open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-accroches")).read().splitlines() if l.count("\t") >= 6]
+    except OSError: return []
+
+
 def couche(win, niveau, ancres, marges=None, clavier=LS.KeyboardMode.NONE, ns="xiii", exclusif=None):
     LS.init_for_window(win)
     LS.set_namespace(win, ns)
@@ -650,6 +655,8 @@ class Shell(Gtk.Application):
         if not hasattr(self, "taches"): return
         vider(self.taches)
         fen = self.fenetres.liste() if self.fenetres and self.fenetres.ok else []
+        acc = accroches()                                            # logiciels affichés DANS une appli XIII : pas d'icône à part
+        if acc: fen = [f for f in fen if not any((f.app_id or "").lower().startswith(a[:-1].lower()) if a.endswith("*") else f.app_id == a for a in acc)]
         if hasattr(self, "miniatures"): self.miniatures.changement(fen)
         if not hasattr(self, "alttab"): self.alttab = vues.AltTab(self)
         self.alttab.noter_active(fen)

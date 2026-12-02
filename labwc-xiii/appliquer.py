@@ -79,6 +79,8 @@ modifier("src/view.c", "\tview->tiled_region = region;\n\tview_notify_tiled(view
 modifier("src/view.c", "\tif (view_is_floating(view)) {\n\t\tview_discover_output(view, NULL);\n\t}\n",
          "\tif (view_is_floating(view)) {\n\t\tview_discover_output(view, NULL);\n\t}\n\txiii_ecran_maj(view);\n")
 modifier("src/view.c", "\txiii_view_oubliee(view);\n", "\txiii_view_oubliee(view);\n\txiii_bureau_oubliee(view);\n")
+modifier("src/view.c", "view_minimize(struct view *view, bool minimized)\n{\n\tassert(view);\n",
+         "view_minimize(struct view *view, bool minimized)\n{\n\tassert(view);\n\txiii_accroches_reduire(view, minimized);\n")
 modifier("src/view-impl-common.c", "\txiii_anim_ouverture(view);\n", "\txiii_anim_ouverture(view);\n\txiii_ecran_maj(view);\n")
 inclure("src/desktop.c", '#include "view.h"')
 modifier("src/desktop.c", "\tif (raise) {\n\t\tview_move_to_front(view);\n\t}\n}",

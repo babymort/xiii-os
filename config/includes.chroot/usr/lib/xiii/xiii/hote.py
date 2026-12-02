@@ -109,3 +109,69 @@ def page_web(url, session=None):
 def page_fichier(chemin):
     import os
     return page_web("file://" + os.path.abspath(chemin))
+
+
+# ------------------------------------------------------------------ logiciels tiers accrochés dans une page
+ACCROCHES = None
+
+
+def _fichier_accroches():
+    import os
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-accroches")
+
+
+def _ecrire_accroches(hote, client, lignes):
+    """Remplace la ligne (hôte, logiciel) dans le fichier partagé, puis prévient labwc-XIII (SIGUSR2)."""
+    import os, subprocess
+    f = _fichier_accroches()
+    try: L = [l for l in open(f).read().splitlines() if l and l.split("\t")[:2] != [hote, client]]
+    except OSError: L = []
+    L += lignes
+    open(f + ".tmp", "w").write("\n".join(L) + ("\n" if L else "")); os.replace(f + ".tmp", f)
+    subprocess.run(["pkill", "-USR2", "-x", "labwc"], capture_output=True)
+
+
+class Accroche(Gtk.Box):
+    """Emplacement d'une page où s'affiche la fenêtre d'un logiciel tiers (Resolve, ATEM Software Control, OBS…).
+    Le logiciel garde sa propre fenêtre (Wayland ne permet pas de l'insérer), mais labwc-XIII la pose exactement sur cet
+    emplacement, sans cadre, la fait suivre la fenêtre hôte et la cache quand on change d'onglet : à l'usage, il est dans l'appli."""
+
+    def __init__(self, cmd, app_id, nom="Logiciel"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
+        from .ui import label, ico
+        self.cmd, self.client, self.nom, self._dernier = cmd, app_id, nom, None
+        self.add_css_class("accroche")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, vexpand=True)
+        v.append(ico("loader", 32, "d")); v.append(label("Ouverture de %s…" % nom, "attenue")); self.append(v)
+        self.proc = None
+        self.connect("map", lambda *_: self.demarrer()); self.connect("unmap", lambda *_: self.maj(False))
+        self._src = GLib.timeout_add(300, self.tic)
+
+    def hote_id(self):
+        r = self.get_root(); a = r.get_application() if isinstance(r, Gtk.Window) else None
+        return a.get_application_id() if a else None
+
+    def demarrer(self):
+        import subprocess
+        if self.proc is None or self.proc.poll() is not None:
+            try: self.proc = subprocess.Popen(self.cmd if isinstance(self.cmd, list) else ["sh", "-c", self.cmd], start_new_session=True)
+            except OSError: self.proc = None
+        self.maj(True)
+
+    def maj(self, visible):
+        h = self.hote_id(); r = self.get_root()
+        if not h or not isinstance(r, Gtk.Widget): return
+        ok, p = self.compute_point(r, __import__("gi").repository.Graphene.Point().init(0, 0))
+        if not ok: return
+        ligne = "\t".join(str(x) for x in (h, self.client, int(p.x), int(p.y), max(1, self.get_width()), max(1, self.get_height()), 1 if visible and self.get_mapped() else 0))
+        if ligne != self._dernier: self._dernier = ligne; _ecrire_accroches(h, self.client, [ligne])
+
+    def tic(self):
+        if self.get_root() is None: return True
+        if self.get_mapped(): self.maj(True)
+        return True
+
+    def liberer(self):
+        h = self.hote_id()
+        if h: _ecrire_accroches(h, self.client, [])
+        if self._src: GLib.source_remove(self._src); self._src = None

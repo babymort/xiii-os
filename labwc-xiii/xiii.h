@@ -31,6 +31,7 @@ void xiii_restauration(struct view *view);         /* début de view_minimize(vi
 void xiii_focus(struct view *view, bool raise);    /* fin de desktop_focus_view() */
 void xiii_ecran_maj(struct view *view);            /* view_moved(), affichage */
 void xiii_bureau_oubliee(struct view *view);       /* view_destroy() */
+void xiii_accroches_reduire(struct view *view, bool reduire);   /* début de view_minimize() */
 struct server;
 void xiii_bureau_init(struct server *server);      /* server_init(), avec les signaux de labwc */
 struct workspace;
