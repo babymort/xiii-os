@@ -527,6 +527,15 @@ button.fil-lien label {{ font-family: "Space Grotesk", sans-serif; font-weight: 
 button.fil-lien:hover label {{ color: {p['accent_texte']}; }}
 .reglage {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: {int(12 * p['densite'])}px 16px; min-height: {int(40 * p['densite'])}px; }}
 button.reglage {{ box-shadow: none; }}
+.volet {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; margin-bottom: 6px; }}
+.volet-tete {{ background: transparent; border: none; box-shadow: none; padding: 14px 16px; border-radius: {p['rayon_petit']}; }}
+.volet-tete:hover {{ background: alpha({p['texte']},0.04); }}
+.volet.ouvert > .volet-tete {{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
+.volet-corps {{ padding: 4px 16px 16px 48px; }}
+.volet-corps .reglage {{ background: alpha({p['texte']},0.025); }}
+.volet-sous-titre {{ margin-top: 12px; margin-bottom: 2px; font-weight: 600; letter-spacing: 0.3px; }}
+.pastille-couleur {{ border: 1px solid alpha(#808080,0.35); }}
+.pastilles > .pastille-couleur:first-child {{ border-radius: 6px 0 0 6px; }} .pastilles > .pastille-couleur:last-child {{ border-radius: 0 6px 6px 0; }}
 .carte-style {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {p['rayon_petit']}; padding: 12px 14px; box-shadow: none; }}
 .carte-style:hover {{ border-color: alpha({p['accent']},0.5); }}
 .carte-style.choisi {{ border: 2px solid {p['accent']}; background: alpha({p['accent']},0.08); }}

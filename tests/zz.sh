@@ -1094,6 +1094,8 @@ finally:
   config.modifier(_histo=False, fen_boutons="", fen_arrondi="", fen_ombres="", contraste=False, police_mono="", accent_modes={}, mode_bureau="classique", theme_heures="")
   theme.appliquer_systeme(config.charger())
 PY
+XIII_VOLETS=theme xiii-parametres --page perso >> /out/parametres-styles.log 2>&1 & sleep 5; grim -s 0.5 /out/parametres-volet-theme.png; pkill -f "xiii.parametres"
+XIII_VOLETS=fenetres,barre xiii-parametres --page perso >> /out/parametres-styles.log 2>&1 & sleep 5; grim -s 0.5 /out/parametres-volet-fenetres.png; pkill -f "xiii.parametres"
 grep -q Traceback /out/parametres-styles.log && echo "PLANTAGE  Paramètres › Personnalisation (galerie de styles)" >> $R || echo "OK        Paramètres › Personnalisation : galerie de styles" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys; sys.path.insert(0, "/usr/lib/xiii")
