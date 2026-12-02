@@ -22,7 +22,6 @@ MODES = [  # clé, nom, icône, description, profil appliqué
 PAR_CLE = {m[0]: m for m in MODES}
 AFFICHAGES = [("colonnes", "Colonnes", "L'affichage d'origine : colonnes d'outils et onglets"),
               ("tuiles", "Tableau de bord", "Tuiles de tailles variées, comme les widgets de Windows 11"),
-              ("rail", "Rail + scène", "Les outils dans la colonne de gauche, la zone de travail au centre"),
               ("etapes", "Par étapes", "Préparation, tournage, montage, livraison : les outils de chaque étape"),
               ("palette", "Palette", "Un écran presque vide : on tape le nom d'un outil"),
               ("moniteur", "Moniteur", "Grande zone d'image et outils en bande dessous, comme en régie")]
@@ -181,10 +180,7 @@ class VueMode:
         mode = mode if mode in PAR_CLE else "classique"
         if mode == self.mode: return
         self.mode = mode; self.arreter()
-        try:
-            if not getattr(self, "rail", None): self.rail = RailMode(self.shell)
-            self.rail.appliquer(mode, self.outils_prod() if mode == "production" else OUTILS.get(mode, []))
-        except Exception as e: print("rail :", e)
+        if getattr(self, "rail", None): self.rail.appliquer("classique", [])   # une seule barre : celle de la fenêtre du mode
         if mode == "classique":
             self.w.set_visible(False); return
         vider(self.corps)

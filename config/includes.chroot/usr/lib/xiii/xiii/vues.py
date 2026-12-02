@@ -416,7 +416,7 @@ class AltTab:
                 c.append(icone(24)); v = boite(True, 0, hexpand=True); v.append(label(nom, "gras", xalign=0, ellipsize=True))
                 v.append(label(f.titre or "", "petit", "attenue", xalign=0, ellipsize=True, largeur=60)); c.append(v); c.append(lr)
             elif st == "applis":
-                c = boite(True, 6, "alttab-carte", "alttab-appli"); c.set_size_request(120, -1); im = icone(64); im.set_halign(Gtk.Align.CENTER); c.append(im)
+                c = boite(True, 6, "alttab-carte", "alttab-appli", valign=Gtk.Align.START); c.set_size_request(112, -1); im = icone(40); im.set_halign(Gtk.Align.CENTER); c.append(im)
                 c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=14))
                 k = self._nb.get(f.app_id, 1); c.append(label("%d fenêtres" % k if k > 1 else " ", "petit", "attenue", xalign=0.5))
             else:

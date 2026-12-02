@@ -385,11 +385,9 @@ window.xiii-surface {{ background: transparent; }}
 .alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
 .alttab-liste {{ padding: 8px; }} .alttab-ligne {{ padding: 8px 12px; border-radius: 8px; }}
-.alttab-appli {{ padding: 16px 8px; }}
-.alttab-eventail > .alttab-carte {{ margin: 0 -28px; background: {p['carte']}; box-shadow: 0 8px 24px alpha(black,0.35); transition: transform 180ms ease-out; }}
-.alttab-eventail > .alttab-pli0 {{ transform: scale(1.0); }} .alttab-eventail > .alttab-pli1 {{ transform: scale(0.94); }}
-.alttab-eventail > .alttab-pli2 {{ transform: scale(0.88); }} .alttab-eventail > .alttab-pli3, .alttab-eventail > .alttab-pli4 {{ transform: scale(0.82); }}
-.alttab-eventail > .alttab-carte.alttab-sel {{ transform: scale(1.06) translateY(-10px); background: {p['carte']}; }}
+.alttab-appli {{ padding: 12px 8px; }}
+.alttab-eventail > .alttab-carte {{ margin: 0 -18px; background: {p['carte']}; box-shadow: 0 6px 18px alpha(black,0.35); opacity: 0.85; }}
+.alttab-eventail > .alttab-carte.alttab-sel {{ margin-top: -14px; margin-bottom: 14px; opacity: 1; background: {p['carte']}; }}
 .scene-barre {{ background: transparent; }}
 .flash-ecran {{ background: alpha({p['accent']},0.45); }}
 .lanceur {{ padding: 10px; border-radius: 12px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
