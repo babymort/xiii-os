@@ -90,6 +90,14 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import con
 sleep 4; grim -s 0.5 /out/bureau-fond-anime.png; pgrep -f xiii.fond_anime >/dev/null && echo "OK        fond animé lancé" >> $R || echo "ÉCHEC     fond animé non lancé" >> $R
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, fond_anime=False, widgets_bureau=[])"
 xiii-blackmagic > /out/bm.log 2>&1 & sleep 5; grim -s 0.5 /out/blackmagic-mes-logiciels.png; verifier "Blackmagic XIII (logiciels détectés)" "xiii.blackmagic" /out/bm.log; pkill -f xiii.blackmagic
+for pg in tally multiview retour timecode mesure mires lut regie_xiii prompteur; do
+  XIII_PAGE=$pg xiii-blackmagic > /out/bm-$pg.log 2>&1 & sleep 4; grim -s 0.5 /out/blackmagic-dans-$pg.png
+  n=$(pgrep -fc "xiii\.(tally|multiview|retour|ltc|mesure_audio|mires|lut|regie|prompteur) import" || true)
+  if grep -q Traceback /out/bm-$pg.log; then echo "PLANTAGE  Blackmagic XIII › $pg (outil hébergé)" >> $R; grep -A6 Traceback /out/bm-$pg.log | tail -7 >> $R
+  elif [ "${n:-0}" != 0 ]; then echo "ÉCHEC     Blackmagic XIII › $pg : l'outil s'est ouvert à part" >> $R
+  else echo "OK        Blackmagic XIII › $pg : l'outil tourne dans Blackmagic XIII" >> $R; fi
+  pkill -f xiii.blackmagic; sleep 0.5
+done
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import blackmagic as B; L=B.logiciels_installes(); print("OK        Blackmagic détectés :", {k:[x["nom"] for x in v] for k,v in L.items()})' >> $R 2>&1
 for s in /usr/share/sounds/XIII/stereo/*.wav; do :; done; echo "OK        sons système : $(ls /usr/share/sounds/XIII/stereo | wc -l) fichiers" >> $R
 echo "== Phase C (ergonomie)" >> $R

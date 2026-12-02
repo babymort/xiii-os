@@ -32,6 +32,16 @@ CATEGORIES = [
     ("ndi", "NDI", "radio-tower", "NDI XIII, Retour plateau et moteur NDI", None, None),
     ("autres", "Autres logiciels", "package", "Convertisseurs, Teranex, Cloud et autres logiciels Blackmagic installés", SUPPORT + "converters", None),
 ]
+# outils de régie XIII : ils tournent DANS Blackmagic XIII (hote.embarquer), restent actifs d'un onglet à l'autre
+INTERNES = [("tally", "Tally", "siren", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM", "tally"),
+            ("multiview", "Multiview", "layout-grid", "Les sources NDI du réseau en mosaïque", "multiview"),
+            ("retour", "Retour plateau", "monitor-play", "Une source NDI en plein écran", "retour"),
+            ("timecode", "Timecode LTC", "timer", "Lecture du timecode LTC sur une entrée audio", "ltc"),
+            ("mesure", "Mesure audio", "audio-lines", "Niveaux, crête, LUFS, corrélation", "mesure_audio"),
+            ("mires", "Mires", "rectangle-horizontal", "Barres de couleur, damier, 1 kHz", "mires"),
+            ("lut", "LUT", "palette", "Bibliothèque de LUT et aperçu", "lut"),
+            ("regie_xiii", "Conducteur", "list-video", "Conducteur de régie en direct", "regie"),
+            ("prompteur", "Prompteur", "scroll-text", "Prompteur plein écran, miroir, télécommande", "prompteur")]
 LOGICIELS_WINDOWS = {"atem": "ATEM Software Control", "videohub": "Blackmagic Videohub", "hyperdeck": "HyperDeck Setup", "cameras": "Blackmagic Camera Setup",
                      "webpresenter": "Blackmagic Streaming Setup"}
 # logiciels qu'on propose d'installer quand ils manquent (catégorie → noms attendus)
@@ -143,7 +153,10 @@ class Blackmagic(Gtk.Application):
         self.volet.ajouter("installes", "app-window", "Mes logiciels", rappel=lambda: self.page("installes"), section="Installés sur ce PC")
         for i, (k, n, ic, d, sup, web) in enumerate(CATEGORIES):
             self.volet.ajouter(k, ic, n, rappel=lambda k=k: self.page(k), section="Blackmagic Design" if i == 0 else ("Régie" if k == "streamdeck" else None))
-        self.win.set_child(self.volet.racine); self.volet.aller("installes" if self.installes else "atem"); self.win.present()
+        for i, (k, n, ic, d, mod) in enumerate(INTERNES):
+            self.volet.ajouter(k, ic, n, rappel=lambda k=k: self.page(k), section="Outils de régie XIII" if i == 0 else None)
+        self.volet.ajouter("stadiview", "map", "StadiView", rappel=lambda: self.page("stadiview"))
+        self.win.set_child(self.volet.racine); self.volet.aller(os.environ.get("XIII_PAGE") or ("installes" if self.installes else "atem")); self.win.present()
         # un logiciel installé pendant que la fenêtre est ouverte (ou au retour sur la fenêtre) apparaît tout seul
         self.win.connect("notify::is-active", lambda w, *_: self.rafraichir() if w.is_active() else None)
         self._mon = []
@@ -196,6 +209,8 @@ class Blackmagic(Gtk.Application):
         if k == "installes":
             sc, v = page("Mes logiciels Blackmagic", "Détectés automatiquement sur cet ordinateur", "app-window")
             self.p_installes(v); self.remplacer(k, sc); return
+        if k in [x[0] for x in INTERNES]: self.ouvrir_interne(k); return
+        if k == "stadiview": self.ouvrir_stadiview(); return
         _, n, ic, d, sup, web = next(c for c in CATEGORIES if c[0] == k)
         sc, v = page(n, d, ic)
         self.bloc_installes(v, k)
@@ -227,7 +242,7 @@ class Blackmagic(Gtk.Application):
         if c.get("atem_ip"): GLib.idle_add(lambda: (self.atem_connecter(c["atem_ip"]), False)[1])
         else: self.atem_zone.append(label("Indiquez l'adresse de l'ATEM (affichée dans ATEM Setup, ou trouvée par le Scanner IP XIII).", "attenue", "petit", wrap=True))
         v.append(label("Autres outils", "section"))
-        self.ligne(v, "siren", "Tally XIII", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM (natif OS XIII)", bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-tally")))
+        self.ligne(v, "siren", "Tally XIII", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM (natif OS XIII)", bouton("Ouvrir", None, "pilule", rappel=lambda: self.volet.aller("tally")))
         self.ligne(v, "layout-grid", "Companion", "Boutons de régie pour l'ATEM (Stream Deck ou écran tactile)", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("companion")))
 
     def atem_connecter(self, ip):
@@ -343,8 +358,8 @@ class Blackmagic(Gtk.Application):
 
     def p_ndi(self, v):
         self.ligne(v, "radio-tower", "NDI XIII", "Sorties GRAPHICO / MELANGO en NDI, diffusion RTMP / SRT", bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-ndi")))
-        self.ligne(v, "monitor-play", "Retour plateau", "Afficher une source NDI en plein écran", bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-retour")))
-        self.ligne(v, "layout-grid", "Multiview NDI", "Les sources du réseau en mosaïque 2 × 2, 3 × 3 ou 4 × 4", bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-multiview")))
+        self.ligne(v, "monitor-play", "Retour plateau", "Afficher une source NDI en plein écran", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("retour")))
+        self.ligne(v, "layout-grid", "Multiview NDI", "Les sources du réseau en mosaïque 2 × 2, 3 × 3 ou 4 × 4", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("multiview")))
         self.ligne(v, "settings", "Moteur NDI", "Installation et version du runtime NDI", bouton("Paramètres", None, "fantome", rappel=lambda: S.detacher(["xiii-parametres", "--page", "ndi"])))
 
     def p_companion(self, v):
@@ -402,16 +417,55 @@ class Blackmagic(Gtk.Application):
         self.webs[k] = {"vue": wv, "cont": cont, "barre": barre, "bvol": bvol}
         self.remplacer(k, cont)
 
+    def nom_onglet(self, k):
+        return next((c[1] for c in CATEGORIES if c[0] == k), None) or next((x[1] for x in INTERNES if x[0] == k), "StadiView")
+
+    def cadre(self, k, titre, contenu, sous=""):
+        """Barre fine (titre, plein écran, fenêtre volante) au-dessus d'un outil hébergé ; l'outil reste actif d'un onglet à l'autre."""
+        cont = boite(True, 0)
+        barre = boite(False, 8, "barre-web"); lb = label(titre + (("  ·  " + sous) if sous else ""), "petit", "attenue", hexpand=True, ellipsize=True)
+        barre.append(lb)
+        barre.append(bouton(None, "maximize", "plat", taille=14, tip="Plein écran", rappel=lambda: self.win.unfullscreen() if self.win.is_fullscreen() else self.win.fullscreen()))
+        bvol = bouton("Fenêtre volante", "picture-in-picture-2", "fantome", taille=14, rappel=lambda: self.detacher(k)); barre.append(bvol)
+        cont.append(barre); cont.append(Gtk.Separator()); contenu.set_vexpand(True); cont.append(contenu)
+        self.webs[k] = {"vue": contenu, "cont": cont, "barre": barre, "bvol": bvol}
+        self.remplacer(k, cont)
+
+    def ouvrir_interne(self, k):
+        from . import hote
+        _k, n, ic, d, mod = next(x for x in INTERNES if x[0] == k)
+        w, app = hote.embarquer(mod)
+        if w is None:
+            sc, v = page(n, d, ic); v.append(label("L'outil n'a pas pu s'ouvrir ici.", "attenue"))
+            v.append(bouton("Ouvrir à part", None, "pilule", rappel=lambda: S.detacher("xiii-" + mod.replace("_", "-").replace("ltc", "timecode").replace("regie", "regie"))))
+            self.remplacer(k, sc); return
+        self.applis = getattr(self, "applis", {}); self.applis[k] = app            # garde l'outil vivant
+        self.cadre(k, n, w, d)
+
+    def ouvrir_stadiview(self):
+        from . import stadiview as SV, hote
+        if not SV.installe():
+            sc, v = page("StadiView", "Stade 3D : la vue depuis chaque place (repérage de captation)", "map")
+            v.append(label("Licence PolyForm Noncommercial : gratuit hors usage commercial ; pour une prestation payée, une licence est à demander à l'auteur.", "attenue", wrap=True))
+            et = label("", "petit", "attenue")
+            def go():
+                et.set_text("Téléchargement…")
+                S.en_fond(SV.installer, lambda r: self.ouvrir_stadiview() if not isinstance(r, Exception) else et.set_text("Téléchargement impossible : %s" % r))
+            v.append(bouton("Télécharger StadiView (≈ 0,5 Mo)", "download", "pilule", rappel=go)); v.append(et)
+            self.remplacer("stadiview", sc); return
+        import os
+        self.cadre("stadiview", "StadiView", hote.page_fichier(os.path.join(SV.DOSSIER, "index.html")), "stade 3D")
+
     def detacher(self, k):
         w = self.webs[k]
         if k in self.volantes:                                  # rattacher à son onglet
             f = self.volantes.pop(k); f.set_child(None); self.remplacer(k, w["cont"]); f.destroy()
             w["bvol"].set_child(boite(False, 6)); w["bvol"].get_child().append(ico("picture-in-picture-2", 14)); w["bvol"].get_child().append(label("Fenêtre volante")); return
         self.volet.pile.remove(w["cont"])
-        f = Gtk.Window(application=self, title="Blackmagic XIII — " + next(c[1] for c in CATEGORIES if c[0] == k)); f.set_default_size(980, 680)
+        f = Gtk.Window(application=self, title="Blackmagic XIII — " + self.nom_onglet(k)); f.set_default_size(980, 680)
         f.set_child(w["cont"]); f.connect("close-request", lambda *_: (self.detacher(k), True)[1]); self.volantes[k] = f; f.present()
         w["bvol"].set_child(boite(False, 6)); w["bvol"].get_child().append(ico("panel-left", 14)); w["bvol"].get_child().append(label("Rattacher"))
-        sc, v = page(next(c[1] for c in CATEGORIES if c[0] == k), "L'outil est ouvert en fenêtre volante.", "picture-in-picture-2")
+        sc, v = page(self.nom_onglet(k), "L'outil est ouvert en fenêtre volante.", "picture-in-picture-2")
         v.append(bouton("Rattacher ici", "panel-left", "pilule", rappel=lambda: self.detacher(k)))
         self.volet.pile.add_named(sc, k); self.volet.pile.set_visible_child_name(k)
 

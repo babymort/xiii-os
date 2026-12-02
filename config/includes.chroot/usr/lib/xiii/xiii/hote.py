@@ -1,0 +1,111 @@
+# OS XIII — hôte d'outils : fait tourner un outil XIII (Tally, Multiview, Timecode…) DANS une autre application, comme une
+# page de son interface, sans ouvrir de fenêtre à part. L'outil n'est pas modifié : on lance son main() en remplaçant, le
+# temps de sa construction, la fenêtre d'application par une boîte et le démarrage de l'appli par un simple « activate ».
+#   w = hote.embarquer("tally")            → Gtk.Widget prêt à poser dans une page (None si l'outil n'a pas pu se construire)
+#   hote.page_web(url) / hote.page_fichier(chemin.html) → outil web dans la page (WebKit), reste actif d'un onglet à l'autre
+# Les outils restent vivants quand on change d'onglet (minuteries, flux NDI, timecode…).
+# Application développée par Matthieu Lamotte.
+import importlib, sys, traceback
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, GLib
+
+_SIGNAUX_FENETRE = ("close-request", "notify::is-active", "notify::fullscreened", "notify::maximized", "notify::default-width", "notify::default-height")
+
+
+class FenetreHote(Gtk.Box):
+    """Remplace Gtk.ApplicationWindow pendant la construction d'un outil embarqué : même interface, mais c'est une boîte."""
+    derniere = None
+
+    def __init__(self, application=None, title="", default_width=None, default_height=None, **kw):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
+        self._enfant = None; self._titre = title or ""; self._app = application; self._plein = False
+        FenetreHote.derniere = self
+
+    # fenêtre → boîte
+    def set_child(self, w):
+        if self._enfant is not None: self.remove(self._enfant)
+        self._enfant = w
+        if w is not None: w.set_vexpand(True); w.set_hexpand(True); self.append(w)
+    def get_child(self): return self._enfant
+    def set_title(self, t): self._titre = t or ""
+    def get_title(self): return self._titre
+    def get_application(self): return self._app
+    def set_application(self, a): self._app = a
+    def present(self): pass
+    def show(self): pass
+    def set_titlebar(self, *_): pass
+    def set_default_size(self, *_): pass
+    def get_default_size(self): return self.get_width(), self.get_height()
+    def set_decorated(self, *_): pass
+    def set_resizable(self, *_): pass
+    def set_icon_name(self, *_): pass
+    def set_show_menubar(self, *_): pass
+    def set_hide_on_close(self, *_): pass
+    def set_deletable(self, *_): pass
+    def set_modal(self, *_): pass
+    def set_transient_for(self, *_): pass
+    def maximize(self): pass
+    def unmaximize(self): pass
+    def minimize(self): pass
+    def close(self): pass
+    def is_active(self): return True
+    def get_surface(self): r = self.get_root(); return r.get_surface() if r and r is not self else None
+    # plein écran : c'est la fenêtre qui accueille l'outil qui passe en plein écran
+    def _hote(self):
+        r = self.get_root()
+        return r if isinstance(r, Gtk.Window) else None
+    def fullscreen(self):
+        r = self._hote(); self._plein = True
+        if r: r.fullscreen()
+    def unfullscreen(self):
+        r = self._hote(); self._plein = False
+        if r: r.unfullscreen()
+    def is_fullscreen(self):
+        r = self._hote()
+        return bool(r and r.is_fullscreen())
+    def connect(self, sig, *a, **kw):
+        if sig in _SIGNAUX_FENETRE: return 0                    # signaux propres aux fenêtres : sans objet dans une page
+        return super().connect(sig, *a, **kw)
+
+
+def _activer_sans_enregistrer(app, *a, **kw):
+    """Remplace Gtk.Application.run : déclenche « activate » sans prendre de nom sur le bus (l'appli à part peut tourner aussi)."""
+    try: app.emit("activate")
+    except Exception: traceback.print_exc()
+    return 0
+
+
+def embarquer(module, argv=None):
+    """Construit l'outil xiii.<module> dans une boîte. Renvoie (widget, appli) ; widget None en cas d'échec."""
+    vieux = (Gtk.ApplicationWindow, Gtk.Application.run, sys.argv)
+    Gtk.ApplicationWindow = FenetreHote; Gtk.Application.run = _activer_sans_enregistrer
+    sys.argv = ["xiii-" + module] + list(argv or []); FenetreHote.derniere = None
+    app = None
+    try:
+        m = importlib.import_module("xiii." + module)
+        r = m.main()
+        app = r if isinstance(r, Gtk.Application) else None
+    except SystemExit:
+        pass
+    except Exception:
+        traceback.print_exc()
+    finally:
+        Gtk.ApplicationWindow, Gtk.Application.run, sys.argv = vieux
+    w = FenetreHote.derniere
+    if w is not None: w._app = w._app or app
+    return w, (w._app if w is not None else app)
+
+
+def page_web(url, session=None):
+    """Outil web (interface d'un appareil, Companion, serveur maison…) affiché dans la page."""
+    gi.require_version("WebKit", "6.0")
+    from gi.repository import WebKit
+    v = WebKit.WebView(network_session=session) if session else WebKit.WebView()
+    v.set_vexpand(True); v.set_hexpand(True); v.load_uri(url)
+    return v
+
+
+def page_fichier(chemin):
+    import os
+    return page_web("file://" + os.path.abspath(chemin))
