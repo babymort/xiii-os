@@ -386,9 +386,7 @@ class AltTab:
         GLib.timeout_add(700, lambda: (self.fermer() if self.w.get_visible() and not self.w.is_active() and not getattr(self, "_src", 0) else None, False)[1])
 
     STYLES = [("vignettes", "Vignettes en ligne", "Grandes vignettes centrées, titre dessous (Windows 11)"),
-              ("grille", "Grille", "Toutes les fenêtres en mosaïque"),
               ("liste", "Liste compacte", "Icône, nom, titre et mémoire sur une ligne : rapide sur un PC modeste"),
-              ("eventail", "Éventail", "Fenêtres en éventail, légère perspective"),
               ("applis", "Par appli", "Une icône par logiciel, sa fenêtre la plus récente")]
 
     def construire(self):
@@ -401,10 +399,7 @@ class AltTab:
                 vus[f.app_id] += 1
             self.fen, self._nb = L, vus; self.i = min(self.i, len(L) - 1)
         if st == "liste": bx = boite(True, 2, "panneau", "alttab", "alttab-liste")
-        elif st == "grille":
-            bx = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=min(5, len(self.fen)), selection_mode=Gtk.SelectionMode.NONE, row_spacing=10, column_spacing=10, homogeneous=True)
-            bx.add_css_class("panneau"); bx.add_css_class("alttab")
-        else: bx = boite(False, 14 if st != "eventail" else 0, "panneau", "alttab", "alttab-" + st)
+        else: bx = boite(False, 14, "panneau", "alttab", "alttab-" + st)
         self.cartes = []; ram = []
         for n, f in enumerate(self.fen):
             a = apps.pour_fenetre(f.app_id)
@@ -420,7 +415,7 @@ class AltTab:
                 c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=14))
                 k = self._nb.get(f.app_id, 1); c.append(label("%d fenêtres" % k if k > 1 else " ", "petit", "attenue", xalign=0.5))
             else:
-                L_, H_ = (240, 126) if st != "grille" else (200, 112)
+                L_, H_ = 240, 126
                 c = boite(True, 8, "alttab-carte"); c.set_size_request(L_, -1)
                 h = boite(False, 8); h.append(icone(20))
                 h.append(label(nom, "gras", "petit", hexpand=True, ellipsize=True, largeur=18)); h.append(lr)
@@ -432,14 +427,13 @@ class AltTab:
                 else:
                     ph = boite(True, 6, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(L_ - 16, H_)
                     im = icone(64); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im); c.append(ph)
-                c.append(label(f.titre or "", "petit", "attenue", xalign=0 if st != "vignettes" else 0.5, ellipsize=True, largeur=28))
-                if st == "eventail": c.add_css_class("alttab-pli%d" % min(4, abs(n - len(self.fen) // 2)))
+                c.append(label(f.titre or "", "petit", "attenue", xalign=0.5, ellipsize=True, largeur=28))
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, n=n: (setattr(self, "i", n), self.choisir())); c.add_controller(g)
             self.cartes.append(c); bx.append(c)
         if st == "liste":
             sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True); sc.set_max_content_height(640)
         else:
-            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER if st != "grille" else Gtk.PolicyType.AUTOMATIC,
+            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER,
                                     propagate_natural_width=True, propagate_natural_height=True)
             sc.set_max_content_width(1500); sc.set_max_content_height(760)
         sc.set_child(bx); self.w.set_child(sc); self.marquer()

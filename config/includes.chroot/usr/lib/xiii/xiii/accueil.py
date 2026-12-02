@@ -31,9 +31,6 @@ window.accueil { background: #0d0c0b; }
 .heure-studio { font-family: "IBM Plex Mono", monospace; font-size: 104px; font-weight: 300; color: #f0b378; }
 .carte-centre { background: alpha(black, .42); border-radius: 18px; padding: 34px 40px; border: 1px solid alpha(white, .10); }
 .panneau-droit { background: alpha(#101010, .86); padding: 60px 48px; }
-.heure-glisse { font-size: 128px; font-weight: 600; }
-.apparait { animation: xiii-glisse 260ms ease-out; }
-@keyframes xiii-glisse { from { opacity: 0; margin-top: 60px; } to { opacity: 1; } }
 .heure-regie { font-family: "IBM Plex Mono", monospace; font-size: 88px; font-weight: 500; }
 .carte-studio, .carte-mac { background: alpha(black, .35); border-radius: 26px; padding: 30px 36px; border: 1px solid alpha(white, .12); }
 .widget { background: alpha(black, .32); border-radius: 12px; padding: 10px 16px; border: 1px solid alpha(white, .10); }
@@ -211,7 +208,6 @@ class Accueil(Gtk.Application):
             b = Gtk.Button(icon_name=ic, tooltip_text=tip); b.add_css_class("rond"); b.connect("clicked", lambda _b, f=f: self.alim(f)); p.append(b)
         ov.add_overlay(p)
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); w.add_controller(k)
-        gc = Gtk.GestureClick(); gc.connect("pressed", lambda *_: self.ouvrir_glisse()); w.add_controller(gc)
         self.tic(); GLib.timeout_add_seconds(1, self.tic)
         dernier = self.mem.get("dernier")
         u = next((x for x in self.L if x.get_name() == dernier), self.L[0] if self.L else None)
@@ -264,7 +260,7 @@ class Accueil(Gtk.Application):
         self.ecran = reglages_ecran(u.get_name()); self.appliquer_modele(); self.remplir_widgets()
         f = (image_compte(u, "fond") if self.ecran.get("fond") != "xiii" else None) or FOND
         try:
-            if self.ecran.get("fond") == "flou" or self.ecran.get("modele") in ("minimal", "carte"):
+            if self.ecran.get("fond") == "flou" or self.ecran.get("modele") == "minimal":
                 pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 96, 54, False).scale_simple(480, 270, GdkPixbuf.InterpType.BILINEAR).scale_simple(1920, 1080, GdkPixbuf.InterpType.BILINEAR)
                 self.fond.set_paintable(Gdk.Texture.new_for_pixbuf(pb))
             else: self.fond.set_filename(f)
@@ -287,8 +283,8 @@ class Accueil(Gtk.Application):
             for k in ("top", "bottom", "start", "end"): getattr(w, "set_margin_" + k)(mg.get(k, 0))
         for cl in ("heure-onze", "heure-mac", "heure-studio"): self.l_heure.remove_css_class(cl)
         for cl in ("carte-studio", "carte-mac", "carte-centre", "panneau-droit"): self.c.remove_css_class(cl)
-        for cl in ("heure-glisse", "heure-regie"): self.l_heure.remove_css_class(cl)
-        self.c.set_size_request(-1, -1); self.c.set_visible(m != "glisse" or getattr(self, "_glisse_ouvert", False))
+        self.l_heure.remove_css_class("heure-regie")
+        self.c.set_size_request(-1, -1)
         self.b_comptes.set_orientation(Gtk.Orientation.VERTICAL); pos(self.b_comptes, A.START, A.END, start=28, bottom=28)
         self.h.set_visible(m != "minimal"); self.wg.set_orientation(Gtk.Orientation.HORIZONTAL); self.wg.set_halign(A.CENTER); self.wg.set_margin_top(18)
         self.h.reorder_child_after(self.l_date, self.l_heure)
@@ -303,11 +299,6 @@ class Accueil(Gtk.Application):
             pos(self.c, A.END, A.CENTER, end=110); self.c.add_css_class("carte-studio")
         elif m == "minimal":
             pos(self.c, A.CENTER, A.CENTER)
-        elif m == "glisse":          # Windows 11 : l'heure seule ; une touche ou un clic fait glisser le compte
-            pos(self.h, A.CENTER, A.START, top=130); self.l_heure.add_css_class("heure-glisse"); pos(self.c, A.CENTER, A.CENTER, top=60)
-            self.h.set_visible(not getattr(self, "_glisse_ouvert", False))
-        elif m == "carte":
-            pos(self.h, A.CENTER, A.START, top=60); pos(self.c, A.CENTER, A.CENTER, top=60); self.c.add_css_class("carte-centre")
         elif m == "partage":
             pos(self.h, A.START, A.END, start=80, bottom=90); self.l_heure.set_xalign(0); self.l_date.set_xalign(0); self.wg.set_halign(A.START)
             pos(self.c, A.END, A.FILL); self.c.add_css_class("panneau-droit"); self.c.set_size_request(460, -1)
@@ -321,12 +312,6 @@ class Accueil(Gtk.Application):
         else:
             pos(self.h, A.CENTER, A.START, top=70); pos(self.c, A.CENTER, A.CENTER, top=120)
         if m not in ("studio", "partage", "regie"): self.l_heure.set_xalign(.5); self.l_date.set_xalign(.5)
-
-    def ouvrir_glisse(self):
-        if self.ecran.get("modele") != "glisse" or getattr(self, "_glisse_ouvert", False): return False
-        self._glisse_ouvert = True; self.h.set_visible(False); self.c.set_visible(True); self.c.add_css_class("apparait")
-        GLib.idle_add(lambda: (self.e.grab_focus(), False)[1]); return True
-
     def remplir_widgets(self):
         while self.wg.get_first_child(): self.wg.remove(self.wg.get_first_child())
         e = self.ecran; W = e.get("widgets") or []
@@ -438,7 +423,6 @@ class Accueil(Gtk.Application):
         except Exception as e: self.msg("Impossible : %s" % e, True)
 
     def touche(self, c, kv, *_):
-        if self.ouvrir_glisse(): return True
         if kv == Gdk.KEY_Escape and self.methode != "motdepasse":          # Échap : arrêter la biométrie, taper le mot de passe
             self.montrer_methode("motdepasse"); self.demarrer("motdepasse", memoriser=False); return True
         if kv == Gdk.KEY_Escape and DEMO: self.quit(); return True

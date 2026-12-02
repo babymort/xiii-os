@@ -281,9 +281,8 @@ class Shell(Gtk.Application):
         if self.cfg.get("barre_taille") in ("petite", "grande"): w.add_css_class("barre-" + self.cfg["barre_taille"])
         if style == "flottante": w.add_css_class("barre-flottante")
         if style == "dock": w.add_css_class("barre-dock")
-        for x in ("barre-pilule", "barre-fine", "barre-studio"): w.remove_css_class(x)
+        for x in ("barre-pilule", "barre-studio"): w.remove_css_class(x)
         if style == "pilule": w.add_css_class("barre-flottante"); w.add_css_class("barre-pilule")
-        if self.cfg.get("barre_fine"): w.add_css_class("barre-fine")
         self.barre_studio(w)
         if vert: w.add_css_class("barre-verticale")
         o = Gtk.Orientation.VERTICAL if vert else Gtk.Orientation.HORIZONTAL
@@ -1751,7 +1750,7 @@ class Shell(Gtk.Application):
         if theme.imitation(ancien) != theme.imitation(cfg) or (theme.imitation(cfg) and theme.palette(ancien)["accent"] != self.p["accent"]):
             self.construire_barre(); self.positionner_barre(); self.maj_zone()       # Démarrer, Dock, Corbeille… refaits
         if (ancien.get("barre_masquee"), ancien.get("barre_modes_masquee")) != (cfg.get("barre_masquee"), cfg.get("barre_modes_masquee")): self.visibilite_barre()
-        if (ancien.get("barre_position"), ancien.get("barre_forme"), ancien.get("barre_alignement"), ancien.get("dock_masquage"), ancien.get("barre_taille"), ancien.get("barre_auto"), ancien.get("barre_fine"), ancien.get("barre_studio")) != (cfg.get("barre_position"), cfg.get("barre_forme"), cfg.get("barre_alignement"), cfg.get("dock_masquage"), cfg.get("barre_taille"), cfg.get("barre_auto"), cfg.get("barre_fine"), cfg.get("barre_studio")):
+        if (ancien.get("barre_position"), ancien.get("barre_forme"), ancien.get("barre_alignement"), ancien.get("dock_masquage"), ancien.get("barre_taille"), ancien.get("barre_auto"), ancien.get("barre_studio")) != (cfg.get("barre_position"), cfg.get("barre_forme"), cfg.get("barre_alignement"), cfg.get("dock_masquage"), cfg.get("barre_taille"), cfg.get("barre_auto"), cfg.get("barre_studio")):
             self.positionner_barre()
             if ancien.get("barre_taille") != cfg.get("barre_taille"): self.maj_taches()
         if any(ancien.get(k) != cfg.get(k) for k in ("profil", "mode_tournage", "barre_tournage", "barre_position")): self.maj_barre_tournage()

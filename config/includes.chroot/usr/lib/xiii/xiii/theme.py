@@ -28,8 +28,6 @@ THEMES = [("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signatu
           ("soleil", "Plein soleil", "Contraste maximal, lisible en extérieur"),
           ("rainbow", "Rainbow", "Nuit violette, barre arc-en-ciel"),
           ("sepia", "Pellicule", "Sépia, papier, machine à écrire"),
-          ("fluent", "Fluent XIII", "Surfaces sombres façon Windows 11, coins 8 px, accent bleu"),
-          ("graphite", "Graphite XIII", "Gris neutres, accent ambre, presque sans couleur : pour les longues journées"),
           ("colloid", "Colloid XIII", "Rond et doux, ombres légères, tons bleu-gris"),
           ("encre", "Encre", "Noir profond, texte blanc cassé, accent rouge tally : régie et écrans OLED"),
           ("papier", "Papier", "Clair chaud et très contrasté : bureautique, devis, lecture"),
@@ -52,8 +50,6 @@ SKINS = {
     "regie": dict(fond="#000000", panneau="#0a0000", carte="#140000", carte2="#0a0000", texte="#ff3b30", attenue="#992018", bord="#5a0f0a", acc="#ff3b30", r=8, plat=True),
     "soleil": dict(fond="#ffffff", panneau="#ffffff", carte="#ffffff", carte2="#f2f2f2", texte="#000000", attenue="#222222", bord="#000000", acc="#0033cc", r=6, plat=True, clair=True, fort=True),
     "rainbow": dict(fond="#1a1033", panneau="#241747", carte="#2e1f5a", carte2="#261a4d", texte="#ffffff", attenue="#bfb2e6", bord="#7d5fd6", acc="#ffd166", r=12, verre=True, arcenciel=True),
-    "fluent": dict(fond="#202020", panneau="#272727", carte="#2d2d2d", carte2="#292929", texte="#ffffff", attenue="#c5c5c5", bord="rgba(255,255,255,0.08)", acc="#4cc2ff", r=8, plat=True, police="Inter"),
-    "graphite": dict(fond="#18181a", panneau="#1f1f22", carte="#26262a", carte2="#212124", texte="#e6e6e8", attenue="#9a9aa0", bord="#2f2f34", acc="#f0b378", r=6, plat=True),
     "colloid": dict(fond="#1e2129", panneau="#242832", carte="#2b303b", carte2="#262a34", texte="#e8ebf2", attenue="#9aa3b5", bord="rgba(255,255,255,0.07)", acc="#5b9bd5", r=14, plat=True),
     "encre": dict(fond="#000000", panneau="#0a0a0a", carte="#111111", carte2="#0c0c0c", texte="#f2efe9", attenue="#8c8780", bord="#1f1f1f", acc="#e5484d", r=8, plat=True),
     "papier": dict(fond="#f3efe6", panneau="#fbf8f2", carte="#ffffff", carte2="#f4efe5", texte="#1a1714", attenue="#4f4943", bord="#d8d0c2", acc="#b4561a", r=8, plat=True, clair=True),
@@ -377,7 +373,6 @@ window.xiii-surface {{ background: transparent; }}
 .bande-outil {{ min-width: 84px; }}
 .barre-pilule {{ border-radius: 999px; padding: 0 10px; }}
 .barre-pilule .tb-ind.actif {{ min-width: 16px; min-height: 3px; border-radius: 2px; background: {p['accent']}; }}
-.barre-fine .tb {{ padding: 2px 6px; }} .barre-fine {{ font-size: 13px; }}
 .barre-tc {{ padding: 0 10px; margin: 4px 4px; border-radius: 6px; background: alpha({p['texte']},0.06); }}
 .barre-tc-l {{ font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; }}
 .barre-rec {{ color: #e5484d; font-size: 12px; }}
@@ -386,13 +381,10 @@ window.xiii-surface {{ background: transparent; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
 .alttab-liste {{ padding: 8px; }} .alttab-ligne {{ padding: 8px 12px; border-radius: 8px; }}
 .alttab-appli {{ padding: 12px 8px; }}
-.alttab-eventail > .alttab-carte {{ margin: 0 -18px; background: {p['carte']}; box-shadow: 0 6px 18px alpha(black,0.35); opacity: 0.85; }}
-.alttab-eventail > .alttab-carte.alttab-sel {{ margin-top: -14px; margin-bottom: 14px; opacity: 1; background: {p['carte']}; }}
 .scene-barre {{ background: transparent; }}
 .flash-ecran {{ background: alpha({p['accent']},0.45); }}
 .lanceur {{ padding: 10px; border-radius: 12px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
 .lanceur-spotlight .lanceur-champ {{ font-size: 24px; min-height: 52px; }} .lanceur-apercu {{ padding: 20px; margin-left: 8px; border-radius: 12px; }}
-.lanceur-haut {{ padding: 6px; border-radius: 10px; }} .lanceur-haut .lanceur-champ {{ font-size: 15px; min-height: 32px; }}
 .lanceur-section {{ padding: 8px 10px 2px; letter-spacing: 1px; font-weight: 600; }}
 .lanceur-liste {{ background: transparent; }} .lanceur-liste row {{ border-radius: 12px; }} .lanceur-liste row:selected {{ background: alpha({p['accent']},0.22); }}
 .scene-carte {{ padding: 8px; border-radius: 12px; background: alpha({p['fond']},0.55); border: 1px solid alpha({p['texte']},0.08); }}

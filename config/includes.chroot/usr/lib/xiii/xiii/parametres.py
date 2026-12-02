@@ -1087,8 +1087,6 @@ class Parametres(Gtk.Application):
         MOD = [("xiii", "XIII", "Grande horloge en haut, compte au centre"), ("onze", "Façon Windows 11", "Horloge large et grasse, compte en bas"),
                ("macos", "Façon macOS", "Date puis heure fine en haut, compte dans une carte en bas"), ("studio", "Studio", "Horloge façon timecode à gauche, widgets en colonne, compte à droite"),
                ("minimal", "Minimal", "Rien que le compte, sur le fond flouté"),
-               ("glisse", "Glisser pour ouvrir", "L'heure seule ; une touche ou un clic fait glisser le compte (Windows 11)"),
-               ("carte", "Carte centrée", "Fond flouté, avatar et mot de passe dans une carte"),
                ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau uni à droite"),
                ("multi", "Plusieurs comptes", "Les comptes en ligne en bas, pour un ordinateur partagé"),
                ("regie", "Régie", "Heure à la seconde, météo et rendez-vous à gauche, connexion à droite")]
@@ -1658,17 +1656,12 @@ class Parametres(Gtk.Application):
         self.p_categorie(c, "perso")
 
     # --------------------------------------------------------------- galerie de styles (barre, modes, Alt+Tab, connexion, Alt+Espace)
-    BARRES = [("", "Actuelle", "Garder la barre telle qu'elle est réglée"),
+    BARRES = [("", "Classique", "Toute la largeur, comme réglée dans Barre des tâches"),
               ("pilule", "Flottante en pilule", "Centrée, détachée du bord, icônes seules, trait d'accent sous l'appli active"),
-              ("fine", "Fine", "Toute la largeur, 32 px, horloge compacte"),
-              ("onglets", "Onglets", "Le nom de chaque appli à côté de son icône"),
-              ("laterale", "Latérale", "Verticale à gauche : idéale sur un écran large"),
-              ("studio", "Studio", "Fine, avec le timecode et la pastille d'enregistrement toujours visibles")]
-    PRESETS_BARRE = {"pilule": dict(barre_forme="pilule", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="icones", barre_position="bas", barre_taille="normale"),
-                     "fine": dict(barre_forme="classique", barre_masquee=False, barre_fine=True, barre_studio=False, barre_style="icones", barre_position="bas", barre_taille="petite"),
-                     "onglets": dict(barre_forme="classique", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="onglets", barre_position="bas", barre_taille="normale"),
-                     "laterale": dict(barre_forme="classique", barre_masquee=False, barre_fine=False, barre_studio=False, barre_style="icones", barre_position="gauche", barre_taille="normale"),
-                     "studio": dict(barre_forme="classique", barre_masquee=False, barre_fine=True, barre_studio=True, barre_style="icones", barre_position="bas", barre_taille="petite")}
+              ("laterale", "Latérale", "Verticale à gauche : idéale sur un écran large")]
+    PRESETS_BARRE = {"": dict(barre_forme="classique", barre_position="bas"),
+                     "pilule": dict(barre_forme="pilule", barre_masquee=False, barre_style="icones", barre_position="bas"),
+                     "laterale": dict(barre_forme="classique", barre_masquee=False, barre_position="gauche")}
 
     def galerie(self, c, titre, options, actuel, choisir, icone="layout-template"):
         c.append(groupe_titre(titre))
@@ -1686,16 +1679,19 @@ class Parametres(Gtk.Application):
         from .vues import AltTab
         cfg = self.cfg
         self.galerie(c, "Barre des tâches", self.BARRES, cfg.get("barre_modele", ""), lambda k: self.regler(barre_modele=k, **self.PRESETS_BARRE.get(k, {})), "panel-bottom")
+        c.append(reglage("timer", "Timecode dans la barre", "Heure à l'image près et pastille rouge pendant un enregistrement, quelle que soit la barre",
+                         droite=interrupteur(cfg.get("barre_studio", False), lambda on: self.regler(barre_studio=on))))
         self.galerie(c, "Modes Production, Fiction, Multicam et Création", MO.AFFICHAGES, cfg.get("modes_affichage", "colonnes"), lambda k: self.regler(modes_affichage=k), "layout-dashboard")
         self.galerie(c, "Alt + Tab", AltTab.STYLES, cfg.get("alttab_style", "vignettes"), lambda k: self.regler(alttab_style=k), "app-window")
         self.galerie(c, "Alt + Espace (recherche)", LA.STYLES, cfg.get("lanceur_style", "centre"), lambda k: self.regler(lanceur_style=k), "search")
-        CX = [("glisse", "Glisser pour ouvrir", "L'heure seule ; une touche fait glisser le compte (Windows 11)"), ("carte", "Carte centrée", "Fond flouté, connexion dans une carte"),
-              ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau à droite"), ("multi", "Plusieurs comptes", "Les comptes en ligne en bas"),
+        c.append(reglage("rows-3", "Résultats rangés par sections", "Applications, Paramètres, Fichiers, Calcul, Commandes séparés",
+                         droite=interrupteur(cfg.get("lanceur_sections", False), lambda on: self.regler(lanceur_sections=on))))
+        CX = [("partage", "Partagé", "La photo à gauche, la connexion sur un panneau à droite"), ("multi", "Plusieurs comptes", "Les comptes en ligne en bas"),
               ("regie", "Régie", "Heure à la seconde, météo et rendez-vous, connexion à droite"), ("xiii", "XIII", "L'écran d'origine")]
         self.galerie(c, "Écran de connexion", CX, cfg.get("connexion_modele", "xiii"), lambda k: self.regler(connexion_modele=k), "log-in")
         c.append(reglage("log-in", "Appliquer à l'écran de connexion", "Mot de passe administrateur ; visible au prochain démarrage",
                          droite=bouton("Appliquer", None, "fantome", rappel=lambda: S.en_fond(theme.appliquer_connexion, lambda ok: self.toast("Écran de connexion mis à jour" if ok is True else "Annulé"), dict(self.cfg)))))
-        NOUVEAUX = [(k, n, d) for k, n, d in theme.THEMES if k in ("fluent", "graphite", "colloid", "encre", "papier")]
+        NOUVEAUX = [(k, n, d) for k, n, d in theme.THEMES if k in ("colloid", "encre", "papier")]
         self.galerie(c, "Thèmes complets", NOUVEAUX, cfg.get("theme"), lambda k: self.regler(theme=k), "palette")
         c.append(groupe_titre("Sites web épinglés"))
         for f in sorted(os.listdir(os.path.expanduser("~/.local/share/applications"))) if os.path.isdir(os.path.expanduser("~/.local/share/applications")) else []:

@@ -24,7 +24,7 @@ DEFAUTS = {
     "verrou_xiii": True, "verrou_widgets": ["meteo", "agenda", "batterie", "media"],      # écran verrouillé XIII (verrou.py)
     "langue": "", "osd_style": "android",              # indicateur de volume : android, pilule, ligne, rond, aucun                                     # interface : "" = langue du système, "fr", "en" (i18n.py)
     "barre_alignement": "centre",   # centre | gauche
-    "barre_style": "icones", "barre_fine": False, "barre_studio": False, "barre_modele": "", "alttab_style": "vignettes", "lanceur_style": "centre", "modes_affichage": "colonnes", "connexion_style": "", "accent_fond": False, "icones_style": "xiii", "curseur_style": "xiii", "police_interface": "", "animations_douces": False, "notifs_groupees": True, "sons_feutres": False, "centre_masquees": [],        # icones | onglets
+    "barre_style": "icones", "lanceur_sections": False, "barre_studio": False, "barre_modele": "", "alttab_style": "vignettes", "lanceur_style": "centre", "modes_affichage": "colonnes", "accent_fond": False, "icones_style": "xiii", "curseur_style": "xiii", "animations_douces": False, "sons_feutres": False, "centre_masquees": [],        # icones | onglets
     "indic_style": "icone",
     "fichiers_vue": "windows",
     "ia": "claude", "ia_largeur": 480, "maj_auto": True, "maj_vue": "",      # windows | mac | arbre
@@ -104,6 +104,13 @@ def charger():
     for k in ("epingles", "menu_epingles"):      # Thunar remplacé par Fichiers XIII (doublon retiré en saison 2)
         if isinstance(c.get(k), list) and "thunar.desktop" in c[k]:
             c[k] = list(dict.fromkeys("xiii-fichiers.desktop" if x == "thunar.desktop" else x for x in c[k]))
+    # styles en double retirés de la galerie (02/12) : chaque ancien choix est rangé sur le style gardé le plus proche
+    for k, m in (("alttab_style", {"grille": "vignettes", "eventail": "vignettes"}), ("lanceur_style", {"haut": "centre", "sections": "centre"}),
+                 ("modes_affichage", {"tuiles": "colonnes", "rail": "colonnes"}), ("theme", {"graphite": "sombre", "fluent": "onze"}),
+                 ("connexion_modele", {"carte": "minimal", "glisse": "onze"}), ("barre_modele", {"fine": "", "studio": "", "onglets": ""})):
+        if c.get(k) in m:
+            if c[k] == "sections": c["lanceur_sections"] = True
+            c[k] = m[c[k]]
     return c
 
 def enregistrer(c):

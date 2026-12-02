@@ -21,7 +21,6 @@ MODES = [  # clé, nom, icône, description, profil appliqué
 ]
 PAR_CLE = {m[0]: m for m in MODES}
 AFFICHAGES = [("colonnes", "Colonnes", "L'affichage d'origine : colonnes d'outils et onglets"),
-              ("tuiles", "Tableau de bord", "Tuiles de tailles variées, comme les widgets de Windows 11"),
               ("etapes", "Par étapes", "Préparation, tournage, montage, livraison : les outils de chaque étape"),
               ("palette", "Palette", "Un écran presque vide : on tape le nom d'un outil"),
               ("moniteur", "Moniteur", "Grande zone d'image et outils en bande dessous, comme en régie")]
@@ -130,41 +129,6 @@ def icone_outil(t, i, ic, taille=40):
     return ico(SECOURS.get(i) or ic or "app-window", int(taille * .8), "c")
 
 
-class RailMode:
-    """Production, Fiction, Multicam, Création : les outils du mode dans une barre à gauche, toujours visible
-    (au-dessus des fenêtres, place réservée), et les applis ouvertes en haut à droite."""
-    def __init__(self, shell):
-        from .vues import surface
-        self.shell = shell; self.mode = None
-        self.w = surface(shell, "xiii-rail", couche=LS.Layer.TOP, ancres="tbl", clavier=LS.KeyboardMode.NONE, exclusif=64); self.w.add_css_class("rail-surface")
-        self.a = surface(shell, "xiii-rail-apps", couche=LS.Layer.TOP, ancres="tr", clavier=LS.KeyboardMode.NONE, exclusif=None)
-        LS.set_margin(self.a, LS.Edge.TOP, 8); LS.set_margin(self.a, LS.Edge.RIGHT, 12); self.a.add_css_class("rail-surface")
-
-    def appliquer(self, mode, outils):
-        self.mode = mode
-        if mode not in ("production", "fiction", "multicam", "creation"):
-            self.w.set_visible(False); self.a.set_visible(False); return
-        r = boite(True, 6, "rail-prod"); r.append(label("XIII", "titre-astoria", "rail-logo", xalign=0.5))
-        b = Gtk.Button(tooltip_text="Tableau du mode (afficher le bureau)"); b.add_css_class("rail-btn"); b.set_child(ico("layout-dashboard", 20)); b.connect("clicked", lambda *_: S.detacher(["xiii-ctl", "bureau"])); r.append(b)
-        r.append(Gtk.Separator(margin_top=6, margin_bottom=6))
-        sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); vo = boite(True, 4); sc.set_child(vo); r.append(sc)
-        for t_, i, nom, ic in outils:
-            bt = Gtk.Button(tooltip_text=nom); bt.add_css_class("rail-btn"); bt.set_child(icone_outil(t_, i, ic, 24)); bt.connect("clicked", lambda _b, t_=t_, i=i: lancer_outil(t_, i)); vo.append(bt)
-        self.w.set_child(r); self.w.present(); self.maj_fenetres(self.shell.fenetres.liste() if self.shell.fenetres and self.shell.fenetres.ok else [])
-
-    def maj_fenetres(self, fen):
-        if self.mode not in ("production", "fiction", "multicam", "creation"): return
-        fen = [f for f in fen if (f.app_id or "") not in ("fr.xiii.Shell",)]
-        if not fen: self.a.set_visible(False); return
-        h = boite(False, 4, "panneau", "rail-apps")
-        for f in fen[:12]:
-            ap = apps.pour_fenetre(f.app_id)
-            bt = Gtk.Button(tooltip_text=(ap.get_display_name() if ap else (f.app_id or "")) + (" — " + f.titre if f.titre else "")); bt.add_css_class("rail-btn")
-            if f.active and not f.reduite: bt.add_css_class("actif")
-            bt.set_child(gicon_image(ap.get_icon(), 22) if ap else ico("app-window", 20, "c")); bt.connect("clicked", lambda _b, f=f: self.shell.fenetres.activer(f)); h.append(bt)
-        self.a.set_child(h); self.a.present()
-
-
 class VueMode:
     """Surface plein écran (couche du bureau) qui affiche le mode choisi."""
     def __init__(self, shell):
@@ -180,7 +144,6 @@ class VueMode:
         mode = mode if mode in PAR_CLE else "classique"
         if mode == self.mode: return
         self.mode = mode; self.arreter()
-        if getattr(self, "rail", None): self.rail.appliquer("classique", [])   # une seule barre : celle de la fenêtre du mode
         if mode == "classique":
             self.w.set_visible(False); return
         vider(self.corps)
@@ -194,30 +157,6 @@ class VueMode:
         if mode == "production": return self.outils_prod()
         if mode == "creation": return [o for _t, _c, L in CREATION for o in L if o[0] != "app" or apps.par_id(o[1])]
         return [o for o in OUTILS.get(mode, []) if o[0] != "app" or apps.par_id(o[1]) or o[1] == "xiii-blackmagic.desktop"]
-
-    def a_tuiles(self, mode):
-        """Tableau de bord en tuiles de tailles variées, comme les widgets de Windows 11."""
-        self.entete(mode)
-        sc = Gtk.ScrolledWindow(vexpand=True); g = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True, margin_start=28, margin_end=28, margin_bottom=24); sc.set_child(g)
-        L = self.outils_du_mode(mode); x = y = 0
-        for n, (t, i, nom, ic) in enumerate(L):
-            grand = n < 2; b = self.tuile(mode, t, i, nom, ic, False)
-            if grand: b.add_css_class("tuile-grande")
-            l_ = 2 if grand else 1
-            if x + l_ > 6: x, y = 0, y + 1
-            g.attach(b, x, y, l_, 2 if grand else 1); x += l_
-            if grand and x >= 4: pass
-        y += 2; g.attach(self.zone_fenetres(), 0, y + 1, 6, 1)
-        self.corps.append(sc)
-
-    def a_rail(self, mode):
-        """Colonne d'outils (rail à gauche) et la scène au centre : les applis ouvertes en grand, rien d'autre."""
-        self.entete(mode)
-        z = self.zone_fenetres(); z.set_margin_start(28); z.set_margin_end(28); z.set_vexpand(True)
-        vide = boite(True, 8, "mode-vide", valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, vexpand=True)
-        vide.append(ico("panel-left", 48, "d")); vide.append(label("Choisissez un outil dans la colonne de gauche", "attenue"))
-        self.corps.append(z); self.corps.append(vide)
-        GLib.idle_add(lambda: (vide.set_visible(not z.get_visible()), False)[1])
 
     ETAPES = [("Préparation", "#a371f7", ("syno", "dossier", "documents", "deviso", "planno", "casto", "repero", "scripto", "storyboardo", "decoup", "index", "plano", "callsheeto", "matos")),
               ("Tournage", "#f0b378", ("cadro", "sono", "lumo", "conduco", "runo", "graphico", "melango", "xiii-tally.desktop", "xiii-timecode.desktop", "xiii-prompteur.desktop", "xiii-regie.desktop", "xiii-multiview.desktop", "xiii-ndi.desktop", "xiii-retour.desktop", "xiii-mires.desktop", "xiii-mesure-audio.desktop", "xiii-blackmagic.desktop", "xiii-stadiview.desktop")),
@@ -296,7 +235,6 @@ class VueMode:
         return b
 
     def maj_fenetres(self, fen):
-        if getattr(self, "rail", None): self.rail.maj_fenetres(fen)
         if self.mode in (None, "classique"): return
         for z in list(getattr(self, "_zones", [])):
             if z.get_root() is None: self._zones.remove(z); continue

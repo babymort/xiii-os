@@ -629,7 +629,7 @@ sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémane
 grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
 
 echo "== Modèles d'écran de connexion, convertisseur, Android natif" >> $R
-for m in xiii onze macos studio minimal glisse carte partage multi regie; do
+for m in xiii onze macos studio minimal partage multi regie; do
   printf '{"modele": "%s", "widgets": ["meteo", "agenda", "batterie", "message", "machine"], "message": "Studio B — régie", "secondes": true, "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": "Paris"}, "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}' $m > /tmp/ecran-$m.json
   XIII_DEMO=1 XIII_ACCUEIL_ECRAN=/tmp/ecran-$m.json xiii-accueil > /out/accueil-$m.log 2>&1 & sleep 3.5; grim -s 0.5 /out/connexion-modele-$m.png
   grep -q Traceback /out/accueil-$m.log && { echo "PLANTAGE  écran de connexion, modèle $m"; grep -A6 Traceback /out/accueil-$m.log | tail -7; } >> $R || echo "OK        écran de connexion, modèle $m" >> $R
@@ -1045,19 +1045,26 @@ pkill -f "xiii-site http"; xiii-site --retirer "$id"; kill $SRV
 echo "== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)" >> $R
 cfg() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
 foot -T zz-style-1 >/dev/null 2>&1 & foot -T zz-style-2 >/dev/null 2>&1 & sleep 1.5
-for s in vignettes grille liste eventail applis; do cfg "alttab_style='$s'"; sleep 0.8; xiii-ctl alttab; sleep 0.6; grim -s 0.5 /out/alttab-$s.png; wtype -k Escape; sleep 0.3; done
-for s in centre spotlight sections commandes haut; do cfg "lanceur_style='$s'"; sleep 0.6; xiii-ctl lanceur; sleep 0.5; [ $s = commandes ] || wtype "par"; sleep 0.6; grim -s 0.5 /out/lanceur-$s.png; wtype -k Escape; sleep 0.3; done
+for s in vignettes liste applis; do cfg "alttab_style='$s'"; sleep 0.8; xiii-ctl alttab; sleep 0.6; grim -s 0.5 /out/alttab-$s.png; wtype -k Escape; sleep 0.3; done
+for s in centre spotlight commandes; do cfg "lanceur_style='$s'"; sleep 0.6; xiii-ctl lanceur; sleep 0.5; [ $s = commandes ] || wtype "par"; sleep 0.6; grim -s 0.5 /out/lanceur-$s.png; wtype -k Escape; sleep 0.3; done
 pkill -f "foot -T zz-style"
-for b in pilule fine onglets laterale studio; do
+for b in pilule laterale; do
   python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config, parametres as P; config.modifier(_histo=False, barre_modele='$b', **P.Parametres.PRESETS_BARRE['$b'])"; sleep 2; grim -s 0.5 /out/barre-$b.png
 done
-cfg "barre_modele='', barre_forme='classique', barre_fine=False, barre_studio=False, barre_style='icones', barre_position='bas', barre_taille='normale'"; sleep 1
-for a in tuiles rail etapes palette moniteur; do cfg "mode_bureau='production', modes_affichage='$a'"; sleep 2.5; grim -s 0.5 /out/mode-affichage-$a.png; done
+cfg "barre_studio=True"; sleep 1.5; grim -s 0.5 /out/barre-timecode.png
+cfg "barre_modele='', barre_forme='classique', barre_studio=False, barre_style='icones', barre_position='bas', barre_taille='normale'"; sleep 1
+for a in etapes palette moniteur; do cfg "mode_bureau='production', modes_affichage='$a'"; sleep 2.5; grim -s 0.5 /out/mode-affichage-$a.png; done
 cfg "mode_bureau='creation', modes_affichage='etapes'"; sleep 2; grim -s 0.5 /out/mode-creation-etapes.png
 cfg "mode_bureau='classique', modes_affichage='colonnes'"; sleep 1.5
-for th in fluent graphite colloid encre papier; do cfg "theme='$th'"; sleep 2; grim -s 0.5 /out/theme-$th.png; done
+for th in colloid encre papier; do cfg "theme='$th'"; sleep 2; grim -s 0.5 /out/theme-$th.png; done
 cfg "theme='sombre'"; sleep 1.5
 xiii-parametres --page perso > /out/parametres-styles.log 2>&1 & sleep 5; grim -s 0.5 /out/parametres-styles.png; pkill -f "xiii.parametres"
+python3 -c "
+import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config
+config.modifier(_histo=False, alttab_style='eventail', lanceur_style='sections', theme='graphite', modes_affichage='rail')
+c=config.charger(); ok=(c['alttab_style'],c['lanceur_style'],c['lanceur_sections'],c['theme'],c['modes_affichage'])==('vignettes','centre',True,'sombre','colonnes')
+print(('OK        ' if ok else 'ÉCHEC     ')+'styles en double retirés : anciens choix rangés sur les styles gardés %s' % ((c['alttab_style'],c['lanceur_style'],c['theme'],c['modes_affichage']),))
+config.modifier(_histo=False, lanceur_sections=False)" >> $R
 grep -q Traceback /out/parametres-styles.log && echo "PLANTAGE  Paramètres › Personnalisation (galerie de styles)" >> $R || echo "OK        Paramètres › Personnalisation : galerie de styles" >> $R
 python3 - >> $R 2>&1 <<'PY'
 import sys; sys.path.insert(0, "/usr/lib/xiii")

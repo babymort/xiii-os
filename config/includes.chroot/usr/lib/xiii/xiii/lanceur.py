@@ -11,9 +11,7 @@ from .ui import boite, label, ico, gicon_image, sans_accents
 MAX = 9
 STYLES = [("centre", "Barre centrée", "Une ligne qui s'élargit avec les résultats (façon PowerToys)"),
           ("spotlight", "Spotlight", "Grand champ, aperçu du résultat à droite"),
-          ("sections", "Par sections", "Applis, Paramètres, Fichiers, Calcul séparés"),
-          ("commandes", "Commandes", "Les actions proposées dès l'ouverture ; « > » pour les chercher"),
-          ("haut", "Compact en haut", "Fine bande sous le haut de l'écran, comme une barre d'adresse")]
+          ("commandes", "Commandes", "Les actions proposées dès l'ouverture ; « > » pour les chercher")]
 COMMANDES = [("moon", "Mettre en veille", "xiii-ctl veille-maintenant"), ("lock", "Verrouiller", "xiii-verrou"),
              ("camera", "Capture d'une zone", "xiii-capture zone"), ("app-window", "Capture d'une fenêtre", "xiii-capture fenetre"),
              ("video", "Enregistrer l'écran", "xiii-capture video ecran"), ("layout-dashboard", "Mode Classique", "xiii-ctl mode-classique"),
@@ -29,12 +27,12 @@ class Lanceur:
 
     # ------------------------------------------------------------ surface
     def _construire(self):
-        st = self.style = self.shell.cfg.get("lanceur_style", "centre")
+        st = self.style = self.shell.cfg.get("lanceur_style", "centre"); self._sections = self.shell.cfg.get("lanceur_sections")
         w = Gtk.Window(application=self.shell); self.w = w
         LS.init_for_window(w); LS.set_namespace(w, "xiii-lanceur"); LS.set_layer(w, LS.Layer.OVERLAY)
-        LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 8 if st == "haut" else 140 if st == "spotlight" else 180)
+        LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 140 if st == "spotlight" else 180)
         LS.set_keyboard_mode(w, LS.KeyboardMode.EXCLUSIVE); w.add_css_class("xiii-surface")
-        v = boite(True, 6, "panneau", "lanceur", "lanceur-" + st); v.set_size_request({"spotlight": 560, "haut": 900}.get(st, 640), -1)
+        v = boite(True, 6, "panneau", "lanceur", "lanceur-" + st); v.set_size_request(560 if st == "spotlight" else 640, -1)
         if st == "spotlight":
             h = boite(False, 0); h.append(v); self.apercu = boite(True, 8, "panneau", "lanceur-apercu"); self.apercu.set_size_request(300, -1); self.apercu.set_visible(False)
             h.append(self.apercu); w.set_child(h)
@@ -44,7 +42,7 @@ class Lanceur:
         v.append(self.e)
         self.liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.liste.add_css_class("lanceur-liste")
         self.liste.connect("row-activated", lambda _l, r: self._ouvrir(r)); v.append(self.liste)
-        if st == "sections": self.liste.set_header_func(self._entete)
+        if self.shell.cfg.get("lanceur_sections"): self.liste.set_header_func(self._entete)
         if st == "spotlight": self.liste.connect("row-selected", self._apercu)
         k = Gtk.EventControllerKey(); k.set_propagation_phase(Gtk.PropagationPhase.CAPTURE); k.connect("key-pressed", self._touche); w.add_controller(k)
         w.connect("notify::is-active", lambda win, _p: GLib.timeout_add(150, lambda: (self.fermer() if self.w.get_visible() and not self.w.is_active() else None, False)[1]) if not win.is_active() else None)
@@ -54,7 +52,7 @@ class Lanceur:
         else: self.ouvrir()
 
     def ouvrir(self):
-        if self.w and self.style != self.shell.cfg.get("lanceur_style", "centre"): self.w.destroy(); self.w = None
+        if self.w and (self.style, self._sections) != (self.shell.cfg.get("lanceur_style", "centre"), self.shell.cfg.get("lanceur_sections")): self.w.destroy(); self.w = None
         if not self.w: self._construire()
         self.e.set_text(""); self._afficher(self._commandes("") if self.style == "commandes" else []); self.w.present(); self.e.grab_focus()
 
