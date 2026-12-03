@@ -1,0 +1,275 @@
+
+(-c:8449): Gtk-WARNING **: 01:55:46.790: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:8857): Gtk-WARNING **: 01:56:43.495: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:8857): Gtk-WARNING **: 02:01:31.463: GtkGizmo 0x4b0cce10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:31.468: GtkGizmo 0x51547910 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:32.465: GtkGizmo 0x51a146e0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:32.842: GtkGizmo 0x517ef8b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:34.080: GtkGizmo 0x51548340 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:36.161: GtkGizmo 0x517dff80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:36.797: GtkGizmo 0x52cf1130 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:37.206: GtkGizmo 0x4e207c90 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:37.910: GtkGizmo 0x4e07ce70 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:39.724: GtkGizmo 0x3738fae0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:39.783: GtkGizmo 0x4d27f450 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:40.366: GtkGizmo 0x5193f2b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:40.485: GtkGizmo 0x52a31440 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:40.667: GtkGizmo 0x52a4a060 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:41.368: GtkGizmo 0x51917720 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:43.286: GtkGizmo 0x5193bf30 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:43.339: GtkGizmo 0x4e019b20 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:43.909: GtkGizmo 0x5229cea0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:44.041: GtkGizmo 0x51ccb490 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:44.193: GtkGizmo 0x528e51f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:44.896: GtkGizmo 0x5221c340 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:46.837: GtkGizmo 0x4e116740 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:46.903: GtkGizmo 0x4ad82660 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:50.439: GtkGizmo 0x37a4ab20 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:51.495: GtkGizmo 0x528a9e00 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:52.136: GtkGizmo 0x54ad4f50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:52.521: GtkGizmo 0x54ad5100 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:53.222: GtkGizmo 0x37abc580 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:56.051: GtkGizmo 0x51442cb0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:56.119: GtkGizmo 0x5143fd80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:56.687: GtkGizmo 0x51444db0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:56.820: GtkGizmo 0x3776e120 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:57.070: GtkGizmo 0x51446e20 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:01:57.773: GtkGizmo 0x3761ec10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:00.603: GtkGizmo 0x5187bac0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:00.671: GtkGizmo 0x51434be0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:01.250: GtkGizmo 0x37a86740 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:01.372: GtkGizmo 0x51520150 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:01.639: GtkGizmo 0x514866c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:02.330: GtkGizmo 0x551eda00 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:05.166: GtkGizmo 0x515132c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:05.229: GtkGizmo 0x54fd13a0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:05.830: GtkGizmo 0x551aea60 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:06.114: GtkGizmo 0x52a88cf0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:06.320: GtkGizmo 0x50ddfd10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:08.693: GtkGizmo 0x40d2b160 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:08.711: GtkGizmo 0x4b16abd0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:08.711: GtkGizmo 0x49eba270 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:08.711: GtkGizmo 0x49eaeb90 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:11.272: GtkGizmo 0x55017600 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:13.855: GtkGizmo 0x519e9bd0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:18.250: GtkGizmo 0x55a4e900 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:21.687: GtkGizmo 0x5562f980 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:21.757: GtkGizmo 0x559dad10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:22.256: GtkGizmo 0x556ab4d0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:24.239: GtkGizmo 0x55656e30 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:24.297: GtkGizmo 0x557088a0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:25.425: GtkGizmo 0x55a9a860 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:28.801: GtkGizmo 0x4aaeab50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:28.861: GtkGizmo 0x52dd4240 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:29.822: GtkGizmo 0x4df08610 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:33.352: GtkGizmo 0x40d526b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:33.406: GtkGizmo 0x519d1340 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:34.350: GtkGizmo 0x519c1e70 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:37.903: GtkGizmo 0x555b15f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:37.950: GtkGizmo 0x555ae6c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:51.144: GtkGizmo 0x57f30540 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:51.379: GtkGizmo 0x579add70 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:51.399: GtkGizmo 0x59708790 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:51.635: GtkGizmo 0x592caca0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:55.226: GtkGizmo 0x57b77e80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:55.483: GtkGizmo 0x5a5e83c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:55.541: GtkGizmo 0x59730a60 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:02:55.613: GtkGizmo 0x5ce0cba0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:12.618: GtkGizmo 0x55407240 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:13.929: GtkGizmo 0x558b78c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:14.187: GtkGizmo 0x4af5ca20 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:14.206: GtkGizmo 0x57f07a50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:14.442: GtkGizmo 0x5fa92800 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:16.044: GtkGizmo 0x528010e0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:16.481: GtkGizmo 0x581a8090 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:19.783: GtkGizmo 0x581a87e0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:19.839: GtkGizmo 0x581a1600 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:20.754: GtkGizmo 0x5a939260 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:20.946: GtkGizmo 0x5854a4a0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:24.494: GtkGizmo 0x584ffd50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:24.543: GtkGizmo 0x5a97d4f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:25.463: GtkGizmo 0x5aa54be0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:25.659: GtkGizmo 0x557ca9a0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:29.203: GtkGizmo 0x584450d0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:29.253: GtkGizmo 0x55059da0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:30.355: GtkGizmo 0x58c9c480 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:35.858: GtkGizmo 0x5fac3de0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:35.910: GtkGizmo 0x5fac0eb0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:36.827: GtkGizmo 0x5807df50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:39.406: GtkGizmo 0x5fa92c30 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:39.454: GtkGizmo 0x5fac5ee0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:40.449: GtkGizmo 0x57764f50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:42.952: GtkGizmo 0x57a032b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:43.016: GtkGizmo 0x5a828600 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:44.020: GtkGizmo 0x5a6ad680 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:52.499: GtkGizmo 0x5a92b680 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:55.077: GtkGizmo 0x5a928ea0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:55.134: GtkGizmo 0x58f33ec0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:03:56.054: GtkGizmo 0x5a9320b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:04.633: GtkGizmo 0x57a13c10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:04.683: GtkGizmo 0x57a10ce0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:05.659: GtkGizmo 0x57a15d10 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:08.180: GtkGizmo 0x5242efd0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:08.248: GtkGizmo 0x4ad8ea80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:09.191: GtkGizmo 0x5197ccd0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:14.747: GtkGizmo 0x57be8c60 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:14.805: GtkGizmo 0x558b0830 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:15.702: GtkGizmo 0x59e7a200 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:18.303: GtkGizmo 0x5ab00af0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:18.357: GtkGizmo 0x5583ba00 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:19.282: GtkGizmo 0x5aad8ad0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:21.855: GtkGizmo 0x5aab0ab0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:21.918: GtkGizmo 0x57cf15b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:22.891: GtkGizmo 0x57a2ee30 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:26.414: GtkGizmo 0x55919890 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:26.464: GtkGizmo 0x5a81cf90 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:27.470: GtkGizmo 0x5594d020 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:30.960: GtkGizmo 0x5f9f58f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:31.014: GtkGizmo 0x581c2b50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:34.979: GtkGizmo 0x581e22a0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:37.180: GtkGizmo 0x5f9ca700 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:40.708: GtkGizmo 0x58015870 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:40.763: GtkGizmo 0x4b29f780 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:41.823: GtkGizmo 0x4b25b9e0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:45.259: GtkGizmo 0x4b2902f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:45.313: GtkGizmo 0x5aa07780 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:46.178: GtkGizmo 0x5a95e3f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:52.808: GtkGizmo 0x59e5bfb0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8857): Gtk-WARNING **: 02:04:52.865: GtkGizmo 0x57993b90 (progress) reported min width -2, but sizes must be >= 0
+Gdk-Message: 02:04:53.371: Lost connection to Wayland compositor.
