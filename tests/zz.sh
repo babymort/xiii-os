@@ -117,6 +117,7 @@ for pg in tally multiview retour timecode mesure mires lut regie_xiii prompteur;
   XIII_PAGE=$pg xiii-blackmagic > /out/bm-$pg.log 2>&1 & sleep 4; grim -s 0.5 /out/blackmagic-dans-$pg.png
   n=$(pgrep -fc "xiii\.(tally|multiview|retour|ltc|mesure_audio|mires|lut|regie|prompteur) import" || true)
   if grep -q Traceback /out/bm-$pg.log; then echo "PLANTAGE  Blackmagic XIII › $pg (outil hébergé)" >> $R; grep -A6 Traceback /out/bm-$pg.log | tail -7 >> $R
+  elif ! pgrep -f "xiii.blackmagic" >/dev/null; then echo "FERMÉE    Blackmagic XIII › $pg : l'appli s'est arrêtée" >> $R
   elif [ "${n:-0}" != 0 ]; then echo "ÉCHEC     Blackmagic XIII › $pg : l'outil s'est ouvert à part" >> $R
   else echo "OK        Blackmagic XIII › $pg : l'outil tourne dans Blackmagic XIII" >> $R; fi
   pkill -f xiii.blackmagic; sleep 0.5
