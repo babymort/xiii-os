@@ -1,0 +1,24 @@
+
+(-c:18458): Gtk-WARNING **: 02:09:21.270: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:18458): Gtk-WARNING **: 02:09:21.300: GtkGizmo 0x3cf78cb0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:18458): Gtk-WARNING **: 02:09:22.157: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.171: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.187: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.203: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.219: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.235: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.251: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.267: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.283: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120
+
+(-c:18458): Gtk-WARNING **: 02:09:22.299: Trying to measure GtkWindow 0x3d315c30 for height of 655, but it needs at least 2120

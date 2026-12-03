@@ -1,0 +1,2 @@
+dbus-daemon[40142]: [session uid=0 pid=40142 pidfd=5] Activating service name='ca.desrt.dconf' requested by ':1.2' (uid=0 pid=40186 comm="mousepad /root/Bureau/Notes.txt" label="unconfined")
+dbus-daemon[40142]: [session uid=0 pid=40142 pidfd=5] Successfully activated service 'ca.desrt.dconf'

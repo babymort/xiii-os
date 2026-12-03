@@ -1,0 +1,4 @@
+
+(-c:18081): Gtk-WARNING **: 02:08:34.283: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:18081): GLib-GIO-WARNING **: 02:08:34.301: Your application does not implement g_application_activate() and has no handlers connected to the 'activate' signal.  It should do one of these.

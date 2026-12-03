@@ -1,0 +1,590 @@
+== Applications
+OK        xiii-regie
+OK        xiii-prompteur
+OK        xiii-mesure-audio
+OK        xiii-mires
+OK        xiii-lut
+OK        xiii-multiview
+OK        xiii-recuperer
+OK        xiii-premiers-pas
+OK        xiii-archives
+OK        xiii-paquets
+OK        xiii-bilan
+OK        xiii-blackmagic
+OK        xiii-console
+OK        xiii-debit
+OK        xiii-demarrage
+OK        xiii-fichiers
+OK        xiii-ia
+OK        xiii-lecteurs
+OK        xiii-logiciels
+OK        xiii-qrwifi
+OK        xiii-retour
+OK        xiii-scanip
+OK        xiii-somme
+OK        xiii-store-github
+OK        xiii-suite
+OK        xiii-synthese
+OK        xiii-taches
+OK        xiii-tally
+OK        xiii-timecode
+OK        xiii-transferts
+OK        xiii-windows
+OK        xiii-bienvenue
+OK        xiii-phonebox
+OK        xiii-horloge
+OK        xiii-assistance
+OK        xiii-presse-telephone
+OK        xiii-dictaphone
+OK        xiii-calculatrice
+OK        xiii-recevoir
+OK        xiii-convertir
+OK        xiii-miroir
+== Pages des Paramètres
+OK        Paramètres › accueil
+OK        Paramètres › systeme
+OK        Paramètres › ecran
+OK        Paramètres › son
+OK        Paramètres › notifications
+OK        Paramètres › alimentation
+OK        Paramètres › stockage
+OK        Paramètres › multitache
+OK        Paramètres › profils
+OK        Paramètres › automatisations
+OK        Paramètres › temps
+OK        Paramètres › historique
+OK        Paramètres › evenements
+OK        Paramètres › reinitialiser
+OK        Paramètres › apropos
+OK        Paramètres › appareils
+OK        Paramètres › bluetooth
+OK        Paramètres › presse
+OK        Paramètres › telephone
+OK        Paramètres › imprimantes
+OK        Paramètres › souris
+OK        Paramètres › clavier
+OK        Paramètres › raccourcis
+OK        Paramètres › webcam
+OK        Paramètres › autoplay
+OK        Paramètres › reseau
+OK        Paramètres › wifi
+OK        Paramètres › ethernet
+OK        Paramètres › vpn
+OK        Paramètres › partage
+OK        Paramètres › interfaces
+OK        Paramètres › iface
+OK        Paramètres › profilsreseau
+OK        Paramètres › tailscale
+OK        Paramètres › duo
+OK        Paramètres › perso
+OK        Paramètres › theme
+OK        Paramètres › ecranconnexion
+OK        Paramètres › fond
+OK        Paramètres › verrou
+OK        Paramètres › barre
+OK        Paramètres › demarrer
+OK        Paramètres › widgets
+OK        Paramètres › bureau
+OK        Paramètres › haut
+OK        Paramètres › polices
+OK        Paramètres › curseur
+OK        Paramètres › demarrage
+OK        Paramètres › applications
+OK        Paramètres › android
+OK        Paramètres › apps
+OK        Paramètres › defaut
+OK        Paramètres › autostart
+OK        Paramètres › comptes
+OK        Paramètres › compte
+OK        Paramètres › connexion
+OK        Paramètres › famille
+OK        Paramètres › utilisateurs
+OK        Paramètres › heurelangue
+OK        Paramètres › heure
+OK        Paramètres › langue
+OK        Paramètres › accessibilite
+OK        Paramètres › vision
+OK        Paramètres › audition
+OK        Paramètres › saisie
+OK        Paramètres › texte
+OK        Paramètres › effets
+OK        Paramètres › securite
+OK        Paramètres › parefeu
+OK        Paramètres › antivol
+OK        Paramètres › permissions
+OK        Paramètres › confidentialite
+OK        Paramètres › jeux
+OK        Paramètres › sauvegarde
+OK        Paramètres › claude
+OK        Paramètres › maj
+OK        Paramètres › xiii
+OK        Paramètres › suite
+OK        Paramètres › ndi
+OK        Paramètres › acquisition
+OK        Paramètres › projet
+OK        Paramètres › outilsprod
+OK        Paramètres › meteo
+== Thèmes (bureau + Paramètres + menu Démarrer)
+OK        Thème verre
+OK        Thème sombre
+OK        Thème clair
+OK        Thème sobre
+OK        Thème sobrec
+OK        Thème w2k
+OK        Thème xp
+OK        Thème mac9
+OK        Thème cyber
+OK        Thème term
+OK        Thème gb
+OK        Thème regie
+OK        Thème soleil
+OK        Thème rainbow
+OK        Thème sepia
+INFO      clic en dehors : voir clic-*-avant/apres.png
+== Fichiers : vue Mac (colonnes) et Arbre
+OK       ouverture : 2 colonne(s), attendu 2
+OK       clic sur a : 3 colonne(s), attendu 3
+OK       clic sur a/b : 4 colonne(s), attendu 4
+OK       retour, clic sur z (remplace a et b) : 3 colonne(s), attendu 3
+OK       clic sur un fichier (aperçu) : 3 colonne(s), attendu 3
+OK       vue Arbre ouverte
+OK       vue Windows ouverte
+== Fiabilité (phase A)
+OK        journal des événements : 0 entrée(s)
+OK        raccourcis clavier : 89 lus, 22 sans nom
+OK        rapport de plantage écrit : 2026-12-03_020755_xiii.txt
+OK        syntaxe 41_xiii_secours
+OK        syntaxe xiii-instantanes
+OK        syntaxe xiii-demarrage-suivi
+OK        syntaxe xiii-reparer-menu
+== Phase B (graphisme)
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        accent tiré du fond xiii-sombre.png : #d7a678
+OK        accent tiré du fond xiii-clair.png : #d7a578
+OK        Écran de veille flip
+OK        Écran de veille logo
+OK        fond animé lancé
+OK        Blackmagic XIII (logiciels détectés)
+OK        logiciel tiers accroché dans une appli XIII : hôte (300, 105, 1000, 700), logiciel (300, 165, 992, 625)
+OK        Blackmagic XIII › tally : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › multiview : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › retour : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › timecode : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › mesure : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › mires : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › lut : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › regie_xiii : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › prompteur : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic détectés : {'atem': ['ATEM Setup', 'ATEM Software Control']}
+OK        sons système : 13 fichiers
+== Phase C (ergonomie)
+OK        conversion 12 pouces en cm → 12 pouces = 30,48 cm
+OK        conversion 50 Mb/s → 50 Mb/s = 6,25 Mo/s
+OK        conversion 100 °F → 100 °F = 37,7778 °C
+OK        conversion 3 Go en Mo → 3 Go = 3000 Mo
+OK        gestes : 9 · raccourci bureau suivant : C-W-Right
+OK        syntaxe xiii-capture
+OK        syntaxe xiii-gestes
+/usr/lib/xiii/xiii/notifs.py:5: PyGIWarning: GdkPixbuf was imported without specifying a version first. Use gi.require_version('GdkPixbuf', '2.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, GdkPixbuf
+OK        historique des notifications : 2 entrée(s)
+== Phase D (Fichiers)
+OK        miniature vidéo : True · MXF : True
+OK        infos : Codec vidéo=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 · High; Résolution=1920 × 1080; Images / s=25; Échantillonnage=YUV 420 8 bits; Durée=0:03; Timecode de départ=10:00:00:00; Débit=0.3 Mb/s · 0 Go/h; Son=AAC · 44100 Hz · 1 piste(s), 1 canaux; Caméra=Pocket 6K; Conteneur=QuickTime
+OK       copie vérifiée : Terminé · 2 fichier(s) · 2 fichier(s) vérifié(s) (xxHash64)
+OK        étiquette : rouge · 1 trouvé(s)
+OK        corbeille : 1 élément(s) · /root/Rushes/plan_3.mov
+OK        Fichiers › Galerie
+OK        Fichiers › Informations
+OK        Fichiers › Corbeille
+OK        état du cloud : en ligne / gardé hors ligne / copie locale / ailleurs
+OK        Fichiers › état du cloud + volet d'aperçu
+== Mode Production (barre latérale + tableau)
+OK        mode Production capturé (accueil, organiser, mémos, tâches, objectifs, tableau, planning)
+OK        Studio XIII : import équipe ['Léa Martin', 'Hugo B.'], devis 1500.0 €
+OK        Studio XIII : 1 tableau(x), carte déplacée de « Dérushage » vers « Montage », tâche pour demain, mémo épinglé, objectif — relus du disque
+OK        Mémos XIII
+OK        Studio XIII
+== Phase G (réseau : Envoi XIII compatible LocalSend)
+OK        Envoi XIII : OK 2 fichiers envoyés à Poste ZZ (fichier identique à l'arrivée)
+OK        Envoi XIII : réception désactivée → ÉCHEC Refusé par Poste ZZ
+OK        LocalSend /info : Poste ZZ 2.1 http
+== Phase H (logiciels, Stream Deck, polices, Resolve, VM)
+OK        aperçu Stream Deck : /out/streamdeck-pages.png
+OK        Wine : setup.exe de « X32-Edit » reconnu → X32-Edit / X-Air-Edit / M32-Edit / WING-Edit existent aussi 
+OK        recherche partout « vlc » : Flathub 12, Debian 11, AppImage 4
+OK        fiche VLC : 3.0.24 · 6 327 052 installations · 3 captures 
+== Calendrier : comptes en lecture / écriture (CalDAV)
+INFO      MKCALENDAR 201
+OK        CalDAV (Radicale) : 1 agenda(s), création True, modification True, suppression True
+== Barre des tâches : position et forme
+OK        île dynamique : repliée après ouverture comme avant (écart 0.0 %, ouverte : 17.7 %)
+OK        barre en bas / haut / gauche / droite, classique / flottante / dock : sans erreur
+== Thèmes Façon Windows 11 et Façon macOS
+INFO      icônes : Fluent Fluent-cursors Fluent-dark Fluent-light WhiteSur WhiteSur-cursors WhiteSur-dark WhiteSur-light 
+INFO      polices Selawik + Inter : 25
+INFO      labwc :  <name>XIII-Onze</name>
+INFO      labwc :  <font place="ActiveWindow"><name>Selawik</name><size>10</size><weight>normal</weight></font>
+INFO      labwc :  <font place="MenuItem"><name>IBM Plex Sans</name><size>10</size></font>
+INFO      labwc :  <dropShadows>no</dropShadows><titlebar><layout>icon:iconify,max,close</layout><showTitle>yes</showTitle></titlebar></theme>
+INFO      labwc :  <name>XIII-Mac</name>
+INFO      labwc :  <font place="ActiveWindow"><name>Inter</name><size>10</size><weight>bold</weight></font>
+INFO      labwc :  <font place="MenuItem"><name>IBM Plex Sans</name><size>10</size></font>
+INFO      labwc :  <dropShadows>no</dropShadows><titlebar><layout>close,iconify,max:</layout><showTitle>yes</showTitle></titlebar></theme>
+OK        retour au thème XIII : barre d avant rendue
+OK        thèmes Façon Windows 11 et Façon macOS : sans erreur
+== Icônes XIII (changer le logo d'une appli)
+INFO      bibliothèques : Lucide 2359 · Tabler 5525 · Phosphor 1512 = 9396 icônes
+OK        logo appliqué : /root/.local/share/xiii/icones-perso/xiii-fichiers-aebd439f.svg
+OK        logo vu par les applis : /root/.local/share/xiii/icones-perso/xiii-fichiers-aebd439f.svg
+OK        logo d origine rétabli
+== Fonds d'écran en anneau
+OK        anneau : fond changé (cyber-0d0221-05d9e8-centre.png)
+== Diffuser l'écran (navigateur du réseau)
+OK        diffusion : page servie
+OK        diffusion : 4 images reçues en 4 s par un navigateur
+INFO      moteur wf-recorder images 1 jpeg support disabled
+INFO      wf-recorder : [Source @ 0x787600009900] Changing video frame properties on the fly is not supported by all filters.
+INFO      wf-recorder : [Source @ 0x787600009900] filter context - w: 1600 h: 900 fmt: 121 csp: gbr range: unknown, incoming frame - w: 1600 h: 900 fmt: 121 csp: unknown range: unknown
+== Effet Mica, barre masquée automatiquement, barre Tournage
+OK        effet Mica, barre masquée automatiquement, barre Tournage : sans erreur
+== Pack conseillé (icônes dans le menu, téléchargement au premier lancement)
+OK        pack : 65 raccourcis et 65 icônes
+OK        premier lancement : fenêtre d'installation sans erreur
+== Horloge, concentration, vignette, animations, menus macOS, dossiers, devises
+OK        alarmes : lundi 7 h 30 ['Réveil', 'Une fois'], 2e passage [], samedi []
+OK        concentration : horaires de nuit ['sommeil', 'sommeil', None], Travail laisse passer Slack/Steam/urgent (True, False, True)
+OK        recherche : devises ['100 USD = 92,59 EUR (BCE, 27/11)'], définition [('Nom commun', 'Mammifère carnivore félin domestiqué de taille moyenne.')]
+OK        menus macOS par appli : Firefox ['Fichier', 'Édition', 'Présentation', 'Historique', 'Marque-pages', 'Outils'], Fichiers ['Fichier', 'Édition', 'Présentation', 'Aller']
+OK        animations des fenêtres : le shell laisse labwc-XIII animer (événements [])
+OK        vignettes vidéo reconnues (toujours au premier plan)
+OK        Horloge › sonnerie d'alarme
+OK        concentration activée puis coupée depuis xiii-ctl
+OK        rc.xml : règles des vignettes vidéo + Ctrl+Super+T signalé à la barre
+== Bureaux virtuels, captures avancées, presse-papiers avec le téléphone
+OK        bureaux virtuels : 2 → 3 bureaux ['Montage', 'Bureau 2', 'Bureau 3'], bureau affiché 2
+OK        bureau retiré (2), retour au bureau 2
+OK        copier le texte d'une zone : « Réunion de production à 14 heures »
+OK        lire un QR code à l'écran : https://os-xiii.fr/test
+OK        enregistrement en GIF animé : conversion (68 Ko)
+OK        presse-papiers avec le téléphone : clé exigée True, téléphone → PC « Bonjour du téléphone », PC → téléphone « Texte du PC »
+== Texte dans les photos, presse-papiers entre PC, dictaphone
+OK        texte dans la photo : 4 lignes, actions [('lien', 'https://www.os-xiii.fr'), ('mail', 'contact@os-xiii.fr'), ('qr', 'https://os-xiii.fr/plan'), ('tel', '0612345678')]
+OK        XIII Photos › texte dans la photo
+OK        presse-papiers entre PC : B a reçu ['Copié sur le PC A', 'Deuxième copie'], PC sans le code : rien
+OK        presse-papiers entre PC, image de 2000 Ko reçue intacte : True
+OK        dictaphone : fichier M4A de 2.00 s, niveau du micro 0.85
+== Fonds dynamiques, temps d'écran, remplacement de texte, mises à jour de rc.xml
+OK        fond dynamique : Paris le 21 juin lever 5.77 h coucher 21.96 h ; 28/11 à 3/8/13/16/22 h : ['nuit', 'aube', 'jour', 'crepuscule', 'nuit']
+OK        temps d'écran : aujourd'hui [('Firefox', 120)], semaine [0, 0, 0, 0, 0, 30, 120]
+OK        remplacement de texte : « Le 03/12/2026 à 03:15 »
+OK        mise à jour d'un ancien rc.xml : 89 raccourcis ajoutés, épingle, bureaux, vignettes, clic droit sur Agrandir
+OK        Paramètres › fond dynamique
+OK        capture d'une fenêtre (menu des captures)
+OK        clavier : « adr1 » + Espace → 5 retours arrière, demande 'adr1' ; touches lentes : appui bref ignoré True, appui long [(48, 1), (48, 0)]
+OK        plantage du noyau : redémarrage seul, compteur GRUB vers le noyau de secours
+== Calculatrice, barre de jeu, réinitialiser ce PC
+OK        calculatrice : ['84', '0,5', '1 024', '120', '4', '0,333333333333', 15, 6, 'FF'], code Python refusé True
+OK        calculatrice, graphiques : f(2) = [1.0, 0.909, 5]
+OK        photos, gomme magique : objet rouge effacé (43, 120, 197)
+OK        réinitialiser ce PC : fichiers gardés, réglages d'origine, ville gardée, puis anciens réglages remis (violet)
+OK        Barre de jeu (Super + G)
+OK        barre de jeu : un 2e Super + G la referme
+== Écran de connexion, applis Android
+OK        écran de connexion : compte, mot de passe, ouverture de la session
+OK        écran de connexion : visage non reconnu → repli sur le mot de passe
+OK        connexion par visage sans visage enregistré : refus net + raison affichée (Aucun visage enregistré pour ce compte (Paramètres › Options de connexion))
+OK        méthode mot de passe : PAM demande bien le mot de passe
+OK        applis Android : [('Signal', 'org.thoughtcrime.securesms'), ('VLC', 'org.videolan.vlc')], session True
+OK        double-clic sur un .apk → Applications Android
+OK        Applications Android (premier .apk)
+== Retouche photo, PDF, touches rémanentes
+OK        retouche photo : 7 filtres, redresser, recadrer ; copie paysage (retouchée).jpg (800, 800), original intact
+OK        XIII Photos › retouche
+OK        touches rémanentes : script d'activation (keyd)
+OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack
+== Modèles d'écran de connexion, convertisseur, Android natif
+OK        écran de connexion, modèle xiii
+OK        écran de connexion, modèle onze
+OK        écran de connexion, modèle macos
+OK        écran de connexion, modèle studio
+OK        écran de connexion, modèle minimal
+OK        écran de connexion, modèle partage
+OK        écran de connexion, modèle multi
+OK        écran de connexion, modèle regie
+OK        convertisseur : .png→logo.jpg, .png→logo.webp, .png→logo.ico, .wav→son.mp3, .wav→son.flac, .mov→clip.mp4, .mov→clip.mp3, .mov→clip.gif, .mov→clip (léger).mp4, .pdf→affiche, .pdf→affiche.txt
+OK        Android natif : pilote binder chargé au démarrage avec ses 3 interfaces
+== Automatisations, piles sur le bureau, tableau blanc
+OK        automatisation : convertir, renommer, ranger, déplacer → /tmp/auto/out/2026-12/2026-12-03 capture.jpg 
+OK        automatisation : filtre des fichiers (*.png, fichiers en cours de téléchargement ignorés)
+OK        automatisation en direct : un PNG déposé dans le dossier surveillé ressort en WebP rangé ailleurs
+OK        piles sur le bureau : ['captures', 'pdf', 'videos', 'tableurs', 'images']
+== Contrôle parental, téléphone Android
+OK        contrôle parental : 6 h (False, 'Hors des horaires autorisés (07:00 – 20:30)') / 10 h (True, '') / temps écoulé (False, "Temps d'écran du jour écoulé (1 h 00)") / reste à 20 h 25 : -100 s
+OK        contrôle parental : connexion de Léa refusée hors horaires (« Hors des horaires autorisés (00:00 – 00:01) »), réglages écrits par l'administrateur
+OK        contrôle parental : les autres comptes ne sont pas concernés
+INFO      filtrage web : iptables indisponible dans ce conteneur
+OK        téléphone Android : [('R58M123', 'Galaxy S23'), ('emulator-1', 'non autorisé — acceptez sur le téléphone')]
+== Gestionnaire de fenêtres labwc-XIII
+OK        labwc-XIII installé : labwc 0.8.3-xiii
+OK        cadre orange autour de la fenêtre « toujours au premier plan » : 6375 pixels de la couleur d'accent (avant : 3623)
+OK        animation de ouverture : 2 image(s) intermédiaire(s) sur 40 (0.35 0.79 0.96 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 )
+OK        animation de réduction : 2 image(s) intermédiaire(s) sur 19 (0.54 0.79 0.91 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00)
+OK        réduction animée : la fenêtre finit bien réduite après le fondu
+OK        groupes d'ancrage : la barre des tâches connaît le groupe ([[{"app_id":"foot","title":"zz-droite"},{"app_id":"foot","title":"zz-gauche"}]])
+OK        groupes d'ancrage : rouvrir la fenêtre de gauche rouvre aussi celle ancrée à droite
+OK        Scène : la fenêtre active reste seule au centre (réduites : 12), un clic en ramène une autre (réduites : 23), en quittant tout revient
+OK        labwc-XIII toujours en marche après ouverture, cadre et réduction
+OK        mise à jour : réglages <xiii> ajoutés une seule fois au rc.xml d'un compte existant
+== Cloud monté (OneDrive simulé : rclone mount) : copier, clic droit, garder un fichier hors ligne
+OK        rclone récent (OneDrive) : rclone v1.76.0
+OK        cloud : OneDrive simulé monté dans /root/Cloud/OneDrive ZZ
+OK        cloud : copier-coller d'un fichier du cloud vers Téléchargements (Terminé · 1 fichier(s) · 1 fichier(s) vérifié(s) (xxHash64), erreurs [])
+OK        cloud : clic droit sur Concert_Khaled (2).xiii → 17 entrées dont « Toujours garder sur cet appareil » ['Toujours garder sur cet appareil', 'Copier sur cet ordinateur (Téléchargements)']
+OK        cloud : clic droit sur Projet → 16 entrées dont « Toujours garder sur cet appareil » ['Toujours garder sur cet appareil', 'Copier sur cet ordinateur (Téléchargements)']
+OK        cloud : un fichier gardé hors ligne (téléchargé True, modification locale renvoyée au cloud True, état « Disponible hors ligne · copie de OneDrive ZZ · synchronisé le 2026-12-03 02:18 »)
+== Capture : barre de l'outil Capture et Impr. écran
+OK        outil Capture : un clic sur « Zone » lance bien la capture (avant : la barre se fermait sans rien faire)
+OK        Impr. écran : tracer directement un rectangle (xiii-capture zone)
+== Barre du haut : Performances, Lanceur (Alt + Espace), menu Démarrer rapide, console Gaming
+INFO      menu Démarrer : ouverture en 11 ms, puis 1 ms et 1 ms (conteneur de test, sans carte graphique)
+OK        mémoire par appli (Alt + Tab, Performances) : foot ≈ 19 Mo
+OK        console du mode Gaming : « Revenir au bureau » repasse en mode Classique (classique)
+== Tablette en second écran, fréquence d'écran dynamique
+OK        second écran : écran virtuel « XIII-Tablette » créé ()
+OK        second écran : la tablette reçoit l'image de l'écran virtuel (10887 octets)
+INFO      second écran : retiré par le raccourci après fermeture brutale de l'appli
+OK        fréquence dynamique : batterie [('eDP-1', 60.01)], secteur [('eDP-1', 144.0)] (l'écran à 60 Hz n'est pas touché)
+== Contrôle vocal, reconnaissance des sons, alerte visuelle
+OK        contrôle vocal : phrases comprises, « enregistrer sous » trouvé à l'écran (362, 208)
+OK        contrôle vocal : « clique sur magique » → texte lu à l'écran en (583, 266) (47 mots lus)
+INFO      sons : parole → {"top": [["Speech", 0.6151236891746521], ["Telephone", 0.028983211144804955], ["Speech synthesizer", 0.028872570022940636], ["Sound effect", 0.024187808856368065], ["Music", 0.01519399881362915]], "categories": {"voix": 0.615, "telephone": 0.029, "alarme": 0.012, "porte": 0.0}}
+INFO      sons : alarme → {"top": [["Chirp tone", 0.7756118774414062], ["Sine wave", 0.7557147145271301], ["Beep, bleep", 0.45628926157951355], ["Sound effect", 0.09763262420892715], ["Harmonic", 0.07435943186283112]], "categories": {"alarme": 0.073, "incendie": 0.036, "voix": 0.003, "telephone": 0.002}}
+OK        reconnaissance des sons : la parole est reconnue (modèle YAMNet sur ce PC)
+OK        alerte visuelle : l'écran clignote couleur d'accent (100 % de l'écran)
+== Applications Mac, diagnostic
+OK        applis Mac : Spotify → Spotify pour Linux ; Final Cut Pro → DaVinci Resolve (version Linux officielle), Kdenlive, Shotcut
+OK        diagnostic : rapport créé (68 lignes, sections : 8)
+== Dispositions : fermeture automatique
+OK        dispositions : la fenêtre se ferme seule quand la souris n'y est pas depuis 2 s (écart 13 %)
+== Agrandir XIII (upscale), FACTURO XIII, services en conteneurs
+OK        agrandir ×4 : 256x192 (classique)
+OK        agrandir : clic droit et XIII Photos
+OK        FACTURO : import DEVISO, totaux TVA, numérotation sans trou, PDF
+OK        pack : Stirling PDF, Pi-hole, Chatwoot (Podman), VoiceStudio, Dyad (65 logiciels)
+OK        StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production
+== Espaces (outils regroupés)
+OK        espace plateau › xiii-tally : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-tally.png)
+OK        espace plateau › xiii-timecode : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-timecode.png)
+OK        espace plateau › xiii-pack-mumble : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-pack-mumble.png)
+OK        espace video › xiii-mesure-audio : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-mesure-audio.png)
+OK        espace echanges › xiii-debit : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-debit.png)
+OK        espace organisation › xiii-notes : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-notes.png)
+OK        espace organisation › xiii-studio : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-studio.png)
+OK        espace organisation › xiii-calendrier : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-calendrier.png)
+OK        espace entretien › xiii-taches : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-taches.png)
+OK        espace plateau › xiii-blackmagic : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-blackmagic.png)
+OK        espace organisation
+OK        espace echanges
+OK        espace image
+OK        espace video
+OK        espace documents
+OK        espace entretien
+OK        espace jeux
+OK        espace suite
+OK        espace ailleurs
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+OK        menu : 9 applis XIII visibles hors espaces : xiii-blackmagic.desktop xiii-claude-code.desktop xiii-fichiers.desktop xiii-ia.desktop xiii-logiciels.desktop xiii-outil-capture.desktop xiii-parametres.desktop xiii-suite-accueil.desktop xiii-terminal.desktop
+== IA branchées (MCP) et Design XIII
+OK        IA : pont MCP vers Design XIII, branchement Gemini CLI + Codex (Claude Desktop absent · Claude Code absent · Gemini CLI ✓ · Codex (ChatGPT) ✓) 
+OK        Design XIII (Canvix) : pack et espace Photo
+OK        MCP outils XIII : facture créée, listée, tâche Studio, copie vérifiée 
+== Optimisation : temps d'ouverture (lancement → 1re fenêtre, 2e ouverture : .pyc prêts)
+INFO      ouverture tally             0.48 s
+INFO      ouverture icones            0.44 s
+INFO      ouverture diffuser          0.43 s
+INFO      ouverture espace-video      0.40 s
+INFO      ouverture studio            0.39 s
+INFO      ouverture prompteur         0.39 s
+INFO      ouverture notes             0.36 s
+INFO      ouverture espace-documents  0.33 s
+INFO      ouverture parametres        0.32 s
+INFO      ouverture fonds             0.31 s
+INFO      ouverture espace-image      0.31 s
+INFO      ouverture espace-entretien  0.31 s
+INFO      ouverture store-github      0.30 s
+INFO      ouverture espace-echanges   0.30 s
+INFO      ouverture espace-ailleurs   0.29 s
+INFO      ouverture espace-jeux       0.28 s
+INFO      ouverture logiciels         0.27 s
+INFO      ouverture regie             0.26 s
+INFO      ouverture fichiers          0.26 s
+INFO      ouverture transferts        0.25 s
+INFO      ouverture taches            0.25 s
+INFO      ouverture lut               0.25 s
+INFO      ouverture debit             0.25 s
+INFO      ouverture calendrier        0.25 s
+INFO      ouverture android           0.25 s
+INFO      ouverture windows           0.24 s
+INFO      ouverture synthese          0.24 s
+INFO      ouverture sauvegarde        0.24 s
+INFO      ouverture polices           0.24 s
+INFO      ouverture memos             0.24 s
+INFO      ouverture horloge           0.24 s
+INFO      ouverture envoi             0.24 s
+INFO      ouverture coffre            0.24 s
+INFO      ouverture agrandir          0.24 s
+INFO      ouverture somme             0.23 s
+INFO      ouverture scanner           0.23 s
+INFO      ouverture multiview         0.23 s
+INFO      ouverture mac               0.23 s
+INFO      ouverture facturo           0.23 s
+INFO      ouverture enregistreur      0.23 s
+INFO      ouverture dictaphone        0.23 s
+INFO      ouverture calculatrice      0.23 s
+INFO      ouverture vm                0.22 s
+INFO      ouverture photos            0.22 s
+INFO      ouverture convertir         0.22 s
+OK        ouverture des applis : 45 mesurées, médiane 0.25 s, plus lentes que 2,5 s : aucune
+INFO      volet demarrer : commande 69 ms
+INFO      volet centre : commande 58 ms
+INFO      volet notifications : commande 56 ms
+INFO      volet son : commande 60 ms
+INFO      volet widgets : commande 77 ms
+INFO      volet vue-taches : commande 57 ms
+== Mode Création, barre d'outils à gauche, volume façon Android
+OK        écran de veille vidéo (voir veille-video.png)
+OK        petit film en 3 clics : 6.4 s (vidéo 3 s + photo 4 s - fondu)
+OK        site web épinglé : xiii-site-127-0-0-1-8765-1844cc.desktop, icône du site xiii-site-127-0-0-1-8765-1844cc.png, dans la barre True, pastille 3
+== Imports depuis les modes
+OK        FACTURO › importer depuis le mode Production (voir mode-import-*.png)
+== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)
+OK        styles en double retirés : anciens choix rangés sur les styles gardés ('vignettes', 'centre', 'sombre', 'colonnes')
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        réglages fins : boutons à gauche True, coins 4 px True, accent du mode #3fb950, police mono True, thème à heures fixes True/False
+OK        Paramètres › Personnalisation : galerie de styles
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        accent tiré du fond d'écran : #719be9 pour un fond bleu
+OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur
+== Interface en anglais
+
+(process:26649): Gtk-WARNING **: 02:25:34.169: Locale not supported by C library.
+	Using the fallback 'C' locale.
+
+(process:26649): Gtk-WARNING **: 02:25:34.189: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+OK        anglais : 'Cancel', 'Halves', '3 item(s) · 2 Go'
+== Outils du quotidien (redimensionner, listes de raccourcis, pipette)
+OK        redimensionner : 640x360 en JPEG
+OK        pipette : lecture du pixel
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+OK        liste de raccourcis : fichiers récents de Mousepad (/root/Bureau/Notes.txt), 1 action(s)
+== Modes sans barre des tâches (applis ouvertes en tuiles)
+OK        modes sans barre des tâches : sans erreur
+== Étape 4 (bureau)
+OK        Alt+Tab, Afficher le bureau : sans erreur
+== Étape 3 (capture, heure, son, webcam)
+OK        Outil Capture ouvert
+OK        sorties multiples (démo) : True
+== Cloud hors ligne (copie locale synchronisée)
+INFO      rclone v1.76.0
+OK        hors ligne : téléchargé True, renvoyé vers le cloud True 
+== Mise à jour d'OS XIII (depuis GitHub, comme Paramètres › Mises à jour)
+INFO      vérification : True 8e3758a 60
+OK        mise à jour appliquée : Fichiers d'OS XIII mis à jour : 2, version 1.0-beta.20261203.8e3758a
+OK        bureau relancé après la mise à jour (fenêtres gardées)
+== Version Stable (mémoire, démarrage)
+OK        pare-feu écrit à la construction de l'ISO : 78 lignes d'exceptions, actif au 1er démarrage
+INFO      fuite par panneau (Mo pour 50 ouvertures) : son:+-1 wifi:+0 centre:+-1 volet:+-1 widgets:+-3 presse:+-1 emoji:+-1 demarrer:+-2 bluetooth:+0 batterie:+-1 alim:+0
+INFO      fuite ? panneaux ×160 : 80 → 81 → 81 Mo ; thèmes ×10 : 98 Mo, ×10 encore : 104 Mo
+INFO      mémoire du shell (PSS) : 76 Mo à 6 s, 65 Mo à 46 s (après libération), 104 Mo maintenant (après des centaines d'ouvertures et 20 changements de thème)
+== Phase M (distribution)
+OK        Clé OS XIII : 2 partitions, persistance « / union », INFO persistance : 759 Mo pour vos fichiers et réglages
+OK        Clé trop petite : image copiée sans persistance
+OK        police des titres : Space Grotesk installée
+== Phase L (accessibilité)
+OK        dictée « bonjour virgule on tourne demain point à » → 'Bonjour, on tourne demain.\nMerci!'
+OK        dictée « est-ce que tu viens point d'interrogatio » → 'Est-ce que tu viens?'
+OK        dictée « la liste deux points caméras virgule mic » → 'La liste : caméras, micros'
+OK        traduction : texte français → anglais
+OK        sous-titres en direct : 'bonjour à tous au long matin'
+INFO      état : {"lecteur_ecran": false, "orca_installe": false, "clavier_visuel": false, "clavier_installe": false, "contraste": false, "dictee": true, "sous_titres": false}
+OK        sous-titres : second appui = fermeture
+OK        loupe : raccourcis Super + = / Super + -
+== Phase K (sécurité)
+OK        Coffre XIII : 2 entrées relues (dont 1 importée de Bitwarden), générateur « xgp&reAr8XX2a40uX+Qa », phrase « Camera-micro-nuage-yaourt-etoile22 »
+OK        Sauvegarde XIII : 1 fichier(s) sauvegardé(s), retrouvé « devis-concert.pdf », restauré identique True, vérification True
+OK        Antivol : canal secret de 24 caractères, réponses : ['Réseau : ', 'Commandes : verrouiller · message <texte> · sonner']
+OK        pare-feu : 12 exceptions dont 8 ouvertes par défaut (réseau local seulement)
+== Phase J (performance)
+OK        rapport de compatibilité : 6 / 15 éléments reconnus
+OK        Envoi XIII sans GTK : True
+== Phase I (applis XIII)
+OK        voix « ouvre conduco » → {"action": "ouvrir", "arg": "conduco", "phrase": null, "filtres": null}
+OK        voix « cherche les vidéos de cette semaine » → {"action": "chercher", "arg": "les videos de cette semaine", "phrase": null, "filtres": ["", "video", 7]}
+OK        voix « mode production » → {"action": "mode", "arg": "production", "phrase": "Mode production", "filtres": null}
+OK        voix « quelle heure est-il » → {"action": "dire", "arg": null, "phrase": "Il est 02 h 33", "filtres": null}
+OK        voix « trouve le devis dupont » → {"action": "chercher", "arg": "le devis dupont", "phrase": null, "filtres": ["devis dupont", "doc", null]}
+OK        image de document créée
+OK /tmp/scan-test.pdf OCR
+OK        OCR : « DEVIS XIII Tournage Concert Dome  s o r u e 0 0 2 1 e l a p i c n i Camera pr Total 4800 e »
+INFO      lecteur : ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+INFO      lecteur : ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+INFO      lecteur : ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+== Phase E (régie, déchargement → BACKUPO + DOSSIER)
+/usr/lib/xiii/xiii/backup.py:7: PyGIWarning: Gtk was imported without specifying a version first. Use gi.require_version('Gtk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gtk, Gio, GLib
+OK        déchargement : 2 fichier(s) · 845 Ko · 2 copies vérifiées ✓
+OK        rapport PDF : Rapport de déchargement J01 CARTE_A001.pdf
+OK        deux copies vérifiées : ['OK', 'OK']
+OK        rapport BACKUPO : 2 fichiers, premier A001_C001, dernier A001_C002, DIT root
+OK        rapports aussi sur la 2e copie
+OK        rapport de la journée : Rapport de tournage 2026-12-03.pdf
+INFO      BACKUPO [xiii] import dans http://127.0.0.1:8713/backupo.html : deja
+INFO      DOSSIER [xiii] import dans http://127.0.0.1:8713/__xiii/vide.html : ok
+OK        ATEM : Connecté — ATEM Mini Pro · commandes envoyées ['CPvI', 'DCut', 'DAut', 'MAct'] · macros lues {0: 'Ouverture', 2: 'Rappels'}
+OK        mesure LUFS : 30 mesures, dernière ('-41.1', '-41.1', '-41.1') crête -38.1
+== Bureau
+OK        xiii-shell (aucune erreur Python)
+== Menu « Toutes les applications » (doublons ?)
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+          Applis d'ailleurs  (xiii-espace-ailleurs.desktop)
+          ATEM Setup  (wine-Programs-Blackmagic Design-ATEM-ATEM Setup.desktop)
+          ATEM Software Control  (wine-Programs-Blackmagic Design-ATEM-ATEM Software Control.desktop)
+          Blackmagic XIII  (xiii-blackmagic.desktop)
+          Capture XIII  (xiii-outil-capture.desktop)
+          Claude  (com.anthropic.Claude.desktop)
+          Claude Code  (xiii-claude-code.desktop)
+          Disks  (org.gnome.DiskUtility.desktop)
+          Documents et PDF  (xiii-espace-documents.desktop)
+          Entretien du PC  (xiii-espace-entretien.desktop)
+          Fichiers  (xiii-fichiers.desktop)
+          Firefox ESR  (firefox-esr.desktop)
+          IA XIII  (xiii-ia.desktop)
+          Jeux  (xiii-espace-jeux.desktop)
+          Logiciels XIII  (xiii-logiciels.desktop)
+          Mousepad  (org.xfce.mousepad.desktop)
+          mpv  (mpv.desktop)
+          Paramètres  (xiii-parametres.desktop)
+          Photo, dessin et 3D  (xiii-espace-image.desktop)
+          Projets et agenda  (xiii-espace-organisation.desktop)
+          Suite XIII  (xiii-suite-accueil.desktop)
+          Terminal XIII  (xiii-terminal.desktop)
+          Vidéo et son  (xiii-espace-video.desktop)
+          Échanges et transferts  (xiii-espace-echanges.desktop)
+== Écran verrouillé XIII (widgets)
+OK        verrouillage : écran XIII verrouillé (ext-session-lock)
+OK        verrouillage : mauvais mot de passe refusé
+OK        verrouillage : bon mot de passe, session rendue
+== Fin
+wl_display_dispatch: Broken pipe
+== Deux écrans (écran principal, barre et mode de chaque écran)
+INFO      écrans : HEADLESS-1 "Headless output 1" HEADLESS-2 "Headless output 2" 
+OK        bureaux par écran : la barre sait que l'écran 2 est passé au bureau 2 (le bureau principal ne change pas)
+OK        bureaux par écran : bureau 2 sur l'écran 2 → sa fenêtre disparaît, l'écran 1 ne bouge pas, retour au bureau 1 → elle revient (ouverte 11.5 %, cachee 0.0 %, ecran1 0.0 %, revenue 0.3 %)
+OK        deux écrans : barres, modes par écran, écran principal, sans erreur

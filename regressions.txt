@@ -1,0 +1,51 @@
+Tests visuels — comparaison avec la vérification précédente
+46 capture(s) changée(s) au-delà de 1.5 %
+
+CHANGÉE   alttab-liste.png : 2.1 % de l'image
+CHANGÉE   alttab-vignettes.png : 9.4 % de l'image
+CHANGÉE   app-ia.png : 9.4 % de l'image
+CHANGÉE   app-icones.png : 1.7 % de l'image
+CHANGÉE   app-presse-telephone.png : 2.6 % de l'image
+CHANGÉE   app-taches.png : 2.1 % de l'image
+CHANGÉE   app-tally.png : 4.7 % de l'image
+CHANGÉE   barre-bas-flottante-menu.png : 7.7 % de l'image
+CHANGÉE   blackmagic-dans-regie_xiii.png : 1.8 % de l'image
+CHANGÉE   blackmagic-dans-tally.png : 5.0 % de l'image
+CHANGÉE   connexion-modele-macos.png : 1.8 % de l'image
+CHANGÉE   connexion-modele-onze.png : 2.0 % de l'image
+CHANGÉE   connexion-modele-xiii.png : 1.5 % de l'image
+CHANGÉE   ecrans-menu-principal-2.png : 3.1 % de l'image
+CHANGÉE   espace-dans-xiii-blackmagic.png : 8.0 % de l'image
+NOUVELLE  espace-dans-xiii-pack-mumble.png
+CHANGÉE   espace-dans-xiii-studio.png : 1.9 % de l'image
+CHANGÉE   espace-dans-xiii-tally.png : 9.5 % de l'image
+CHANGÉE   espace-dans-xiii-timecode.png : 4.2 % de l'image
+CHANGÉE   icones-barre-perso.png : 1.7 % de l'image
+CHANGÉE   macos-clair-launchpad.png : 5.6 % de l'image
+CHANGÉE   macos-clair-spotlight.png : 1.9 % de l'image
+CHANGÉE   macos-sombre-launchpad.png : 6.0 % de l'image
+CHANGÉE   menu-anglais.png : 7.2 % de l'image
+CHANGÉE   menu-categorie.png : 2.4 % de l'image
+CHANGÉE   menu-grand.png : 7.8 % de l'image
+CHANGÉE   mica-demarrer.png : 7.9 % de l'image
+CHANGÉE   onze-clair-demarrer.png : 7.0 % de l'image
+CHANGÉE   onze-sombre-demarrer.png : 6.6 % de l'image
+CHANGÉE   pack-menu.png : 8.3 % de l'image
+CHANGÉE   page-apps.png : 2.8 % de l'image
+CHANGÉE   theme-clair-menu.png : 6.7 % de l'image
+CHANGÉE   theme-cyber-menu.png : 7.9 % de l'image
+CHANGÉE   theme-gb-menu.png : 7.2 % de l'image
+CHANGÉE   theme-mac9-menu.png : 8.0 % de l'image
+CHANGÉE   theme-rainbow-menu.png : 8.5 % de l'image
+CHANGÉE   theme-regie-menu.png : 7.3 % de l'image
+CHANGÉE   theme-sepia-menu.png : 7.8 % de l'image
+CHANGÉE   theme-sobre-menu.png : 7.9 % de l'image
+CHANGÉE   theme-sobrec-menu.png : 7.9 % de l'image
+CHANGÉE   theme-soleil-menu.png : 8.3 % de l'image
+CHANGÉE   theme-sombre-menu.png : 7.9 % de l'image
+CHANGÉE   theme-term-menu.png : 8.5 % de l'image
+CHANGÉE   theme-verre-menu.png : 7.9 % de l'image
+CHANGÉE   theme-w2k-menu.png : 7.9 % de l'image
+CHANGÉE   theme-xp-menu.png : 8.0 % de l'image
+CHANGÉE   veille-flip.png : 3.4 % de l'image
+DISPARUE  espace-plateau.png
