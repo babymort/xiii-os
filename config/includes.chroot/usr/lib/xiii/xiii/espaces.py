@@ -155,7 +155,7 @@ def main():
     from .appli import preparer, Volet, page
     from .pack import PAR_CLE
     from . import logiciels as LG, hote
-    app = Gtk.Application(application_id="fr.xiii.espace." + cle, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    app = Gtk.Application(application_id="fr.xiii.espace." + cle, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
     etat = {"vivants": {}, "w": None}
 
     def titre_de(typ, i, lib):
@@ -250,17 +250,15 @@ def main():
         rech.connect("search-changed", filtrer)
         w.set_child(V.racine); V.aller("accueil"); w.present()
 
-    def ligne(a, cl):
+    def demarrer(a):
+        deja = etat["w"] is not None
         activer(a)
-        args = cl.get_arguments()[1:]
-        if "--outil" in args:
-            o = args[args.index("--outil") + 1]
-            o = o.removesuffix(".desktop")
+        if outil and not deja:                 # xiii-espace CLÉ --outil xiii-tally : l'outil s'ouvre une fois la fenêtre affichée
+            o = outil.removesuffix(".desktop")
             k = next((t + ":" + i for _s, L in sections for t, i, _l in _deplier(L) if o in (i, "xiii-pack-" + i)), None)
-            if k: V.aller(k)
-        return 0
-    app.connect("command-line", ligne)
-    sys.exit(app.run(sys.argv[:1] + a_))
+            if k: GLib.timeout_add(150, lambda: (V.aller(k), False)[1])
+    app.connect("activate", demarrer)
+    sys.exit(app.run(sys.argv[:1]))
 
 
 def desktops(dest="/usr/share/applications"):
