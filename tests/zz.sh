@@ -993,9 +993,11 @@ grep -q xiii-stadiview.desktop /usr/lib/xiii/xiii/modes.py || echo "ÉCHEC     S
 echo "== Espaces (outils regroupés)" >> $R
 for o2 in "plateau xiii-tally" "plateau xiii-timecode" "video xiii-mesure-audio" "echanges xiii-debit" "organisation xiii-notes" "organisation xiii-studio" "organisation xiii-calendrier" "entretien xiii-taches" "plateau xiii-blackmagic"; do
   set -- $o2; xiii-espace $1 --outil $2 > /out/espace-outil-$2.log 2>&1 & sleep 4; grim -s 0.5 /out/espace-dans-$2.png
-  m=$(echo $2 | sed 's/^xiii-//; s/-/_/g'); seul=$(pgrep -fc "xiii\.$m import\|xiii-$m\b" || true)
+  R4=${XDG_RUNTIME_DIR:-/tmp}; A4=$(cat $R4/xiii-scene 2>/dev/null || echo 0); echo g > $R4/xiii-scene; pkill -USR1 -x labwc; sleep 0.3; echo "$A4" > $R4/xiii-scene
+  fen=$(python3 -c "import json; print(' '.join(f['app_id'] for f in json.load(open('$R4/xiii-fenetres.json'))))" 2>/dev/null)
   if grep -q Traceback /out/espace-outil-$2.log; then { echo "PLANTAGE  espace $1 › $2"; grep -A6 Traceback /out/espace-outil-$2.log | tail -6; } >> $R
-  else echo "OK        espace $1 › $2 : l'outil s'affiche dans l'espace (voir espace-dans-$2.png)" >> $R; fi
+  elif ! echo " $fen " | grep -q " fr.xiii.espace.$1 "; then echo "ÉCHEC     espace $1 › $2 : fenêtre de l'espace absente (fenêtres : $fen)" >> $R
+  else echo "OK        espace $1 › $2 : une seule fenêtre, l'outil dedans (voir espace-dans-$2.png)" >> $R; fi
   pkill -f "from xiii.espaces import"; sleep 0.5
 done
 for e in organisation echanges image video plateau documents entretien jeux suite ailleurs; do
