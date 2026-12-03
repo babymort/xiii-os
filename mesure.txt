@@ -1,0 +1,90 @@
+xiii-os login: ==XIII-MESURE-DEBUT==
+bureau prêt après : 17.7 s depuis l'allumage (mesure de la mémoire à +75 s)
+processeur :  Intel Core 2 Duo P9xxx (Penryn Class Core 2) · 2 cœur(s)
+édition : leger · {"version": "1.0-beta.20261203.66c1f80", "branche": "beta", "commit": "66c1f80", "date": "2026-12-03", "edition": "leger"}
+--- mémoire
+               total       utilisé      libre     partagé tamp/cache   disponible
+Mem:             967         443         152          33         539         524
+Échange:         483           0         483
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	495148		0		100
+MÉMOIRE UTILISÉE AU REPOS : 446 Mo (sur 967 Mo ; disponible 521 Mo)
+PSS total des processus : 312 Mo
+    64.4 Mo  python:xiii.shell
+    45.0 Mo  labwc
+    44.5 Mo  python:xiii.bienvenue
+    16.7 Mo  python:xiii.envoi
+    11.8 Mo  lxpolkit
+    10.2 Mo  NetworkManager
+     8.4 Mo  python:xiii.parental
+     6.8 Mo  pipewire ×2
+     6.7 Mo  python:xiii-duo
+     6.3 Mo  init
+     6.0 Mo  udisksd
+     5.3 Mo  wireplumber
+     4.8 Mo  python:-
+     4.7 Mo  dbus-daemon ×3
+     4.6 Mo  nmcli
+     4.6 Mo  systemd-udevd
+     4.4 Mo  systemd
+     3.5 Mo  gnome-keyring-daemon
+     3.4 Mo  systemd-journald
+     3.4 Mo  polkitd
+     3.0 Mo  wpa_supplicant
+     2.9 Mo  lightdm ×2
+     2.9 Mo  gvfs-udisks2-volume-monitor
+     2.8 Mo  -bash
+     2.4 Mo  pipewire-pulse
+     2.4 Mo  upowerd
+     2.3 Mo  systemd-logind
+     1.9 Mo  (sd-pam)
+--- démarrage
+Startup finished in 2.603s (kernel) + 9.293s (userspace) = 11.897s 
+graphical.target reached after 9.289s in userspace.
+4.030s live-config.service
+1.273s NetworkManager.service
+1.242s systemd-random-seed.service
+1.140s accounts-daemon.service
+1.054s console-setup.service
+1.053s ufw.service
+1.002s udisks2.service
+ 954ms dev-sr0.device
+ 824ms snapperd.service
+ 672ms polkit.service
+ 587ms wpa_supplicant.service
+ 551ms systemd-logind.service
+--- services actifs : 26
+  accounts-daemon.service
+  acpid.service
+  avahi-daemon.service
+  cron.service
+  dbus.service
+  earlyoom.service
+  getty@tty1.service
+  lightdm.service
+  NetworkManager.service
+  polkit.service
+  power-profiles-daemon.service
+  rpcbind.service
+  rtkit-daemon.service
+  serial-getty@ttyS0.service
+  switcheroo-control.service
+  systemd-journald.service
+  systemd-logind.service
+  systemd-timesyncd.service
+  systemd-udevd.service
+  udisks2.service
+  upower.service
+  user@1000.service
+  wpa_supplicant.service
+  xiii-duo.service
+  xiii-mesure.service
+  xiii-parental.service
+--- services en échec
+--- graphique
+00:02.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)
+	Subsystem: Red Hat, Inc. Device [1af4:1100]
+	Kernel driver in use: bochs-drm
+	Kernel modules: bochs
+--- erreurs du bureau (journal xiii-shell)
+==XIII-MESURE-FIN==
