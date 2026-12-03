@@ -71,8 +71,12 @@ class FenetreHote(Gtk.Box):
 
 def _activer_sans_enregistrer(app, *a, **kw):
     """Remplace Gtk.Application.run : déclenche « activate » sans prendre de nom sur le bus (l'appli à part peut tourner aussi)."""
-    try: app.emit("startup")                               # do_startup des outils (moteur, actions…)
-    except Exception: traceback.print_exc()
+    # do_startup propre à l'outil (moteur, actions…) ; celui de GTK est sauté : sur une appli non enregistrée il fait planter
+    if type(app).do_startup is not Gtk.Application.do_startup:
+        vieux = Gtk.Application.do_startup; Gtk.Application.do_startup = lambda *_: None
+        try: type(app).do_startup(app)
+        except Exception: traceback.print_exc()
+        finally: Gtk.Application.do_startup = vieux
     try: app.emit("activate")
     except Exception: traceback.print_exc()
     return 0
