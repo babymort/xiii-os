@@ -992,16 +992,17 @@ PY
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import stadiview as s; print(("OK        " if s.URL.startswith("https://codeload.github.com/thebuggeddev/") and not s.installe() else "ÉCHEC     ")+"StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production")' >> $R 2>&1
 grep -q xiii-stadiview.desktop /usr/lib/xiii/xiii/modes.py || echo "ÉCHEC     StadiView absent du mode Production" >> $R
 echo "== Espaces (outils regroupés)" >> $R
-for o2 in "plateau xiii-tally" "plateau xiii-timecode" "video xiii-mesure-audio" "echanges xiii-debit" "organisation xiii-notes" "organisation xiii-studio" "organisation xiii-calendrier" "entretien xiii-taches" "plateau xiii-blackmagic"; do
+for o2 in "plateau xiii-tally" "plateau xiii-timecode" "plateau xiii-pack-mumble" "video xiii-mesure-audio" "echanges xiii-debit" "organisation xiii-notes" "organisation xiii-studio" "organisation xiii-calendrier" "entretien xiii-taches" "plateau xiii-blackmagic"; do
   set -- $o2; xiii-espace $1 --outil $2 > /out/espace-outil-$2.log 2>&1 & sleep 4; grim -s 0.5 /out/espace-dans-$2.png
   R4=${XDG_RUNTIME_DIR:-/tmp}; A4=$(cat $R4/xiii-scene 2>/dev/null || echo 0); echo g > $R4/xiii-scene; pkill -USR1 -x labwc; sleep 0.3; echo "$A4" > $R4/xiii-scene
   fen=$(python3 -c "import json; print(' '.join(f['app_id'] for f in json.load(open('$R4/xiii-fenetres.json'))))" 2>/dev/null)
+  att=fr.xiii.espace.$1; [ $1 = plateau ] && att=fr.xiii.blackmagic
   if grep -q Traceback /out/espace-outil-$2.log; then { echo "PLANTAGE  espace $1 › $2"; grep -A6 Traceback /out/espace-outil-$2.log | tail -6; } >> $R
-  elif ! echo " $fen " | grep -q " fr.xiii.espace.$1 "; then echo "ÉCHEC     espace $1 › $2 : fenêtre de l'espace absente (fenêtres : $fen)" >> $R
+  elif ! echo " $fen " | grep -q " $att "; then echo "ÉCHEC     espace $1 › $2 : fenêtre de l'espace absente (fenêtres : $fen)" >> $R
   else echo "OK        espace $1 › $2 : une seule fenêtre, l'outil dedans (voir espace-dans-$2.png)" >> $R; fi
-  pkill -f "from xiii.espaces import"; sleep 0.5
+  pkill -f "from xiii.espaces import"; pkill -f xiii.blackmagic; sleep 0.5
 done
-for e in organisation echanges image video plateau documents entretien jeux suite ailleurs; do
+for e in organisation echanges image video documents entretien jeux suite ailleurs; do
   xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R
 done
@@ -1048,7 +1049,7 @@ for a in fichiers parametres logiciels photos agrandir facturo calendrier studio
   command -v xiii-$a >/dev/null || continue
   XIII_CHRONO=/tmp/chrono.txt XIII_CHRONO_NOM=$a xiii-$a > /dev/null 2>&1 & sleep 3.5; pkill -f "xiii\.$(echo $a | tr - _)\b" ; pkill -f "xiii-$a"; sleep 0.3
 done
-for e in echanges image video plateau documents entretien jeux ailleurs; do XIII_CHRONO=/tmp/chrono.txt XIII_CHRONO_NOM=espace-$e xiii-espace $e >/dev/null 2>&1 & sleep 2.5; pkill -f "from xiii.espaces import"; done
+for e in echanges image video documents entretien jeux ailleurs; do XIII_CHRONO=/tmp/chrono.txt XIII_CHRONO_NOM=espace-$e xiii-espace $e >/dev/null 2>&1 & sleep 2.5; pkill -f "from xiii.espaces import"; done
 sort -rn /tmp/chrono.txt | awk '{printf "INFO      ouverture %-16s %5.2f s\n", $2, $1}' >> $R
 python3 -c '
 L=[float(l.split()[0]) for l in open("/tmp/chrono.txt") if l.strip()]

@@ -5,5 +5,5 @@ Comment=ATEM, Videohub, HyperDeck, DeckLink, Resolve, caméras, Stream Deck, Com
 Exec=xiii-blackmagic
 Icon=xiii-blackmagic
 Categories=AudioVideo;X-XIII;
-Keywords=blackmagic;atem;videohub;hyperdeck;decklink;resolve;companion;stream deck;ndi;regie;
+Keywords=blackmagic;atem;videohub;hyperdeck;decklink;resolve;companion;stream deck;ndi;regie;Plateau et direct;Régie;Tally;Timecode;Prompteur;Multiview;NDI;Intercom;DMX;
 StartupWMClass=fr.xiii.blackmagic

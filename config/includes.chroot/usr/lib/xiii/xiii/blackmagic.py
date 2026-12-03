@@ -1,4 +1,4 @@
-# OS XIII — Blackmagic XIII : tous les outils Blackmagic Design et de régie dans une seule interface, volet de catégories
+# OS XIII — Blackmagic XIII (Plateau et direct) : tous les outils Blackmagic Design et de régie dans une seule interface, volet de catégories
 # à gauche (ATEM, grille Videohub, HyperDeck, cartes DeckLink, DaVinci Resolve, caméras, Web Presenter, Stream Deck,
 # Companion, NDI).
 # • Les outils web (Companion, HyperDeck, Web Presenter, caméras…) s'ouvrent DANS l'interface, restent actifs quand on
@@ -32,6 +32,9 @@ CATEGORIES = [
     ("ndi", "NDI", "radio-tower", "NDI XIII, Retour plateau et moteur NDI", None, None),
     ("autres", "Autres logiciels", "package", "Convertisseurs, Teranex, Cloud et autres logiciels Blackmagic installés", SUPPORT + "converters", None),
 ]
+# logiciels du pack rangés dans Blackmagic XIII (Plateau et direct)
+PACKS_PLATEAU = [("mediamtx", "Serveur de flux"), ("distroav", "NDI pour OBS"), ("obs", "OBS Studio"), ("mumble", "Intercom"), ("ola", "DMX"),
+                 ("qlcplus", "Lumière (QLC+)"), ("satellite", "Companion Satellite")]
 # outils de régie XIII : ils tournent DANS Blackmagic XIII (hote.embarquer), restent actifs d'un onglet à l'autre
 INTERNES = [("tally", "Tally", "siren", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM", "tally"),
             ("multiview", "Multiview", "layout-grid", "Les sources NDI du réseau en mosaïque", "multiview"),
@@ -170,6 +173,11 @@ class Blackmagic(Gtk.Application):
         for i, (k, n, ic, d, mod) in enumerate(INTERNES):
             self.volet.ajouter(k, ic, n, rappel=lambda k=k: self.page(k), section="Outils de régie XIII" if i == 0 else None)
         self.volet.ajouter("stadiview", "map", "StadiView", rappel=lambda: self.page("stadiview"))
+        from .pack import PAR_CLE
+        for i, (cle_p, nom_p) in enumerate(PACKS_PLATEAU):
+            if cle_p in PAR_CLE:
+                self.volet.ajouter("pack:" + cle_p, PAR_CLE[cle_p][8] if len(PAR_CLE[cle_p]) > 8 else "package", nom_p,
+                                   rappel=lambda c=cle_p: self.page("pack:" + c), section="Réseau, équipe et lumière" if i == 0 else None)
         self.win.set_child(self.volet.racine); self.volet.aller(os.environ.get("XIII_PAGE") or ("installes" if self.installes else "atem")); self.win.present()
         # un logiciel installé pendant que la fenêtre est ouverte (ou au retour sur la fenêtre) apparaît tout seul
         self.win.connect("notify::is-active", lambda w, *_: self.rafraichir() if w.is_active() else None)
@@ -225,6 +233,7 @@ class Blackmagic(Gtk.Application):
             self.p_installes(v); self.remplacer(k, sc); return
         if k in [x[0] for x in INTERNES]: self.ouvrir_interne(k); return
         if k == "stadiview": self.ouvrir_stadiview(); return
+        if k.startswith("pack:"): self.ouvrir_pack(k[5:]); return
         _, n, ic, d, sup, web = next(c for c in CATEGORIES if c[0] == k)
         sc, v = page(n, d, ic)
         self.bloc_installes(v, k)
@@ -433,6 +442,7 @@ class Blackmagic(Gtk.Application):
 
     def nom_onglet(self, k):
         if k.startswith("natif:"): return k[6:]
+        if k.startswith("pack:"): return dict(PACKS_PLATEAU).get(k[5:], k[5:])
         return next((c[1] for c in CATEGORIES if c[0] == k), None) or next((x[1] for x in INTERNES if x[0] == k), "StadiView")
 
     def cadre(self, k, titre, contenu, sous=""):
@@ -472,6 +482,16 @@ class Blackmagic(Gtk.Application):
         k = "natif:" + nom
         if k in self.webs: self.volet.pile.set_visible_child_name(k); return
         self.cadre(k, nom, hote.Accroche(cmd, ident, nom), "affiché dans Blackmagic XIII")
+
+    def ouvrir_pack(self, cle_p):
+        """Logiciel du pack (serveur de flux, intercom, lumière…) : service web dans la page, ou fenêtre accrochée."""
+        from .espaces import widget_pack
+        k = "pack:" + cle_p
+        if k in self.webs: self.volet.pile.set_visible_child_name(k); return
+        nom = dict(PACKS_PLATEAU).get(cle_p, cle_p)
+        w, sous = widget_pack(cle_p, nom, "Blackmagic XIII", lambda: self.ouvrir_pack(cle_p))
+        if sous is None: self.remplacer(k, w); return
+        self.cadre(k, nom, w, sous)
 
     def ouvrir_stadiview(self):
         from . import stadiview as SV, hote

@@ -40,7 +40,7 @@ ESPACES = {
         ("Texte et voix", [("app", "xiii-soustitres", "Sous-titres en direct"), ("app", "xiii-synthese", "Transcrire et résumer"), ("pack", "buzz", None),
                            ("pack", "subtitleedit", None), ("pack", "voicestudio", None)])]),
     "plateau": ("Plateau et direct", "radio-tower", "Régie, tally, NDI, intercom, lumière, flux, prompteur", [
-        ("Régie", [("app", "xiii-regie", "Écran de régie"), ("app", "xiii-blackmagic", "Blackmagic"), ("app", "xiii-tally", "Tally"), ("app", "xiii-timecode", "Timecode LTC"),
+        ("Régie", [("app", "xiii-regie", "Écran de régie"), ("app", "xiii-tally", "Tally"), ("app", "xiii-timecode", "Timecode LTC"),
                    ("app", "xiii-prompteur", "Prompteur")]),
         ("Vidéo sur le réseau", [("app", "xiii-ndi", "NDI"), ("app", "xiii-multiview", "Multiview"), ("app", "xiii-retour", "Retour plateau"), ("pack", "mediamtx", None),
                                  ("pack", "distroav", None)]),
@@ -143,11 +143,46 @@ def ident_pack(x):
     return (x[6][0].lower() + "*") if x[6] else None
 
 
+def widget_pack(i, lib, nom_hote, rouvrir):
+    """Page d'un logiciel du pack dans une appli XIII : (widget, sous-titre). Service web → la page web ; logiciel installé →
+    sa fenêtre accrochée ; pas installé → page d'installation (sous-titre None), rouvrir() une fois installé."""
+    from gi.repository import Gio, GLib
+    from .pack import PAR_CLE
+    from . import logiciels as LG, hote
+    from .ui import label, bouton
+    from .appli import page
+    x = PAR_CLE[i]; src = x[3]; titre = lib or x[1]
+    if not LG.installe(src):
+        sc, v = page(titre, x[2], x[8] if len(x) > 8 else "package")
+        v.append(label("Pas encore installé sur cet ordinateur.", "attenue")); et = label("", "petit", "attenue")
+        def installer():
+            et.set_text("Installation en cours… la page s'ouvrira toute seule."); Gio.Subprocess.new(["xiii-pack", i], 0)
+            GLib.timeout_add_seconds(3, lambda: (rouvrir(), False)[1] if LG.installe(src) else True)
+        v.append(bouton("Installer " + titre, "download", "pilule", rappel=installer)); v.append(et)
+        return sc, None
+    if src.startswith("conteneur:"):
+        from . import conteneurs as CT
+        s = CT.SERVICES.get(src.split(":", 1)[1], {}); Gio.Subprocess.new(["xiii-pack", i], 0)
+        if s.get("url"): return hote.page_web(s["url"]), "service local"
+    ident = ident_pack(x)
+    if ident: return hote.Accroche(["xiii-pack", i], ident, titre), "affiché dans « %s »" % nom_hote
+    Gio.Subprocess.new(["xiii-pack", i], 0)
+    return label("%s s'est ouvert dans sa propre fenêtre." % titre, "attenue"), ""
+
+
+PLATEAU_PAGES = {"xiii-tally": "tally", "xiii-timecode": "timecode", "xiii-multiview": "multiview", "xiii-retour": "retour", "xiii-prompteur": "prompteur",
+                 "xiii-regie": "regie_xiii", "xiii-stadiview": "stadiview", "xiii-ndi": "ndi"}
+
+
 def main():
     a_ = sys.argv[1:]
     cle = (a_ or ["echanges"])[0]
     outil = a_[a_.index("--outil") + 1] if "--outil" in a_ else None
     if cle not in ESPACES: print("espaces :", " ".join(ESPACES)); return 2
+    if cle == "plateau":                       # Plateau et direct = Blackmagic XIII : une seule appli de régie
+        o = (outil or "").removesuffix(".desktop")
+        if o: os.environ["XIII_PAGE"] = PLATEAU_PAGES.get(o) or ("pack:" + o.removeprefix("xiii-pack-"))
+        os.execvp("xiii-blackmagic", ["xiii-blackmagic"])
     nom, ic, phrase, sections = ESPACES[cle]
     import gi; gi.require_version("Gtk", "4.0")
     from gi.repository import Gtk, Gio, GLib
@@ -176,31 +211,19 @@ def main():
     def montrer(typ, i, lib):
         k = typ + ":" + i
         if k in etat["vivants"]: V.pile.set_visible_child_name(k); return
-        titre = titre_de(typ, i, lib)
         if typ == "pack":
-            x = PAR_CLE[i]; src = x[3]
-            if not LG.installe(src):
-                sc, v = page(titre, x[2], x[8] if len(x) > 8 else "package")
-                v.append(label("Pas encore installé sur cet ordinateur.", "attenue"))
-                et = label("", "petit", "attenue")
-                def installer():
-                    et.set_text("Installation en cours… la page s'ouvrira toute seule."); Gio.Subprocess.new(["xiii-pack", i], 0)
-                    def attendre():
-                        if LG.installe(src): x_ = V.pile.get_child_by_name(k); x_ and V.pile.remove(x_); montrer(typ, i, lib); return False
-                        return True
-                    GLib.timeout_add_seconds(3, attendre)
-                v.append(bouton("Installer " + titre, "download", "pilule", rappel=installer)); v.append(et)
+            w_, sous = widget_pack(i, lib, nom, lambda: (V.pile.remove(V.pile.get_child_by_name(k)) if V.pile.get_child_by_name(k) else None, montrer(typ, i, lib)))
+            if sous is None:                                   # page « à installer » : pas de barre
                 x_ = V.pile.get_child_by_name(k)
                 if x_: V.pile.remove(x_)
-                V.pile.add_named(sc, k); V.pile.set_visible_child_name(k); return
-            if src.startswith("conteneur:"):
-                from . import conteneurs as CT
-                s = CT.SERVICES.get(src.split(":", 1)[1], {})
-                Gio.Subprocess.new(["xiii-pack", i], 0)                 # démarre le service si besoin
-                if s.get("url"): poser(k, hote.page_web(s["url"]), titre, "service local"); return
-            ident = ident_pack(x)
-            if ident: poser(k, hote.Accroche(["xiii-pack", i], ident, titre), titre, "affiché dans « %s »" % nom); return
-            Gio.Subprocess.new(["xiii-pack", i], 0); return
+                V.pile.add_named(w_, k); V.pile.set_visible_child_name(k); return
+            poser(k, w_, titre_de(typ, i, lib), sous); return
+        montrer_app(typ, i, lib)
+
+    def montrer_app(typ, i, lib):
+        k = typ + ":" + i
+        if k in etat["vivants"]: V.pile.set_visible_child_name(k); return
+        k = typ + ":" + i; titre = titre_de(typ, i, lib)
         mod, args = module_de(i)
         w = None
         if mod: w, appli = hote.embarquer(mod, args); etat.setdefault("applis", {})[k] = appli
@@ -264,7 +287,7 @@ def main():
 def desktops(dest="/usr/share/applications"):
     """(construction / ZZ) un raccourci par espace, avec les noms des outils comme mots-clés de recherche."""
     for cle, (nom, ic, phrase, _s) in ESPACES.items():
-        if cle == "suite": continue          # l'accueil de la Suite XIII (xiii-suite-accueil) reste l'entrée du menu
+        if cle in ("suite", "plateau"): continue   # Suite : son accueil reste l'entrée du menu ; Plateau : c'est Blackmagic XIII
         open(os.path.join(dest, "xiii-espace-%s.desktop" % cle), "w").write(
             "[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=xiii-espace %s\nIcon=xiii-espace-%s\nCategories=XIII;Utility;\nKeywords=%s;\nTerminal=false\n"
             % (nom, phrase, cle, cle, ";".join(mots_cles(cle))))
