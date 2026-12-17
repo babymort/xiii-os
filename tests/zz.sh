@@ -40,14 +40,24 @@ for pg in $(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xii
   pkill -f xiii.parametres; sleep 0.4
 done
 echo "== Thèmes (bureau + Paramètres + menu Démarrer)" >> $R
-for t in verre sombre clair sobre sobrec w2k xp mac9 cyber term gb regie soleil rainbow sepia; do
+for t in studio studionuit verre sombre clair sobre sobrec w2k xp mac9 cyber term gb regie soleil rainbow sepia; do
   python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, theme='$t')"
   sleep 2
   xiii-parametres --page theme > /out/t.log 2>&1 & sleep 3; grim -s 0.5 /out/theme-$t.png
   verifier "Thème $t" "xiii.parametres" /out/t.log; pkill -f xiii.parametres; sleep 0.4
   xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/theme-$t-menu.png; xiii-ctl fermer; sleep 0.4
 done
-python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, theme='sombre')"
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, theme='studio')"
+python3 - >> $R 2>&1 <<'P'
+import sys, json, os, tempfile; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import config, theme
+c = config.charger(); p = theme.palette(c)
+d = tempfile.mkdtemp(); f = config.FICHIER; config.FICHIER = os.path.join(d, "r.json")
+json.dump({"theme": "sombre", "fond": "/usr/share/xiii/wallpapers/xiii-sombre.png"}, open(config.FICHIER, "w")); m = config.charger()
+json.dump({"theme": "cyber", "studio_migre": True}, open(config.FICHIER, "w")); g = config.charger(); config.FICHIER = f
+ok = config.DEFAUTS["theme"] == "studio" and p.get("studio") and m["theme"] == "studio" and m["fond"].endswith("xiii-studio-clair.jpg") and g["theme"] == "cyber" and "Studio" in theme.css_shell(c)
+print(("OK        " if ok else "ÉCHEC     ") + "thème Studio par défaut, migration unique des anciens réglages (%s → %s, choix gardé : %s)" % ("sombre", m["theme"], g["theme"]))
+P
 sleep 3; xiii-ctl demarrer-categorie; sleep 2; grim /out/menu-categorie.png; xiii-ctl fermer; sleep 0.4
 grim /out/bureau-fond.png
 cd /tmp && mkdir -p demo && echo bonjour > demo/a.txt && zip -qr demo.zip demo && cd - >/dev/null
@@ -210,7 +220,11 @@ for pg in organiser memos taches objectifs contacts materiel budget tableau plan
   python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
   python3 -c "$CFG"'config.modifier(production_page="'$pg'", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-$pg.png
 done
-python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
+python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studionuit")'; sleep 2
+python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-accueil-nuit.png
+python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sleep 3; grim -s 0.5 /out/bureau-studio.png
+xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4
+grep -q "prod.py" /out/shell.log && { echo "PLANTAGE  tableau de bord Production"; grep -B2 -A6 "prod.py" /out/shell.log | tail -10; } >> $R
 journalctl --user -n 0 >/dev/null 2>&1; echo "OK        mode Production capturé (accueil, organiser, mémos, tâches, objectifs, tableau, planning)" >> $R
 xiii-studio --test >> $R 2>&1 || echo "ÉCHEC     Studio XIII (test des données)" >> $R
 xiii-memos > /out/xiii-memos.log 2>&1 & sleep 4; grim -s 0.5 /out/app-memos.png; verifier "Mémos XIII" "xiii.studio" /out/xiii-memos.log; pkill -f "xiii.studio import"; sleep 1
@@ -310,7 +324,7 @@ for v in clair sombre; do
   xiii-parametres --page theme > /out/macos-p.log 2>&1 & sleep 3.5; grim -s 0.5 /out/macos-$v-parametres.png; pkill -f xiii.parametres; pkill mousepad; sleep 0.5
 done
 grep -A12 "<theme>" /root/.config/labwc/rc.xml | grep -E "name>|layout" | tr -s ' ' | sed 's/^/INFO      labwc : /' >> $R
-python3 -c "$CFG"'config.modifier(theme="sombre")'; sleep 4
+python3 -c "$CFG"'config.modifier(theme="studio")'; sleep 4
 python3 -c "$CFG"'c=config.charger(); print("OK        retour au thème XIII : barre d avant rendue" if (c["barre_forme"], c["barre_taille"]) == ("flottante", "petite") and not c.get("avant_imitation") else "ÉCHEC     retour au thème XIII : barre %s %s" % (c["barre_forme"], c["barre_taille"]))' >> $R
 grim -s 0.5 /out/imitation-retour.png
 python3 -c "$CFG"'config.modifier(barre_forme="classique", barre_taille="normale")'; sleep 2

@@ -390,41 +390,9 @@ class VueMode:
         lancer_outil(t, i)
 
     def v_production(self, mode):
-        tout = boite(False, 0, vexpand=True); self.corps.append(tout)
-        rail = boite(True, 6, "rail-prod"); tout.append(rail)
-        rail.append(label("XIII", "titre-astoria", "rail-logo", xalign=0.5))
-        self.pile = Gtk.Stack(hexpand=True, vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
-        self.rail_btns = {}
-        def aller(k):
-            self.pile.set_visible_child_name(k)
-            for kk, b in self.rail_btns.items():
-                (b.add_css_class if kk == k else b.remove_css_class)("actif")
-            if self.shell.cfg.get("production_page") != k: config.modifier(_histo=False, production_page=k)
-        for k, ic, tip in self.PAGES_PROD:
-            b = Gtk.Button(tooltip_text=tip); b.add_css_class("rail-btn"); b.set_child(ico(ic, 20))
-            b.connect("clicked", lambda _b, k=k: aller(k)); rail.append(b); self.rail_btns[k] = b
-        rail.append(Gtk.Separator(margin_top=8, margin_bottom=8))
-        # tous les outils, un par icône (survol = nom, clic = ouverture)
-        sc_o = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); vo = boite(True, 4); sc_o.set_child(vo); rail.append(sc_o)
-        for t, i, nom, ic in self.outils_prod():
-            b = Gtk.Button(tooltip_text=nom); b.add_css_class("rail-btn"); b.set_child(icone_outil(t, i, ic, 22))
-            b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.ouvrir(t, i, nom, ic)); vo.append(b)
-        bas = boite(True, 4); rail.append(bas)
-        en_ligne = S.DEMO or bool(Gio.NetworkMonitor.get_default().get_network_available())
-        bas.append(ico("wifi" if en_ligne else "wifi-off", 18, "#3fb950" if en_ligne else "d"))
-        bp = Gtk.Button(tooltip_text="Réglages du bureau"); bp.add_css_class("rail-btn"); bp.set_child(ico("settings", 18, "d"))
-        bp.connect("clicked", lambda *_: self.shell.parametres("bureau")); bas.append(bp)
-        tout.append(self.pile)
-        from .widgets import Tableau
-        self.tb = Tableau(self.shell)
-        from .studio import Studio
-        self.studio = Studio(ouvrir_page=lambda k: aller(k), haut_bord=self.accueil_haut)
-        self.pile.add_named(self.studio.page("bord"), "accueil")
-        for k in ("organiser", "memos", "taches", "objectifs", "contacts", "materiel", "budget", "factures"): self.pile.add_named(self.studio.page(k), k)
-        self.pile.add_named(self.p_tableau(mode), "tableau")
-        self.pile.add_named(self.p_widgets(["jour", "plan", "compte", "meteo", "calendrier"]), "planning")
-        self.pile.add_named(self.p_widgets(["projet", "offload", "systeme", "conducteur"]), "direct")
-        aller(self.shell.cfg.get("production_page") if self.shell.cfg.get("production_page") in self.rail_btns else "accueil")
+        """Colonne de navigation + tableau de bord en cartes (prod.py)."""
+        from .prod import Production
+        self.prod = Production(self, mode)
         def tic():
             try: self.tb.tic()
             except Exception: pass

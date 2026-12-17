@@ -8,7 +8,7 @@ from .ui import *
 
 def preparer(css_en_plus=""):
     cfg = config.charger(); couleurs(cfg)
-    css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
+    css = Gtk.CssProvider(); css.load_from_string("""
         .volet { padding: 12px 8px; min-width: 210px; }
         .volet .onglet { border-radius: 12px; padding: 8px 12px; background: transparent; border: none; }
         .volet .onglet:hover { background: alpha(currentColor, .06); }
@@ -18,7 +18,7 @@ def preparer(css_en_plus=""):
         .ligne-tab { padding: 6px 10px; border-radius: 12px; }
         .ligne-tab:hover { background: alpha(currentColor, .05); }
         .ligne-tab.choisi { background: alpha(@accent_bg_color, .22); }
-    """ + css_en_plus)
+    """ + theme.css_parametres(cfg) + css_en_plus)        # le thème après : le Studio reprend la main sur ces réglages de base
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     return cfg
 

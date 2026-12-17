@@ -1834,7 +1834,7 @@ class Shell(Gtk.Application):
         if ancien.get("barre_style") != cfg.get("barre_style"): self.maj_taches()
         if ancien.get("indic_style") != cfg.get("indic_style") or ancien.get("notif_petites") != cfg.get("notif_petites"): self.maj_icones(); self.maj_zone()
         if ancien.get("ia") != cfg.get("ia") and hasattr(self, "b_ia"): self.maj_bouton_ia()
-        if ancien.get("modes_affichage") != cfg.get("modes_affichage") and hasattr(self, "vue_mode"):
+        if (ancien.get("modes_affichage") != cfg.get("modes_affichage") or ancien.get("projet_actif") != cfg.get("projet_actif")) and hasattr(self, "vue_mode"):
             self.vue_mode.mode = None; self.vue_mode.appliquer(cfg.get("mode_bureau", "classique"))
         if ancien.get("mode_bureau") != cfg.get("mode_bureau") and hasattr(self, "vue_mode"):
             self.appliquer_mode(cfg.get("mode_bureau", "classique"))
@@ -1983,7 +1983,7 @@ class Shell(Gtk.Application):
 
     def theme_auto(self):
         """Thème Auto : passe au clair au lever du soleil, au sombre au coucher."""
-        if self.cfg.get("theme") == "auto" or (theme.imitation(self.cfg) and self.cfg.get("imitation_apparence") == "auto"):
+        if self.cfg.get("theme") in ("auto", "studioauto") or (theme.imitation(self.cfg) and self.cfg.get("imitation_apparence") == "auto"):
             e = theme.theme_effectif(self.cfg)
             if e != getattr(self, "_auto", e):
                 self._auto = e; c = self.cfg

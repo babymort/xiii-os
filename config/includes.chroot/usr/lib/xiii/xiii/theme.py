@@ -10,7 +10,10 @@ ACCENTS = [("Cuivre XIII", "#f0b378"), ("Ambre", "#f5a623"), ("Corail", "#ff7a59
            ("Océan", "#3d8bfd"), ("Turquoise", "#26c6b5"), ("Vert", "#81c784"), ("Citron", "#d4e157"),
            ("Ardoise", "#b0bec5"), ("Blanc", "#f2f2f2")]
 # Thèmes de la Suite XIII (mêmes noms et couleurs que ⚙️ › Affichage › Thème de la suite)
-THEMES = [("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signature de la suite"),
+THEMES = [("studio", "Studio", "Clair et sobre : surfaces blanches, gris doux, ombres légères, une seule couleur d'accent"),
+          ("studionuit", "Studio nuit", "Le Studio en sombre : gris profonds, surfaces élevées, même calme"),
+          ("studioauto", "Studio auto", "Studio le jour, Studio nuit le soir (lever et coucher du soleil)"),
+          ("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signature de la suite"),
           ("verre", "Verre XIII", "Verre liquide : panneaux translucides, reflets irisés, mouvements doux — ambre et brun XIII"),
           ("clair", "Clair", "Papier chaud, verre beige, lueur ambre"),
           ("auto", "Auto", "Clair le jour, sombre la nuit (lever et coucher du soleil)"),
@@ -36,6 +39,12 @@ NOMS_THEMES = {k: n for k, n, _ in THEMES}
 
 # fond, panneau, carte, carte2, texte, atténué, bord, accent imposé (None = couleur d'accent choisie), arrondi, police, verre, effet
 SKINS = {
+    # Studio (déc. 2026) : à la manière d'Apple — neutres froids, surfaces élevées par l'ombre plutôt que par le trait,
+    # un seul accent (citron) réservé aux pastilles et compteurs ; boutons principaux en encre
+    "studio": dict(fond="#ececef", panneau="#f7f7f8", carte="#ffffff", carte2="#f4f4f6", texte="#111113", attenue="#6e6e76", bord="rgba(0,0,0,0.07)",
+                   acc=None, r=16, plat=True, clair=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#111113"),
+    "studionuit": dict(fond="#0b0b0d", panneau="#161618", carte="#1c1c1f", carte2="#232327", texte="#f2f2f4", attenue="#98989f", bord="rgba(255,255,255,0.08)",
+                       acc=None, r=16, plat=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#f2f2f4"),
     "sombre": dict(fond="#1e1e1e", panneau="#1c1b1a", carte="#2a2928", carte2="#232221", texte="#eee9e3", attenue="#9b938a", bord="rgba(255,255,255,0.08)", acc=None, r=12, verre=True),
     "verre": dict(fond="#17120e", panneau="#1d1712", carte="#2a221b", carte2="#221b15", texte="#f3ece4", attenue="#a89a8b", bord="rgba(255,236,214,0.14)", acc=None, r=12, verre=True, liquide=True),
     "clair": dict(fond="#eef0f2", panneau="#faf9f7", carte="#ffffff", carte2="#f3f1ee", texte="#1d1b19", attenue="#6d675f", bord="rgba(0,0,0,0.14)", acc=None, r=12, verre=True, clair=True),
@@ -170,6 +179,7 @@ def accent_du_fond(chemin, clair=False):
 def theme_effectif(cfg):
     t = cfg.get("theme", "sombre")
     if t == "auto": return "clair" if jour() else "sombre"
+    if t == "studioauto": return "studio" if jour() else "studionuit"
     if t in IMIT.DISPOSITIONS: return IMIT.variante(t, cfg, jour)
     return t if (t in SKINS or t == "perso") else "sombre"
 
@@ -192,7 +202,7 @@ def palette(cfg):
     t = theme_effectif(cfg)
     s = skin_perso(cfg) if t == "perso" else SKINS[t]
     A = s.get("acc") or cfg.get("accent", "#f0b378")
-    if s.get("imitation") and A.lower() == "#f0b378": A = s["acc_defaut"]      # accent d'origine du système imité
+    if (s.get("imitation") or s.get("studio")) and A.lower() == "#f0b378": A = s["acc_defaut"]      # accent d'origine du système imité / du Studio
     if t in ("sobre", "sobrec") and A.lower() == "#f0b378":
         A = "#ff8a3d" if t == "sobre" else "#c2570c"  # accents du thème Sobre de la suite
     A = (cfg.get("accent_modes") or {}).get(cfg.get("mode_bureau")) or A     # accent propre à chaque mode (Production orange, Fiction violet…)
@@ -233,7 +243,111 @@ def palette(cfg):
     p["panneau_verre"] = ("linear-gradient(180deg, %s, transparent 30%%), %s" % (rgba(g2, .06 if not clair else .10), p["panneau"])) if verre else p["panneau"]
     p["imitation"] = None
     if s.get("imitation"): IMIT.retoucher(p, s, rgba)
+    p["studio"] = bool(s.get("studio"))
+    if p["studio"]:                       # Studio : pas de dégradés ni de lueurs, l'accent ne colore que les pastilles
+        e = s["encre"]; p.update(pilule=e, pilule_lueur="none", sur_encre="#ffffff" if clair else "#111113", barre_fond=rgba(s["panneau"], .86 if clair else .82),
+                                 barre_ligne=s["bord"], panneau_verre=s["carte"], panneau=s["carte"], accent_texte=lisible(melange(A, "#3a4a00", .55) if clair else A, s["carte"]),
+                                 ombre="rgba(0,0,0,0.10)" if clair else "rgba(0,0,0,0.55)", lueur="none", survol=rgba("#000000" if clair else "#ffffff", .045))
     return p
+
+
+def css_prod(p):
+    """Mode Production (prod.py) : colonne de navigation et cartes du tableau de bord, pour tous les thèmes."""
+    c = p["clair"]; st = p.get("studio")
+    o1 = ("0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06)" if c else "0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.45)") if st else "none"
+    o2 = ("0 1px 2px rgba(0,0,0,.05), 0 20px 48px rgba(0,0,0,.12)" if c else "0 24px 60px rgba(0,0,0,.6)") if st else "none"
+    e = p.get("pilule", p["accent"]); se = p.get("sur_encre", sur_accent(p["accent"]))
+    survol = p.get("survol") or ("rgba(0,0,0,.045)" if c else "rgba(255,255,255,.05)")
+    carte2 = p.get("carte2", p["carte"]); R = "20px" if st else p["rayon"]; r = "14px" if st else p["rayon_petit"]
+    return f"""
+.prod-nav {{ background: {p['carte'] if st else p.get('panneau_verre', p['carte'])}; border-right: 1px solid {p['bord']}; padding: 16px 12px 12px 12px; }}
+.prod-espace {{ border-radius: 12px; padding: 6px 8px; background: transparent; border: none; box-shadow: none; }}
+.prod-espace:hover {{ background: {survol}; }}
+.prod-logo, .prod-avatar {{ background: {e}; border-radius: 10px; min-width: 34px; min-height: 34px; }}
+.prod-logo label, .prod-avatar label {{ color: {se}; font-weight: 700; font-size: 13px; }}
+.prod-avatar {{ border-radius: 999px; min-width: 32px; min-height: 32px; background: {carte2}; border: 1px solid {p['bord']}; }} .prod-avatar label {{ color: {p['texte']}; }}
+.prod-item {{ border-radius: 10px; padding: 5px 10px; background: transparent; border: none; box-shadow: none; min-height: 30px; }}
+.prod-item:hover {{ background: {survol}; }}
+.prod-item.actif {{ background: {survol}; }}
+.prod-item.actif label {{ font-weight: 600; color: {p['texte']}; }}
+.prod-titre-section {{ font-family: "{p['mono']}", monospace; font-size: 10px; letter-spacing: 1.6px; color: {p['attenue']}; margin: 16px 10px 4px 10px; }}
+.prod-compte {{ font-size: 12px; color: {p['attenue']}; }}
+.prod-compte.compteur {{ background: {p['accent']}; color: {sur_accent(p['accent'])}; border-radius: 999px; padding: 0 7px; font-weight: 600; min-height: 18px; }}
+.prod-pied {{ border-top: 1px solid {p['bord']}; padding-top: 12px; padding-left: 6px; }}
+.recherche {{ border-radius: 10px; }}
+.fil {{ font-family: "{p['mono']}", monospace; font-size: 11px; letter-spacing: 1.6px; color: {p['attenue']}; }}
+.w-carte {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: {R}; box-shadow: {o1}; padding: 18px 18px 16px 18px; }}
+.w-titre {{ font-weight: 600; font-size: 15px; }}
+.w-grand {{ font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }}
+.w-ligne {{ border-radius: {r}; padding: 12px 14px; background: {p['carte']}; border: 1px solid {p['bord']}; box-shadow: {'0 1px 2px rgba(0,0,0,.04)' if st and c else 'none'}; }}
+button.w-ligne:hover, button.w-tuile:hover, button.w-kv:hover {{ background: {survol}; }}
+.w-ligne.fait {{ background: transparent; box-shadow: none; border-color: transparent; padding: 6px 14px; }} .w-ligne.fait label {{ color: {p['attenue']}; }}
+.w-tuile {{ border-radius: {r}; padding: 14px 6px 10px 6px; background: {carte2}; border: 1px solid transparent; box-shadow: none; }}
+.w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
+.w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}
+.accent-texte {{ color: {p['accent_texte']}; }}
+.w-cle {{ font-size: 13px; color: {p['attenue']}; }} .w-val {{ font-size: 13px; font-weight: 500; }}
+.w-note {{ background: {carte2}; border-radius: 12px; padding: 10px 12px; border: 1px solid {p['bord']}; }}
+.w-point {{ min-width: 18px; min-height: 18px; border-radius: 999px; }}
+.w-point.petit-point {{ min-width: 8px; min-height: 8px; margin-top: 5px; }}
+.w-point.ok {{ background: #34c759; }} .w-point.ko {{ background: #ff453a; }} .w-point.attente {{ background: transparent; border: 1.5px solid {p['attenue']}; }}
+.w-chiffre {{ font-size: 34px; font-weight: 600; letter-spacing: -1px; }}
+.puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 8px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
+progressbar.w-progres trough {{ min-height: 6px; border-radius: 999px; background: {carte2}; }}
+progressbar.w-progres progress {{ min-height: 6px; border-radius: 999px; background: {e}; }}
+"""
+
+
+def css_studio(p):
+    """Couche « Studio » : posée après le CSS commun et celui du bureau quand le thème Studio est actif."""
+    if not p.get("studio"): return ""
+    c = p["clair"]; e = "#111113" if c else "#f2f2f4"; se = "#ffffff" if c else "#111113"
+    o1 = "0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06)" if c else "0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.45)"
+    o2 = "0 1px 2px rgba(0,0,0,.05), 0 20px 48px rgba(0,0,0,.12)" if c else "0 1px 0 rgba(255,255,255,.05) inset, 0 24px 60px rgba(0,0,0,.6)"
+    mute = "#f2f2f4" if c else "#2a2a2e"; mute_h = "#e8e8eb" if c else "#323236"
+    return f"""
+/* ---------------------------------------------------------------- Studio */
+window {{ font-feature-settings: "cv11", "ss01"; }}
+.titre-astoria, .page-titre, .hero-grand, .panneau-titre, .nav-titre, .haut-logo {{ font-family: Inter, "Inter Display", sans-serif; font-weight: 600; letter-spacing: -0.4px; color: {p['texte']}; }}
+.grand-titre {{ font-size: 30px; font-weight: 600; letter-spacing: -0.8px; }}
+.hero-titre {{ font-size: 30px; font-weight: 600; letter-spacing: -0.8px; }}
+.surtitre, .fil {{ font-family: "{p['mono']}", monospace; font-size: 11px; letter-spacing: 1.6px; font-weight: 500; color: {p['attenue']}; }}
+.section {{ font-family: "{p['mono']}", monospace; font-size: 11px; letter-spacing: 1.4px; font-weight: 500; color: {p['attenue']}; text-transform: uppercase; }}
+.attenue, .attenue label {{ color: {p['attenue']}; }}
+.panneau, .toast, popover > contents {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 18px; box-shadow: {o2}; }}
+.carte, .notif, .tuile-mode, .hero-prod, .carte-kanban, .studio-bloc, .reglage, .widget, .carte-style, .volet-tete {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 16px; box-shadow: {o1}; }}
+.tuile-mode:hover, .carte-kanban:hover {{ border-color: {p['bord']}; background: {p['carte2']}; box-shadow: {o2}; }}
+.colonne-kanban {{ background: {mute}; border: none; border-radius: 16px; }}
+button.pilule {{ background: {e}; color: {se}; border-radius: 999px; padding: 7px 16px; font-weight: 600; box-shadow: none; border: none; }}
+button.pilule label, button.pilule image {{ color: {se}; }}
+button.pilule:hover {{ background: {'#2a2a2e' if c else '#ffffff'}; }}
+button.fantome {{ background: {mute}; border: none; border-radius: 999px; padding: 6px 14px; box-shadow: none; }}
+button.fantome label, button.fantome image {{ color: {p['texte']}; }}
+button.fantome:hover {{ background: {mute_h}; }}
+button.plat:hover, button.ligne:hover, button.tb:hover, button.hb:hover {{ background: {p['survol']}; }}
+button.ligne.sel, button.nav-item.sel, .rail-btn.actif {{ background: {p['carte']}; box-shadow: {o1}; }}
+button.ligne.sel label, button.nav-item.sel label {{ color: {p['texte']}; font-weight: 600; }}
+entry, spinbutton, dropdown > button, .champ, .recherche {{ background: {mute}; border: 1px solid transparent; border-radius: 10px; box-shadow: none; }}
+entry:focus-within, .recherche:focus-within {{ background: {p['carte']}; border-color: {p['bord']}; box-shadow: 0 0 0 3px alpha({p['accent']}, .55); }}
+switch:checked {{ background: {'#34c759' if c else '#30d158'}; }}
+checkbutton check {{ border-radius: 999px; min-width: 18px; min-height: 18px; }}
+checkbutton check:checked {{ background: {p['accent']}; border-color: {p['accent']}; color: #111113; }}
+progressbar progress, scale highlight {{ background: {e}; }}
+.badge, .badge-nb, .compteur {{ background: {p['accent']}; color: #111113; border-radius: 999px; font-size: 11px; font-weight: 600; min-width: 18px; min-height: 18px; padding: 0 6px; }}
+.badge-nb label, .compteur label {{ color: #111113; }}
+.barre {{ background: {p['barre_fond']}; border-top: 1px solid {p['bord']}; box-shadow: none; }}
+.haut {{ background: {p['barre_fond']}; border-bottom: 1px solid {p['bord']}; }}
+.barre-flottante .barre, .barre-dock .barre, .barre-pilule .barre {{ border-radius: 20px; border: 1px solid {p['bord']}; box-shadow: {o2}; }}
+button.tb.actif, button.tb.ouvert {{ background: {p['survol']}; }}
+.tb-ind {{ background: {p['attenue']}; }} .tb-ind.actif {{ background: {e}; }}
+.timecode, .timecode-geant {{ color: {p['texte']}; background: transparent; }}
+.vue-mode {{ background: {p['fond']}; }}
+.miniature, picture.miniature {{ border-radius: 12px; }}
+window.parametres, .fond-appli {{ background: {p['fond']}; }}
+.nav {{ background: {p['fond']}; border-right: none; }}
+.volet .onglet.actif {{ background: {p['carte']}; box-shadow: {o1}; }} .volet .onglet.actif label {{ color: {p['texte']}; }}
+headerbar {{ background: {p['fond']}; box-shadow: none; border-bottom: 1px solid {p['bord']}; }}
+"""
 
 # --------------------------------------------------------------------------------------------- effets propres à certains thèmes
 def effets(p):
@@ -504,7 +618,7 @@ button.dispo-zone:hover {{ background: {p['accent']}; }}
 .pile-ouverte {{ background: alpha({p['accent']},0.20); }}
 .icone-bureau label {{ color: {'#1d1b19' if p['clair'] else '#ffffff'}; text-shadow: 0 1px 3px {'rgba(255,255,255,0.95)' if p['clair'] else 'rgba(0,0,0,0.9)'}; }}
 button.emoji {{ font-size: 22px; padding: 2px; min-width: 36px; min-height: 36px; }}
-""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "")
+""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p)
 
 # --------------------------------------------------------------------------------------------- CSS Paramètres
 def css_parametres(cfg):
@@ -556,7 +670,7 @@ button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
-""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "")
+""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p)
 
 # --------------------------------------------------------------------------------------------- icônes Lucide teintées
 _cache = {}
@@ -596,7 +710,8 @@ def _ecrire(chemin, texte):
         f.write(texte)
 
 FONDS_XIII = {"sombre": "/usr/share/xiii/wallpapers/xiii-sombre.png", "clair": "/usr/share/xiii/wallpapers/xiii-clair.png",
-              "sobre": "/usr/share/xiii/wallpapers/xiii-sobre.png"}
+              "sobre": "/usr/share/xiii/wallpapers/xiii-sobre.png", "studio": "/usr/share/xiii/wallpapers/xiii-studio-clair.jpg",
+              "studionuit": "/usr/share/xiii/wallpapers/xiii-studio-nuit.jpg"}
 
 FONDS_GENERES = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds-themes")
 

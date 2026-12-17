@@ -1642,7 +1642,8 @@ class Parametres(Gtk.Application):
         S.en_fond(R.regler_duo, lambda ok: (self.toast("XIII Duo réglé" if ok else "Réglage annulé"), self.aller("duo", False) if recharger else None), conf)
 
     # ================================================================== PERSONNALISATION
-    CATEGORIES_THEMES = [("Essentiels", ("sombre", "clair", "auto", "verre", "sobre", "sobrec")),
+    CATEGORIES_THEMES = [("Studio (par défaut)", ("studio", "studionuit", "studioauto")),
+                         ("Essentiels", ("sombre", "clair", "auto", "verre", "sobre", "sobrec")),
                          ("Modernes", ("colloid", "papier", "encre")),
                          ("À la manière d'un autre système", ("onze", "macos", "xp", "w2k", "mac9")),
                          ("Studio et régie", ("regie", "term", "sepia")),
@@ -3751,7 +3752,7 @@ def avatar(taille, nom):
 
 def apercu_theme(cle, accent, cfg=None):
     c = dict(cfg or {}); c.update(theme=cle, accent=accent, transparence=True)
-    if cle == "auto": c["theme"] = "clair" if theme.jour() else "sombre"
+    if cle in ("auto", "studioauto"): c["theme"] = theme.theme_effectif(c)
     p = theme.palette(c); accent = p["accent"]
     da = Gtk.DrawingArea(); da.set_size_request(168, 94); da.add_css_class("apercu-theme")
     def dessin(area, cr, w, h):
