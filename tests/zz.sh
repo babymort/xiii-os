@@ -980,7 +980,7 @@ wlrctl pointer move -6000 -6000; xiii-ctl dispositions; sleep 0.6; grim -s 0.25 
 python3 - >> $R 2>&1 <<'PY'
 from PIL import Image, ImageChops
 a, b = Image.open("/tmp/dispo-a.png").convert("L"), Image.open("/tmp/dispo-b.png").convert("L")
-z = (100, 0, 300, 120); d = sum(1 for v in ImageChops.difference(a.crop(z), b.crop(z)).getdata() if v > 30) / (200 * 120)
+z = (100, 0, 300, 120); d = sum(1 for v in ImageChops.difference(a.crop(z), b.crop(z)).getdata() if v > 12) / (200 * 120)      # 12 : fenêtre blanche sur fond clair (thème Studio)
 print(("OK        " if d > 0.1 else "ÉCHEC     ") + "dispositions : la fenêtre se ferme seule quand la souris n'y est pas depuis 2 s (écart %.0f %%)" % (100 * d))
 PY
 
@@ -1139,6 +1139,8 @@ try:
   theme.appliquer_systeme(c)
   rc = open(os.path.expanduser("~/.config/labwc/rc.xml")).read()
   p = theme.palette(c); css = theme.css_shell(c)
+  import time
+  if datetime.datetime.now().minute >= 58: time.sleep(130)          # pas de test à cheval sur deux heures
   n = datetime.datetime.now(); h = "%02d:00-%02d:59" % (n.hour, n.hour)
   config.modifier(_histo=False, theme_heures=h); jour1 = theme.jour(); config.modifier(_histo=False, theme_heures="00:00-00:01" if n.hour else "23:00-23:01"); jour2 = theme.jour()
   ok = "close,max:" in rc and "<cornerRadius>4<" in rc and p["accent"] == "#3fb950" and "DejaVu Sans Mono" in css and jour1 and not jour2

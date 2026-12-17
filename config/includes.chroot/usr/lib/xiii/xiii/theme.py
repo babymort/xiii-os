@@ -246,7 +246,7 @@ def palette(cfg):
     p["studio"] = bool(s.get("studio"))
     if p["studio"]:                       # Studio : pas de dégradés ni de lueurs, l'accent ne colore que les pastilles
         e = s["encre"]; p.update(pilule=e, pilule_lueur="none", sur_encre="#ffffff" if clair else "#111113", barre_fond=rgba(s["panneau"], .86 if clair else .82),
-                                 barre_ligne=s["bord"], panneau_verre=s["carte"], panneau=s["carte"], accent_texte=lisible(melange(A, "#3a4a00", .55) if clair else A, s["carte"]),
+                                 barre_ligne=s["bord"], panneau_verre=s["carte"], panneau=s["carte"], accent_texte=s["texte"],         # icônes et libellés « accent » en encre
                                  ombre="rgba(0,0,0,0.10)" if clair else "rgba(0,0,0,0.55)", lueur="none", survol=rgba("#000000" if clair else "#ffffff", .045))
     return p
 
@@ -263,9 +263,8 @@ def css_prod(p):
 .prod-nav {{ background: {p['carte'] if st else p.get('panneau_verre', p['carte'])}; border-right: 1px solid {p['bord']}; padding: 16px 12px 12px 12px; }}
 .prod-espace {{ border-radius: 12px; padding: 6px 8px; background: transparent; border: none; box-shadow: none; }}
 .prod-espace:hover {{ background: {survol}; }}
-.prod-logo, .prod-avatar {{ background: {e}; border-radius: 10px; min-width: 34px; min-height: 34px; }}
-.prod-logo label, .prod-avatar label {{ color: {se}; font-weight: 700; font-size: 13px; }}
-.prod-avatar {{ border-radius: 999px; min-width: 32px; min-height: 32px; background: {carte2}; border: 1px solid {p['bord']}; }} .prod-avatar label {{ color: {p['texte']}; }}
+.prod-logo {{ background: {e}; color: {se}; border-radius: 10px; font-weight: 700; font-size: 13px; }}
+.prod-avatar {{ border-radius: 999px; background: {carte2}; border: 1px solid {p['bord']}; color: {p['texte']}; font-weight: 600; font-size: 12px; }}
 .prod-item {{ border-radius: 10px; padding: 5px 10px; background: transparent; border: none; box-shadow: none; min-height: 30px; }}
 .prod-item:hover {{ background: {survol}; }}
 .prod-item.actif {{ background: {survol}; }}
@@ -328,7 +327,7 @@ button.plat:hover, button.ligne:hover, button.tb:hover, button.hb:hover {{ backg
 button.ligne.sel, button.nav-item.sel, .rail-btn.actif {{ background: {p['carte']}; box-shadow: {o1}; }}
 button.ligne.sel label, button.nav-item.sel label {{ color: {p['texte']}; font-weight: 600; }}
 entry, spinbutton, dropdown > button, .champ, .recherche {{ background: {mute}; border: 1px solid transparent; border-radius: 10px; box-shadow: none; }}
-entry:focus-within, .recherche:focus-within {{ background: {p['carte']}; border-color: {p['bord']}; box-shadow: 0 0 0 3px alpha({p['accent']}, .55); }}
+entry:focus-within, .recherche:focus-within {{ background: {p['carte']}; border-color: alpha({p['texte']}, .25); box-shadow: 0 0 0 3px alpha({p['texte']}, .08); }}
 switch:checked {{ background: {'#34c759' if c else '#30d158'}; }}
 checkbutton check {{ border-radius: 999px; min-width: 18px; min-height: 18px; }}
 checkbutton check:checked {{ background: {p['accent']}; border-color: {p['accent']}; color: #111113; }}
@@ -825,6 +824,7 @@ def nom_icones(cfg):
             c2 = dict(cfg); c2["icones_style"] = "xiii"
             return IMIT.enveloppe(base, nom_icones(c2))
     A = p_["accent"].lower()
+    if p_.get("studio"): A = "#3a3a3f" if p_["clair"] else "#d6d6db"      # Studio : icônes monochromes, l'accent reste aux pastilles
     tierces = cfg.get("icones_tierces", True)
     if A == "#f0b378" and tierces: return "XIII"
     nom = "XIII-accent" if tierces else "XIII-marques"

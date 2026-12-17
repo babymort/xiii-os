@@ -9,6 +9,7 @@ from .ui import *
 from .modes import icone_outil
 
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
 # rubriques de la colonne : (section, [(clé de page, icône, nom)])
@@ -57,7 +58,7 @@ class Production:
         pj = self.sh.cfg.get("projet_actif") or ""
         # en-tête : projet en cours (clic = changer de projet)
         tete = Gtk.Button(); tete.add_css_class("prod-espace"); tete.set_tooltip_text("Changer de projet")
-        h = boite(False, 10); lg = boite(False, 0, "prod-logo", valign=Gtk.Align.CENTER); lg.append(label(initiales(pj)[:2], xalign=.5, hexpand=True)); h.append(lg)
+        h = boite(False, 10); h.append(self.pastille(initiales(pj)[:2], "prod-logo"))
         t = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); t.append(label(pj or "Aucun projet", "gras", ellipsize=True)); t.append(label("Production", "petit", "attenue")); h.append(t)
         h.append(ico("chevrons-up-down", 14, "d")); tete.set_child(h); tete.connect("clicked", lambda *_: self.sh.menu_projets()); nav.append(tete)
         # recherche : filtre la liste des outils ; Entrée ouvre le premier
@@ -80,12 +81,17 @@ class Production:
         # pied : utilisateur et réglages
         pied = boite(False, 10, "prod-pied", margin_top=8)
         nom = GLib.get_real_name() or GLib.get_user_name()
-        av = boite(False, 0, "prod-avatar", valign=Gtk.Align.CENTER); av.append(label(initiales(nom)[:2], xalign=.5, hexpand=True)); pied.append(av)
+        pied.append(self.pastille(initiales(nom)[:2], "prod-avatar"))
         u = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); u.append(label(nom, "gras", "petit", ellipsize=True)); u.append(label("Ce poste", "petit", "attenue")); pied.append(u)
         pied.append(bouton(None, "settings", "plat", taille=16, role="d", tip="Réglages du bureau", rappel=lambda: self.sh.parametres("bureau")))
         nav.append(pied)
         self.maj_comptes()
         return nav
+
+    def pastille(self, txt, cls):
+        """Carré (ou rond) de 34 px avec des initiales, qui ne s'étire pas."""
+        l = label(txt, cls, xalign=.5, valign=Gtk.Align.CENTER, halign=Gtk.Align.START); l.set_size_request(34, 34)
+        return l
 
     def item(self, k, ic, n):
         b = Gtk.Button(); b.add_css_class("prod-item")
@@ -222,7 +228,7 @@ class Production:
         try: d = datetime.date.fromisoformat(iso[:10])
         except Exception: return iso
         n = (d - datetime.date.today()).days
-        return {0: "aujourd'hui", 1: "demain", -1: "hier"}.get(n, ("en retard de %d j" % -n) if n < 0 else "%d %s" % (d.day, MOIS[d.month - 1][:4].rstrip(".")))
+        return {0: "aujourd'hui", 1: "demain", -1: "hier"}.get(n, ("en retard de %d j" % -n) if n < 0 else "%d %s" % (d.day, MOIS_C[d.month - 1]))
 
     def c_recents(self):
         from .modes import OUTILS, depuis
