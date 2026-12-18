@@ -5,7 +5,7 @@ import os, sys, re, glob, json, ipaddress, shutil, subprocess, pwd, time, dateti
 import xml.etree.ElementTree as ET
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, GLib, Gio, Pango
+from gi.repository import Gtk, Gdk, GLib, Gio, Pango, Graphene
 from . import config, theme, systeme as S, apps
 from .ui import *
 from . import animations as A
@@ -191,10 +191,29 @@ class Parametres(Gtk.Application):
         except Exception as e:
             import traceback; traceback.print_exc()
             contenu.append(label("Erreur dans cette page : %s" % e, "attenue", wrap=True))
+        regrouper(contenu, self.cfg)
         self.defil.set_child(contenu)
         self.defil.get_vadjustment().set_value(0)
         self.win.set_title("Paramètres — " + p[1])
         self.surligner()
+        if getattr(self, "trouve", None): GLib.timeout_add(250, self.montrer_trouve, contenu, self.trouve); self.trouve = None
+
+    def montrer_trouve(self, contenu, q):
+        """Arrivée depuis la recherche : le réglage dont le titre correspond est surligné et amené à l'écran."""
+        def chercher(w):
+            while w:
+                if w.has_css_class("reglage-titre") and q in sans_accents(w.get_text().lower()): return w
+                r = chercher(w.get_first_child())
+                if r: return r
+                w = w.get_next_sibling()
+        lb = chercher(contenu.get_first_child()); row = lb
+        while row and not row.has_css_class("reglage"): row = row.get_parent()
+        if not row: return False
+        ok, pt = row.compute_point(contenu, Graphene.Point())
+        if ok: self.defil.get_vadjustment().set_value(max(0, pt.y - 80))
+        row.add_css_class("trouve"); row.grab_focus()
+        GLib.timeout_add(2200, lambda: (row.remove_css_class("trouve"), False)[1])
+        return False
 
     def retour(self):
         if self.histo: self.aller(self.histo.pop(), histo=False)
@@ -209,8 +228,8 @@ class Parametres(Gtk.Application):
         c = boite(True, 4, margin_start=40, margin_end=40, margin_bottom=40)
         if not res: c.append(label("Aucun paramètre trouvé.", "attenue"))
         for cle, t, ic, ch, _ in res:
-            c.append(reglage(ic, t, ch, clic=lambda c=cle: self.aller(c)))
-        self.page = "recherche"; self.surligner(); self.defil.set_child(c)
+            c.append(reglage(ic, t, ch, clic=lambda c=cle, q=q: (setattr(self, "trouve", q), self.aller(c))))
+        regrouper(c, self.cfg); self.page = "recherche"; self.surligner(); self.defil.set_child(c)
 
     # ------------------------------------------------------------------ page catégorie générique
     def p_categorie(self, c, cle):
@@ -3796,6 +3815,25 @@ def ipaddress_masque(adr):
     try: return ipaddress.ip_interface(adr if "/" in adr else adr + "/24").network.netmask if adr else "255.255.255.0"
     except ValueError: return "255.255.255.0"
 
+
+def regrouper(racine, cfg):
+    """Studio, façon Réglages : les réglages qui se suivent dans une même colonne forment une seule carte à lignes séparées."""
+    if not str(cfg.get("theme", "")).startswith("studio"): return
+    def passe(b):
+        w = b.get_first_child(); suite = []
+        while w is not None:
+            n = w.get_next_sibling()
+            if w.has_css_class("reglage") and not w.has_css_class("groupe-studio"): suite.append(w)
+            else:
+                fermer(b, suite); suite = []
+                if isinstance(w, Gtk.Box) and not w.has_css_class("groupe-studio"): passe(w)
+            w = n
+        fermer(b, suite)
+    def fermer(b, suite):
+        if len(suite) < 2 or not (isinstance(b, Gtk.Box) and b.get_orientation() == Gtk.Orientation.VERTICAL): return
+        g = boite(True, 0, "groupe-studio"); b.insert_child_after(g, suite[-1])
+        for w in suite: b.remove(w); g.append(w)
+    passe(racine)
 
 def groupe_titre(t):
     return label(t, "groupe-titre")

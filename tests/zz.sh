@@ -220,6 +220,16 @@ for pg in organiser memos taches objectifs contacts materiel budget tableau plan
   python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
   python3 -c "$CFG"'config.modifier(production_page="'$pg'", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-$pg.png
 done
+echo "== Paramètres façon Réglages (Studio)" >> $R
+python3 -c "$CFG"'config.modifier(theme="studio")'; sleep 0.5
+for pg in systeme alimentation; do
+  xiii-parametres --page $pg > /out/p-studio.log 2>&1 & sleep 3.5; grim -s 0.5 /out/parametres-studio-$pg.png; pkill -f xiii.parametres; sleep 0.5
+  grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › $pg"; tail -4 /out/p-studio.log; } >> $R || echo "OK        Paramètres Studio › $pg : réglages groupés en cartes" >> $R
+done
+xiii-parametres --page accueil > /out/p-studio.log 2>&1 & sleep 3.5
+wtype -M ctrl f -m ctrl; wtype "veille"; sleep 1; grim -s 0.5 /out/parametres-studio-recherche.png
+wtype -k Tab; wtype -k Return; sleep 1.5; grim -s 0.5 /out/parametres-studio-trouve.png; pkill -f xiii.parametres; sleep 0.5
+grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › recherche"; tail -4 /out/p-studio.log; } >> $R || echo "OK        Paramètres Studio › recherche puis réglage surligné, sans erreur" >> $R
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D

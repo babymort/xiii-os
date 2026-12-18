@@ -719,7 +719,26 @@ button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
-""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p)
+""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p)
+
+def css_studio_parametres(p):
+    """Paramètres en Studio, façon Réglages : réglages groupés en cartes à lignes séparées, sélection en encre."""
+    if not p.get("studio"): return ""
+    o1 = "0 1px 2px rgba(0,0,0,.04), 0 6px 18px rgba(0,0,0,.05)" if p["clair"] else "0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.4)"
+    return f"""
+.nav {{ background: {p['fond']}; border-right: none; }}
+.nav-barre.sel {{ background: transparent; }}
+button.fil-lien:hover label {{ color: {p['texte']}; }}
+button.reglage:hover {{ background: {p['survol']}; border-color: {p['bord']}; }}
+.groupe-studio {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 14px; box-shadow: {o1}; margin-bottom: 4px; }}
+.groupe-studio > .reglage {{ background: transparent; border: none; border-radius: 0; box-shadow: none; }}
+.groupe-studio > .reglage + .reglage {{ border-top: 1px solid {p['bord']}; }}
+.groupe-studio > .reglage:first-child {{ border-top-left-radius: 13px; border-top-right-radius: 13px; }}
+.groupe-studio > .reglage:last-child {{ border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }}
+.groupe-studio > button.reglage:hover {{ background: {p['survol']}; }}
+.reglage {{ transition: background 300ms ease-out; }}
+.reglage.trouve, .groupe-studio > .reglage.trouve {{ background: alpha({p['texte']}, .09); }}
+"""
 
 # --------------------------------------------------------------------------------------------- icônes Lucide teintées
 _cache = {}
