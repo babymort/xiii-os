@@ -230,6 +230,12 @@ xiii-parametres --page accueil > /out/p-studio.log 2>&1 & sleep 6
 wtype -M ctrl f -m ctrl; wtype "veille"; sleep 1; grim -s 0.5 /out/parametres-studio-recherche.png
 wtype -k Return; sleep 1.5; grim -s 0.5 /out/parametres-studio-trouve.png; pkill -f xiii.parametres; sleep 0.5
 grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › recherche"; tail -4 /out/p-studio.log; } >> $R || echo "OK        Paramètres Studio › recherche puis réglage surligné, sans erreur" >> $R
+echo "== Centre de contrôle et notifications (Studio)" >> $R
+for i in 1 2 3 4 5; do notify-send -a "Backup XIII" "Copie $i terminée" "A00$i vérifiée, somme de contrôle identique"; done
+notify-send -a "Tally XIII" "Caméra 2 au programme" "Companion"; sleep 1
+gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/studio-centre.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
+gapplication action fr.xiii.Shell basculer "'volet'"; sleep 1.2; grim -s 0.5 /out/studio-notifications.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
+pgrep -f xiii.shell >/dev/null && echo "OK        Studio : centre de contrôle et notifications groupées par appli, sans erreur" >> $R || echo "FERMÉE    xiii-shell après centre/notifications Studio" >> $R
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D

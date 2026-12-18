@@ -370,6 +370,18 @@ entry, spinbutton, dropdown > button, .champ, .recherche {{ background: {mute}; 
 entry:focus-within, .recherche:focus-within {{ background: {p['carte']}; border-color: alpha({p['texte']}, .25); box-shadow: 0 0 0 3px alpha({p['texte']}, .08); }}
 switch:checked {{ background: {'#34c759' if c else '#30d158'}; }}
 checkbutton check {{ border-radius: 999px; min-width: 18px; min-height: 18px; }}
+button.tuile {{ background: {mute}; border: none; border-radius: 16px; padding: 12px; min-height: 74px; box-shadow: none; }}
+button.tuile:hover {{ background: {mute_h}; border: none; }}
+button.tuile.on {{ background: {p['carte']}; border: none; box-shadow: {o1}; }}
+button.tuile.on label {{ color: {p['texte']}; }}
+.tuile-rond {{ background: {p['carte']}; border-radius: 999px; min-width: 30px; min-height: 30px; padding: 0 7px; }}
+button.tuile.on .tuile-rond {{ background: {e}; }}
+.tuile-sous {{ color: {p['attenue']}; opacity: 1; }}
+.ligne-curseur {{ background: {mute}; border-radius: 16px; padding: 10px 14px; }}
+.pile-notif {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 16px; box-shadow: {o1}; }}
+.pile-notif > .notif {{ background: transparent; border: none; border-radius: 0; box-shadow: none; }}
+.pile-notif > .notif + .notif {{ border-top: 1px solid {p['bord']}; }}
+.pile-notif > button {{ border-top: 1px solid {p['bord']}; border-radius: 0 0 16px 16px; padding: 8px; }}
 checkbutton check:checked {{ background: {p['accent']}; border-color: {p['accent']}; color: #111113; }}
 progressbar progress, scale highlight {{ background: {e}; }}
 .badge, .badge-nb, .compteur {{ background: {p['accent']}; color: #111113; border-radius: 999px; font-size: 11px; font-weight: 600; min-width: 18px; min-height: 18px; padding: 0 6px; }}

@@ -322,9 +322,9 @@ class Centre(Panneau):
         self.grille = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE,
                                   column_spacing=8, row_spacing=8, homogeneous=True)
         w.append(self.grille)
-        self.r_lum = boite(False, 10); self.r_lum.append(ico("sun-medium", 18))
+        self.r_lum = boite(False, 10, "ligne-curseur"); self.r_lum.append(ico("sun-medium", 18))
         self.s_lum = curseur(50, lambda v: S.en_fond(S.regler_luminosite, None, v)); self.r_lum.append(self.s_lum); w.append(self.r_lum)
-        r = boite(False, 10); self.i_vol = Gtk.Box(); r.append(self.i_vol)
+        r = boite(False, 10, "ligne-curseur"); self.i_vol = Gtk.Box(); r.append(self.i_vol)
         self.s_vol = curseur(50, lambda v: (S.en_fond(S.regler_volume, None, v), self.shell.icones_bientot())); r.append(self.s_vol); w.append(r)
         pied = boite(False, 8, "menu-pied")
         self.bat = boite(False, 6); pied.append(self.bat); pied.append(Gtk.Box(hexpand=True))
@@ -334,8 +334,12 @@ class Centre(Panneau):
     def tuile(self, icone, nom, sous, on, rappel, page=None, dispo=True):
         b = Gtk.Button(); b.add_css_class("tuile"); b._nom = "Mode sombre" if nom.startswith("Thème") else nom
         if on: b.add_css_class("on")
-        bx = boite(True, 2)
-        i = ico(icone, 18, self.shell.p["sur_accent"] if on else "t"); i.set_halign(Gtk.Align.START); bx.append(i)
+        bx = boite(True, 2); P = self.shell.p
+        if P.get("studio"):       # façon Centre de contrôle : pictogramme dans une pastille ronde, encre quand c'est activé
+            rond = boite(False, 0, "tuile-rond", halign=Gtk.Align.START, margin_bottom=6)
+            rond.append(ico(icone, 16, ("#ffffff" if P["clair"] else "#111113") if on else "t")); bx.append(rond)
+        else:
+            i = ico(icone, 18, P["sur_accent"] if on else "t"); i.set_halign(Gtk.Align.START); bx.append(i)
         bx.append(label(nom, "petit", "gras", ellipsize=True))
         bx.append(label(sous or ("Activé" if on else "Désactivé"), "tuile-sous", ellipsize=True))
         b.set_child(bx); b.set_sensitive(dispo)
@@ -456,7 +460,7 @@ class Volet(Panneau):
         r = boite(False, 10, "carte")
         r.append(ico("bell-off", 18)); r.append(label("Ne pas déranger", hexpand=True))
         self.dnd = interrupteur(False, lambda on: config.modifier(ne_pas_deranger=on)); r.append(self.dnd); w.append(r)
-        self.liste = boite(True, 8)
+        self.liste = boite(True, 8); self.ouvertes = set()
         self.vide = boite(True, 8, valign=Gtk.Align.CENTER, vexpand=True)
         self.vide.append(ico("bell", 44, "d")); self.vide.append(label("Aucune nouvelle notification", "attenue", xalign=0.5))
         self.zone = Gtk.Stack(vexpand=True)
@@ -503,8 +507,15 @@ class Volet(Panneau):
             t.append(bouton(None, "x", "plat", taille=12, role="d", tip="Effacer",
                             rappel=lambda L=L: [self.shell.serveur.fermer(n.id) for n in L]))
             self.liste.append(t)
-            for n in L:
-                self.liste.append(carte_notif(n, self.shell, volet=True))
+            if not self.shell.p.get("studio"):
+                for n in L: self.liste.append(carte_notif(n, self.shell, volet=True))
+                continue
+            pile = boite(True, 0, "pile-notif"); self.liste.append(pile)     # Studio : une carte par appli, notifications en lignes
+            ouverte = app in self.ouvertes
+            for n in (L if ouverte else L[:3]): pile.append(carte_notif(n, self.shell, volet=True))
+            if len(L) > 3:
+                pile.append(bouton("Afficher moins" if ouverte else "Afficher les %d autres" % (len(L) - 3), None, "plat", taille=13,
+                                   rappel=lambda a=app: (self.ouvertes.symmetric_difference_update({a}), self.rafraichir())))
 
 def depuis(t):
     s = int(time.time() - t)
