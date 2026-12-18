@@ -183,7 +183,7 @@ class Production:
 
     # ------------------------------------------------------------------ colonne de navigation
     def colonne(self):
-        nav = self.nav = boite(True, 0, "prod-nav"); nav.set_size_request(256, -1)
+        nav = self.nav = boite(True, 0, "prod-nav", hexpand=False); nav.set_size_request(256, -1)     # hexpand fixé : la colonne ne prend jamais la place de la grille
         pj = self.sh.cfg.get("projet_actif") or ""
         # en-tête : projet en cours (clic = changer de projet)
         tete = Gtk.Button(); tete.add_css_class("prod-espace"); tete.set_tooltip_text("Changer de projet")
