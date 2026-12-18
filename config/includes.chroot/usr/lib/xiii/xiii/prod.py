@@ -103,7 +103,7 @@ class Production:
     """Construit la vue Production dans VueMode (V) : colonne + pages."""
 
     def __init__(self, V, mode):
-        self.V = V; self.sh = V.shell; self.mode = mode; self.items = {}; self.comptes = {}
+        self.V = V; self.sh = V.shell; self.mode = mode; self.items = {}; self.comptes = {}; self.textes = []; self.etroite = None; self.cols = 0
         tout = boite(False, 0, vexpand=True); V.corps.append(tout)
         from .widgets import Tableau
         from .studio import Studio
@@ -120,39 +120,73 @@ class Production:
         self.pile.add_named(V.p_widgets(["projet", "offload", "systeme", "conducteur"]), "direct")
         k = self.sh.cfg.get("production_page")
         self.aller(k if k in self.items else "accueil")
+        GLib.timeout_add(700, self.surveiller_taille)
+        kc = Gtk.EventControllerKey(); kc.connect("key-pressed", self.touche); V.corps.add_controller(kc)
+
+    # ------------------------------------------------------------------ taille et clavier
+    def surveiller_taille(self):
+        """Toutes les 0,7 s : colonne étroite sous 1400 px, nombre de colonnes de la grille selon la place."""
+        if self.pile.get_root() is None: return False
+        W = self.V.corps.get_width()
+        if W <= 0: return True
+        e = W < 1400
+        if e != self.etroite:
+            self.etroite = e
+            for w in self.textes: w.set_visible(not e)
+            self.nav.set_size_request(68 if e else 256, -1); (self.nav.add_css_class if e else self.nav.remove_css_class)("etroite")
+            if e: self.filtrer("")
+        if self.nb_colonnes() != self.cols and self.pile.get_visible_child_name() == "accueil": self.remplir_accueil()
+        return True
+
+    def nb_colonnes(self):
+        w = self.largeur()
+        return 5 if w >= 1700 else 4 if w >= 1100 else 2
+
+    def touche(self, _c, kv, _code, st):
+        """N : nouveau · / : rechercher un outil · Espace : minuteur (hors des champs de saisie)."""
+        from gi.repository import Gdk
+        f = self.V.corps.get_root().get_focus() if self.V.corps.get_root() else None
+        if isinstance(f, (Gtk.Text, Gtk.TextView, Gtk.Entry)) or st & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK): return False
+        if kv in (Gdk.KEY_n, Gdk.KEY_N) and getattr(self, "mb_nouveau", None): self.aller("accueil"); self.mb_nouveau.popup(); return True
+        if kv == Gdk.KEY_slash:
+            if self.etroite: self.sh.basculer("lanceur")          # colonne réduite : la recherche au centre de l'écran
+            else: self.recherche.grab_focus()
+            return True
+        if kv == Gdk.KEY_space and self.pile.get_visible_child_name() == "accueil" and getattr(self, "session_basculer", None): self.session_basculer(); return True
+        return False
 
     # ------------------------------------------------------------------ colonne de navigation
     def colonne(self):
-        nav = boite(True, 0, "prod-nav"); nav.set_size_request(256, -1)
+        nav = self.nav = boite(True, 0, "prod-nav"); nav.set_size_request(256, -1)
         pj = self.sh.cfg.get("projet_actif") or ""
         # en-tête : projet en cours (clic = changer de projet)
         tete = Gtk.Button(); tete.add_css_class("prod-espace"); tete.set_tooltip_text("Changer de projet")
         h = boite(False, 10); h.append(self.pastille(initiales(pj)[:2], "prod-logo"))
         t = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); t.append(label(pj or "Aucun projet", "gras", ellipsize=True)); t.append(label("Production", "petit", "attenue")); h.append(t)
-        h.append(ico("chevrons-up-down", 14, "d")); tete.set_child(h); tete.connect("clicked", lambda *_: self.sh.menu_projets()); nav.append(tete)
+        ch = ico("chevrons-up-down", 14, "d"); h.append(ch); self.textes += [t, ch]; tete.set_child(h); tete.connect("clicked", lambda *_: self.sh.menu_projets()); nav.append(tete)
         # recherche : filtre la liste des outils ; Entrée ouvre le premier
-        self.recherche = Gtk.SearchEntry(placeholder_text="Rechercher un outil", margin_top=12, margin_bottom=4); self.recherche.add_css_class("recherche")
+        self.recherche = Gtk.SearchEntry(placeholder_text="Rechercher un outil  /", margin_top=12, margin_bottom=4); self.recherche.add_css_class("recherche")
         self.recherche.connect("search-changed", lambda e: self.filtrer(e.get_text()))
         self.recherche.connect("activate", lambda e: self.ouvrir_premier())
-        nav.append(self.recherche)
+        nav.append(self.recherche); self.textes.append(self.recherche)
         sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); m = boite(True, 1); sc.set_child(m); nav.append(sc)
         for sec, L in SECTIONS:
-            m.append(label(sec, "prod-titre-section"))
+            s_ = label(sec, "prod-titre-section"); m.append(s_); self.textes.append(s_)
             for k, ic, n in L: m.append(self.item(k, ic, n))
             if sec == "EN DIRECT":
-                for x in self.etats(): m.append(x)
-        m.append(label("OUTILS", "prod-titre-section"))
+                for x in self.etats(): m.append(x); self.textes.append(x)
+        s_ = label("OUTILS", "prod-titre-section"); m.append(s_); self.textes.append(s_)
         m.append(self.item("tableau", "layout-grid", "Tous les outils"))
         self.outils = []
         for t_, i, nom, ic in self.V.outils_prod():
-            b = Gtk.Button(); b.add_css_class("prod-item"); x = boite(False, 10); x.append(icone_outil(t_, i, ic, 18)); x.append(label(nom, hexpand=True, ellipsize=True)); b.set_child(x)
+            b = Gtk.Button(); b.add_css_class("prod-item"); b.set_tooltip_text(nom); b.update_property([Gtk.AccessibleProperty.LABEL], [nom]); x = boite(False, 10); x.append(icone_outil(t_, i, ic, 18)); l_ = label(nom, hexpand=True, ellipsize=True); x.append(l_); self.textes.append(l_); b.set_child(x)
             b.connect("clicked", lambda _b, t_=t_, i=i, nom=nom, ic=ic: self.V.ouvrir(t_, i, nom, ic)); m.append(b); self.outils.append((nom.lower(), b, (t_, i, nom, ic)))
         # pied : utilisateur et réglages
         pied = boite(False, 10, "prod-pied", margin_top=8)
         nom = GLib.get_real_name() or GLib.get_user_name()
         pied.append(self.pastille(initiales(nom)[:2], "prod-avatar"))
         u = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); u.append(label(nom, "gras", "petit", ellipsize=True)); u.append(label("Ce poste", "petit", "attenue")); pied.append(u)
-        pied.append(bouton(None, "settings", "plat", taille=16, role="d", tip="Réglages du bureau", rappel=lambda: self.sh.parametres("bureau")))
+        rg = bouton(None, "settings", "plat", taille=16, role="d", tip="Réglages du bureau", rappel=lambda: self.sh.parametres("bureau")); pied.append(rg); self.textes += [u, rg]
         nav.append(pied)
         self.maj_comptes()
         return nav
@@ -164,8 +198,9 @@ class Production:
 
     def item(self, k, ic, n):
         b = Gtk.Button(); b.add_css_class("prod-item")
-        x = boite(False, 10); x.append(ico(ic, 16, "d")); x.append(label(n, hexpand=True, ellipsize=True))
-        c = label("", "prod-compte"); x.append(c); self.comptes[k] = c
+        x = boite(False, 10); x.append(ico(ic, 16, "d")); l_ = label(n, hexpand=True, ellipsize=True); x.append(l_)
+        c = label("", "prod-compte"); x.append(c); self.comptes[k] = c; self.textes += [l_, c]; b.set_tooltip_text(n)
+        b.update_property([Gtk.AccessibleProperty.LABEL], [n])          # reste lisible quand la colonne n'affiche que les icônes
         b.set_child(x); b.connect("clicked", lambda *_: self.aller(k)); self.items[k] = b
         return b
 
@@ -237,7 +272,14 @@ class Production:
         place = lambda w, x, y, l=1, h_=1: w and g.attach(w, x, y, l, h_)
         opt = [x for x in (self.c_tableaux(), self.c_objectifs(), self.c_plan()) if x]
         z = self.V.zone_fenetres(); z.add_css_class("w-carte")
-        if self.largeur() >= 1150:              # 4 colonnes
+        self.cols = n = self.nb_colonnes()
+        if n == 5:                              # grand écran
+            place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0); place(self.c_habitudes(), 4, 0)
+            place(self.c_semaine(T), 0, 1, 5)
+            place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_activite(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 2); place(self.c_recents(), 4, 2, 1, 2)
+            for k, w in enumerate(opt): place(w, 2, 3) if k == 0 else place(w, k - 1, 4)
+            place(z, 0, 5, 5)
+        elif n == 4:
             place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
             place(self.c_semaine(T), 0, 1, 4)
             place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
@@ -265,7 +307,7 @@ class Production:
 
     def menu_nouveau(self):
         """« Nouveau » : les actions rapides de l'ancien tableau de bord (tâche, carte, mémo, objectif, tableau)."""
-        mb = Gtk.MenuButton(); mb.add_css_class("pilule"); x = boite(False, 6); x.append(ico("plus", 16, self.sur_encre)); x.append(label("Nouveau")); mb.set_child(x)
+        mb = self.mb_nouveau = Gtk.MenuButton(tooltip_text="Nouveau (N)"); mb.add_css_class("pilule"); x = boite(False, 6); x.append(ico("plus", 16, self.sur_encre)); x.append(label("Nouveau")); mb.set_child(x)
         pop = Gtk.Popover(); L = boite(True, 2, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6); pop.set_child(L); mb.set_popover(pop)
         S_ = self.studio
         for ic, n, fn in (("list-plus", "Tâche", lambda: self.aller("taches")), ("square-plus", "Carte", S_.nouvelle_carte_rapide),
@@ -347,6 +389,7 @@ class Production:
             if S_["debut"]: S_.update(reste=reste(), debut=None)
             else: S_["debut"] = time.time()
             maj()
+        self.session_basculer = basculer; go.set_tooltip_text("Démarrer ou mettre en pause (Espace)")
         go.connect("clicked", basculer); fin.connect("clicked", lambda *_: (S_.update(debut=None, reste=S_["duree"]), maj()))
         maj(); GLib.timeout_add_seconds(1, maj)
         return c

@@ -55,7 +55,7 @@ c = config.charger(); p = theme.palette(c)
 d = tempfile.mkdtemp(); f = config.FICHIER; config.FICHIER = os.path.join(d, "r.json")
 json.dump({"theme": "sombre", "fond": "/usr/share/xiii/wallpapers/xiii-sombre.png"}, open(config.FICHIER, "w")); m = config.charger()
 json.dump({"theme": "cyber", "studio_migre": True}, open(config.FICHIER, "w")); g = config.charger(); config.FICHIER = f
-ok = config.DEFAUTS["theme"] == "studio" and p.get("studio") and m["theme"] == "studio" and m["fond"].endswith("xiii-studio-clair.jpg") and g["theme"] == "cyber" and "Studio" in theme.css_shell(c)
+ok = config.DEFAUTS["theme"] == "studio" and p.get("studio") and m["theme"] == "studio" and m["fond"].endswith("xiii-studio-clair.jpg") and g["theme"] == "cyber" and "Studio" in theme.css_shell(c) and (m["lanceur_style"], m["barre_taille"]) == ("spotlight", "petite") and g["lanceur_style"] == "centre"
 print(("OK        " if ok else "ÉCHEC     ") + "thème Studio par défaut, migration unique des anciens réglages (%s → %s, choix gardé : %s)" % ("sombre", m["theme"], g["theme"]))
 P
 sleep 3; xiii-ctl demarrer-categorie; sleep 2; grim /out/menu-categorie.png; xiii-ctl fermer; sleep 0.4
@@ -224,6 +224,7 @@ python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studionuit")';
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-accueil-nuit.png
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sleep 3; grim -s 0.5 /out/bureau-studio.png
 xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4
+python3 -c "$CFG"'config.modifier(lanceur_style="spotlight")'; sleep 0.6; xiii-ctl lanceur; sleep 1; grim -s 0.5 /out/lanceur-studio.png; wtype -k Escape; sleep 0.4
 grep -q "prod.py" /out/shell.log && { echo "PLANTAGE  tableau de bord Production"; grep -B2 -A6 "prod.py" /out/shell.log | tail -10; } >> $R
 journalctl --user -n 0 >/dev/null 2>&1; echo "OK        mode Production capturé (accueil, organiser, mémos, tâches, objectifs, tableau, planning)" >> $R
 xiii-studio --test >> $R 2>&1 || echo "ÉCHEC     Studio XIII (test des données)" >> $R

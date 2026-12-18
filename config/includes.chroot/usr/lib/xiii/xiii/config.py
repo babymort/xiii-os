@@ -8,7 +8,7 @@ FICHIER = os.path.join(DOSSIER, "reglages.json")
 FONDS = "/usr/share/xiii/wallpapers"
 
 DEFAUTS = {
-    "theme": "studio", "studio_migre": False,      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
+    "theme": "studio", "studio_migre": False, "studio_lot2": False,      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
     "theme_perso": {"name": "Minuit bleu", "bg": "#0d1320", "panel": "#16203a", "text": "#e6ecf7", "accent": "#4fc3f7", "radius": "m", "shadow": "m", "glass": 0},
     "contraste": False,
     "sorties_multiples": [], "coin_bureau": True, "barre_masquee": False, "barre_position": "bas", "barre_forme": "classique", "dock_masquage": True, "dock_grossissement": True, "dock_rebond": True, "barre_taille": "normale", "notif_petites": True, "imitation_apparence": "clair", "flou_panneaux": False, "barre_auto": False, "barre_tournage": True, "ecran_principal": None, "barre_tous_ecrans": True, "barre_applis_ecrans": "toutes", "modes_ecrans": {}, "avant_imitation": None, "ile_survol": True, "ile_minuteur": True, "ile_tally": True, "ile_media": True, "ile_meteo": True, "barre_modes_masquee": True, "haut_applis": False,
@@ -115,6 +115,11 @@ def charger():
         c["studio_migre"] = True
         if c.get("theme") in ("sombre", "clair", "auto"): c["theme"] = "studio"
         if c.get("accent", "#f0b378").lower() == "#f0b378" and c.get("fond", "").startswith(FONDS + "/xiii-"): c["fond"] = FONDS + "/xiii-studio-clair.jpg"
+    if not c.get("studio_lot2"):         # lot 2 de la refonte (18/12) : Alt + Espace façon Spotlight, une fois
+        c["studio_lot2"] = True
+        if c.get("theme", "studio").startswith("studio"):
+            if c.get("lanceur_style", "centre") == "centre": c["lanceur_style"] = "spotlight"
+            if c.get("barre_taille", "normale") == "normale": c["barre_taille"] = "petite"        # barre fine
     return c
 
 # réglages d'apparence : ceux que gardent les profils de personnalisation et l'export (Paramètres › Personnalisation)

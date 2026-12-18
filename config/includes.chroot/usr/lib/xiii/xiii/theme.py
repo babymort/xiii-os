@@ -296,6 +296,11 @@ button.w-ligne:hover, button.w-tuile:hover, button.w-kv:hover {{ background: {su
 .puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 8px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
 .w-carte button:focus-visible, .prod-nav button:focus-visible, .w-carte checkbutton:focus-visible, .w-carte textview:focus-within {{ outline: 2px solid {focus}; outline-offset: 2px; }}
 .w-carte button.plat, .w-carte button.fantome, .w-carte button.pilule {{ min-height: 32px; }}
+.prod-nav.etroite {{ padding: 16px 8px 12px 8px; }}
+.prod-nav.etroite .prod-item, .prod-nav.etroite .prod-espace {{ padding: 8px; }}
+.lanceur-tuile {{ border-radius: 12px; padding: 10px 4px 8px 4px; background: transparent; border: none; box-shadow: none; }}
+.lanceur-tuile:hover {{ background: {survol}; }}
+.lanceur-grille {{ margin-top: 6px; }}
 menubutton.pilule > button {{ background: {e}; color: {se}; border-radius: 999px; padding: 7px 16px; font-weight: 600; border: none; box-shadow: none; min-height: 32px; }}
 menubutton.pilule > button label {{ color: {se}; }}
 .w-date {{ font-size: 52px; font-weight: 600; letter-spacing: -2px; }}
@@ -360,6 +365,16 @@ progressbar progress, scale highlight {{ background: {e}; }}
 .barre-flottante .barre, .barre-dock .barre, .barre-pilule .barre {{ border-radius: 20px; border: 1px solid {p['bord']}; box-shadow: {o2}; }}
 button.tb.actif, button.tb.ouvert {{ background: {p['survol']}; }}
 .tb-ind {{ background: {p['attenue']}; }} .tb-ind.actif {{ background: {e}; }}
+/* barres : indicateurs regroupés en une pastille, comme sur macOS */
+.barre-droite {{ background: alpha({p['texte']}, .05); border-radius: 999px; margin: 6px 8px 6px 0; padding: 0 4px; }}
+.haut-secteur {{ background: alpha({p['texte']}, .05); border-radius: 999px; padding: 0 4px; margin: 3px 0; }}
+button.tb, button.hb {{ border-radius: 999px; }}
+/* Alt + Espace façon Spotlight */
+.lanceur {{ border-radius: 22px; padding: 14px; }}
+.lanceur-spotlight .lanceur-champ, .lanceur-champ {{ font-size: 22px; min-height: 52px; background: transparent; border: none; box-shadow: none; }}
+.lanceur-liste row:selected {{ background: alpha({p['texte']}, .07); }}
+.lanceur-section {{ font-family: "{p['mono']}", monospace; font-size: 10px; letter-spacing: 1.6px; color: {p['attenue']}; }}
+.lanceur-apercu {{ border-radius: 22px; }}
 .timecode, .timecode-geant {{ color: {p['texte']}; background: transparent; }}
 .vue-mode {{ background: {p['fond']}; }}
 .miniature, picture.miniature {{ border-radius: 12px; }}

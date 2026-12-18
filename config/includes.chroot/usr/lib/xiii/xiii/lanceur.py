@@ -40,6 +40,10 @@ class Lanceur:
         self.e = Gtk.Entry(placeholder_text="Rechercher une appli, un fichier, un paramètre…", hexpand=True); self.e.add_css_class("recherche"); self.e.add_css_class("lanceur-champ")
         self.e.connect("changed", self._change); self.e.connect("activate", lambda *_: self._ouvrir(self.liste.get_selected_row()))
         v.append(self.e)
+        self.grille = None
+        if st == "spotlight":            # champ vide : applis épinglées du menu Démarrer, en grille sobre
+            self.grille = Gtk.FlowBox(max_children_per_line=6, min_children_per_line=6, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, row_spacing=4, column_spacing=4)
+            self.grille.add_css_class("lanceur-grille"); v.append(self.grille)
         self.liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.liste.add_css_class("lanceur-liste")
         self.liste.connect("row-activated", lambda _l, r: self._ouvrir(r)); v.append(self.liste)
         if self.shell.cfg.get("lanceur_sections"): self.liste.set_header_func(self._entete)
@@ -54,7 +58,19 @@ class Lanceur:
     def ouvrir(self):
         if self.w and (self.style, self._sections) != (self.shell.cfg.get("lanceur_style", "centre"), self.shell.cfg.get("lanceur_sections")): self.w.destroy(); self.w = None
         if not self.w: self._construire()
-        self.e.set_text(""); self._afficher(self._commandes("") if self.style == "commandes" else []); self.w.present(); self.e.grab_focus()
+        self.e.set_text(""); self._afficher(self._commandes("") if self.style == "commandes" else []); self._epinglees(); self.w.present(); self.e.grab_focus()
+
+    def _epinglees(self):
+        if not self.grille: return
+        from .ui import vider
+        vider(self.grille)
+        for i in (self.shell.cfg.get("menu_epingles") or [])[:12]:
+            a = apps.par_id(i)
+            if not a: continue
+            b = Gtk.Button(); b.add_css_class("lanceur-tuile"); b.set_tooltip_text(a.get_display_name())
+            x = boite(True, 6); x.append(gicon_image(a.get_icon(), 36)); x.append(label(a.get_display_name(), "petit", xalign=.5, ellipsize=True)); b.set_child(x)
+            b.connect("clicked", lambda _b, a=a: (self.fermer(), apps.lancer(a))); self.grille.append(b)
+        self.grille.set_visible(not self.e.get_text().strip())
 
     def _commandes(self, q):
         return [(ic, None, n, "Commande", lambda c=c: S.detacher(["sh", "-c", c])) for ic, n, c in COMMANDES if q in sans_accents(n)]
@@ -89,6 +105,7 @@ class Lanceur:
 
     def _change(self, *_):
         self.gen += 1; g = self.gen; brut = self.e.get_text().strip(); q = sans_accents(brut)
+        if self.grille: self.grille.set_visible(not q)
         if not q: self._afficher(self._commandes("") if self.style == "commandes" else []); return
         if brut.startswith(">"): self._afficher(self._commandes(sans_accents(brut[1:].strip()))); return
         R = []

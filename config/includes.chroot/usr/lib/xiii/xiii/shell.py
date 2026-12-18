@@ -622,7 +622,7 @@ class Shell(Gtk.Application):
         if self.cfg.get("coin_bureau", True):
             cbu = Gtk.Button(); cbu.add_css_class("coin-bureau"); cbu.set_size_request(8, -1); cbu.set_tooltip_text("Afficher le bureau (Super + D)")
             cbu.connect("clicked", lambda *_: (self.fermer(), self.afficher_bureau())); droite.append(cbu)
-        self.cb = cb; self.droite = droite
+        self.cb = cb; self.droite = droite; droite.add_css_class("barre-droite")
         self.placer_barre(); self.maj_barre_tournage(); self.zone_droite()
         im = self.imit()
         if im == "onze": IB.barre_onze(self)
@@ -1025,6 +1025,11 @@ class Shell(Gtk.Application):
         outils.append(self.bouton_survol("smartphone", "Téléphone", lambda: S.detacher("xiii-phonebox"),
                                          [("share-2", "Envoyer des fichiers (LocalSend, Transferts)", lambda: S.detacher("xiii-transferts")), ("bluetooth", "Bluetooth", lambda: self.parametres("bluetooth"))]))
         d.append(outils)
+        if theme.palette(self.cfg).get("studio"):      # Studio : barre du haut allégée (Suite, performances, synthèse et téléphone restent au menu Démarrer et au clic droit de l'IA)
+            enf = []; c_ = outils.get_first_child()
+            while c_: enf.append(c_); c_ = c_.get_next_sibling()
+            for k_ in (2, 3, 6, 7):         # Suite XIII, Performances, Synthèse, Téléphone
+                if k_ < len(enf): enf[k_].set_visible(False)
         etat = boite(False, 2); etat.add_css_class("haut-secteur"); d.append(etat); self.haut_etat = etat
         def hb(nom, page, tip):
             b = Gtk.Button(); b.add_css_class("hb"); b.set_tooltip_text(tip + " — clic droit : paramètres")
