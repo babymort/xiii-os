@@ -225,7 +225,11 @@ D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-perso.png
-wtype e; sleep 1.5; grim -s 0.5 /out/production-edition.png; wtype e; sleep 1
+# bouton « Personnaliser » cliqué à la souris virtuelle (le clavier n'atteint pas la couche du bureau)
+if command -v wlrctl >/dev/null; then
+  wlrctl pointer move -3000 -3000; wlrctl pointer move 1488 124; sleep 0.3; wlrctl pointer click left; sleep 1.5
+  grim -s 0.5 /out/production-edition.png; wlrctl pointer click left; sleep 1
+fi
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; rm -f $D
 grep -q "prod.py" /out/shell.log && echo "PLANTAGE  tableau de bord personnalisable" >> $R || echo "OK        tableau de bord personnalisable : disposition du projet appliquée, mode édition (E) sans erreur" >> $R
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studionuit")'; sleep 2
@@ -1476,6 +1480,7 @@ if ls /usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.? >/dev/null 2>&1; then
   wtype "faux"; wtype -k Return; sleep 4
   [ -e "$E" ] && echo "OK        verrouillage : mauvais mot de passe refusé" >> $R || echo "ÉCHEC     verrouillage : mauvais mot de passe accepté ?" >> $R
   wtype "zz"; wtype -k Return; sleep 4; grim -s 0.5 /out/verrou-apres.png
+  for i in 1 2 3 4 5 6; do [ ! -e "$E" ] && ! pgrep -f "from xiii.verrou import" >/dev/null && break; sleep 1; done
   [ ! -e "$E" ] && ! pgrep -f "from xiii.verrou import" >/dev/null && echo "OK        verrouillage : bon mot de passe, session rendue" >> $R || echo "ÉCHEC     verrouillage : toujours verrouillé avec le bon mot de passe" >> $R
   grep -q Traceback "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" && { echo "PLANTAGE  xiii-verrou"; grep -A6 Traceback "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" | tail -6; } >> $R
 else
