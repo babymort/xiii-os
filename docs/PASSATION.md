@@ -42,4 +42,5 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Thème par défaut `studio` (clair), `studionuit`, `studioauto` : `theme.py` (SKINS, `css_prod`, `css_studio`), migration unique `studio_migre` dans `config.py`.
 - Mode Production : `prod.py` (classe `Production`, cartes `c_*`, `Anneau`, `Carte_activite`, `SESSION`) ; `modes.VueMode.v_production` ne fait que l'appeler.
 - Activité du tableau de bord : `~/XIII/<projet>/.studio/activite.json` (date → nombre d'actions).
-- Suite prévue : phase R de la feuille de route (lots 2 à 5). Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.
+- Fiction, Multicam, Backup : `bords.py` (classes `Fiction`, `Multicam`, `Backup` héritées de `prod.Production`) ; page gardée par mode dans `mode_pages`.
+- Suite prévue : phase R de la feuille de route (lots 4 et 5). Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.
