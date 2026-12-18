@@ -31,9 +31,9 @@ CIBLES = [("kodedot", "Kode Dot (ESP32-S3)", "arduino", "esp32:esp32:esp32s3:CDC
           ("raspberrypi", "Raspberry Pi (par le réseau, SSH)", "ssh", "", "python")]
 PAR_CLE = {c[0]: c for c in CIBLES}
 # fabricants USB reconnus → cible proposée
-VENDEURS = {"303a": ("Espressif (ESP32-S3, Kode Dot ?)", "kodedot"), "2e8a": ("Raspberry Pi Pico", "micropython"), "2341": ("Arduino", "arduino"),
-            "2a03": ("Arduino", "arduino"), "1a86": ("Puce série CH340 (Arduino, ESP32…)", "arduino"), "10c4": ("Puce série CP210x (ESP32…)", "esp32"),
-            "0403": ("Puce série FTDI", "arduino")}
+VENDEURS = {"303a": ("ESP32-S3 (Kode Dot ?)", "kodedot"), "2e8a": ("Raspberry Pi Pico", "micropython"), "2341": ("Arduino", "arduino"),
+            "2a03": ("Arduino", "arduino"), "1a86": ("CH340 (Arduino, ESP32…)", "arduino"), "10c4": ("CP210x (ESP32…)", "esp32"),
+            "0403": ("FTDI", "arduino")}
 MODELES = {"cpp": "// %s — écrit dans l'atelier de code d'OS XIII\n\nvoid setup() {\n  Serial.begin(115200);\n  delay(500);\n  Serial.println(\"Bonjour depuis OS XIII\");\n}\n\nvoid loop() {\n  Serial.println(millis());\n  delay(1000);\n}\n",
            "python": "# %s — écrit dans l'atelier de code d'OS XIII\nimport time\n\nprint(\"Bonjour depuis OS XIII\")\nwhile True:\n    print(time.time())\n    time.sleep(1)\n"}
 CONSIGNE = ("Tu es l'assistant de programmation embarquée d'OS XIII. Cible : {cible}. Langage : {langage}. Réponds en français, brièvement. "
@@ -66,7 +66,7 @@ def ports():
         try: prod = open(os.path.join(d, "product")).read().strip()
         except OSError: prod = ""
         L.append((p, prod or desc, cible))
-    if S.DEMO and not L: L = [("/dev/ttyACM0", "Espressif (ESP32-S3, Kode Dot ?)", "kodedot")]
+    if S.DEMO and not L: L = [("/dev/ttyACM0", "ESP32-S3 (Kode Dot ?)", "kodedot")]
     return L
 
 
@@ -107,7 +107,7 @@ class Atelier:
         self.e_hote.update_property([Gtk.AccessibleProperty.LABEL], ["Raspberry Pi : utilisateur@adresse"]); h.append(self.e_hote)
         h.append(bouton(None, "refresh-cw", "plat", tip="Chercher les cartes branchées", rappel=self.maj_ports)); h.append(Gtk.Box(hexpand=True))
         self.b_verif = bouton("Vérifier", "check", "fantome", rappel=lambda: self.lancer(False)); h.append(self.b_verif)
-        self.b_envoi = bouton("Envoyer à la carte", "upload", "pilule", rappel=lambda: self.lancer(True)); h.append(self.b_envoi)
+        self.b_envoi = bouton("Envoyer", "upload", "pilule", rappel=lambda: self.lancer(True)); self.b_envoi.set_tooltip_text("Envoyer le programme à la carte"); h.append(self.b_envoi)
         gauche.append(h)
         self.note = boite(False, 10, "w-note"); self.note.set_visible(False); gauche.append(self.note)
         # --- éditeur
@@ -129,7 +129,7 @@ class Atelier:
         self.console.add_css_class("w-console"); self.console.update_property([Gtk.AccessibleProperty.LABEL], ["Console"])
         scc = Gtk.ScrolledWindow(); scc.set_size_request(-1, 150); scc.set_child(self.console); self.sc_console = scc; gauche.append(scc)
         # --- assistant
-        droite = boite(True, 10, "w-carte", margin_end=28, margin_top=22, margin_bottom=18); droite.set_size_request(360, -1); self.widget.append(droite)
+        droite = boite(True, 10, "w-carte", margin_end=28, margin_top=22, margin_bottom=18); droite.set_size_request(320, -1); self.widget.append(droite)
         hd = boite(False, 8); hd.append(label("Assistant", "w-titre", hexpand=True)); self.dd_ia = Gtk.DropDown.new_from_strings(["—"]); self.dd_ia.set_size_request(150, -1)
         self.dd_ia.update_property([Gtk.AccessibleProperty.LABEL], ["Assistant"]); hd.append(self.dd_ia); droite.append(hd)
         self.prompt = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12)
@@ -217,7 +217,7 @@ class Atelier:
 
     # --- cartes et outils
     def maj_ports(self):
-        self.P = ports(); noms = ["%s · %s" % (p, d) for p, d, _c in self.P] or ["Aucune carte branchée en USB"]
+        self.P = ports(); noms = ["%s · %s" % (os.path.basename(p), d) for p, d, _c in self.P] or ["Aucune carte en USB"]
         self.dd_port.set_model(Gtk.StringList.new(noms)); self.dd_port.set_sensitive(bool(self.P))
         if self.P and self.P[0][2] and self.cible()[2] != "ssh" and not self.r.get("cible_choisie"):      # carte reconnue : cible proposée, pas imposée
             self._auto = True; self.dd_cible.set_selected([c[0] for c in CIBLES].index(self.P[0][2])); self._auto = False
@@ -301,7 +301,7 @@ class Atelier:
                 for l in p.stdout: GLib.idle_add(self.ecrire, l)
                 rc = p.wait(); GLib.idle_add(fin, rc)
             def fin(rc):
-                self.proc = None; self.b_envoi.get_child().get_last_child().set_text("Envoyer à la carte"); self.b_verif.get_child().get_last_child().set_text("Vérifier")
+                self.proc = None; self.b_envoi.get_child().get_last_child().set_text("Envoyer"); self.b_verif.get_child().get_last_child().set_text("Vérifier")
                 self.dernier_code = rc
                 self.ecrire("✓ Terminé\n" if rc == 0 else "Arrêté\n" if rc in (-15, 143) else "✗ Échec (code %d) : « Corriger » envoie l'erreur à l'assistant\n" % rc)
             threading.Thread(target=lire, args=(self.proc,), daemon=True).start()
