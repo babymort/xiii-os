@@ -302,13 +302,15 @@ menubutton.pilule > button label {{ color: {se}; }}
 .w-saisie, .w-saisie text {{ background: {carte2}; border-radius: 12px; }}
 .w-saisie {{ border: 1px solid {p['bord']}; }}
 .w-puce {{ border-radius: 999px; padding: 3px 12px; min-height: 28px; background: transparent; border: 1px solid {p['bord']}; box-shadow: none; font-size: 12px; }}
-.w-puce:checked {{ background: {e}; color: {se}; border-color: {e}; }}
+.w-puce:checked {{ background: {e}; color: {se}; border-color: {e}; }} .w-puce:checked label {{ color: {se}; }}
+.w-carte checkbutton check {{ background: transparent; border: 1.5px solid alpha({p['texte']}, .35); box-shadow: none; }}
+.w-carte checkbutton check:checked {{ background: {e}; border-color: {e}; color: {se}; }}
 .w-jour {{ border-radius: {r}; padding: 10px 12px; background: {carte2}; border: 1px solid transparent; box-shadow: none; min-height: 96px; }}
 .w-jour > box {{ min-width: 0; }}
 .w-jour.aujourdhui {{ background: {p['carte']}; border-color: {p['texte']}; }}
 .w-jour-n {{ font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }}
 .fait-barre {{ text-decoration: line-through; color: {p['attenue']}; }}
-.w-cran {{ min-width: 8px; min-height: 14px; border-radius: 3px; }}
+.w-cran {{ min-width: 6px; min-height: 14px; border-radius: 3px; }}
 .w-cran.plein {{ background: {e}; }} .w-cran.vide {{ background: alpha({p['texte']}, .08); }}
 progressbar.w-progres trough {{ min-height: 6px; border-radius: 999px; background: {carte2}; }}
 progressbar.w-progres progress {{ min-height: 6px; border-radius: 999px; background: {e}; }}

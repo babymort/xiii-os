@@ -387,12 +387,13 @@ class Production:
             def coche(w, h=h):
                 h["jours"][j] = w.get_active(); self.d.ecrire("habitudes"); GLib.idle_add(lambda: (self.aller("accueil"), False)[1])
             cb.connect("toggled", coche); r.append(cb)
+            crans = boite(False, 3, valign=Gtk.Align.CENTER); r.append(crans)
             for k in range(6, -1, -1):           # 7 derniers jours
                 fait = h["jours"].get((a - datetime.timedelta(days=k)).isoformat())
-                r.append(boite(False, 0, "w-cran", "plein" if fait else "vide", valign=Gtk.Align.CENTER))
+                crans.append(boite(False, 0, "w-cran", "plein" if fait else "vide"))
             s = 0
             while h["jours"].get((a - datetime.timedelta(days=s + (0 if h["jours"].get(j) else 1))).isoformat()): s += 1
-            r.append(label("%d j" % s, "w-id", width_chars=4, xalign=1)); r.set_tooltip_text("Série en cours : %d jour%s" % (s, "s" if s > 1 else "")); c.append(r)
+            r.append(label("%d j" % s, "w-id", xalign=1)); r.set_tooltip_text("Série en cours : %d jour%s" % (s, "s" if s > 1 else "")); c.append(r)
         return c
 
     def c_activite(self):
