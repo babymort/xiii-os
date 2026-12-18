@@ -394,7 +394,7 @@ class Production:
     def cadre_edition(self, i, titre, c, ordre):
         """Carte en mode édition : boutons (déplacer, taille, masquer) et glisser-déposer sur une autre carte."""
         from gi.repository import Gdk
-        ov = Gtk.Overlay(); ov.set_child(c); ov.add_css_class("w-edition")
+        ov = boite(True, 6, "w-edition")   # outils au-dessus de la carte : rien du contenu n'est masqué
         par = self._par
         def taille(dw, dh):
             def f(D):
@@ -404,13 +404,13 @@ class Production:
             def f(D):
                 L = list(ordre); a = L.index(i); b = max(0, min(len(L) - 1, a + k)); L.insert(b, L.pop(a)); D["ordre"] = L
             self.changer_disposition(f)
-        bx = boite(False, 2, "w-outils-edition", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=10, margin_end=10)
+        bx = boite(False, 2, "w-outils-edition", halign=Gtk.Align.END)
         for ic, tip, fn in (("arrow-left", "Avancer", lambda: bouger(-1)), ("arrow-right", "Reculer", lambda: bouger(1)),
                             ("minus", "Moins large", lambda: taille(-1, 0)), ("plus", "Plus large", lambda: taille(1, 0)),
                             ("chevron-up", "Moins haute", lambda: taille(0, -1)), ("chevron-down", "Plus haute", lambda: taille(0, 1)),
                             ("eye-off", "Masquer", lambda: self.changer_disposition(lambda D: D["masquees"].append(i)))):
             bx.append(bouton(None, ic, "plat", taille=14, tip="%s « %s »" % (tip, titre), rappel=fn))
-        ov.add_overlay(bx)
+        c.set_vexpand(True); ov.append(bx); ov.append(c)
         src = Gtk.DragSource(actions=Gdk.DragAction.MOVE); src.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(i)); ov.add_controller(src)
         dst = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
         def deposer(_t, v, *_):
