@@ -293,6 +293,7 @@ button.w-outil:hover {{ background: {survol}; }}
 .w-bus.pvw {{ background: {vert}; border-color: {vert}; color: #ffffff; }} .w-bus.pvw label {{ color: #ffffff; }}
 .w-code, .w-code text {{ font-family: "{p['mono']}", monospace; font-size: 13px; }}
 .w-console, .w-console text {{ background: {carte2}; font-family: "{p['mono']}", monospace; font-size: 12px; border-radius: 12px; }}
+.w-note textview, .w-note textview text, .w-carte > scrolledwindow textview.w-saisie text {{ background: transparent; color: {p['texte']}; }}
 .w-alerte {{ color: {rouge}; font-weight: 600; }}
 .w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
 .w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}

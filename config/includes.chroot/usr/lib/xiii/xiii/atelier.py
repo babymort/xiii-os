@@ -3,6 +3,8 @@
 # moniteur série, et assistant (Claude, ChatGPT, Gemini ou OpenJarvis, voir ia_code.py) qui écrit, corrige ou explique le code.
 # Application développée par Matthieu Lamotte.
 import os, json, glob, grp, pwd, shutil, subprocess, threading, tempfile, re, time
+import gi
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio
 import signal
 from . import systeme as S, ia_code as IC
@@ -128,20 +130,20 @@ class Atelier:
         scc = Gtk.ScrolledWindow(); scc.set_size_request(-1, 150); scc.set_child(self.console); self.sc_console = scc; gauche.append(scc)
         # --- assistant
         droite = boite(True, 10, "w-carte", margin_end=28, margin_top=22, margin_bottom=18); droite.set_size_request(360, -1); self.widget.append(droite)
-        hd = boite(False, 8); hd.append(label("Assistant", "w-titre", hexpand=True)); self.dd_ia = Gtk.DropDown.new_from_strings(["—"])
+        hd = boite(False, 8); hd.append(label("Assistant", "w-titre", hexpand=True)); self.dd_ia = Gtk.DropDown.new_from_strings(["—"]); self.dd_ia.set_size_request(150, -1)
         self.dd_ia.update_property([Gtk.AccessibleProperty.LABEL], ["Assistant"]); hd.append(self.dd_ia); droite.append(hd)
         self.prompt = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12)
         self.prompt.add_css_class("w-saisie"); self.prompt.set_size_request(-1, 110); self.prompt.update_property([Gtk.AccessibleProperty.LABEL], ["Demande à l'assistant"])
         droite.append(self.prompt)
         droite.append(label("Ex. « Fais clignoter l'écran en bleu quand on appuie sur le bouton » ou « ajoute un menu »", "petit", "attenue", wrap=True))
-        r = boite(False, 6)
-        r.append(bouton("Écrire le code", "wand-sparkles", "pilule", rappel=lambda: self.demander("ecrire")))
-        r.append(bouton("Corriger", "bug", "fantome", rappel=lambda: self.demander("corriger"))); r.append(bouton("Expliquer", None, "fantome", rappel=lambda: self.demander("expliquer")))
+        b = bouton("Écrire le code", "wand-sparkles", "pilule", rappel=lambda: self.demander("ecrire")); droite.append(b)
+        r = boite(False, 6, homogeneous=True)
+        r.append(bouton("Corriger", "bug", "fantome", rappel=lambda: self.demander("corriger"))); r.append(bouton("Expliquer", "book-open", "fantome", rappel=lambda: self.demander("expliquer")))
         droite.append(r)
         self.reponse = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12, vexpand=True)
         self.reponse.update_property([Gtk.AccessibleProperty.LABEL], ["Réponse de l'assistant"])
         sr = Gtk.ScrolledWindow(vexpand=True); sr.set_child(self.reponse); sr.add_css_class("w-note"); droite.append(sr)
-        r = boite(False, 6); self.b_remplacer = bouton("Remplacer le code", "replace", "pilule", rappel=self.remplacer); r.append(self.b_remplacer)
+        r = boite(False, 6, homogeneous=True); self.b_remplacer = bouton("Remplacer le code", "replace", "pilule", rappel=self.remplacer); r.append(self.b_remplacer)
         self.b_copier = bouton("Copier", "copy", "fantome", rappel=lambda: self.widget.get_clipboard().set_text(self.texte(self.reponse))); r.append(self.b_copier); droite.append(r)
         self.b_remplacer.set_sensitive(False)
         self.charger(self.fichier); self.maj_ports(); self.maj_ia(); self.cible_changee(garder=False)
