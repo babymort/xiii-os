@@ -97,7 +97,9 @@ def bouton(texte=None, icone=None, *classes, rappel=None, taille=16, role="t", t
     else:
         b.set_label(texte or "")
     if rappel: b.connect("clicked", lambda *_: rappel())
-    if tip: b.set_tooltip_text(tip)
+    if tip:
+        b.set_tooltip_text(tip)
+        if not texte: b.update_property([Gtk.AccessibleProperty.LABEL], [tip])     # bouton icône : nom lu par le lecteur d'écran
     return b
 
 def clic_droit(widget, rappel):

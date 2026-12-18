@@ -21,6 +21,75 @@ NOMS = {k: n for _s, L in SECTIONS for k, _i, n in L}
 NOMS["tableau"] = "Tous les outils"
 
 
+SESSION = {"duree": 25 * 60, "reste": 25 * 60, "debut": None}      # survit aux reconstructions du tableau de bord
+
+
+def rgb(h):
+    h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+class Anneau(Gtk.DrawingArea):
+    """Anneau de progression avec un chiffre au centre et une légende dessous."""
+
+    def __init__(self, f, txt, sous, p, taille):
+        super().__init__(); self.p = p; self.set_content_width(taille); self.set_content_height(taille); self.set_draw_func(self.dessin)
+        self.regler(f, txt, sous)
+
+    def regler(self, f, txt, sous):
+        self.f, self.txt, self.sous = max(0, min(1, f)), txt, sous
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["%s %s" % (txt, sous)]); self.queue_draw()
+
+    def dessin(self, _a, cr, w, h):
+        import math
+        r = min(w, h) / 2 - 6; cx, cy = w / 2, h / 2
+        cr.set_line_width(max(5, r / 7)); cr.set_line_cap(1)
+        cr.set_source_rgba(*rgb(self.p["texte"]), .08); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.stroke()
+        if self.f > 0:
+            cr.set_source_rgb(*rgb(self.p["accent"] if not self.p.get("studio") else self.p["pilule"])); cr.arc(cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * self.f); cr.stroke()
+        cr.set_source_rgb(*rgb(self.p["texte"])); cr.select_font_face(self.p.get("police") or "Inter", 0, 1); cr.set_font_size(r * .42)
+        e = cr.text_extents(self.txt); cr.move_to(cx - e.width / 2 - e.x_bearing, cy + (e.height / 2 if not self.sous else r * .12)); cr.show_text(self.txt)
+        if self.sous:
+            cr.set_source_rgb(*rgb(self.p["attenue"])); cr.select_font_face(self.p.get("police") or "Inter", 0, 0); cr.set_font_size(max(10, r * .2))
+            e = cr.text_extents(self.sous); cr.move_to(cx - e.width / 2 - e.x_bearing, cy + r * .42); cr.show_text(self.sous)
+
+
+class Carte_activite(Gtk.DrawingArea):
+    """Grille jours × semaines ; l'intensité suit le nombre d'actions du jour (survol : détail)."""
+    SEM, C, E = 18, 12, 3
+
+    def __init__(self, A, p):
+        super().__init__(); self.A, self.p = A, p
+        self.set_content_width(self.SEM * (self.C + self.E)); self.set_content_height(7 * (self.C + self.E)); self.set_halign(Gtk.Align.START)
+        self.set_draw_func(self.dessin); self.set_has_tooltip(True); self.connect("query-tooltip", self.bulle)
+        n = sum(1 for v in A.values() if v); self.update_property([Gtk.AccessibleProperty.LABEL], ["Activité : %d jours actifs sur 18 semaines" % n])
+
+    def jour(self, col, lig):
+        a = datetime.date.today(); fin = a + datetime.timedelta(days=6 - a.weekday())
+        return fin - datetime.timedelta(days=(self.SEM - 1 - col) * 7 + (6 - lig))
+
+    def dessin(self, _a, cr, w, h):
+        a = datetime.date.today(); m = max([1] + list(self.A.values()))
+        for col in range(self.SEM):
+            for lig in range(7):
+                d = self.jour(col, lig)
+                if d > a: continue
+                v = self.A.get(d.isoformat(), 0)
+                if v: cr.set_source_rgba(*rgb(self.p["pilule"] if self.p.get("studio") else self.p["accent"]), .25 + .75 * v / m)
+                else: cr.set_source_rgba(*rgb(self.p["texte"]), .07)
+                x, y = col * (self.C + self.E), lig * (self.C + self.E)
+                cr.new_sub_path(); r = 3
+                import math
+                cr.arc(x + self.C - r, y + r, r, -math.pi / 2, 0); cr.arc(x + self.C - r, y + self.C - r, r, 0, math.pi / 2)
+                cr.arc(x + r, y + self.C - r, r, math.pi / 2, math.pi); cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2); cr.close_path(); cr.fill()
+
+    def bulle(self, _w, x, y, _k, tip):
+        col, lig = int(x // (self.C + self.E)), int(y // (self.C + self.E))
+        if not (0 <= col < self.SEM and 0 <= lig < 7): return False
+        d = self.jour(col, lig); v = self.A.get(d.isoformat(), 0)
+        tip.set_text("%s %d %s : %s" % (JOURS[d.weekday()], d.day, MOIS[d.month - 1], "%d action%s" % (v, "s" if v > 1 else "") if v else "rien"))
+        return True
+
+
 def initiales(t):
     m = [x for x in (t or "").replace("-", " ").replace("_", " ").split() if x]
     return ("".join(x[0] for x in m[:2]) or "XIII").upper()
@@ -149,6 +218,9 @@ class Production:
 
     # ------------------------------------------------------------------ tableau de bord
     def remplir_accueil(self):
+        """Grille de 4 colonnes : chaque carte occupe 1 à 4 colonnes (hauteurs alignées par rangée)."""
+        from . import theme
+        self.p = theme.palette(self.sh.cfg); self.sur_encre = self.p.get("sur_encre") or theme.sur_accent(self.p["accent"])
         pj = self.sh.cfg.get("projet_actif") or ""
         v = boite(True, 20, margin_start=36, margin_end=36, margin_top=28, margin_bottom=36)
         v.append(label("PRODUCTION  /  VUE D'ENSEMBLE", "fil"))
@@ -159,27 +231,160 @@ class Production:
         if j is not None: sous.append("tournage aujourd'hui" if j == 0 else "tournage dans %d jour%s" % (j, "s" if j > 1 else ""))
         c.append(label(" · ".join(sous), "attenue")); h.append(c)
         h.append(bouton("Suite XIII", "layout-grid", "fantome", rappel=lambda: self.V.ouvrir("suite", "index", "Suite XIII", None)))
-        h.append(bouton("Nouvelle tâche", "plus", "pilule", role="#ffffff" if self.clair_encre() else "#111113", rappel=lambda: self.aller("taches")))
+        h.append(self.menu_nouveau())
         v.append(h)
-        g = boite(False, 20); gauche = boite(True, 20, hexpand=True); droite = boite(True, 20); droite.set_size_request(360, -1)
-        g.append(gauche); g.append(droite); v.append(g)
-        gauche.append(self.c_a_faire(T, ouv))
-        gauche.append(self.c_recents())
-        z = self.V.zone_fenetres(); z.add_css_class("w-carte"); gauche.append(z)
-        gauche.append(self.c_tableaux())
-        droite.append(self.c_projet(pj, dues))
-        droite.append(self.c_aujourdhui())
-        o = self.c_objectifs()
-        if o: droite.append(o)
-        p = self.c_plan()
-        if p: droite.append(p)
+        g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
+        place = lambda w, x, y, l=1, h_=1: w and g.attach(w, x, y, l, h_)
+        place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
+        place(self.c_semaine(T), 0, 1, 4)
+        place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
+        place(self.c_activite(), 2, 3)
+        place(self.c_recents(), 0, 4, 3)
+        for k, w in enumerate(x for x in (self.c_tableaux(), self.c_objectifs(), self.c_plan()) if x): place(w, k, 5)
+        z = self.V.zone_fenetres(); z.add_css_class("w-carte"); place(z, 0, 6, 4)
         self.accueil.set_child(v)
 
-    def clair_encre(self):
-        """Boutons « encre » : texte blanc sur fond noir en clair, noir sur blanc en sombre (thème Studio)."""
-        from . import theme
-        p = theme.palette(self.sh.cfg)
-        return not p.get("studio") or p["clair"]
+    def menu_nouveau(self):
+        """« Nouveau » : les actions rapides de l'ancien tableau de bord (tâche, carte, mémo, objectif, tableau)."""
+        mb = Gtk.MenuButton(); mb.add_css_class("pilule"); x = boite(False, 6); x.append(ico("plus", 16, self.sur_encre)); x.append(label("Nouveau")); mb.set_child(x)
+        pop = Gtk.Popover(); L = boite(True, 2, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6); pop.set_child(L); mb.set_popover(pop)
+        S_ = self.studio
+        for ic, n, fn in (("list-plus", "Tâche", lambda: self.aller("taches")), ("square-plus", "Carte", S_.nouvelle_carte_rapide),
+                          ("sticky-note", "Mémo", lambda: S_.editer_memo(None, mb)), ("trophy", "Objectif", lambda: self.aller("objectifs")),
+                          ("repeat", "Habitude", lambda: self.ajouter_habitude(mb)), ("layout-template", "Tableau depuis un modèle", lambda: S_.choisir_modele(mb))):
+            L.append(bouton(n, ic, "ligne", "plat", rappel=lambda fn=fn: (pop.popdown(), fn())))
+        return mb
+
+    def ajouter_habitude(self, ancre):
+        pop = Gtk.Popover(); pop.set_parent(ancre); e = Gtk.Entry(placeholder_text="Nouvelle habitude (ex. sauvegarder les cartes)", width_chars=30)
+        def ok(*_):
+            if e.get_text().strip(): self.d.habitudes().append({"nom": e.get_text().strip(), "jours": {}}); self.d.ecrire("habitudes")
+            pop.popdown(); self.aller("accueil")
+        e.connect("activate", ok); pop.set_child(e); pop.popup(); e.grab_focus()
+
+    # --- cartes de la première rangée
+    def c_jour(self, T, j):
+        """Date en grand + anneau d'avancement du projet (tâches terminées / toutes)."""
+        n = datetime.datetime.now(); c = boite(True, 6, "w-carte")
+        h = boite(False, 8); h.append(label(JOURS[n.weekday()].upper(), "fil", hexpand=True))
+        hh = label(n.strftime("%H:%M"), "w-id"); h.append(hh); c.append(h)
+        GLib.timeout_add_seconds(20, lambda: (hh.set_text(datetime.datetime.now().strftime("%H:%M")), hh.get_root() is not None)[1])
+        b = boite(False, 12, vexpand=True)
+        d = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER)
+        d.append(label(str(n.day), "w-date")); d.append(label(MOIS[n.month - 1], "attenue"))
+        b.append(d)
+        f = sum(1 for t in T if t.get("statut") == "fait")
+        b.append(Anneau(f / len(T) if T else 0, "%d %%" % round(100 * f / len(T)) if T else "—", "fait", self.p, 84)); c.append(b)
+        c.append(label("Tournage aujourd'hui" if j == 0 else ("J-%d avant le tournage" % j if j else "Aucune date de tournage"), "petit", "attenue"))
+        return c
+
+    def c_vider(self):
+        """Vider sa tête : une idée par ligne, rangées en tâches (ou en un mémo)."""
+        c = self.carte("Vider sa tête", droite=label("une idée par ligne", "w-id"))
+        tv = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12, vexpand=True)
+        tv.add_css_class("w-saisie"); tv.set_size_request(-1, 92); c.append(tv)
+        tv.update_property([Gtk.AccessibleProperty.LABEL], ["Idées à ranger, une par ligne"])
+        def lignes():
+            b = tv.get_buffer(); return [x.strip() for x in b.get_text(b.get_start_iter(), b.get_end_iter(), False).splitlines() if x.strip()]
+        def en_taches():
+            from .studio import nid, saisie_date
+            for x in lignes():
+                e = "demain" if "demain" in x.lower() else ("aujourd'hui" if "aujourd" in x.lower() else "")
+                self.d.taches().append({"id": nid(), "titre": x, "priorite": "moyenne", "statut": "a_faire", "echeance": saisie_date(e) if e else "", "cree": time.time()})
+            self.d.ecrire("taches"); self.studio.rafraichir("taches"); self.aller("accueil")
+        def en_memo():
+            from .studio import nid
+            L = lignes()
+            if not L: return
+            self.d.memos().append({"id": nid(), "titre": L[0][:60], "texte": "\n".join(L), "liste": [], "epingle": False}); self.d.ecrire("memos"); self.studio.rafraichir("memos"); self.aller("accueil")
+        r = boite(False, 8); r.append(label("Écrivez « demain » dans une ligne pour lui donner une échéance.", "petit", "attenue", hexpand=True, wrap=True))
+        r.append(bouton("En mémo", None, "fantome", rappel=en_memo)); r.append(bouton("Ranger en tâches", "arrow-right", "pilule", role=self.sur_encre, rappel=en_taches)); c.append(r)
+        return c
+
+    def c_session(self, ouv):
+        """Minuteur de session de travail (25, 50 ou 90 min), rattaché à la tâche en cours."""
+        c = self.carte("Session")
+        en = next((t for t in ouv if t.get("statut") == "en_cours"), ouv[0] if ouv else None)
+        S_ = SESSION
+        an = Anneau(0, "", "", self.p, 110); an.set_halign(Gtk.Align.CENTER); c.append(an)
+        nom = label((en or {}).get("titre") or "Travail libre", "petit", "attenue", xalign=.5, ellipsize=True); c.append(nom)
+        dur = boite(False, 6, halign=Gtk.Align.CENTER)
+        for m in (25, 50, 90):
+            b = Gtk.ToggleButton(label="%d min" % m, active=S_["duree"] == m * 60); b.add_css_class("w-puce")
+            b.connect("toggled", lambda w, m=m: w.get_active() and (S_.update(duree=m * 60, debut=None, reste=m * 60), maj()))
+            dur.append(b)
+        c.append(dur)
+        act = boite(False, 8, halign=Gtk.Align.CENTER); go = Gtk.Button(); go.add_css_class("pilule"); fin = bouton("Terminer", None, "fantome")
+        act.append(go); act.append(fin); c.append(act)
+        def reste():
+            return max(0, S_["reste"] - (time.time() - S_["debut"])) if S_["debut"] else S_["reste"]
+        def maj():
+            r = reste(); an.regler(1 - r / S_["duree"], "%02d:%02d" % (r // 60, r % 60), "en cours" if S_["debut"] else ("en pause" if r < S_["duree"] else "prête"))
+            go.set_label("Pause" if S_["debut"] else ("Reprendre" if r < S_["duree"] else "Démarrer"))
+            if S_["debut"] and r <= 0:
+                S_.update(debut=None, reste=S_["duree"]); S.detacher(["notify-send", "-a", "OS XIII", "Session terminée", (en or {}).get("titre") or "Faites une pause."])
+            return an.get_root() is not None
+        def basculer(*_):
+            if S_["debut"]: S_.update(reste=reste(), debut=None)
+            else: S_["debut"] = time.time()
+            maj()
+        go.connect("clicked", basculer); fin.connect("clicked", lambda *_: (S_.update(debut=None, reste=S_["duree"]), maj()))
+        maj(); GLib.timeout_add_seconds(1, maj)
+        return c
+
+    def c_semaine(self, T):
+        """Bande de la semaine : échéances par jour et journées de tournage du plan de travail."""
+        c = self.carte("Cette semaine", droite=bouton("Planning", None, "plat", rappel=lambda: self.aller("planning")))
+        a = datetime.date.today(); lundi = a - datetime.timedelta(days=a.weekday())
+        tournage = {}
+        try:
+            for j_ in (self.studio.plan_de_travail() or {}).get("days") or []: tournage[(j_.get("date") or "")[:10]] = j_.get("n", "")
+        except Exception: pass
+        r = Gtk.Grid(column_spacing=8, column_homogeneous=True)
+        for k in range(7):
+            d = lundi + datetime.timedelta(days=k); iso = d.isoformat()
+            L = [t for t in T if (t.get("echeance") or "")[:10] == iso]
+            b = Gtk.Button(); b.add_css_class("w-jour")
+            if d == a: b.add_css_class("aujourdhui")
+            x = boite(True, 4); x.append(label(JOURS[k][:3].upper(), "w-id", xalign=0)); x.append(label(str(d.day), "w-jour-n", xalign=0))
+            if iso in tournage: x.append(label("Tournage J%s" % tournage[iso], "puce-accent", halign=Gtk.Align.START))
+            for t in L[:2]: x.append(label(t.get("titre") or "", *(("petit", "fait-barre") if t.get("statut") == "fait" else ("petit",)), ellipsize=True, xalign=0))
+            if len(L) > 2: x.append(label("+ %d" % (len(L) - 2), "w-id", xalign=0))
+            if not L and iso not in tournage: x.append(label("libre", "w-id", xalign=0))
+            b.set_child(x); b.set_tooltip_text("%d échéance%s le %s %d %s" % (len(L), "s" if len(L) > 1 else "", JOURS[k], d.day, MOIS[d.month - 1]))
+            b.connect("clicked", lambda *_: self.aller("taches")); r.attach(b, k, 0, 1, 1)
+        c.append(r)
+        return c
+
+    def c_habitudes(self):
+        H = self.d.habitudes()
+        c = self.carte("Habitudes"); c.get_first_child().append(bouton(None, "plus", "plat", taille=16, role="d", tip="Ajouter une habitude", rappel=lambda: self.ajouter_habitude(c)))
+        a = datetime.date.today(); j = a.isoformat()
+        if not H:
+            c.append(label("Aucune habitude suivie pour l'instant.", "petit", "attenue")); c.append(bouton("Ajouter une habitude", "plus", "fantome", rappel=lambda: self.ajouter_habitude(c))); return c
+        for h in H[:5]:
+            r = boite(False, 8)
+            cb = Gtk.CheckButton(label=h["nom"], active=bool(h["jours"].get(j)), hexpand=True)
+            def coche(w, h=h):
+                h["jours"][j] = w.get_active(); self.d.ecrire("habitudes"); GLib.idle_add(lambda: (self.aller("accueil"), False)[1])
+            cb.connect("toggled", coche); r.append(cb)
+            for k in range(6, -1, -1):           # 7 derniers jours
+                fait = h["jours"].get((a - datetime.timedelta(days=k)).isoformat())
+                r.append(boite(False, 0, "w-cran", "plein" if fait else "vide", valign=Gtk.Align.CENTER))
+            s = 0
+            while h["jours"].get((a - datetime.timedelta(days=s + (0 if h["jours"].get(j) else 1))).isoformat()): s += 1
+            r.append(label("%d j" % s, "w-id", width_chars=4, xalign=1)); r.set_tooltip_text("Série en cours : %d jour%s" % (s, "s" if s > 1 else "")); c.append(r)
+        return c
+
+    def c_activite(self):
+        """Carte d'activité des 18 dernières semaines (tâches terminées et outils ouverts)."""
+        A = self.d.lire("activite", {})
+        c = self.carte("Activité", sum(A.values()) or None)
+        c.append(Carte_activite(A, self.p)); c.append(label("Tâches terminées et outils ouverts, par jour", "petit", "attenue", wrap=True))
+        return c
+
+    def activite(self):
+        A = self.d.lire("activite", {}); k = datetime.date.today().isoformat(); A[k] = A.get(k, 0) + 1; self.d.ecrire("activite")
 
     def carte(self, titre, compte=None, droite=None):
         c = boite(True, 12, "w-carte")
@@ -195,7 +400,8 @@ class Production:
         rang = {"haute": 0, "moyenne": 1, "basse": 2}
         ouv = sorted(ouv, key=lambda t: (t.get("echeance") or "9999", rang.get(t.get("priorite", "moyenne"), 1)))
         if not ouv:
-            e = boite(True, 8, "w-note"); e.append(label("Rien à faire pour le moment.", "attenue")); c.append(e)
+            e = boite(False, 8, "w-note"); e.append(label("Rien à faire pour le moment.", "attenue", hexpand=True))
+            e.append(bouton("Ajouter une tâche", "plus", "fantome", rappel=lambda: self.aller("taches"))); c.append(e)
         from .studio import PRIOS
         P = {k: n for k, n, _c in PRIOS}
         for n, t in enumerate(ouv[:5]):
@@ -209,7 +415,7 @@ class Production:
             r.append(g)
             if t.get("statut") != "en_cours":
                 r.append(bouton("Commencer", None, "fantome", rappel=lambda t=t: self.statut(t, "en_cours")))
-            b = bouton("Terminer", "check", "pilule", taille=14, role="#ffffff" if self.clair_encre() else "#111113", rappel=lambda t=t: self.statut(t, "fait")); b.set_valign(Gtk.Align.CENTER)
+            b = bouton("Terminer", "check", "pilule", taille=14, role=self.sur_encre, rappel=lambda t=t: self.statut(t, "fait")); b.set_valign(Gtk.Align.CENTER)
             r.append(b); c.append(r)
         faites = [t for t in T if t.get("statut") == "fait"]
         if faites:
@@ -221,7 +427,9 @@ class Production:
         return c
 
     def statut(self, t, s):
-        t["statut"] = s; self.d.ecrire("taches"); self.studio.rafraichir("taches")
+        t["statut"] = s; t["fait_le"] = time.time() if s == "fait" else None
+        self.d.ecrire("taches"); self.studio.rafraichir("taches")
+        if s == "fait": self.activite()
         GLib.idle_add(lambda: (self.aller("accueil"), False)[1])
 
     def quand(self, iso):
@@ -285,7 +493,7 @@ class Production:
         c.append(label(pj or "Choisissez un projet", "w-grand", wrap=True))
         r = projets.resume(pj) if pj else ""
         n = boite(False, 10, "w-note"); n.append(ico("info", 16, "d"))
-        n.append(label(r or ("Les dossiers et la fiche du projet suivent dans tous les outils." if not pj else "Pas encore de fiche : remplissez-la dans la Suite XIII."), "petit", wrap=True, hexpand=True)); c.append(n)
+        n.append(label(r or ("Choisissez un projet pour retrouver ses dossiers et sa fiche dans chaque outil." if not pj else "Pas encore de fiche : remplissez-la dans la Suite XIII."), "petit", wrap=True, hexpand=True)); c.append(n)
         Bd = self.d.lire("budget", []); Mt = self.d.lire("materiel", []); Ct = self.d.lire("contacts", [])
         dep = sum(float(x.get("montant") or 0) for x in Bd if x.get("type", "Dépense") == "Dépense"); rec = sum(float(x.get("montant") or 0) for x in Bd if x.get("type") == "Recette")
         try:
@@ -306,23 +514,6 @@ class Production:
                 r.append(col); t = boite(True, 0, hexpand=True); t.append(label("%s ouvert" % x[2], "petit")); t.append(label("il y a %s" % depuis(x[4]), "w-id")); r.append(t); c.append(r)
         if pj:
             c.append(bouton("Ouvrir le dossier du projet", "folder-open", "fantome", rappel=lambda: S.detacher(["xdg-open", os.path.expanduser("~/XIII/" + pj)])))
-        return c
-
-    def c_aujourdhui(self):
-        n = datetime.datetime.now()
-        c = self.carte("Aujourd'hui")
-        hh = label(n.strftime("%H:%M"), "w-chiffre"); c.append(hh)
-        c.append(label("%s %d %s" % (JOURS[n.weekday()].capitalize(), n.day, MOIS[n.month - 1]), "attenue"))
-        GLib.timeout_add_seconds(20, lambda: (hh.set_text(datetime.datetime.now().strftime("%H:%M")), hh.get_root() is not None)[1])
-        j = datetime.date.today().isoformat(); H = self.d.habitudes()
-        if H:
-            c.append(label("HABITUDES", "fil", margin_top=4))
-            for h in H:
-                cb = Gtk.CheckButton(label=h["nom"], active=bool(h["jours"].get(j)))
-                def coche(w, h=h):
-                    h["jours"][j] = w.get_active(); self.d.ecrire("habitudes"); GLib.idle_add(lambda: (self.aller("accueil"), False)[1])
-                cb.connect("toggled", coche); c.append(cb)
-            f = sum(1 for h in H if h["jours"].get(j)); pb = Gtk.ProgressBar(fraction=f / len(H)); pb.add_css_class("w-progres"); c.append(pb)
         return c
 
     def c_objectifs(self):

@@ -387,6 +387,7 @@ class VueMode:
         """Lance un outil et le garde en tête des « Récents » du mode Production."""
         L = [r for r in self.shell.cfg.get("production_recents", []) if r[1] != i]
         L.insert(0, [t, i, nom, ic, int(time.time())]); config.modifier(production_recents=L[:12])
+        if getattr(self, "prod", None): self.prod.activite()
         lancer_outil(t, i)
 
     def v_production(self, mode):

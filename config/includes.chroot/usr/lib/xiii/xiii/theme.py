@@ -41,7 +41,7 @@ NOMS_THEMES = {k: n for k, n, _ in THEMES}
 SKINS = {
     # Studio (déc. 2026) : à la manière d'Apple — neutres froids, surfaces élevées par l'ombre plutôt que par le trait,
     # un seul accent (citron) réservé aux pastilles et compteurs ; boutons principaux en encre
-    "studio": dict(fond="#ececef", panneau="#f7f7f8", carte="#ffffff", carte2="#f4f4f6", texte="#111113", attenue="#6e6e76", bord="rgba(0,0,0,0.07)",
+    "studio": dict(fond="#ececef", panneau="#f7f7f8", carte="#ffffff", carte2="#f4f4f6", texte="#111113", attenue="#636369", bord="rgba(0,0,0,0.07)",
                    acc=None, r=16, plat=True, clair=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#111113"),
     "studionuit": dict(fond="#0b0b0d", panneau="#161618", carte="#1c1c1f", carte2="#232327", texte="#f2f2f4", attenue="#98989f", bord="rgba(255,255,255,0.08)",
                        acc=None, r=16, plat=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#f2f2f4"),
@@ -259,6 +259,8 @@ def css_prod(p):
     e = p.get("pilule", p["accent"]); se = p.get("sur_encre", sur_accent(p["accent"]))
     survol = p.get("survol") or ("rgba(0,0,0,.045)" if c else "rgba(255,255,255,.05)")
     carte2 = p.get("carte2", p["carte"]); R = "20px" if st else p["rayon"]; r = "14px" if st else p["rayon_petit"]
+    vert, rouge = ("#248a3d", "#d70015") if c else ("#30d158", "#ff453a")          # contraste ≥ 3:1 sur les cartes (non-texte)
+    focus = "alpha(%s, .55)" % p["texte"] if st else p["accent"]
     return f"""
 .prod-nav {{ background: {p['carte'] if st else p.get('panneau_verre', p['carte'])}; border-right: 1px solid {p['bord']}; padding: 16px 12px 12px 12px; }}
 .prod-espace {{ border-radius: 12px; padding: 6px 8px; background: transparent; border: none; box-shadow: none; }}
@@ -289,9 +291,25 @@ button.w-ligne:hover, button.w-tuile:hover, button.w-kv:hover {{ background: {su
 .w-note {{ background: {carte2}; border-radius: 12px; padding: 10px 12px; border: 1px solid {p['bord']}; }}
 .w-point {{ min-width: 18px; min-height: 18px; border-radius: 999px; }}
 .w-point.petit-point {{ min-width: 8px; min-height: 8px; margin-top: 5px; }}
-.w-point.ok {{ background: #34c759; }} .w-point.ko {{ background: #ff453a; }} .w-point.attente {{ background: transparent; border: 1.5px solid {p['attenue']}; }}
+.w-point.ok {{ background: {vert}; }} .w-point.ko {{ background: {rouge}; }} .w-point.attente {{ background: transparent; border: 1.5px solid {p['attenue']}; }}
 .w-chiffre {{ font-size: 34px; font-weight: 600; letter-spacing: -1px; }}
 .puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 8px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
+.w-carte button:focus-visible, .prod-nav button:focus-visible, .w-carte checkbutton:focus-visible, .w-carte textview:focus-within {{ outline: 2px solid {focus}; outline-offset: 2px; }}
+.w-carte button.plat, .w-carte button.fantome, .w-carte button.pilule {{ min-height: 32px; }}
+menubutton.pilule > button {{ background: {e}; color: {se}; border-radius: 999px; padding: 7px 16px; font-weight: 600; border: none; box-shadow: none; min-height: 32px; }}
+menubutton.pilule > button label {{ color: {se}; }}
+.w-date {{ font-size: 52px; font-weight: 600; letter-spacing: -2px; }}
+.w-saisie, .w-saisie text {{ background: {carte2}; border-radius: 12px; }}
+.w-saisie {{ border: 1px solid {p['bord']}; }}
+.w-puce {{ border-radius: 999px; padding: 3px 12px; min-height: 28px; background: transparent; border: 1px solid {p['bord']}; box-shadow: none; font-size: 12px; }}
+.w-puce:checked {{ background: {e}; color: {se}; border-color: {e}; }}
+.w-jour {{ border-radius: {r}; padding: 10px 12px; background: {carte2}; border: 1px solid transparent; box-shadow: none; min-height: 96px; }}
+.w-jour > box {{ min-width: 0; }}
+.w-jour.aujourdhui {{ background: {p['carte']}; border-color: {p['texte']}; }}
+.w-jour-n {{ font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }}
+.fait-barre {{ text-decoration: line-through; color: {p['attenue']}; }}
+.w-cran {{ min-width: 8px; min-height: 14px; border-radius: 3px; }}
+.w-cran.plein {{ background: {e}; }} .w-cran.vide {{ background: alpha({p['texte']}, .08); }}
 progressbar.w-progres trough {{ min-height: 6px; border-radius: 999px; background: {carte2}; }}
 progressbar.w-progres progress {{ min-height: 6px; border-radius: 999px; background: {e}; }}
 """
@@ -306,6 +324,7 @@ def css_studio(p):
     mute = "#f2f2f4" if c else "#2a2a2e"; mute_h = "#e8e8eb" if c else "#323236"
     return f"""
 /* ---------------------------------------------------------------- Studio */
+button:focus-visible, checkbutton:focus-visible, switch:focus-visible, dropdown:focus-visible, scale:focus-visible, row:focus-visible, flowboxchild:focus-visible {{ outline: 2px solid alpha({p['texte']}, .55); outline-offset: 2px; }}
 window {{ font-feature-settings: "cv11", "ss01"; }}
 .titre-astoria, .page-titre, .hero-grand, .panneau-titre, .nav-titre, .haut-logo {{ font-family: Inter, "Inter Display", sans-serif; font-weight: 600; letter-spacing: -0.4px; color: {p['texte']}; }}
 .grand-titre {{ font-size: 30px; font-weight: 600; letter-spacing: -0.8px; }}
