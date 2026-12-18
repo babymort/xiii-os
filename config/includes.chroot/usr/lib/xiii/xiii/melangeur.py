@@ -328,6 +328,26 @@ def ecouter_local(m, srv):
             break
 
 
+def adresse_propre(ip):
+    """Si l'adresse demandée n'est pas encore sur ce PC, elle est ajoutée à la prise réseau le temps que le mélangeur tourne
+    (le mélangeur a alors sa propre adresse, sur le même câble). Renvoie (interface, adresse) à retirer à l'arrêt, ou None."""
+    if not ip: return None
+    import subprocess, ipaddress
+    for l in subprocess.run(["ip", "-4", "-o", "addr"], capture_output=True, text=True).stdout.splitlines():
+        if l.split()[3].split("/")[0] == ip: return None
+    from . import reseau as R
+    dev = R.route_defaut()
+    cible = ipaddress.ip_address(ip)
+    for l in subprocess.run(["ip", "-4", "-o", "addr"], capture_output=True, text=True).stdout.splitlines():      # l'interface dont le réseau contient l'adresse
+        f = l.split()
+        if f[1] != "lo" and cible in ipaddress.ip_interface(f[3]).network: dev = f[1]; pref = ipaddress.ip_interface(f[3]).network.prefixlen; break
+    else: pref = 24
+    if not dev or dev == "duo": return None
+    ok, _ = R.ajouter_adresse(dev, "%s/%d" % (ip, pref), garder=False)
+    time.sleep(1.5 if ok else 0)
+    return (dev, "%s/%d" % (ip, pref)) if ok else None
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(prog="xiii-melangeur")
     r = reglages()
@@ -338,10 +358,14 @@ def main(argv=None):
         print("arrêté" if commande("stop") else "aucun mélangeur virtuel en marche"); return
     if (lire_etat() or {}).get("pid", 0) > 0: print("Un mélangeur virtuel tourne déjà (xiii-melangeur --stop pour l'arrêter)."); sys.exit(1)
     m = Melangeur(o.type, o.ip, o.entrees, o.nom)
+    ajoutee = adresse_propre(o.ip)
     try: srv = ServeurATEM(m) if m.famille == "atem" else ServeurVMix(m)
     except OSError as e:
-        m.erreur = ("L'adresse %s n'appartient pas à ce PC : ajoutez-la à la carte réseau." % o.ip) if e.errno == 99 else \
+        m.erreur = ("L'adresse %s n'a pas pu être ajoutée à la carte réseau de ce PC (câble débranché ?)." % o.ip) if e.errno == 99 else \
                    ("Le port %d est déjà pris (un autre logiciel de régie ?)." % PORTS[m.famille]) if e.errno == 98 else str(e)
+        if ajoutee:
+            from . import reseau as R
+            R.retirer_adresse(*ajoutee)
         m.publier(); print(m.erreur, file=sys.stderr)
         e_ = json.load(open(ETAT)); e_["pid"] = -1; json.dump(e_, open(ETAT, "w")); sys.exit(2)
     m.publier(); m.noter("OS XIII", "%s en écoute sur %s:%d" % (m.nom_type, o.ip or "toutes les adresses", PORTS[m.famille]))
@@ -350,6 +374,9 @@ def main(argv=None):
     except KeyboardInterrupt: pass
     finally:
         m.actif = False
+        if ajoutee:
+            from . import reseau as R
+            R.retirer_adresse(*ajoutee)
         for f in (ETAT, SOCK):
             try: os.unlink(f)
             except OSError: pass

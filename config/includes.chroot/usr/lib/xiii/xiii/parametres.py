@@ -1,7 +1,7 @@
 # OS XIII — Paramètres (aussi complets que ceux de Windows 11, aux couleurs de la Suite XIII).
 # Lancement : xiii-parametres [--page clé]
 # Application développée par Matthieu Lamotte.
-import os, sys, re, glob, json, shutil, subprocess, pwd, time, datetime, threading, urllib.request, urllib.parse, grp, shlex
+import os, sys, re, glob, json, ipaddress, shutil, subprocess, pwd, time, datetime, threading, urllib.request, urllib.parse, grp, shlex
 import xml.etree.ElementTree as ET
 import gi
 gi.require_version("Gtk", "4.0")
@@ -1473,6 +1473,7 @@ class Parametres(Gtk.Application):
                          droite=deroulant(choix, cur, lambda k: S.en_fond(R.sortie_internet, lambda r: (self.toast("Sortie Internet réglée"), self.aller("interfaces", False)), None if k == "auto" else k), 300)))
         c.append(reglage("git-merge" if os.path.exists(theme.LUCIDE + "/git-merge.svg") else "network", "XIII Duo", "Plusieurs liens ensemble : secours automatique ou répartition", clic=lambda: self.aller("duo")))
         c.append(reglage("bookmark", "Profils réseau", "Réglages enregistrés par lieu, appliqués en un clic", clic=lambda: self.aller("profilsreseau")))
+        c.append(reglage("layers", "Réseau de plateau", "Plusieurs adresses sur une même prise, routes vers d'autres réseaux, accès à distance", clic=lambda: self.aller("plateau")))
         # test de la régie
         c.append(groupe_titre("Tester un appareil"))
         r = boite(False, 8, "reglage")
@@ -1497,10 +1498,59 @@ class Parametres(Gtk.Application):
             def fini(L2):
                 vider(zone)
                 if isinstance(L2, Exception) or not L2: zone.append(label("Aucun appareil trouvé.", "attenue")); return
-                for ip, mac, nom in L2:
-                    zone.append(reglage(None, ip + ("  ·  " + nom if nom else ""), mac, droite=bouton("Copier", "copy", "plat", taille=14, rappel=lambda ip=ip: (Gdk.Display.get_default().get_clipboard().set_text(ip), self.toast("Copié")))))
-            S.en_fond(lambda: R.appareils(dd["dev"]) if not S.DEMO else [("192.168.10.240", "7c:2e:0d:11:22:33", "ATEM Mini Pro"), ("192.168.10.60", "00:1b:21:aa:bb:cc", "")], fini)
+                for ip, mac, nom, sv in L2:
+                    zone.append(reglage(None, ip + ("  ·  " + nom if nom else ""), " · ".join([mac] + sv),
+                                        droite=bouton("Copier", "copy", "plat", taille=14, rappel=lambda ip=ip: (Gdk.Display.get_default().get_clipboard().set_text(ip), self.toast("Copié")))))
+            def trouver():         # appareils puis services de régie reconnus (vMix, HyperDeck, NDI, Companion, PTZ…)
+                L2 = R.appareils(dd["dev"]) if not S.DEMO else [("192.168.10.240", "7c:2e:0d:11:22:33", "ATEM Mini Pro"), ("192.168.10.60", "00:1b:21:aa:bb:cc", "")]
+                return [(ip, mac, nom, R.services(ip)) for ip, mac, nom in L2]
+            S.en_fond(trouver, fini)
         r2.append(bouton("Chercher", None, "fantome", rappel=chercher)); c.append(r2); c.append(zone)
+
+    def p_plateau(self, c, cle):
+        """Plusieurs réseaux sur un seul câble : adresses en plus, routes par passerelle, partage à distance."""
+        from . import reseau as R
+        L = [i for i in R.interfaces() if i["nature"] in ("ethernet", "usb", "wifi") and i["etat"] == "connecté"]
+        h = boite(False, 16, "hero"); h.append(ico("layers", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Réseau de plateau", "hero-grand"))
+        v.append(label("Une prise, plusieurs réseaux : la régie en 192.168.10.x, les caméras en 10.0.0.x, Internet à côté.", "attenue", wrap=True)); h.append(v); c.append(h)
+        c.append(info("Chaque adresse ajoutée rend visible un réseau de plus sur le même câble, sans routeur. Une route envoie un réseau précis "
+                      "vers une autre passerelle : il peut y en avoir une par réseau, Internet garde la sienne."))
+        if not L: c.append(info("Aucune interface connectée.")); return
+        dev = getattr(self, "plateau_dev", None)
+        if dev not in [i["dev"] for i in L]: dev = next((i["dev"] for i in L if i["nature"] != "wifi"), L[0]["dev"])
+        c.append(reglage("ethernet-port", "Interface", None, droite=deroulant([(i["dev"], "%s · %s" % (R.NOMS.get(i["nature"], i["nature"]), i["dev"])) for i in L], dev,
+                                                                              lambda k: (setattr(self, "plateau_dev", k), self.aller("plateau", False)), 260)))
+        A = R.adresses(dev)
+        c.append(groupe_titre("Adresses de ce PC sur cette prise"))
+        for k, a in enumerate(A):
+            c.append(reglage("hash", a, "adresse principale" if k == 0 else "réseau %s" % ipaddress.ip_interface(a).network,
+                             droite=None if k == 0 else bouton("Retirer", None, "fantome", rappel=lambda a=a: S.en_fond(R.retirer_adresse, lambda r: (self.toast("Adresse retirée" if r[0] else "Échec : " + r[1]), self.aller("plateau", False)), dev, a))))
+        r = boite(False, 8, "reglage"); e = Gtk.Entry(placeholder_text="ex. 192.168.10.50/24", hexpand=True); e.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse à ajouter"])
+        modeles = [("", "Modèles…"), ("192.168.10.50/24", "ATEM réglé d'usine (192.168.10.x)"), ("192.168.0.50/24", "Matériel en 192.168.0.x"),
+                   ("10.0.0.50/24", "Caméras PTZ en 10.0.0.x"), ("169.254.10.50/16", "Liaison directe sans DHCP (169.254.x.x)")]
+        r.append(e); r.append(deroulant(modeles, "", lambda k: k and e.set_text(k), 250))
+        def ajouter():
+            try: ipaddress.ip_interface(e.get_text().strip() if "/" in e.get_text() else e.get_text().strip() + "/24")
+            except ValueError: self.toast("Adresse invalide (ex. 192.168.10.50/24)"); return
+            S.en_fond(R.ajouter_adresse, lambda x: (self.toast("Adresse ajoutée (gardée au redémarrage)" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), dev, e.get_text().strip())
+        e.connect("activate", lambda *_: ajouter()); r.append(bouton("Ajouter", "plus", "pilule", rappel=ajouter)); c.append(r)
+        c.append(groupe_titre("Routes vers d'autres réseaux"))
+        for n, gw in R.routes(dev):
+            c.append(reglage("route", n, "par la passerelle " + gw, droite=bouton("Retirer", None, "fantome",
+                     rappel=lambda n=n, gw=gw: S.en_fond(R.retirer_route, lambda x: (self.toast("Route retirée" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), dev, n, gw))))
+        r = boite(False, 8, "reglage")
+        en = Gtk.Entry(placeholder_text="Réseau (ex. 10.20.0.0/16)", hexpand=True); eg = Gtk.Entry(placeholder_text="Passerelle (ex. 192.168.1.254)", hexpand=True)
+        en.update_property([Gtk.AccessibleProperty.LABEL], ["Réseau à joindre"]); eg.update_property([Gtk.AccessibleProperty.LABEL], ["Passerelle"])
+        def route():
+            try: ipaddress.ip_network(en.get_text().strip(), strict=False); ipaddress.ip_address(eg.get_text().strip())
+            except ValueError: self.toast("Réseau ou passerelle invalide"); return
+            S.en_fond(R.ajouter_route, lambda x: (self.toast("Route ajoutée" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), dev, en.get_text().strip(), eg.get_text().strip())
+        r.append(en); r.append(eg); r.append(bouton("Ajouter", "plus", "pilule", rappel=route)); c.append(r)
+        c.append(groupe_titre("Depuis un autre lieu"))
+        c.append(reglage("shield", "Accéder à ce réseau depuis la maison", "Par Tailscale : ce PC partage ses réseaux de tournage avec vos autres appareils",
+                         clic=lambda: self.aller("tailscale")))
+        c.append(reglage("search", "Trouver les appareils et leurs services", "ATEM, vMix, HyperDeck, NDI, Companion, PTZ…", clic=lambda: self.aller("interfaces")))
 
     def _etiquette_trafic(self, dev):
         l = label("", "petit", "attenue"); self._lab_trafic[dev] = l; return l
@@ -2407,6 +2457,47 @@ class Parametres(Gtk.Application):
         try: return fin(res)
         except GLib.Error: return None
 
+    def p_iacode(self, c, cle):
+        """Clés des assistants pour l'atelier de code (mode Création) ; OpenJarvis en local à défaut."""
+        from . import ia_code as IC
+        r = IC.reglages()
+        h = boite(False, 16, "hero"); h.append(ico("code-xml", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Assistants pour le code", "hero-grand"))
+        pr = IC.prets(r)
+        v.append(label(("Prêts : " + ", ".join(IC.NOMS[k] for k in pr)) if pr else "Aucun assistant prêt : ajoutez une clé ou installez OpenJarvis", "attenue")); h.append(v); c.append(h)
+        c.append(info("L'atelier de code du mode Création écrit, corrige et explique le code de vos cartes (Kode Dot, Arduino, Raspberry Pi) avec l'assistant choisi. "
+                      "Les clés restent sur ce PC, lisibles par vous seul. Sans clé, OpenJarvis répond en local, sans Internet."))
+        c.append(reglage("sparkles", "Assistant par défaut", None, droite=deroulant([(k, n) for k, n, _m in IC.FOURNISSEURS], r["fournisseur"],
+                                                                                     lambda k: (r.update(fournisseur=k), IC.sauver(r), self.toast("Assistant par défaut : " + IC.NOMS[k])), 220)))
+        liens = {"claude": "https://console.anthropic.com/settings/keys", "chatgpt": "https://platform.openai.com/api-keys", "gemini": "https://aistudio.google.com/apikey"}
+        for k, n, m in IC.FOURNISSEURS[:3]:
+            c.append(groupe_titre(n))
+            r_ = boite(False, 8, "reglage")
+            e = Gtk.PasswordEntry(show_peek_icon=True, hexpand=True, text=r["cles"].get(k, "")); e.set_property("placeholder-text", "Clé d'API %s" % n)
+            e.update_property([Gtk.AccessibleProperty.LABEL], ["Clé d'API %s" % n])
+            em = Gtk.Entry(text=r["modeles"].get(k, ""), placeholder_text=m); em.set_size_request(200, -1); em.update_property([Gtk.AccessibleProperty.LABEL], ["Modèle %s" % n])
+            def garder(_w=None, k=k, e=e, em=em):
+                r["cles"][k] = e.get_text().strip(); r["modeles"][k] = em.get_text().strip(); IC.sauver(r); self.toast("%s enregistré" % IC.NOMS[k])
+            e.connect("activate", garder); em.connect("activate", garder)
+            r_.append(e); r_.append(em); r_.append(bouton("Enregistrer", None, "pilule", rappel=garder)); c.append(r_)
+            def tester(k=k):
+                self.toast("Test de %s…" % IC.NOMS[k])
+                S.en_fond(lambda: IC.demander(k, "Réponds en un mot.", "Dis « prêt »."), lambda x: self.toast(("%s répond : %s" % (IC.NOMS[k], x.strip()[:40])) if isinstance(x, str) else "%s : %s" % (IC.NOMS[k], x)))
+            c.append(reglage("key-round", "Obtenir une clé", "Sur le site de %s (facturation à l'usage, séparée de l'abonnement)" % n,
+                             droite=self._deux(bouton("Tester", None, "fantome", rappel=tester), bouton("Ouvrir le site", None, "fantome", rappel=lambda u=liens[k]: S.detacher(["xdg-open", u])))))
+        c.append(groupe_titre("OpenJarvis (sur ce PC)"))
+        if IC.openjarvis_installe():
+            eu = Gtk.Entry(text=r["openjarvis_url"], hexpand=True); eu.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse du serveur OpenJarvis"])
+            eu.connect("activate", lambda w: (r.update(openjarvis_url=w.get_text().strip()), IC.sauver(r), self.toast("Adresse enregistrée")))
+            r_ = boite(False, 8, "reglage"); r_.append(label("Serveur", "reglage-titre")); r_.append(eu); c.append(r_)
+            c.append(reglage("play", "Démarrer le serveur OpenJarvis", "« jarvis serve » : l'atelier s'y connecte comme à ChatGPT, sans Internet",
+                             droite=bouton("Démarrer", None, "fantome", rappel=lambda: S.detacher(["sh", "-c", 'export PATH="$HOME/.local/bin:$PATH"; exec jarvis serve']))))
+        else:
+            c.append(reglage("download", "Installer OpenJarvis", "Assistant local et libre (Ollama), sans compte ni envoi de données : volet IA › OpenJarvis › Installer", clic=lambda: S.detacher(["xiii-ia"])))
+
+    def _deux(self, a, b):
+        x = boite(False, 6); x.append(a); x.append(b); return x
+
     def p_suite(self, c, cle):
         from . import suite as SU
         rac = SU.racine(); L = SU.outils()
@@ -2664,6 +2755,18 @@ class Parametres(Gtk.Application):
                                                   lambda ip: S.en_fond(lambda: subprocess.run(["tailscale", "set", "--exit-node=" + ip]), lambda r: self.toast("Sortie Internet modifiée")))))
             c.append(reglage("share-2", "Proposer ce PC comme sortie Internet", "Vos appareils peuvent passer par la connexion de ce PC",
                              droite=interrupteur(False, lambda on: S.en_fond(lambda: subprocess.run(["tailscale", "set", "--advertise-exit-node=" + ("true" if on else "false")]), None))))
+            from . import reseau as R
+            c.append(groupe_titre("Réseau de tournage à distance"))
+            nets = R.reseaux_locaux(); annonces = (st.get("Self") or {}).get("PrimaryRoutes") or []
+            prefs = json.loads(S.out(["tailscale", "debug", "prefs"], 6) or "{}") if not S.DEMO else {}
+            annonces = annonces or prefs.get("AdvertiseRoutes") or []
+            c.append(reglage("radio-tower", "Partager le réseau de tournage de ce PC",
+                             ("Partagés : " + ", ".join(annonces)) if annonces else ("Réseaux branchés : " + ", ".join(nets) if nets else "Aucun réseau en câble branché"),
+                             droite=interrupteur(bool(annonces), lambda on: S.en_fond(R.partager_a_distance, lambda r: (self.toast(("Réseaux partagés : approuvez-les une fois dans la console Tailscale" if on else "Partage arrêté") if r[0] else "Échec : " + r[1]), self.aller("tailscale", False)), nets if on else []))))
+            c.append(reglage("house", "Utiliser les réseaux partagés par mes autres PC", "À activer sur le PC de la maison : les appareils du plateau deviennent joignables à leur adresse habituelle",
+                             droite=interrupteur(bool(prefs.get("RouteAll")), lambda on: S.en_fond(R.utiliser_reseaux_partages, lambda r: self.toast(("Activé" if on else "Désactivé") if r[0] else "Échec : " + r[1]), on))))
+            c.append(info("Une fois le partage activé, ouvrez la console Tailscale › Machines › ce PC › Edit route settings et cochez les réseaux. "
+                          "Sous Windows et macOS, les réseaux partagés sont utilisés sans réglage."))
         else:
             c.append(reglage("log-in", "Se connecter à Tailscale", "Le navigateur s'ouvre pour vous connecter (Google, Microsoft, GitHub, Apple…)", droite=bouton("Connecter", None, "pilule", rappel=connecter)))
         c.append(reglage("external-link", "Console Tailscale", "Gérer les appareils et les accès", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://login.tailscale.com/admin/machines"]))))

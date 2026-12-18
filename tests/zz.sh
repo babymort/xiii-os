@@ -267,6 +267,25 @@ P
 python3 -c "$CFG"'config.modifier(renommer_regles={"modele": "{projet}_J01_CAM-A_{n}", "extensions": "mov, xml"})'
 (xiii-renommer /root/Rushes-ren > /out/renommer.log 2>&1 &); sleep 3; grim -s 0.5 /out/renommer.png; pkill -f xiii.renommer; sleep 0.5
 grep -q Traceback /out/renommer.log && { echo "PLANTAGE  Renommer en lot"; tail -5 /out/renommer.log; } >> $R
+echo "== Atelier de code (mode Création) et assistants" >> $R
+python3 - >> $R 2>&1 <<'P'
+import sys, json, threading, http.server; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import ia_code as IC, atelier as AT
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); ok = d["messages"][0]["role"] == "system"
+        b = json.dumps({"choices": [{"message": {"content": "Voici :\n```cpp\nvoid setup(){}\nvoid loop(){}\n```" if ok else "?"}}]}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+s = http.server.HTTPServer(("127.0.0.1", 8765), H); threading.Thread(target=s.serve_forever, daemon=True).start()
+r = IC.reglages(); r["openjarvis_url"] = "http://127.0.0.1:8765/v1"
+code = IC.extraire_code(IC.demander("openjarvis", "consigne", "question", r))
+print(("OK        " if code == "void setup(){}\nvoid loop(){}\n" else "ÉCHEC     ") + "assistant de code : réponse au format OpenAI (OpenJarvis) lue, bloc de code extrait (%d lignes)" % code.count("\n"))
+print("INFO      atelier : %d cible(s), éditeur %s, cartes USB vues : %d" % (len(AT.CIBLES), "GtkSourceView" if AT.GtkSource else "texte simple", len(AT.ports())))
+P
+python3 -c "$CFG"'config.modifier(mode_pages={"creation": "code"}, mode_bureau="creation")'; sleep 4; grim -s 0.5 /out/atelier-code.png
+python3 -c "$CFG"'config.modifier(mode_bureau="classique", mode_pages={})'; sleep 1.5
+grep -q "atelier.py" /out/shell.log && { echo "PLANTAGE  atelier de code"; grep -B2 -A6 "atelier.py" /out/shell.log | tail -10; } >> $R
 grep -q "bords.py" /out/shell.log && { echo "PLANTAGE  tableaux de bord des modes"; grep -B2 -A6 "bords.py" /out/shell.log | tail -10; } >> $R || echo "OK        tableaux de bord Fiction, Multicam, Backup, Création et Gaming affichés sans erreur" >> $R
 grim -s 0.5 /out/bureau-studio.png
 xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4

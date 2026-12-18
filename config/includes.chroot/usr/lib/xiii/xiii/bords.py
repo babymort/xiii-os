@@ -248,16 +248,16 @@ class Multicam(Bord):
             return L
         def arret():
             vider(corps); R = M.reglages(); e = M.lire_etat()
-            corps.append(label("Créez un mélangeur virtuel sur le réseau : Companion, Tally XIII et les Stream Deck le voient comme un vrai. "
-                               "Pratique pour préparer une régie sans le matériel.", "petit", "attenue", wrap=True))
+            corps.append(label("Créez un mélangeur virtuel sur le réseau : Companion, Tally XIII et les Stream Deck le voient comme un vrai, "
+                               "à sa propre adresse IP, sur le même câble que ce PC. Pratique pour préparer une régie sans le matériel.", "petit", "attenue", wrap=True))
             g = Gtk.Grid(column_spacing=12, row_spacing=8)
             cles = list(M.TYPES); dt = Gtk.DropDown.new_from_strings([M.TYPES[k][0] for k in cles]); dt.set_selected(cles.index(R["type"]) if R["type"] in cles else 0)
             dt.update_property([Gtk.AccessibleProperty.LABEL], ["Type de mélangeur"])
-            I = ips(); choix = [""] + [a for a, _d in I] + ["autre"]
-            di = Gtk.DropDown.new_from_strings(["Toutes les adresses du PC"] + ["%s (%s)" % x for x in I] + ["Autre adresse…"])
+            I = ips(); choix = ["propre", ""] + [a for a, _d in I] + ["autre"]
+            di = Gtk.DropDown.new_from_strings(["Adresse propre au mélangeur (proposée)", "Celles du PC (même adresse que ce PC)"] + ["%s (adresse de ce PC, %s)" % x for x in I] + ["Choisir l'adresse…"])
             di.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse IP du mélangeur"])
             autre = Gtk.Entry(placeholder_text="ex. 192.168.1.240", visible=False); autre.update_property([Gtk.AccessibleProperty.LABEL], ["Autre adresse IP"])
-            if R["ip"] in choix: di.set_selected(choix.index(R["ip"]))
+            if R["ip"] and R["ip"] in choix: di.set_selected(choix.index(R["ip"]))
             elif R["ip"]: di.set_selected(len(choix) - 1); autre.set_text(R["ip"]); autre.set_visible(True)
             di.connect("notify::selected", lambda w, *_: autre.set_visible(choix[w.get_selected()] == "autre"))
             g.attach(label("Type", "w-cle"), 0, 0, 1, 1); g.attach(dt, 1, 0, 1, 1)
@@ -270,8 +270,13 @@ class Multicam(Bord):
                     n_.append(bouton("Ajouter l'adresse", "plus", "fantome", rappel=lambda: S.detacher(["pkexec", "ip", "addr", "add", e["ip"] + "/24", "dev", dev])))
             def go():
                 ip = choix[di.get_selected()]; ip = autre.get_text().strip() if ip == "autre" else ip
-                R2 = dict(R, type=cles[dt.get_selected()], ip=ip); os.makedirs(os.path.dirname(M.REGLAGES), exist_ok=True); json.dump(R2, open(M.REGLAGES, "w"))
-                S.detacher(["xiii-melangeur", "--type", R2["type"], "--ip", ip]); sig[0] = "lancement"
+                def lancer(ip):
+                    R2 = dict(R, type=cles[dt.get_selected()], ip=ip); os.makedirs(os.path.dirname(M.REGLAGES), exist_ok=True); json.dump(R2, open(M.REGLAGES, "w"))
+                    S.detacher(["xiii-melangeur", "--type", R2["type"], "--ip", ip]); sig[0] = "lancement"
+                if ip != "propre": lancer(ip); return
+                from . import reseau as Rz                      # une adresse libre du réseau du PC, finissant par .240 comme un ATEM d'usine
+                corps.append(label("Recherche d'une adresse libre…", "petit", "attenue"))
+                S.en_fond(lambda: (Rz.adresse_libre(Rz.route_defaut() or "") or "/").split("/")[0], lambda a: lancer(a if isinstance(a, str) and a else ""))
             r = boite(False, 8); r.append(bouton("Démarrer le mélangeur", "play", "pilule", role=self.sur_encre, rappel=go)); corps.append(r)
         def marche(e):
             vider(corps)
@@ -416,12 +421,31 @@ class Backup(Bord):
 class Creation(Bord):
     NOM = "Création"
     DIRECT = ["systeme", "media", "meteo"]
-    SECTIONS = [("ATELIER", [("accueil", "layout-dashboard", "Vue d'ensemble")]), ("EN DIRECT", [("direct", "radio-tower", "Système et lecture")])]
+    SECTIONS = [("ATELIER", [("accueil", "layout-dashboard", "Vue d'ensemble"), ("code", "code-xml", "Atelier de code")]),
+                ("EN DIRECT", [("direct", "radio-tower", "Système et lecture")])]
     EXT = (".blend", ".kra", ".xcf", ".psd", ".svg", ".kdenlive", ".mlt", ".drp", ".ntp", ".sifz", ".ardour", ".aup3", ".fcstd", ".tscn", ".godot", ".png", ".jpg", ".tif", ".exr", ".wav", ".mp4", ".mov")
 
     def sous_titre(self):
         n = sum(1 for _t, _c, L in self.disciplines() if L)
         return "%d disciplines prêtes · les logiciels du Pack s'installent au premier clic" % n
+
+    def pages(self, V, mode):
+        super().pages(V, mode)
+        from .atelier import Atelier
+        self.atelier = Atelier(self.sh); self.pile.add_named(self.atelier.widget, "code")
+
+    def c_code(self):
+        """Atelier de code : cartes branchées, dernier programme, assistant prêt."""
+        from . import atelier as AT, ia_code as IC
+        c = self.carte("Atelier de code", droite=bouton("Ouvrir", None, "plat", rappel=lambda: self.aller("code")))
+        P = AT.ports(); r = AT.reglages(); pr = IC.prets()
+        for ic, cle, val in (("usb", "Carte branchée", P[0][1] if P else "aucune"), ("file-code", "Dernier programme", os.path.basename(r.get("fichier") or "") or "aucun"),
+                             ("sparkles", "Assistant", ", ".join(IC.NOMS[k] for k in pr) if pr else "à régler")):
+            b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(ico(ic, 16, "d")); x.append(label(cle, "w-cle", hexpand=True))
+            x.append(label(val, "w-val", ellipsize=True, largeur=26)); b.set_child(x)
+            b.connect("clicked", (lambda *_: S.detacher(["xiii-parametres", "--page", "iacode"])) if cle == "Assistant" and not pr else (lambda *_: self.aller("code"))); c.append(b)
+        c.append(label("Kode Dot, Arduino, ESP32, Raspberry Pi Pico et Raspberry Pi : écrivez à la main ou demandez à l'assistant, puis envoyez à la carte.", "petit", "attenue", wrap=True))
+        return c
 
     def disciplines(self):
         from .modes import CREATION
@@ -430,7 +454,7 @@ class Creation(Bord):
 
     def cartes(self):
         D = [(self.c_discipline(t, coul, L), 1) for t, coul, L in self.disciplines() if L]
-        return [(self.c_recents_fichiers(), 2), (self.c_session([], "Session de création", "Travail libre"), 1), (self.c_widget("media"), 1)] + D + [(self.zone(), 4)]
+        return [(self.c_recents_fichiers(), 2), (self.c_code(), 2), (self.c_session([], "Session de création", "Travail libre"), 1), (self.c_widget("media"), 1)] + D + [(self.zone(), 4)]
 
     def c_discipline(self, titre, coul, L):
         from .modes import icone_outil

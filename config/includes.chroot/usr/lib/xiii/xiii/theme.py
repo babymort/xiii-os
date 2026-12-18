@@ -273,7 +273,7 @@ def css_prod(p):
 .prod-item.actif label {{ font-weight: 600; color: {p['texte']}; }}
 .prod-titre-section {{ font-family: "{p['mono']}", monospace; font-size: 10px; letter-spacing: 1.6px; color: {p['attenue']}; margin: 16px 10px 4px 10px; }}
 .prod-compte {{ font-size: 12px; color: {p['attenue']}; }}
-.prod-compte.compteur {{ background: {p['accent']}; color: {sur_accent(p['accent'])}; border-radius: 999px; padding: 0 7px; font-weight: 600; min-height: 18px; }}
+.prod-compte.compteur {{ background: {p['accent']}; color: {sur_accent(p['accent'])}; border-radius: 999px; padding: 0 7px 1px 7px; font-weight: 600; min-height: 18px; min-width: 6px; }}
 .prod-pied {{ border-top: 1px solid {p['bord']}; padding-top: 12px; padding-left: 6px; }}
 .recherche {{ border-radius: 10px; }}
 .fil {{ font-family: "{p['mono']}", monospace; font-size: 11px; letter-spacing: 1.6px; color: {p['attenue']}; }}
@@ -291,6 +291,8 @@ button.w-outil:hover {{ background: {survol}; }}
 .w-bus.large {{ padding: 0 18px; }}
 .w-bus.pgm {{ background: {rouge}; border-color: {rouge}; color: #ffffff; }} .w-bus.pgm label {{ color: #ffffff; }}
 .w-bus.pvw {{ background: {vert}; border-color: {vert}; color: #ffffff; }} .w-bus.pvw label {{ color: #ffffff; }}
+.w-code, .w-code text {{ font-family: "{p['mono']}", monospace; font-size: 13px; }}
+.w-console, .w-console text {{ background: {carte2}; font-family: "{p['mono']}", monospace; font-size: 12px; border-radius: 12px; }}
 .w-alerte {{ color: {rouge}; font-weight: 600; }}
 .w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
 .w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}
@@ -301,7 +303,7 @@ button.w-outil:hover {{ background: {survol}; }}
 .w-point.petit-point {{ min-width: 8px; min-height: 8px; margin-top: 5px; }}
 .w-point.ok {{ background: {vert}; }} .w-point.ko {{ background: {rouge}; }} .w-point.attente {{ background: transparent; border: 1.5px solid {p['attenue']}; }}
 .w-chiffre {{ font-size: 34px; font-weight: 600; letter-spacing: -1px; }}
-.puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 8px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
+.puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 9px 3px 9px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
 .w-carte button:focus-visible, .prod-nav button:focus-visible, .w-carte checkbutton:focus-visible, .w-carte textview:focus-within {{ outline: 2px solid {focus}; outline-offset: 2px; }}
 .w-carte button.plat, .w-carte button.fantome, .w-carte button.pilule {{ min-height: 32px; }}
 .prod-nav.etroite {{ padding: 16px 8px 12px 8px; }}

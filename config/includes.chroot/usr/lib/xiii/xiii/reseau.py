@@ -299,3 +299,126 @@ def test_debit(dev=None, octets=10_000_000):
     except Exception as e:
         r["erreur"] = r["erreur"] or str(e)
     return r
+
+
+# ===================================================================== réseau de plateau : plusieurs adresses sur une prise, routes, services
+def adresses(dev):
+    """Toutes les adresses IPv4 de l'interface (la principale d'abord) : ["192.168.1.42/24", "192.168.10.50/24"]."""
+    if DEMO: return ["192.168.1.42/24", "192.168.10.50/24"] if dev == "enp3s0" else ["192.168.1.42/24"]
+    o = subprocess.run(["ip", "-4", "-o", "addr", "show", "dev", dev], capture_output=True, text=True).stdout
+    return [l.split()[3] for l in o.splitlines() if len(l.split()) > 3]
+
+
+def ajouter_adresse(dev, cidr, garder=True):
+    """Une adresse de plus sur la même prise (même câble, autre réseau) : garder=True l'écrit dans le profil, sinon jusqu'au débranchement."""
+    if "/" not in cidr: cidr += "/24"
+    ipaddress.ip_interface(cidr)
+    if DEMO: return True, ""
+    if not garder:
+        c, o, e = nm("device", "modify", dev, "+ipv4.addresses", cidr); return c == 0, e or o
+    uuid = connexion_pour(dev, nature(dev, "ethernet"))
+    c, o, e = nm("connection", "modify", uuid, "+ipv4.addresses", cidr)
+    if c != 0: return False, e or o
+    c, o, e = nm("device", "reapply", dev, t=20)
+    return c == 0, e or o
+
+
+def retirer_adresse(dev, cidr):
+    """Retire l'adresse du profil (si elle y est) et de l'interface tout de suite."""
+    if DEMO: return True, ""
+    try:
+        uuid = connexion_pour(dev, nature(dev, "ethernet"))
+        if cidr in nm("-t", "-f", "ipv4.addresses", "connection", "show", uuid)[1]: nm("connection", "modify", uuid, "-ipv4.addresses", cidr)
+    except RuntimeError: pass
+    c, o, e = nm("device", "modify", dev, "-ipv4.addresses", cidr)
+    return c == 0, e or o
+
+
+def routes(dev):
+    """Routes vers d'autres réseaux par une passerelle donnée : [("10.20.0.0/16", "192.168.1.254")]."""
+    i = next((x for x in interfaces() if x["dev"] == dev), None)
+    if not i or not i["uuid"]: return []
+    v = nm("-t", "-f", "ipv4.routes", "connection", "show", i["uuid"])[1].partition(":")[2]
+    L = []
+    for r in v.split(","):
+        f = r.replace("{", " ").replace("}", " ").replace("ip =", "").replace("nh =", "").replace("mt =", "").replace(";", " ").split()
+        if len(f) >= 2: L.append((f[0], f[1]))
+    return L
+
+
+def ajouter_route(dev, reseau, passerelle):
+    """Un réseau joignable par une autre passerelle que celle d'Internet (plusieurs passerelles, une par réseau)."""
+    ipaddress.ip_network(reseau, strict=False); ipaddress.ip_address(passerelle)
+    if DEMO: return True, ""
+    uuid = connexion_pour(dev, nature(dev, "ethernet"))
+    c, o, e = nm("connection", "modify", uuid, "+ipv4.routes", "%s %s" % (reseau, passerelle))
+    if c == 0: c, o, e = nm("device", "reapply", dev, t=20)
+    return c == 0, e or o
+
+
+def retirer_route(dev, reseau, passerelle):
+    if DEMO: return True, ""
+    uuid = connexion_pour(dev, nature(dev, "ethernet"))
+    c, o, e = nm("connection", "modify", uuid, "-ipv4.routes", "%s %s" % (reseau, passerelle))
+    if c == 0: c, o, e = nm("device", "reapply", dev, t=20)
+    return c == 0, e or o
+
+
+def adresse_libre(dev, fin=240):
+    """Propose une adresse libre du réseau de l'interface (finissant par .240 par défaut, comme un ATEM)."""
+    a = adresses(dev)
+    if not a: return ""
+    net = ipaddress.ip_interface(a[0]).network
+    for k in list(range(fin, 254)) + list(range(200, fin)):
+        try: ip = str(net.network_address + k)
+        except ValueError: continue
+        if ipaddress.ip_address(ip) in net and subprocess.run(["ping", "-n", "-c", "1", "-W", "1", ip], capture_output=True).returncode != 0:
+            return "%s/%d" % (ip, net.prefixlen)
+    return ""
+
+
+# ports qui trahissent un appareil de régie (sonde TCP courte ; UDP non sondé : ATEM se reconnaît par son nom ou son adresse habituelle)
+SERVICES = [(8099, "vMix"), (9993, "HyperDeck"), (5960, "NDI"), (8000, "Companion"), (8790, "Tally XIII"), (8088, "vMix (web)"),
+            (52381, "PTZ VISCA"), (4455, "OBS"), (5900, "Bureau à distance (VNC)"), (22, "SSH"), (80, "Page web")]
+
+
+def services(ip, delai=0.25):
+    """Services de régie qui répondent sur l'appareil : ["vMix", "SSH"]."""
+    if DEMO: return {"192.168.10.240": ["ATEM ?"], "192.168.1.30": ["Companion", "Page web"]}.get(ip, [])
+    L = []
+    for port, nom in SERVICES:
+        s = socket.socket(); s.settimeout(delai)
+        try:
+            if s.connect_ex((ip, port)) == 0: L.append(nom)
+        except OSError: pass
+        finally: s.close()
+    if ip.endswith(".240"): L.insert(0, "ATEM ?")          # adresse d'usine des ATEM
+    return L
+
+
+# ===================================================================== accès à distance au réseau de tournage (Tailscale, routeur de sous-réseaux)
+def reseaux_locaux():
+    """Réseaux branchés en câble (et leurs adresses ajoutées) que ce PC peut partager : ["192.168.10.0/24"]."""
+    L = []
+    for i in interfaces():
+        if i["nature"] in ("ethernet", "usb") and i["etat"] == "connecté":
+            for a in adresses(i["dev"]):
+                n = str(ipaddress.ip_interface(a).network)
+                if n not in L: L.append(n)
+    return L
+
+
+def partager_a_distance(reseaux):
+    """Annonce les réseaux de tournage dans Tailscale (routeur de sous-réseaux) ; reseaux=[] arrête le partage.
+    Le transfert IP est activé pour que les paquets traversent ce PC ; il reste à approuver les routes dans la console Tailscale."""
+    from . import systeme as S
+    if reseaux:
+        S.admin(["sh", "-c", "printf 'net.ipv4.ip_forward = 1\\nnet.ipv6.conf.all.forwarding = 1\\n' > /etc/sysctl.d/90-xiii-tailscale.conf && sysctl -p /etc/sysctl.d/90-xiii-tailscale.conf"])
+    r = subprocess.run(["tailscale", "set", "--advertise-routes=" + ",".join(reseaux)], capture_output=True, text=True, timeout=20)
+    return r.returncode == 0, (r.stderr or r.stdout).strip()
+
+
+def utiliser_reseaux_partages(on):
+    """Sur le PC de la maison : accepter les réseaux annoncés par le PC de tournage."""
+    r = subprocess.run(["tailscale", "set", "--accept-routes=" + ("true" if on else "false")], capture_output=True, text=True, timeout=20)
+    return r.returncode == 0, (r.stderr or r.stdout).strip()

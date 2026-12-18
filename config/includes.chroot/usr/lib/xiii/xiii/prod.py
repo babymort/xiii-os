@@ -251,7 +251,7 @@ class Production:
     def item(self, k, ic, n):
         b = Gtk.Button(); b.add_css_class("prod-item")
         x = boite(False, 10); x.append(ico(ic, 16, "d")); l_ = label(n, hexpand=True, ellipsize=True); x.append(l_)
-        c = label("", "prod-compte"); x.append(c); self.comptes[k] = c; self.textes += [l_, c]; b.set_tooltip_text(n)
+        c = label("", "prod-compte", valign=Gtk.Align.CENTER, xalign=.5); x.append(c); self.comptes[k] = c; self.textes += [l_, c]; b.set_tooltip_text(n)
         b.update_property([Gtk.AccessibleProperty.LABEL], [n])          # reste lisible quand la colonne n'affiche que les icônes
         b.set_child(x); b.connect("clicked", lambda *_: self.aller(k)); self.items[k] = b
         return b
@@ -460,7 +460,7 @@ class Production:
             b = Gtk.Button(); b.add_css_class("w-jour")
             if d == a: b.add_css_class("aujourdhui")
             x = boite(True, 4); x.append(label(JOURS[k][:3].upper(), "w-id", xalign=0)); x.append(label(str(d.day), "w-jour-n", xalign=0))
-            if iso in tournage: x.append(label("Tournage J%s" % tournage[iso], "puce-accent", halign=Gtk.Align.START))
+            if iso in tournage: x.append(label("Tournage J%s" % tournage[iso], "puce-accent", halign=Gtk.Align.START, valign=Gtk.Align.CENTER))
             for t in L[:2]: x.append(label(t.get("titre") or "", *(("petit", "fait-barre") if t.get("statut") == "fait" else ("petit",)), ellipsize=True, xalign=0))
             if len(L) > 2: x.append(label("+ %d" % (len(L) - 2), "w-id", xalign=0))
             if not L and iso not in tournage: x.append(label("libre", "w-id", xalign=0))
@@ -628,7 +628,7 @@ class Production:
         c = boite(True, 14, "w-carte")
         j = self.prochain_tournage()
         etat = "Aucun projet" if not pj else ("Tournage aujourd'hui" if j == 0 else "Préparation · J-%d" % j if j else "En cours")
-        h = boite(False, 8); h.append(label(etat, "puce-accent" if pj else "w-id")); h.append(Gtk.Box(hexpand=True))
+        h = boite(False, 8); h.append(label(etat, "puce-accent" if pj else "w-id", valign=Gtk.Align.CENTER)); h.append(Gtk.Box(hexpand=True))
         h.append(bouton("Changer", None, "plat", rappel=lambda: self.sh.menu_projets())); c.append(h)
         c.append(label(pj or "Choisissez un projet", "w-grand", wrap=True))
         r = projets.resume(pj) if pj else ""
@@ -680,7 +680,7 @@ class Production:
         J = sorted([j for j in o.get("days") or [] if (j.get("date") or "") >= datetime.date.today().isoformat()], key=lambda j: j.get("date") or "")[:3]
         if not J: c.append(label("Toutes les journées du plan de travail sont passées.", "petit", "attenue"))
         for j in J:
-            r = boite(False, 12, "w-ligne"); r.append(label("J%s" % j.get("n", "?"), "puce-accent", valign=Gtk.Align.START))
+            r = boite(False, 12, "w-ligne"); r.append(label("J%s" % j.get("n", "?"), "puce-accent", valign=Gtk.Align.START, halign=Gtk.Align.START))
             t = boite(True, 2, hexpand=True); t.append(label(self.quand(j.get("date") or ""), "gras", "petit"))
             t.append(label(", ".join("séq. %s %s" % (x.get("seq", ""), x.get("decor", "")) for x in (j.get("scenes") or [])[:4]) or "—", "petit", "attenue", wrap=True)); r.append(t); c.append(r)
         return c
