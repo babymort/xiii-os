@@ -65,7 +65,7 @@ NOMS_DOIGTS = {"right-index-finger": "Index droit", "left-index-finger": "Index 
 class Parametres(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.Parametres", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.cfg = config.charger(); self.win = None; self.page = "accueil"; self.histo = []
+        self.cfg = config.charger(); self.win = None; self.page = "accueil"; self.histo = []; self.resultats = []
 
     def do_command_line(self, cl):
         args = cl.get_arguments()[1:]
@@ -95,6 +95,7 @@ class Parametres(Gtk.Application):
         self.carte_compte.connect("clicked", lambda *_: self.aller("compte")); nav.append(self.carte_compte)
         self.cherche = Gtk.SearchEntry(placeholder_text="Rechercher un paramètre", margin_start=16, margin_end=16, margin_bottom=8)
         self.cherche.connect("search-changed", self.rechercher); nav.append(self.cherche)
+        self.cherche.connect("activate", lambda e: self.resultats and (setattr(self, "trouve", sans_accents(e.get_text().strip().lower())), self.aller(self.resultats[0][0])))
         self.nav_liste = boite(True, 2, margin_start=12, margin_end=12)
         nav.append(defilant(self.nav_liste)); self.nav_liste.set_vexpand(True)
         nav.append(label("Application développée par Matthieu Lamotte", "credit", xalign=0.5, margin_bottom=12, margin_top=8))
@@ -202,15 +203,17 @@ class Parametres(Gtk.Application):
         """Arrivée depuis la recherche : le réglage dont le titre correspond est surligné et amené à l'écran."""
         def chercher(w):
             while w:
-                if w.has_css_class("reglage-titre") and q in sans_accents(w.get_text().lower()): return w
+                if (w.has_css_class("reglage-titre") or w.has_css_class("groupe-titre")) and q in sans_accents(w.get_text().lower()): return w
                 r = chercher(w.get_first_child())
                 if r: return r
                 w = w.get_next_sibling()
         lb = chercher(contenu.get_first_child()); row = lb
         while row and not row.has_css_class("reglage"): row = row.get_parent()
+        row = row or lb     # un titre de groupe : on l'amène à l'écran sans le surligner
         if not row: return False
         ok, pt = row.compute_point(contenu, Graphene.Point())
         if ok: self.defil.get_vadjustment().set_value(max(0, pt.y - 80))
+        if row is lb: return False
         row.add_css_class("trouve"); row.grab_focus()
         GLib.timeout_add(2200, lambda: (row.remove_css_class("trouve"), False)[1])
         return False
@@ -221,9 +224,9 @@ class Parametres(Gtk.Application):
     def rechercher(self, e):
         q = e.get_text().strip().lower()
         if not q:
-            self.aller("accueil"); return
+            self.resultats = []; self.aller("accueil"); return
         q = sans_accents(q)
-        res = [x for x in INDEX if q in sans_accents(x[1] + " " + x[4])]
+        res = self.resultats = [x for x in INDEX if q in sans_accents(x[1] + " " + x[4])]
         vider(self.fil); self.fil.append(label("Résultats pour « %s »" % e.get_text().strip(), "page-titre"))
         c = boite(True, 4, margin_start=40, margin_end=40, margin_bottom=40)
         if not res: c.append(label("Aucun paramètre trouvé.", "attenue"))
