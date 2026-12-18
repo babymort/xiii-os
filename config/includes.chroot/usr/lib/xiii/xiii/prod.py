@@ -116,6 +116,16 @@ class Carte_activite(Gtk.DrawingArea):
         return True
 
 
+def placer(occ, n, w, h):
+    """Première position (rangée par rangée) où une carte w × h tient dans une grille de n colonnes ; occ = cases prises."""
+    y = 0
+    while True:
+        for x in range(n - w + 1):
+            if not any((x + a, y + b) in occ for a in range(w) for b in range(h)):
+                occ.update((x + a, y + b) for a in range(w) for b in range(h)); return x, y
+        y += 1
+
+
 def initiales(t):
     m = [x for x in (t or "").replace("-", " ").replace("_", " ").split() if x]
     return ("".join(x[0] for x in m[:2]) or "XIII").upper()
@@ -195,7 +205,7 @@ class Production:
         return 5 if w >= 1700 else 4 if w >= 1100 else 2
 
     def touche(self, _c, kv, _code, st):
-        """N : nouveau · / : rechercher un outil · Espace : minuteur (hors des champs de saisie)."""
+        """N : nouveau · / : rechercher un outil · Espace : minuteur · E : personnaliser (hors des champs de saisie)."""
         from gi.repository import Gdk
         f = self.V.corps.get_root().get_focus() if self.V.corps.get_root() else None
         if isinstance(f, (Gtk.Text, Gtk.TextView, Gtk.Entry)) or st & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK): return False
@@ -205,6 +215,8 @@ class Production:
             else: self.recherche.grab_focus()
             return True
         if kv == Gdk.KEY_space and self.pile.get_visible_child_name() == "accueil" and getattr(self, "session_basculer", None): self.session_basculer(); return True
+        if kv in (Gdk.KEY_e, Gdk.KEY_E) and self.pile.get_visible_child_name() == "accueil":
+            self.edition = not getattr(self, "edition", False); self.remplir_accueil(); return True
         return False
 
     # ------------------------------------------------------------------ colonne de navigation
@@ -303,49 +315,111 @@ class Production:
         self.maj_comptes(); self.garder_page(k)
 
     # ------------------------------------------------------------------ tableau de bord
+    # ------------------------------------------------------------------ tableau de bord : cartes, disposition personnalisable
+    def preparer(self):
+        """Données lues une fois par affichage, partagées par les cartes."""
+        self.T = self.d.taches(); self.ouv = [t for t in self.T if t.get("statut") != "fait"]
+        self.dues = self.factures_dues(); self.j = self.prochain_tournage(); self.pj = self.sh.cfg.get("projet_actif") or ""
+
+    def sous_titre(self):
+        s = ["%d tâche%s à faire" % (len(self.ouv), "s" if len(self.ouv) > 1 else "")]
+        if self.dues: s.append("%d facture%s en attente" % (len(self.dues), "s" if len(self.dues) > 1 else ""))
+        if self.j is not None: s.append("tournage aujourd'hui" if self.j == 0 else "tournage dans %d jour%s" % (self.j, "s" if self.j > 1 else ""))
+        return " · ".join(s)
+
+    def boutons(self):
+        return [bouton("Suite XIII", "layout-grid", "fantome", rappel=lambda: self.V.ouvrir("suite", "index", "Suite XIII", None)), self.menu_nouveau()]
+
+    def specs(self):
+        """Cartes du mode : (identifiant, titre, fabrique, largeur sur 4 colonnes, hauteur en rangées)."""
+        return [("jour", "Date et avancement", lambda: self.c_jour(self.T, self.j), 1, 1), ("vider", "Vider sa tête", self.c_vider, 2, 1),
+                ("session", "Session", lambda: self.c_session(self.ouv), 1, 1), ("semaine", "Cette semaine", lambda: self.c_semaine(self.T), 3, 1),
+                ("orbite", "Ma journée", self.c_orbite, 1, 1), ("a_faire", "À faire", lambda: self.c_a_faire(self.T, self.ouv), 2, 2),
+                ("habitudes", "Habitudes", self.c_habitudes, 1, 1), ("projet", "Projet", lambda: self.c_projet(self.pj, self.dues), 1, 3),
+                ("activite", "Activité", self.c_activite, 1, 1), ("recents", "Récents", self.c_recents, 3, 1),
+                ("tableaux", "Tableaux", self.c_tableaux, 1, 1), ("objectifs", "Objectifs et mémos", self.c_objectifs, 1, 1),
+                ("plan", "Plan de travail", self.c_plan, 1, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
+
+    def zone(self):
+        z = self.V.zone_fenetres(); z.add_css_class("w-carte"); return z
+
+    def disposition(self):
+        """Disposition du mode pour le projet actif : ordre, cartes masquées, tailles (gardée dans le dossier du projet)."""
+        return self.d.lire("disposition", {}).setdefault(self.mode, {"ordre": [], "masquees": [], "tailles": {}})
+
+    def changer_disposition(self, fn):
+        D = self.disposition(); fn(D); self.d.ecrire("disposition"); self.remplir_accueil()
+
     def remplir_accueil(self):
-        """Grille de 4 colonnes : chaque carte occupe 1 à 4 colonnes (hauteurs alignées par rangée)."""
+        """Cartes posées dans une grille de 2, 4 ou 5 colonnes, chacune à la première place libre (comme un jeu de briques)."""
         from . import theme
         self.p = theme.palette(self.sh.cfg); self.sur_encre = self.p.get("sur_encre") or theme.sur_accent(self.p["accent"])
-        pj = self.sh.cfg.get("projet_actif") or ""
+        self.preparer(); edition = getattr(self, "edition", False)
         v = boite(True, 20, margin_start=36, margin_end=36, margin_top=28, margin_bottom=36)
-        v.append(label("PRODUCTION  /  VUE D'ENSEMBLE", "fil"))
-        h = boite(False, 12); c = boite(True, 4, hexpand=True); c.append(label(pj or "Production", "grand-titre", ellipsize=True))
-        T = self.d.taches(); ouv = [t for t in T if t.get("statut") != "fait"]; dues = self.factures_dues(); j = self.prochain_tournage()
-        sous = ["%d tâche%s à faire" % (len(ouv), "s" if len(ouv) > 1 else "")]
-        if dues: sous.append("%d facture%s en attente" % (len(dues), "s" if len(dues) > 1 else ""))
-        if j is not None: sous.append("tournage aujourd'hui" if j == 0 else "tournage dans %d jour%s" % (j, "s" if j > 1 else ""))
-        c.append(label(" · ".join(sous), "attenue")); h.append(c)
-        h.append(bouton("Suite XIII", "layout-grid", "fantome", rappel=lambda: self.V.ouvrir("suite", "index", "Suite XIII", None)))
-        h.append(self.menu_nouveau())
-        v.append(h)
-        g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
-        place = lambda w, x, y, l=1, h_=1: w and g.attach(w, x, y, l, h_)
-        opt = [x for x in (self.c_tableaux(), self.c_objectifs(), self.c_plan()) if x]
-        z = self.V.zone_fenetres(); z.add_css_class("w-carte")
+        perso = bouton("Terminé" if edition else "Personnaliser", "check" if edition else "layout-dashboard", "pilule" if edition else "fantome",
+                       role=self.sur_encre if edition else "t", rappel=lambda: (setattr(self, "edition", not edition), self.remplir_accueil()))
+        perso.set_tooltip_text("Déplacer, agrandir ou masquer les cartes de ce tableau de bord (E)")
+        self.tete(v, self.sous_titre(), list(self.boutons()) + [perso])
+        S_ = self.specs(); par = self._par = {s[0]: s for s in S_}; D = self.disposition()
+        ordre = [i for i in D["ordre"] if i in par] + [s[0] for s in S_ if s[0] not in D["ordre"]]
+        cachees = [i for i in ordre if i in D["masquees"]]
+        if edition: v.append(self.barre_edition(cachees, par))
         self.cols = n = self.nb_colonnes()
-        if n == 5:                              # grand écran
-            place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0); place(self.c_habitudes(), 4, 0)
-            place(self.c_semaine(T), 0, 1, 4); place(self.c_orbite(), 4, 1)
-            place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_activite(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 2); place(self.c_recents(), 4, 2, 1, 2)
-            for k, w in enumerate(opt): place(w, 2, 3) if k == 0 else place(w, k - 1, 4)
-            place(z, 0, 5, 5)
-        elif n == 4:
-            place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
-            place(self.c_semaine(T), 0, 1, 3); place(self.c_orbite(), 3, 1)
-            place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
-            place(self.c_activite(), 2, 3)
-            place(self.c_recents(), 0, 4, 3)
-            for k, w in enumerate(opt): place(w, k, 5)
-            place(z, 0, 6, 4)
-        else:                                   # petit écran (T420 en 1366×768) : 2 colonnes
-            place(self.c_jour(T, j), 0, 0); place(self.c_session(ouv), 1, 0)
-            place(self.c_vider(), 0, 1, 2); place(self.c_semaine(T), 0, 2, 2); place(self.c_a_faire(T, ouv), 0, 3, 2); place(self.c_orbite(), 0, 10, 2)
-            place(self.c_habitudes(), 0, 4); place(self.c_activite(), 1, 4)
-            place(self.c_projet(pj, dues), 0, 5); place(self.c_recents(), 1, 5)
-            for k, w in enumerate(opt): place(w, k % 2, 6 + k // 2)
-            place(z, 0, 9, 2)
+        g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
+        occ = set()
+        for i in ordre:
+            if i in cachees: continue
+            _i, titre, fab, w, h = par[i]; w, h = D["tailles"].get(i, [w, h])
+            w = max(1, min(n, w if n != 2 else (2 if w >= 2 else 1)))
+            c = fab()
+            if not c: continue
+            if edition: c = self.cadre_edition(i, titre, c, ordre)
+            x, y = placer(occ, n, w, h); g.attach(c, x, y, w, h)
         self.accueil.set_child(v)
+
+    def barre_edition(self, cachees, par):
+        b = boite(True, 10, "w-note")
+        h = boite(False, 8); h.append(ico("move", 16, "d"))
+        h.append(label("Glissez une carte sur une autre pour l'y placer, ou utilisez ses boutons. La disposition est gardée pour ce projet.", "petit", wrap=True, hexpand=True))
+        h.append(bouton("Disposition d'origine", "rotate-ccw", "fantome", rappel=lambda: self.changer_disposition(lambda D: D.update(ordre=[], masquees=[], tailles={}))))
+        b.append(h)
+        if cachees:
+            r = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8, column_spacing=6, row_spacing=6)
+            r.append(label("Masquées :", "petit", "attenue", valign=Gtk.Align.CENTER))
+            for i in cachees:
+                r.append(bouton(par[i][1], "plus", "w-puce", taille=14, rappel=lambda i=i: self.changer_disposition(lambda D: D["masquees"].remove(i))))
+            b.append(r)
+        return b
+
+    def cadre_edition(self, i, titre, c, ordre):
+        """Carte en mode édition : boutons (déplacer, taille, masquer) et glisser-déposer sur une autre carte."""
+        from gi.repository import Gdk
+        ov = Gtk.Overlay(); ov.set_child(c); ov.add_css_class("w-edition")
+        par = self._par
+        def taille(dw, dh):
+            def f(D):
+                w, h = D["tailles"].get(i, list(par[i][3:5])); D["tailles"][i] = [max(1, min(4, w + dw)), max(1, min(3, h + dh))]
+            self.changer_disposition(f)
+        def bouger(k):
+            def f(D):
+                L = list(ordre); a = L.index(i); b = max(0, min(len(L) - 1, a + k)); L.insert(b, L.pop(a)); D["ordre"] = L
+            self.changer_disposition(f)
+        bx = boite(False, 2, "w-outils-edition", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=10, margin_end=10)
+        for ic, tip, fn in (("arrow-left", "Avancer", lambda: bouger(-1)), ("arrow-right", "Reculer", lambda: bouger(1)),
+                            ("minus", "Moins large", lambda: taille(-1, 0)), ("plus", "Plus large", lambda: taille(1, 0)),
+                            ("chevron-up", "Moins haute", lambda: taille(0, -1)), ("chevron-down", "Plus haute", lambda: taille(0, 1)),
+                            ("eye-off", "Masquer", lambda: self.changer_disposition(lambda D: D["masquees"].append(i)))):
+            bx.append(bouton(None, ic, "plat", taille=14, tip="%s « %s »" % (tip, titre), rappel=fn))
+        ov.add_overlay(bx)
+        src = Gtk.DragSource(actions=Gdk.DragAction.MOVE); src.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(i)); ov.add_controller(src)
+        dst = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
+        def deposer(_t, v, *_):
+            if v == i or v not in ordre: return False
+            def f(D):
+                L = list(ordre); L.remove(v); L.insert(L.index(i), v); D["ordre"] = L
+            GLib.idle_add(lambda: (self.changer_disposition(f), False)[1]); return True
+        dst.connect("drop", deposer); ov.add_controller(dst)
+        return ov
 
     def largeur(self):
         """Largeur utile du tableau de bord : celle de la pile si elle est déjà affichée, sinon l'écran moins la colonne."""

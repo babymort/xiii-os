@@ -25,29 +25,10 @@ class Bord(Production):
     def nb_colonnes(self):
         return min(4, super().nb_colonnes())
 
-    def disposer(self, v, cartes):
-        """cartes : [(widget, largeur sur 4)] ; rangées remplies de gauche à droite, largeurs ramenées à la grille (2 ou 4 colonnes)."""
-        self.cols = n = self.nb_colonnes()
-        g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
-        x = y = 0
-        for w, l in cartes:
-            if not w: continue
-            l = max(1, min(n, l if n == 4 else (2 if l >= 2 else 1)))
-            if x + l > n: x, y = 0, y + 1
-            g.attach(w, x, y, l, 1); x += l
-        return g
-
-    def remplir_accueil(self):
-        v = boite(True, 20, margin_start=36, margin_end=36, margin_top=28, margin_bottom=36)
-        self.tete(v, self.sous_titre(), self.boutons())
-        self.disposer(v, self.cartes())
-        self.accueil.set_child(v)
+    def preparer(self): pass
 
     def boutons(self):
         return [bouton("Tous les outils", "layout-grid", "fantome", rappel=lambda: self.aller("tableau"))]
-
-    def zone(self):
-        z = self.V.zone_fenetres(); z.add_css_class("w-carte"); return z
 
     # --- page « Tous les outils » : tuiles et applis épinglées au mode
     def p_outils(self, mode):
@@ -118,10 +99,12 @@ class Fiction(Bord):
         S_ = j.get("scenes") or []; f = len(self.faites(j))
         return "Jour %s · %s · %d séquence%s, %d tournée%s" % (j.get("n", "?"), self.quand(j.get("date") or ""), len(S_), "s" if len(S_) > 1 else "", f, "s" if f > 1 else "")
 
-    def cartes(self):
-        return [(self.c_timecode(), 2), (self.c_journee(), 2),
-                (self.c_session([], "Minuteur de scène", (self.prochaine() or {}).get("titre")), 1), (self.c_widget("meteo"), 1), (self.c_notes(), 2),
-                (self.c_principaux(), 4), (self.c_widget("offload"), 2), (self.c_widget("jour"), 2), (self.zone(), 4)]
+    def specs(self):
+        return [("timecode", "Timecode", self.c_timecode, 2, 1), ("journee", "Journée de tournage", self.c_journee, 2, 1),
+                ("minuteur", "Minuteur de scène", lambda: self.c_session([], "Minuteur de scène", (self.prochaine() or {}).get("titre")), 1, 1),
+                ("meteo", "Météo", lambda: self.c_widget("meteo"), 1, 1), ("notes", "Notes du plateau", self.c_notes, 2, 1),
+                ("outils", "Outils du plateau", self.c_principaux, 4, 1), ("copies", "Copie des rushes", lambda: self.c_widget("offload"), 2, 1),
+                ("jour", "Journée", lambda: self.c_widget("jour"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def journee(self):
         """Journée du plan de travail PLANO : aujourd'hui, sinon la prochaine, sinon la dernière."""
@@ -190,11 +173,11 @@ class Multicam(Bord):
     def sous_titre(self):
         return "Émission en cours depuis %s" % self.duree(self.ecoule()) if CHRONO["debut"] else "Régie prête"
 
-    def cartes(self):
-        return [(self.c_timecode(), 2), (self.c_chrono(), 1), (self.c_regie(), 1),
-                (self.c_principaux(), 4), (self.c_melangeur(), 4),
-                (self.c_widget("conducteur"), 2), (self.c_widget("ndi"), 1), (self.c_stockage(), 1),
-                (self.c_widget("duo"), 2), (self.zone(), 4)]
+    def specs(self):
+        return [("timecode", "Timecode", self.c_timecode, 2, 1), ("chrono", "Chrono d'émission", self.c_chrono, 1, 1), ("regie", "Régie", self.c_regie, 1, 1),
+                ("outils", "Outils du plateau", self.c_principaux, 4, 1), ("melangeur", "Mélangeur réseau", self.c_melangeur, 4, 1),
+                ("conducteur", "Conducteur", lambda: self.c_widget("conducteur"), 2, 1), ("ndi", "Sources NDI", lambda: self.c_widget("ndi"), 1, 1),
+                ("stockage", "Enregistreurs", self.c_stockage, 1, 1), ("duo", "Réseau", lambda: self.c_widget("duo"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     @staticmethod
     def ecoule():
@@ -347,13 +330,19 @@ class Backup(Bord):
         en = sum(1 for t in self.B.transferts if t["etat"] in ("copie", "verification"))
         return ("%d transfert%s en cours" % (en, "s" if en > 1 else "")) if en else ("Déchargement automatique activé" if self.B.auto else "Branchez une carte pour commencer")
 
-    def cartes(self):
-        V = self.V
-        sup = self.carte("Supports branchés"); V.zone_supports = boite(True, 8); sup.append(V.zone_supports)
-        tr = self.carte("Transferts"); V.zone_transferts = boite(True, 8); tr.append(V.zone_transferts)
-        V._sig_backup = None
-        return [(self.c_reglage(), 2), (self.c_destination(), 2), (sup, 4), (tr, 4), (self.c_apres(), 2), (self.c_renommer(), 2),
-                (self.c_widget("offload"), 2), (self.c_arbre(), 2)]
+    def specs(self):
+        self.V._sig_backup = None
+        self.V.zone_supports = boite(True, 8); self.V.zone_transferts = boite(True, 8)       # toujours là, même si la carte est masquée
+        return [("transfert", "Transfert", self.c_reglage, 2, 1), ("destinations", "Destinations", self.c_destination, 2, 1),
+                ("supports", "Supports branchés", lambda: self.c_zone("Supports branchés", self.V.zone_supports), 4, 1),
+                ("transferts", "Transferts", lambda: self.c_zone("Transferts", self.V.zone_transferts), 4, 1),
+                ("apres", "Après le déchargement", self.c_apres, 2, 1), ("renommer", "Renommer en lot", self.c_renommer, 2, 1),
+                ("historique", "Copie des rushes", lambda: self.c_widget("offload"), 2, 1), ("contenu", "Contenu de la copie", self.c_arbre, 2, 1)]
+
+    def c_zone(self, titre, z):
+        c = self.carte(titre)
+        if z.get_parent(): z.get_parent().remove(z)
+        c.append(z); return c
 
     def c_renommer(self):
         """Renommer en lot les rushes déchargés (dernier transfert terminé, ou la copie principale)."""
@@ -452,9 +441,11 @@ class Creation(Bord):
         from . import apps
         return [(t, c, [o for o in L if o[0] != "app" or apps.par_id(o[1])]) for t, c, L in CREATION]
 
-    def cartes(self):
-        D = [(self.c_discipline(t, coul, L), 1) for t, coul, L in self.disciplines() if L]
-        return [(self.c_recents_fichiers(), 2), (self.c_code(), 2), (self.c_session([], "Session de création", "Travail libre"), 1), (self.c_widget("media"), 1)] + D + [(self.zone(), 4)]
+    def specs(self):
+        D = [("d-" + t, t, lambda t=t, coul=coul, L=L: self.c_discipline(t, coul, L), 1, 1) for t, coul, L in self.disciplines() if L]
+        return [("reprendre", "Reprendre", self.c_recents_fichiers, 2, 1), ("code", "Atelier de code", self.c_code, 2, 1),
+                ("session", "Session de création", lambda: self.c_session([], "Session de création", "Travail libre"), 1, 1),
+                ("lecture", "Lecture en cours", lambda: self.c_widget("media"), 1, 1)] + D + [("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def c_discipline(self, titre, coul, L):
         from .modes import icone_outil
@@ -502,8 +493,9 @@ class Gaming(Bord):
         try: return [(d, sorted(f for f in os.listdir(os.path.join(base, d)) if not f.startswith("."))) for d in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base, d))]
         except OSError: return []
 
-    def cartes(self):
-        return [(self.c_console(), 2), (self.c_bibliotheque(), 2), (self.c_lanceurs(), 2), (self.c_widget("systeme"), 2), (self.zone(), 4)]
+    def specs(self):
+        return [("console", "Console XIII", self.c_console, 2, 1), ("bibliotheque", "Bibliothèque", self.c_bibliotheque, 2, 1),
+                ("lanceurs", "Lanceurs", self.c_lanceurs, 2, 1), ("systeme", "Système", lambda: self.c_widget("systeme"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def c_console(self):
         c = boite(True, 12, "w-carte")

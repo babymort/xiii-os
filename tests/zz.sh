@@ -220,6 +220,13 @@ for pg in organiser memos taches objectifs contacts materiel budget tableau plan
   python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
   python3 -c "$CFG"'config.modifier(production_page="'$pg'", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-$pg.png
 done
+echo "== Tableau de bord personnalisable" >> $R
+D=/root/XIII/Test/.studio/disposition.json
+echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
+python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-perso.png
+wtype e; sleep 1.5; grim -s 0.5 /out/production-edition.png; wtype e; sleep 1
+python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; rm -f $D
+grep -q "prod.py" /out/shell.log && echo "PLANTAGE  tableau de bord personnalisable" >> $R || echo "OK        tableau de bord personnalisable : disposition du projet appliquée, mode édition (E) sans erreur" >> $R
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studionuit")'; sleep 2
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-accueil-nuit.png
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sleep 2

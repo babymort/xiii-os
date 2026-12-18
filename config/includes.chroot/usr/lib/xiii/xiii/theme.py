@@ -294,6 +294,9 @@ button.w-outil:hover {{ background: {survol}; }}
 .w-code, .w-code text {{ font-family: "{p['mono']}", monospace; font-size: 13px; }}
 .w-console, .w-console text {{ background: {carte2}; font-family: "{p['mono']}", monospace; font-size: 12px; border-radius: 12px; }}
 .w-note textview, .w-note textview text, .w-carte > scrolledwindow textview.w-saisie text {{ background: transparent; color: {p['texte']}; }}
+.w-edition > .w-carte {{ border: 1.5px dashed alpha({p['texte']}, .35); }}
+.w-outils-edition {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 999px; padding: 2px 4px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }}
+.w-outils-edition button {{ min-height: 28px; min-width: 28px; padding: 0; border-radius: 999px; }}
 .w-alerte {{ color: {rouge}; font-weight: 600; }}
 .w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
 .w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}
