@@ -371,7 +371,7 @@ button.tb.actif, button.tb.ouvert {{ background: {p['survol']}; }}
 button.tb, button.hb {{ border-radius: 999px; }}
 /* Alt + Espace façon Spotlight */
 .lanceur {{ border-radius: 22px; padding: 14px; }}
-.lanceur-spotlight .lanceur-champ, .lanceur-champ {{ font-size: 22px; min-height: 52px; background: transparent; border: none; box-shadow: none; }}
+.lanceur-spotlight .lanceur-champ, .lanceur-champ, .lanceur-champ:focus-within {{ font-size: 22px; min-height: 52px; background: transparent; border: none; box-shadow: none; outline: none; }}
 .lanceur-liste row:selected {{ background: alpha({p['texte']}, .07); }}
 .lanceur-section {{ font-family: "{p['mono']}", monospace; font-size: 10px; letter-spacing: 1.6px; color: {p['attenue']}; }}
 .lanceur-apercu {{ border-radius: 22px; }}
