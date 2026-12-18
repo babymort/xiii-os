@@ -43,4 +43,5 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Mode Production : `prod.py` (classe `Production`, cartes `c_*`, `Anneau`, `Carte_activite`, `SESSION`) ; `modes.VueMode.v_production` ne fait que l'appeler.
 - Activité du tableau de bord : `~/XIII/<projet>/.studio/activite.json` (date → nombre d'actions).
 - Fiction, Multicam, Backup : `bords.py` (classes `Fiction`, `Multicam`, `Backup` héritées de `prod.Production`) ; page gardée par mode dans `mode_pages`.
-- Suite prévue : phase R de la feuille de route (lots 4 et 5). Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.
+- Création, Gaming : `bords.Creation`, `bords.Gaming`. Mélangeur réseau : `melangeur.py` (xiii-melangeur, état et commandes dans $XDG_RUNTIME_DIR). Renommer en lot : `renommage.py` (logique) + `renommer.py` (fenêtre).
+- Suite prévue : tableau de bord personnalisable (lot 4), puis lot 5. Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.

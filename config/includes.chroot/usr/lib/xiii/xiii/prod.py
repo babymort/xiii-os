@@ -326,13 +326,13 @@ class Production:
         self.cols = n = self.nb_colonnes()
         if n == 5:                              # grand écran
             place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0); place(self.c_habitudes(), 4, 0)
-            place(self.c_semaine(T), 0, 1, 3); place(self.c_orbite(), 3, 1); place(self.c_orbite(), 4, 1)
+            place(self.c_semaine(T), 0, 1, 4); place(self.c_orbite(), 4, 1)
             place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_activite(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 2); place(self.c_recents(), 4, 2, 1, 2)
             for k, w in enumerate(opt): place(w, 2, 3) if k == 0 else place(w, k - 1, 4)
             place(z, 0, 5, 5)
         elif n == 4:
             place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
-            place(self.c_semaine(T), 0, 1, 4)
+            place(self.c_semaine(T), 0, 1, 3); place(self.c_orbite(), 3, 1)
             place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
             place(self.c_activite(), 2, 3)
             place(self.c_recents(), 0, 4, 3)
