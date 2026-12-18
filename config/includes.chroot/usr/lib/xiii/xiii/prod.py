@@ -100,7 +100,9 @@ def euros(x):
 
 
 class Production:
-    """Construit la vue Production dans VueMode (V) : colonne + pages."""
+    """Construit la vue Production dans VueMode (V) : colonne + pages.
+    Les autres modes (bords.py) en héritent : ils changent SECTIONS, NOM, pages(), remplir_accueil() et maj_comptes()."""
+    SECTIONS = SECTIONS; NOM = "Production"
 
     def __init__(self, V, mode):
         self.V = V; self.sh = V.shell; self.mode = mode; self.items = {}; self.comptes = {}; self.textes = []; self.etroite = None; self.cols = 0
@@ -114,14 +116,38 @@ class Production:
         self.pile = V.pile = Gtk.Stack(hexpand=True, vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
         tout.append(self.pile)
         self.accueil = Gtk.ScrolledWindow(vexpand=True, hexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); self.pile.add_named(self.accueil, "accueil")
+        self.pages(V, mode)
+        k = self.page_gardee()
+        self.aller(k if k in self.items else "accueil")
+        GLib.timeout_add(700, self.surveiller_taille)
+        kc = Gtk.EventControllerKey(); kc.connect("key-pressed", self.touche); V.corps.add_controller(kc)
+
+    def pages(self, V, mode):
         for k in ("organiser", "memos", "taches", "objectifs", "contacts", "materiel", "budget", "factures"): self.pile.add_named(self.studio.page(k), k)
         self.pile.add_named(V.p_tableau(mode), "tableau")
         self.pile.add_named(V.p_widgets(["jour", "plan", "compte", "meteo", "calendrier"]), "planning")
         self.pile.add_named(V.p_widgets(["projet", "offload", "systeme", "conducteur"]), "direct")
-        k = self.sh.cfg.get("production_page")
-        self.aller(k if k in self.items else "accueil")
-        GLib.timeout_add(700, self.surveiller_taille)
-        kc = Gtk.EventControllerKey(); kc.connect("key-pressed", self.touche); V.corps.add_controller(kc)
+
+    def page_gardee(self):
+        return self.sh.cfg.get("production_page") if self.mode == "production" else (self.sh.cfg.get("mode_pages") or {}).get(self.mode)
+
+    def garder_page(self, k):
+        if self.mode == "production":
+            if self.sh.cfg.get("production_page") != k: config.modifier(_histo=False, production_page=k)
+        else:
+            d = dict(self.sh.cfg.get("mode_pages") or {})
+            if d.get(self.mode) != k: d[self.mode] = k; config.modifier(_histo=False, mode_pages=d)
+
+    def tete(self, v, sous, boutons=()):
+        """Fil d'Ariane, grand titre (projet ou mode), sous-titre et boutons à droite."""
+        from . import theme
+        self.p = theme.palette(self.sh.cfg); self.sur_encre = self.p.get("sur_encre") or theme.sur_accent(self.p["accent"])
+        pj = self.sh.cfg.get("projet_actif") or ""
+        v.append(label("%s  /  VUE D'ENSEMBLE" % self.NOM.upper(), "fil"))
+        h = boite(False, 12); c = boite(True, 4, hexpand=True); c.append(label(pj or self.NOM, "grand-titre", ellipsize=True))
+        c.append(label(sous, "attenue")); h.append(c)
+        for b in boutons: h.append(b)
+        v.append(h)
 
     # ------------------------------------------------------------------ taille et clavier
     def surveiller_taille(self):
@@ -162,7 +188,7 @@ class Production:
         # en-tête : projet en cours (clic = changer de projet)
         tete = Gtk.Button(); tete.add_css_class("prod-espace"); tete.set_tooltip_text("Changer de projet")
         h = boite(False, 10); h.append(self.pastille(initiales(pj)[:2], "prod-logo"))
-        t = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); t.append(label(pj or "Aucun projet", "gras", ellipsize=True)); t.append(label("Production", "petit", "attenue")); h.append(t)
+        t = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); t.append(label(pj or "Aucun projet", "gras", ellipsize=True)); t.append(label(self.NOM, "petit", "attenue")); h.append(t)
         ch = ico("chevrons-up-down", 14, "d"); h.append(ch); self.textes += [t, ch]; tete.set_child(h); tete.connect("clicked", lambda *_: self.sh.menu_projets()); nav.append(tete)
         # recherche : filtre la liste des outils ; Entrée ouvre le premier
         self.recherche = Gtk.SearchEntry(placeholder_text="Rechercher un outil  /", margin_top=12, margin_bottom=4); self.recherche.add_css_class("recherche")
@@ -170,7 +196,7 @@ class Production:
         self.recherche.connect("activate", lambda e: self.ouvrir_premier())
         nav.append(self.recherche); self.textes.append(self.recherche)
         sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); m = boite(True, 1); sc.set_child(m); nav.append(sc)
-        for sec, L in SECTIONS:
+        for sec, L in self.SECTIONS:
             s_ = label(sec, "prod-titre-section"); m.append(s_); self.textes.append(s_)
             for k, ic, n in L: m.append(self.item(k, ic, n))
             if sec == "EN DIRECT":
@@ -178,7 +204,7 @@ class Production:
         s_ = label("OUTILS", "prod-titre-section"); m.append(s_); self.textes.append(s_)
         m.append(self.item("tableau", "layout-grid", "Tous les outils"))
         self.outils = []
-        for t_, i, nom, ic in self.V.outils_prod():
+        for t_, i, nom, ic in self.V.outils_du_mode(self.mode):
             b = Gtk.Button(); b.add_css_class("prod-item"); b.set_tooltip_text(nom); b.update_property([Gtk.AccessibleProperty.LABEL], [nom]); x = boite(False, 10); x.append(icone_outil(t_, i, ic, 18)); l_ = label(nom, hexpand=True, ellipsize=True); x.append(l_); self.textes.append(l_); b.set_child(x)
             b.connect("clicked", lambda _b, t_=t_, i=i, nom=nom, ic=ic: self.V.ouvrir(t_, i, nom, ic)); m.append(b); self.outils.append((nom.lower(), b, (t_, i, nom, ic)))
         # pied : utilisateur et réglages
@@ -248,8 +274,7 @@ class Production:
         if k == "accueil": self.remplir_accueil()
         self.pile.set_visible_child_name(k)
         for kk, b in self.items.items(): (b.add_css_class if kk == k else b.remove_css_class)("actif")
-        self.maj_comptes()
-        if self.sh.cfg.get("production_page") != k: config.modifier(_histo=False, production_page=k)
+        self.maj_comptes(); self.garder_page(k)
 
     # ------------------------------------------------------------------ tableau de bord
     def remplir_accueil(self):
@@ -362,10 +387,10 @@ class Production:
         r.append(bouton("En mémo", None, "fantome", rappel=en_memo)); r.append(bouton("Ranger en tâches", "arrow-right", "pilule", role=self.sur_encre, rappel=en_taches)); c.append(r)
         return c
 
-    def c_session(self, ouv):
-        """Minuteur de session de travail (25, 50 ou 90 min), rattaché à la tâche en cours."""
-        c = self.carte("Session")
-        en = next((t for t in ouv if t.get("statut") == "en_cours"), ouv[0] if ouv else None)
+    def c_session(self, ouv, titre="Session", sujet=None):
+        """Minuteur de session de travail (25, 50 ou 90 min), rattaché à la tâche en cours (ou au sujet donné)."""
+        c = self.carte(titre)
+        en = next((t for t in ouv if t.get("statut") == "en_cours"), ouv[0] if ouv else None) or ({"titre": sujet} if sujet else None)
         S_ = SESSION
         an = Anneau(0, "", "", self.p, 110); an.set_halign(Gtk.Align.CENTER); c.append(an)
         nom = label((en or {}).get("titre") or "Travail libre", "petit", "attenue", xalign=.5, ellipsize=True); c.append(nom)

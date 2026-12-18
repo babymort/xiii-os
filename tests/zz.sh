@@ -226,6 +226,8 @@ python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sle
 wlr-randr --output HEADLESS-1 --custom-mode 1366x768 >/dev/null 2>&1; sleep 1.5          # écran du T420 : colonne réduite aux icônes
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 5; grim /out/production-t420.png
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; wlr-randr --output HEADLESS-1 --custom-mode 1600x900 >/dev/null 2>&1; sleep 2
+for m in fiction multicam backup; do python3 -c "$CFG"'config.modifier(mode_pages={}, mode_bureau="'$m'")'; sleep 4; grim -s 0.5 /out/mode-$m-studio.png; python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; done
+grep -q "bords.py" /out/shell.log && { echo "PLANTAGE  tableaux de bord Fiction / Multicam / Backup"; grep -B2 -A6 "bords.py" /out/shell.log | tail -10; } >> $R || echo "OK        tableaux de bord Fiction, Multicam et Backup affichés sans erreur" >> $R
 grim -s 0.5 /out/bureau-studio.png
 xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4
 python3 -c "$CFG"'config.modifier(lanceur_style="spotlight")'; sleep 0.6; xiii-ctl lanceur; sleep 1; grim -s 0.5 /out/lanceur-studio.png; wtype -k Escape; sleep 0.4

@@ -54,6 +54,8 @@ CREATION = [("2D et illustration", "#f472b6", [("pack", "krita", "Krita", None),
             ("Design et IA", "#f0b378", [("pack", "canvix", "Design XIII", None), ("app", "xiii-ia.desktop", "IA XIII", None), ("app", "xiii-convertir.desktop", "Convertisseur", None),
                                          ("app", "xiii-pipette.desktop", "Pipette", None), ("app", "xiii-polices.desktop", "Polices", None)])]
 OUTILS["creation"] = [o for _c, _k, L in CREATION for o in L]
+OUTILS["backup"] = [("suite", "backupo", "BACKUPO", None), ("app", "xiii-somme.desktop", "Vérifier une copie", None), ("app", "xiii-fichiers.desktop", "Fichiers", None),
+                    ("suite", "dossier", "DOSSIER", None)]
 
 ONGLETS = {"fiction": ["scripto", "callsheeto", "decoup", "cadro"], "multicam": ["conduco", "melango", "graphico", "runo"]}
 WIDGETS = {"production": ["projet", "plan", "meteo", "offload"], "fiction": ["timecode", "jour", "plan", "meteo"], "multicam": ["timecode", "conducteur", "ndi", "duo"]}
@@ -149,7 +151,7 @@ class VueMode:
         vider(self.corps)
         aff = self.shell.cfg.get("modes_affichage", "colonnes")
         if aff in AFFICHAGES_CLES and aff != "colonnes" and mode in ("production", "fiction", "multicam", "creation"): getattr(self, "a_" + aff)(mode)
-        else: getattr(self, "v_" + ("tuiles" if mode in ("fiction", "multicam") else mode))(mode)
+        else: getattr(self, "v_" + mode)(mode)
         self.w.present()
 
     # ----------------------------------------------------------------- 5 affichages au choix (Paramètres › Personnalisation)
@@ -286,58 +288,6 @@ class VueMode:
         self.corps.append(h)
 
     # ----------------------------------------------------------------- Production / Fiction / Multicam
-    def v_tuiles(self, mode):
-        tc = None
-        if mode in ("fiction", "multicam"):
-            tc = label("--:--:--:--", "timecode-geant"); self.entete(mode, tc)
-        else:
-            self.entete(mode)
-        sc = Gtk.ScrolledWindow(vexpand=True); cont = boite(True, 18, margin_start=28, margin_end=28, margin_bottom=24); sc.set_child(cont); self.corps.append(sc)
-        # onglets des outils principaux (un clic : l'outil passe au premier plan, ou s'ouvre)
-        if mode in ONGLETS:
-            ong = boite(False, 6, "onglets-mode")
-            for i in ONGLETS[mode]:
-                b = Gtk.Button(); b.add_css_class("onglet-mode")
-                bx = boite(False, 8); bx.append(icone_outil("suite", i, None, 18)); bx.append(label(i.upper() if i != "callsheeto" else "CALL SHEETO", "gras")); b.set_child(bx)
-                b.connect("clicked", lambda _b, i=i: (self.marquer(ong, _b), lancer_outil("suite", i))); ong.append(b)
-            cont.append(ong)
-        cont.append(self.zone_fenetres())          # applis ouvertes (la barre des tâches est cachée dans ce mode)
-        # tuiles d'outils
-        cont.append(label("Outils", "section"))
-        g = Gtk.FlowBox(max_children_per_line=8, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, homogeneous=True)
-        epingles = self.shell.cfg.get("mode_epingles", {}).get(mode, [])
-        for t, i, nom, ic in OUTILS.get(mode, []) + [("app", e, None, None) for e in epingles]:
-            a = apps.par_id(i) if t == "app" else None
-            if t == "app" and not a and i != "xiii-blackmagic.desktop": continue
-            g.append(self.tuile(mode, t, i, nom or (a.get_display_name() if a else i), ic, i in epingles))
-        plus = Gtk.Button(); plus.add_css_class("tuile-mode"); plus.add_css_class("tuile-plus")
-        pv = boite(True, 8, valign=Gtk.Align.CENTER); pv.append(ico("plus", 34, "d")); pv.append(label("Épingler une app", "petit", "attenue", xalign=0.5)); plus.set_child(pv)
-        plus.connect("clicked", lambda b: self.choisir_app(b, mode)); g.append(plus)
-        cont.append(g)
-        # widgets utiles
-        from .widgets import Tableau
-        tb = Tableau(self.shell); self.tb = tb
-        cont.append(label("En direct", "section"))
-        gw = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, homogeneous=True)
-        for k in WIDGETS.get(mode, []):
-            fn = getattr(tb, "w_" + k, None)
-            if fn:
-                try: gw.append(fn())
-                except Exception as e: gw.append(tb.carte(k, k, "circle-alert", label(str(e), "attenue", "petit", wrap=True)))
-        cont.append(gw)
-        def tic():
-            try: tb.tic()
-            except Exception: pass
-            if tc is not None:
-                from . import ltc
-                t = ltc.lire_partage(1.0)
-                if not t:
-                    n = time.time(); lt = time.localtime(n); fps = int(self.shell.cfg.get("timecode_fps", 25)) or 25
-                    t = "%02d:%02d:%02d:%02d" % (lt.tm_hour, lt.tm_min, lt.tm_sec, int((n % 1) * fps))
-                tc.set_text(t)
-            return True
-        self._src = GLib.timeout_add(80 if tc is not None else 2000, tic); tic()
-
     def marquer(self, ong, b):
         c = ong.get_first_child()
         while c: c.remove_css_class("actif"); c = c.get_next_sibling()
@@ -521,60 +471,18 @@ class VueMode:
         return sc
 
     # ----------------------------------------------------------------- Backup
-    def v_backup(self, mode):
-        from . import backup as B
-        if not self.backup: self.backup = B.Moteur(self.shell)
-        self.entete(mode)
-        corps = boite(False, 18, margin_start=28, margin_end=28, margin_bottom=24, vexpand=True)
-        # arborescence de la destination
-        gauche = boite(True, 8, "panneau"); gauche.set_size_request(340, -1)
-        gauche.append(label("Destination", "section"))
-        dest = self.backup.destination()
-        ld = label(dest.replace(os.path.expanduser("~"), "~"), "petit", "attenue", ellipsize=True); gauche.append(ld)
-        gauche.append(bouton("Changer de destination…", "folder-cog", "fantome", rappel=lambda: self.backup.choisir_destination(lambda: self.recharger())))
-        d2 = self.backup.destination2()
-        gauche.append(label("Deuxième copie", "section"))
-        gauche.append(label(d2.replace(os.path.expanduser("~"), "~") if d2 else "Aucune (une seule copie)", "petit", "attenue", ellipsize=True))
-        r2 = boite(False, 6)
-        r2.append(bouton("Choisir…", "copy-plus", "fantome", rappel=lambda: self.backup.choisir_destination2(lambda: self.recharger())))
-        if d2: r2.append(bouton("Retirer", "x", "plat", rappel=lambda: (config.modifier(backup_destination2=""), self.recharger())))
-        gauche.append(r2)
-        gauche.append(label("Après le déchargement", "section"))
-        c = self.shell.cfg
-        for cle, txt in (("backup_vers_suite", "Envoyer le rapport à BACKUPO et DOSSIER"), ("backup_ejecter", "Éjecter la carte si tout est vérifié")):
-            cb = Gtk.CheckButton(label=txt, active=bool(c.get(cle, cle == "backup_vers_suite")))
-            cb.connect("toggled", lambda w, k=cle: config.modifier(_histo=False, **{k: w.get_active()})); gauche.append(cb)
-        px = boite(False, 8); px.append(label("Proxies", "petit", hexpand=True))
-        kinds = ["non", "h264", "prores"]; dd = Gtk.DropDown.new_from_strings(["Aucun", "H.264 540p (léger)", "ProRes Proxy 720p"])
-        dd.set_selected(kinds.index(c.get("backup_proxies", "non")) if c.get("backup_proxies", "non") in kinds else 0)
-        dd.connect("notify::selected", lambda w, *_: config.modifier(_histo=False, backup_proxies=kinds[w.get_selected()])); px.append(dd); gauche.append(px)
-        def journee():
-            f = self.backup.rapport_journee()
-            S.detacher(["notify-send", "-a", "Backup", "-i", "file-text", "Rapport de tournage", ("PDF créé et envoyé à DOSSIER : " + os.path.basename(f)) if f else "Aucun déchargement aujourd'hui."])
-            if f: S.detacher(["xdg-open", f])
-        gauche.append(bouton("Rapport de la journée de tournage", "file-text", "fantome", rappel=journee))
-        gauche.append(label("Destination", "section"))
-        gauche.append(arbre(dest))
-        corps.append(gauche)
-        # supports, transferts, historique
-        droite = boite(True, 12, hexpand=True)
-        reg = boite(False, 10, "panneau")
-        reg.append(label("Nom du transfert", "gras"))
-        en = Gtk.Entry(text=self.backup.nom, placeholder_text="ex. J03_CAM-A", hexpand=True); en.connect("changed", lambda w: self.backup.set_nom(w.get_text())); reg.append(en)
-        reg.append(label("Auto", "petit"))
-        sw = Gtk.Switch(active=self.backup.auto, valign=Gtk.Align.CENTER); sw.connect("notify::active", lambda w, *_: self.backup.set_auto(w.get_active())); reg.append(sw)
-        algos = ["xxh64", "md5", "sha256"]; dd = Gtk.DropDown.new_from_strings(["xxHash64", "MD5", "SHA-256"])
-        dd.set_selected(algos.index(self.backup.algo) if self.backup.algo in algos else 0)
-        dd.connect("notify::selected", lambda d, *_: self.backup.set_algo(algos[d.get_selected()])); reg.append(dd)
-        droite.append(reg)
-        droite.append(label("Supports branchés", "section"))
-        self.zone_supports = boite(True, 8); droite.append(self.zone_supports)
-        droite.append(label("Transferts", "section"))
-        self.zone_transferts = boite(True, 8); droite.append(self.zone_transferts)
-        sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True); sc.set_child(droite); corps.append(sc)
-        self.corps.append(corps)
-        self.backup.vue = self; self.maj_backup()
-        self._src = GLib.timeout_add(500, lambda: (self.maj_backup(), True)[1])
+    def v_fiction(self, mode):
+        """Fiction, Multicam et Backup : même colonne et même grille que Production (bords.py)."""
+        from . import bords
+        self.prod = {"fiction": bords.Fiction, "multicam": bords.Multicam, "backup": bords.Backup}[mode](self, mode)
+        def tic():
+            try: self.tb.tic()
+            except Exception: pass
+            if mode == "backup": self.maj_backup()
+            return True
+        self._src = GLib.timeout_add(500 if mode == "backup" else 2000, tic)
+
+    v_multicam = v_backup = v_fiction
 
     def maj_backup(self):
         if self.mode != "backup" or not self.backup: return
@@ -587,7 +495,7 @@ class VueMode:
         vider(self.zone_supports)
         if not sup: self.zone_supports.append(label("Branchez une carte, un disque ou un SSD : il apparaît ici" + (" et le déchargement démarre seul." if B.auto else "."), "attenue"))
         for s in sup:
-            r = boite(False, 10, "reglage"); r.append(ico("memory-stick" if s["amovible"] else "hard-drive", 22, "c"))
+            r = boite(False, 10, "w-ligne"); r.append(ico("memory-stick" if s["amovible"] else "hard-drive", 22, "d"))
             col = boite(True, 0, hexpand=True); col.append(label(s["nom"], "gras")); col.append(label("%s · %s utilisés" % (s["chemin"], S.humain(s["utilise"])), "petit", "attenue")); r.append(col)
             en_cours = any(t["source"] == s["chemin"] and t["etat"] in ("copie", "verification") for t in B.transferts)
             r.append(bouton("En cours…" if en_cours else "Décharger", "download", "pilule", rappel=lambda s=s: B.demarrer(s)))
@@ -595,7 +503,7 @@ class VueMode:
         vider(self.zone_transferts)
         if not B.transferts: self.zone_transferts.append(label("Aucun transfert pour l'instant.", "attenue"))
         for t in reversed(B.transferts[-8:]):
-            c = boite(True, 6, "carte")
+            c = boite(True, 6, "w-ligne")
             h = boite(False, 8); h.append(ico({"copie": "copy", "verification": "shield-check", "fini": "circle-check", "erreur": "triangle-alert"}[t["etat"]], 18, "c" if t["etat"] != "erreur" else "d"))
             h.append(label("%s → %s" % (t["nom_support"], t["dossier"].replace(os.path.expanduser("~"), "~")), "gras", hexpand=True, ellipsize=True))
             if t["etat"] in ("fini", "erreur") and t.get("pdf"): h.append(bouton(None, "file-text", "plat", tip="Rapport PDF", rappel=lambda p=t["pdf"]: S.detacher(["xdg-open", p])))
@@ -604,7 +512,7 @@ class VueMode:
                                 S.detacher(["xiii-suite", "--dossier"] + [x for x in (t.get("pdf"), t.get("mhl")) if x]))))
             if t["etat"] == "fini": h.append(bouton(None, "folder-open", "plat", tip="Ouvrir le dossier", rappel=lambda d=t["dossier"]: S.detacher(["xiii-fichiers", d])))
             c.append(h)
-            pb = Gtk.ProgressBar(fraction=t["fraction"], show_text=True); pb.set_text(t["texte"]); c.append(pb)
+            pb = Gtk.ProgressBar(fraction=t["fraction"]); pb.add_css_class("w-progres"); c.append(pb); c.append(label(t["texte"], "petit", "attenue", ellipsize=True))
             self.zone_transferts.append(c)
 
     # ----------------------------------------------------------------- Gaming

@@ -284,6 +284,9 @@ def css_prod(p):
 button.w-ligne:hover, button.w-tuile:hover, button.w-kv:hover {{ background: {survol}; }}
 .w-ligne.fait {{ background: transparent; box-shadow: none; border-color: transparent; padding: 6px 14px; }} .w-ligne.fait label {{ color: {p['attenue']}; }}
 .w-tuile {{ border-radius: {r}; padding: 14px 6px 10px 6px; background: {carte2}; border: 1px solid transparent; box-shadow: none; }}
+.w-tc {{ font-family: "{p['mono']}", monospace; font-size: 54px; font-weight: 600; letter-spacing: -1px; }}
+.w-outil {{ border-radius: {r}; padding: 14px 16px; background: {carte2}; border: 1px solid transparent; box-shadow: none; min-height: 64px; }}
+button.w-outil:hover {{ background: {survol}; }}
 .w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
 .w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}
 .accent-texte {{ color: {p['accent_texte']}; }}
