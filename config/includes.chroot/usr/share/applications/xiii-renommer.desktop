@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Renommer en lot
+Comment=Renomme d'un coup tout un dossier de rushes, sons ou photos, avec aperçu et annulation
+Exec=xiii-renommer %F
+Icon=xiii-renommer
+Type=Application
+Categories=Utility;XIII;
+Keywords=rename;bulk;renommer;lot;rushes;

@@ -54,7 +54,7 @@ CREATION = [("2D et illustration", "#f472b6", [("pack", "krita", "Krita", None),
             ("Design et IA", "#f0b378", [("pack", "canvix", "Design XIII", None), ("app", "xiii-ia.desktop", "IA XIII", None), ("app", "xiii-convertir.desktop", "Convertisseur", None),
                                          ("app", "xiii-pipette.desktop", "Pipette", None), ("app", "xiii-polices.desktop", "Polices", None)])]
 OUTILS["creation"] = [o for _c, _k, L in CREATION for o in L]
-OUTILS["backup"] = [("suite", "backupo", "BACKUPO", None), ("app", "xiii-somme.desktop", "Vérifier une copie", None), ("app", "xiii-fichiers.desktop", "Fichiers", None),
+OUTILS["backup"] = [("suite", "backupo", "BACKUPO", None), ("app", "xiii-renommer.desktop", "Renommer en lot", None), ("app", "xiii-somme.desktop", "Vérifier une copie", None), ("app", "xiii-fichiers.desktop", "Fichiers", None),
                     ("suite", "dossier", "DOSSIER", None)]
 
 ONGLETS = {"fiction": ["scripto", "callsheeto", "decoup", "cadro"], "multicam": ["conduco", "melango", "graphico", "runo"]}
@@ -219,16 +219,6 @@ class VueMode:
         self.corps.append(hs)
 
     # ----------------------------------------------------------------- Création
-    def v_creation(self, mode):
-        self.entete(mode)
-        sc = Gtk.ScrolledWindow(vexpand=True); v = boite(True, 18, margin_start=28, margin_end=28, margin_bottom=24); sc.set_child(v); self.corps.append(sc)
-        v.append(self.zone_fenetres())
-        hs = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True); rang = boite(False, 14, valign=Gtk.Align.START); hs.set_child(rang)
-        for titre, couleur, L in CREATION:
-            L = [o for o in L if o[0] != "app" or apps.par_id(o[1])]
-            if L: rang.append(self.colonne(titre, couleur, L, mode))
-        v.append(hs)
-
     # ----------------------------------------------------------------- applis ouvertes (modes sans barre des tâches)
     def zone_fenetres(self):
         """Tuiles des applis ouvertes, tenues à jour quand une fenêtre s'ouvre, se ferme ou change."""
@@ -474,7 +464,7 @@ class VueMode:
     def v_fiction(self, mode):
         """Fiction, Multicam et Backup : même colonne et même grille que Production (bords.py)."""
         from . import bords
-        self.prod = {"fiction": bords.Fiction, "multicam": bords.Multicam, "backup": bords.Backup}[mode](self, mode)
+        self.prod = {"fiction": bords.Fiction, "multicam": bords.Multicam, "backup": bords.Backup, "creation": bords.Creation, "gaming": bords.Gaming}[mode](self, mode)
         def tic():
             try: self.tb.tic()
             except Exception: pass
@@ -482,7 +472,7 @@ class VueMode:
             return True
         self._src = GLib.timeout_add(500 if mode == "backup" else 2000, tic)
 
-    v_multicam = v_backup = v_fiction
+    v_multicam = v_backup = v_creation = v_gaming = v_fiction
 
     def maj_backup(self):
         if self.mode != "backup" or not self.backup: return
@@ -516,24 +506,6 @@ class VueMode:
             self.zone_transferts.append(c)
 
     # ----------------------------------------------------------------- Gaming
-    def v_gaming(self, mode):
-        """Derrière la Console XIII (plein écran) : de quoi la rouvrir si on l'a quittée."""
-        self.entete(mode)
-        v = boite(True, 18, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, vexpand=True)
-        b = Gtk.Button(); b.add_css_class("carte-jeu"); b.set_size_request(420, 280)
-        c = boite(True, 14, valign=Gtk.Align.CENTER); c.append(ico("gamepad-2", 96, "c")); c.append(label("Console XIII", "grand-titre", "titre-astoria", xalign=0.5))
-        c.append(label("Toutes vos consoles à la manette — Entrée pour ouvrir", "attenue", xalign=0.5)); b.set_child(c)
-        b.connect("clicked", lambda *_: S.detacher("xiii-console")); v.append(b)
-        v.append(label("Vos jeux vont dans le dossier Jeux de votre dossier personnel, une console par sous-dossier.", "petit", "attenue", xalign=0.5))
-        self.corps.append(v); GLib.idle_add(lambda: (b.grab_focus(), False)[1])
-        # en mode Gaming, la manette rouvre la console : A (sur cet écran) ou le bouton Accueil (partout)
-        if not getattr(self, "manettes", None):
-            try:
-                from .manette import Manettes
-                self.manettes = Manettes(self.pad)
-            except Exception:
-                self.manettes = None
-
     def pad(self, n):
         if self.mode != "gaming" or n not in ("a", "menu", "accueil"): return
         import subprocess

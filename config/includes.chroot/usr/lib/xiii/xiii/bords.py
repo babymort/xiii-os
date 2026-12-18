@@ -1,8 +1,8 @@
 # OS XIII — modes Fiction, Multicam et Backup en tableaux de bord (refonte Studio, lot 3, déc. 2026).
 # Même colonne et même grille que le mode Production (prod.py), avec les cartes propres à chaque mode.
 # Application développée par Matthieu Lamotte.
-import os, time, shutil, datetime
-from gi.repository import Gtk, GLib
+import os, time, shutil, datetime, json
+from gi.repository import Gtk, GLib, Gio
 from . import config, systeme as S
 from .ui import *
 from .prod import Production, JOURS, MOIS, MOIS_C, Anneau
@@ -192,7 +192,7 @@ class Multicam(Bord):
 
     def cartes(self):
         return [(self.c_timecode(), 2), (self.c_chrono(), 1), (self.c_regie(), 1),
-                (self.c_principaux(), 4),
+                (self.c_principaux(), 4), (self.c_melangeur(), 4),
                 (self.c_widget("conducteur"), 2), (self.c_widget("ndi"), 1), (self.c_stockage(), 1),
                 (self.c_widget("duo"), 2), (self.zone(), 4)]
 
@@ -235,6 +235,80 @@ class Multicam(Bord):
                 b.set_child(x); b.connect("clicked", lambda _b, i=i: lancer_outil("app", i)); c.append(b)
         return c
 
+    def c_melangeur(self):
+        """Mélangeur réseau : un ATEM ou un vMix virtuel que Companion, Tally XIII et les Stream Deck pilotent comme le vrai."""
+        from . import melangeur as M
+        c = self.carte("Mélangeur réseau", droite=label("compatible Companion", "w-id"))
+        corps = boite(True, 10); c.append(corps); sig = [None]
+        def ips():
+            L = []
+            for l in S.out(["ip", "-4", "-o", "addr", "show"], 2).splitlines():
+                p_ = l.split()
+                if len(p_) > 3 and p_[1] != "lo": L.append((p_[3].split("/")[0], p_[1]))
+            return L
+        def arret():
+            vider(corps); R = M.reglages(); e = M.lire_etat()
+            corps.append(label("Créez un mélangeur virtuel sur le réseau : Companion, Tally XIII et les Stream Deck le voient comme un vrai. "
+                               "Pratique pour préparer une régie sans le matériel.", "petit", "attenue", wrap=True))
+            g = Gtk.Grid(column_spacing=12, row_spacing=8)
+            cles = list(M.TYPES); dt = Gtk.DropDown.new_from_strings([M.TYPES[k][0] for k in cles]); dt.set_selected(cles.index(R["type"]) if R["type"] in cles else 0)
+            dt.update_property([Gtk.AccessibleProperty.LABEL], ["Type de mélangeur"])
+            I = ips(); choix = [""] + [a for a, _d in I] + ["autre"]
+            di = Gtk.DropDown.new_from_strings(["Toutes les adresses du PC"] + ["%s (%s)" % x for x in I] + ["Autre adresse…"])
+            di.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse IP du mélangeur"])
+            autre = Gtk.Entry(placeholder_text="ex. 192.168.1.240", visible=False); autre.update_property([Gtk.AccessibleProperty.LABEL], ["Autre adresse IP"])
+            if R["ip"] in choix: di.set_selected(choix.index(R["ip"]))
+            elif R["ip"]: di.set_selected(len(choix) - 1); autre.set_text(R["ip"]); autre.set_visible(True)
+            di.connect("notify::selected", lambda w, *_: autre.set_visible(choix[w.get_selected()] == "autre"))
+            g.attach(label("Type", "w-cle"), 0, 0, 1, 1); g.attach(dt, 1, 0, 1, 1)
+            g.attach(label("Adresse IP", "w-cle"), 0, 1, 1, 1); g.attach(di, 1, 1, 1, 1); g.attach(autre, 2, 1, 1, 1)
+            corps.append(g)
+            if e and e.get("erreur"):
+                n_ = boite(False, 10, "w-note"); n_.append(ico("triangle-alert", 16, "d")); n_.append(label(e["erreur"], "petit", wrap=True, hexpand=True)); corps.append(n_)
+                if "n'appartient pas" in e["erreur"] and e.get("ip") not in ("", "toutes"):
+                    dev = (S.out(["ip", "route", "show", "default"], 2).split() + ["", "", "", "", ""])[4]
+                    n_.append(bouton("Ajouter l'adresse", "plus", "fantome", rappel=lambda: S.detacher(["pkexec", "ip", "addr", "add", e["ip"] + "/24", "dev", dev])))
+            def go():
+                ip = choix[di.get_selected()]; ip = autre.get_text().strip() if ip == "autre" else ip
+                R2 = dict(R, type=cles[dt.get_selected()], ip=ip); os.makedirs(os.path.dirname(M.REGLAGES), exist_ok=True); json.dump(R2, open(M.REGLAGES, "w"))
+                S.detacher(["xiii-melangeur", "--type", R2["type"], "--ip", ip]); sig[0] = "lancement"
+            r = boite(False, 8); r.append(bouton("Démarrer le mélangeur", "play", "pilule", role=self.sur_encre, rappel=go)); corps.append(r)
+        def marche(e):
+            vider(corps)
+            ip = e["ip"] if e["ip"] != "toutes" else (ips() or [("127.0.0.1", "")])[0][0]
+            h = boite(False, 10); h.append(boite(False, 0, "w-point", "petit-point", "ok", valign=Gtk.Align.CENTER))
+            h.append(label("%s · en écoute sur %s:%d" % (e["nom_type"], ip, e["port"]), "gras", hexpand=True, ellipsize=True))
+            h.append(bouton("Arrêter", "square", "fantome", rappel=lambda: M.commande("stop"))); corps.append(h)
+            for bus, cle_, cls in (("PROGRAMME", "programme", "pgm"), ("PREVIEW", "preview", "pvw")):
+                r = boite(False, 6); r.append(label(bus, "w-id", width_chars=10, xalign=0, valign=Gtk.Align.CENTER))
+                for i in range(1, e["entrees"] + 1):
+                    nm = e["noms"].get(str(i), "Caméra %d" % i)
+                    b = Gtk.Button(label=str(i), tooltip_text=nm); b.add_css_class("w-bus"); b.update_property([Gtk.AccessibleProperty.LABEL], ["%s : %s" % (bus.capitalize(), nm)])
+                    if e[cle_] == i: b.add_css_class(cls)
+                    b.connect("clicked", lambda _b, i=i, k=cls: M.commande("%s %d" % (k, i))); r.append(b)
+                corps.append(r)
+            r = boite(False, 8)
+            for n_, k in (("CUT", "cut"), ("AUTO", "auto"), ("NOIR", "noir")):
+                b = Gtk.Button(label=n_); b.add_css_class("w-bus"); b.add_css_class("large")
+                if (k == "auto" and e["transition"]) or (k == "noir" and e["noir"]): b.add_css_class("pgm")
+                b.connect("clicked", lambda _b, k=k: M.commande(k)); r.append(b)
+            corps.append(r)
+            fam = "Blackmagic: ATEM" if e["famille"] == "atem" else "Studio Coast: vMix"
+            n_ = boite(False, 10, "w-note"); n_.append(ico("info", 16, "d"))
+            n_.append(label("Dans Companion : ajoutez une connexion « %s » vers %s. Tally XIII s'y branche de la même façon." % (fam, ip), "petit", wrap=True, hexpand=True)); corps.append(n_)
+            cl = e.get("clients") or []
+            corps.append(label(("Connectés : " + ", ".join(cl)) if cl else "Aucun appareil connecté pour l'instant.", "petit", "attenue", wrap=True))
+            for j in (e.get("journal") or [])[:3]: corps.append(label("%s  %s · %s" % (j["t"], j["qui"], j["quoi"]), "w-id", ellipsize=True))
+        def maj():
+            if corps.get_root() is None: return False
+            e = M.lire_etat(); en = e if e and e.get("pid", 0) > 0 else None
+            s_ = json.dumps(en, sort_keys=True) if en else ("arret", (e or {}).get("erreur"))
+            if s_ != sig[0]:
+                sig[0] = s_; marche(en) if en else arret()
+            return True
+        maj(); GLib.timeout_add(400, maj)
+        return c
+
     def c_stockage(self):
         """Place libre sur les disques d'enregistrement branchés (et le disque du PC)."""
         c = self.carte("Enregistreurs")
@@ -273,7 +347,21 @@ class Backup(Bord):
         sup = self.carte("Supports branchés"); V.zone_supports = boite(True, 8); sup.append(V.zone_supports)
         tr = self.carte("Transferts"); V.zone_transferts = boite(True, 8); tr.append(V.zone_transferts)
         V._sig_backup = None
-        return [(self.c_reglage(), 2), (self.c_destination(), 2), (sup, 4), (tr, 4), (self.c_apres(), 2), (self.c_widget("offload"), 2), (self.c_arbre(), 4)]
+        return [(self.c_reglage(), 2), (self.c_destination(), 2), (sup, 4), (tr, 4), (self.c_apres(), 2), (self.c_renommer(), 2),
+                (self.c_widget("offload"), 2), (self.c_arbre(), 2)]
+
+    def c_renommer(self):
+        """Renommer en lot les rushes déchargés (dernier transfert terminé, ou la copie principale)."""
+        c = self.carte("Renommer en lot")
+        fini = [t for t in self.B.transferts if t["etat"] == "fini"]
+        d = fini[-1]["dossier"] if fini else self.B.destination(); m = os.path.expanduser("~")
+        c.append(label("Nouveaux noms pour tout un dossier de rushes : modèle à balises ({projet}, {n}, {date}…), aperçu des conflits, "
+                       "fichiers liés gardés ensemble, annulation possible.", "petit", "attenue", wrap=True))
+        b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 8); x.append(label("Dossier", "w-cle", hexpand=True))
+        x.append(label(d.replace(m, "~"), "w-val", ellipsize=True, largeur=30)); b.set_child(x); b.set_tooltip_text(d); c.append(b)
+        r = boite(False, 8); r.append(bouton("Renommer ce dossier", "pencil-line", "pilule", role=self.sur_encre, rappel=lambda: S.detacher(["xiii-renommer", d])))
+        r.append(bouton("Autre dossier…", None, "fantome", rappel=lambda: S.detacher(["xiii-renommer"]))); c.append(r)
+        return c
 
     def remplir_accueil(self):
         super().remplir_accueil(); self.V.maj_backup()
@@ -322,4 +410,104 @@ class Backup(Bord):
         from .modes import arbre
         c = self.carte("Contenu de la copie principale", droite=bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-fichiers", self.B.destination()])))
         a = arbre(self.B.destination()); a.set_size_request(-1, 220); c.append(a)
+        return c
+
+
+class Creation(Bord):
+    NOM = "Création"
+    DIRECT = ["systeme", "media", "meteo"]
+    SECTIONS = [("ATELIER", [("accueil", "layout-dashboard", "Vue d'ensemble")]), ("EN DIRECT", [("direct", "radio-tower", "Système et lecture")])]
+    EXT = (".blend", ".kra", ".xcf", ".psd", ".svg", ".kdenlive", ".mlt", ".drp", ".ntp", ".sifz", ".ardour", ".aup3", ".fcstd", ".tscn", ".godot", ".png", ".jpg", ".tif", ".exr", ".wav", ".mp4", ".mov")
+
+    def sous_titre(self):
+        n = sum(1 for _t, _c, L in self.disciplines() if L)
+        return "%d disciplines prêtes · les logiciels du Pack s'installent au premier clic" % n
+
+    def disciplines(self):
+        from .modes import CREATION
+        from . import apps
+        return [(t, c, [o for o in L if o[0] != "app" or apps.par_id(o[1])]) for t, c, L in CREATION]
+
+    def cartes(self):
+        D = [(self.c_discipline(t, coul, L), 1) for t, coul, L in self.disciplines() if L]
+        return [(self.c_recents_fichiers(), 2), (self.c_session([], "Session de création", "Travail libre"), 1), (self.c_widget("media"), 1)] + D + [(self.zone(), 4)]
+
+    def c_discipline(self, titre, coul, L):
+        from .modes import icone_outil
+        c = self.carte(titre)
+        for t, i, nom, ic in L:
+            b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(icone_outil(t, i, ic, 20)); x.append(label(nom, hexpand=True, ellipsize=True))
+            b.set_child(x); b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.V.ouvrir(t, i, nom, ic)); c.append(b)
+        return c
+
+    def c_recents_fichiers(self):
+        """Derniers fichiers de création ouverts (Blender, Krita, Kdenlive, GIMP…), pour reprendre où on en était."""
+        from . import apps
+        c = self.carte("Reprendre")
+        try: R = [x for x in Gtk.RecentManager.get_default().get_items() if x.get_uri().lower().endswith(self.EXT) and x.exists()]
+        except Exception: R = []
+        R.sort(key=lambda x: x.get_modified().to_unix(), reverse=True)
+        if not R: c.append(label("Vos derniers projets (Blender, Krita, Kdenlive, GIMP…) apparaîtront ici.", "petit", "attenue", wrap=True))
+        for x in R[:6]:
+            p = Gio.File.new_for_uri(x.get_uri()).get_path() or ""
+            b = Gtk.Button(); b.add_css_class("w-kv"); r = boite(False, 10); r.append(gicon_image(x.get_gicon(), 20))
+            r.append(label(os.path.basename(p), hexpand=True, ellipsize=True)); r.append(label(self.quand(datetime.datetime.fromtimestamp(x.get_modified().to_unix()).date().isoformat()), "w-id"))
+            b.set_child(r); b.set_tooltip_text(p); b.connect("clicked", lambda _b, p=p: apps.ouvrir_fichier(p)); c.append(b)
+        return c
+
+
+class Gaming(Bord):
+    NOM = "Gaming"
+    DIRECT = ["systeme", "media"]
+    SECTIONS = [("JEU", [("accueil", "layout-dashboard", "Vue d'ensemble")]), ("EN DIRECT", [("direct", "radio-tower", "Performances")])]
+
+    def __init__(self, V, mode):
+        super().__init__(V, mode)
+        if not getattr(V, "manettes", None):            # la manette rouvre la console : A (sur cet écran) ou le bouton Accueil
+            try:
+                from .manette import Manettes
+                V.manettes = Manettes(V.pad)
+            except Exception: V.manettes = None
+
+    def sous_titre(self):
+        n = sum(len(L) for _c, L in self.consoles())
+        return "%d jeu%s dans le dossier Jeux · la manette ouvre la console" % (n, "x" if n > 1 else "")
+
+    def consoles(self):
+        base = os.path.expanduser("~/Jeux")
+        try: return [(d, sorted(f for f in os.listdir(os.path.join(base, d)) if not f.startswith("."))) for d in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base, d))]
+        except OSError: return []
+
+    def cartes(self):
+        return [(self.c_console(), 2), (self.c_bibliotheque(), 2), (self.c_lanceurs(), 2), (self.c_widget("systeme"), 2), (self.zone(), 4)]
+
+    def c_console(self):
+        c = boite(True, 12, "w-carte")
+        b = Gtk.Button(); b.add_css_class("w-outil"); x = boite(False, 16)
+        x.append(ico("gamepad-2", 48, "t")); t = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
+        t.append(label("Console XIII", "w-grand")); t.append(label("Toutes vos consoles à la manette · Entrée pour ouvrir", "petit", "attenue")); x.append(t)
+        b.set_child(x); b.connect("clicked", lambda *_: S.detacher("xiii-console")); c.append(b)
+        c.append(label("Vos jeux vont dans le dossier Jeux de votre dossier personnel, une console par sous-dossier.", "petit", "attenue", wrap=True))
+        GLib.idle_add(lambda: (b.grab_focus(), False)[1])
+        return c
+
+    def c_bibliotheque(self):
+        c = self.carte("Bibliothèque", droite=bouton("Dossier Jeux", None, "plat", rappel=lambda: S.detacher(["xiii-fichiers", os.path.expanduser("~/Jeux")])))
+        C = [(d, L) for d, L in self.consoles() if L]
+        if not C: c.append(label("Aucun jeu pour l'instant. Créez un sous-dossier par console dans Jeux (ex. Jeux/SNES).", "petit", "attenue", wrap=True))
+        for d, L in C[:6]:
+            h = boite(False, 8); h.append(label(d, "gras", hexpand=True, ellipsize=True)); h.append(label("%d jeu%s" % (len(L), "x" if len(L) > 1 else ""), "w-id")); c.append(h)
+        return c
+
+    def c_lanceurs(self):
+        from . import apps
+        from .modes import lancer_outil
+        c = self.carte("Lanceurs")
+        for i, n, ic in (("steam.desktop", "Steam (Big Picture)", "gamepad"), ("com.heroicgameslauncher.hgl.desktop", "Heroic (Epic, GOG)", "swords"),
+                         ("net.lutris.Lutris.desktop", "Lutris", "joystick"), ("xiii-console.desktop", "Console XIII", "gamepad-2")):
+            if apps.par_id(i):
+                b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(ico(ic, 16, "d")); x.append(label(n, hexpand=True)); x.append(ico("arrow-up-right", 14, "d"))
+                b.set_child(x); b.connect("clicked", lambda _b, i=i: lancer_outil("app", i)); c.append(b)
+        b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(ico("download", 16, "d")); x.append(label("Lichii (émulateur Switch)", hexpand=True)); b.set_child(x)
+        b.connect("clicked", lambda *_: self.V.lichii()); c.append(b)
         return c

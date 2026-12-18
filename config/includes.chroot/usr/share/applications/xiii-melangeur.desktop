@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Mélangeur réseau
+Comment=Mélangeur ATEM ou vMix virtuel sur le réseau, pilotable par Companion (mode Multicam)
+Exec=xiii-ctl mode-multicam
+Icon=xiii-melangeur
+Type=Application
+Categories=AudioVideo;XIII;
+Keywords=atem;vmix;companion;switcher;mélangeur;

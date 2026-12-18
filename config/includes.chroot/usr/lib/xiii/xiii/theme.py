@@ -287,6 +287,11 @@ button.w-ligne:hover, button.w-tuile:hover, button.w-kv:hover {{ background: {su
 .w-tc {{ font-family: "{p['mono']}", monospace; font-size: 54px; font-weight: 600; letter-spacing: -1px; }}
 .w-outil {{ border-radius: {r}; padding: 14px 16px; background: {carte2}; border: 1px solid transparent; box-shadow: none; min-height: 64px; }}
 button.w-outil:hover {{ background: {survol}; }}
+.w-bus {{ min-width: 40px; min-height: 36px; border-radius: 10px; background: {carte2}; border: 1px solid {p['bord']}; box-shadow: none; font-weight: 600; font-feature-settings: "tnum"; }}
+.w-bus.large {{ padding: 0 18px; }}
+.w-bus.pgm {{ background: {rouge}; border-color: {rouge}; color: #ffffff; }} .w-bus.pgm label {{ color: #ffffff; }}
+.w-bus.pvw {{ background: {vert}; border-color: {vert}; color: #ffffff; }} .w-bus.pvw label {{ color: #ffffff; }}
+.w-alerte {{ color: {rouge}; font-weight: 600; }}
 .w-kv {{ border-radius: 8px; padding: 7px 4px; background: transparent; border: none; border-bottom: 1px solid {p['bord']}; box-shadow: none; }}
 .w-id {{ font-family: "{p['mono']}", monospace; font-size: 11px; color: {p['attenue']}; }}
 .accent-texte {{ color: {p['accent_texte']}; }}

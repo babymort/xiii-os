@@ -53,6 +53,32 @@ class Anneau(Gtk.DrawingArea):
             e = cr.text_extents(self.sous); cr.move_to(cx - e.width / 2 - e.x_bearing, cy + r * .42); cr.show_text(self.sous)
 
 
+class Orbite(Gtk.DrawingArea):
+    """La journée en anneau de 24 h : un arc par événement de l'agenda, l'aiguille à l'heure qu'il est."""
+
+    def __init__(self, ev, p, taille=150):
+        super().__init__(); self.ev, self.p = ev, p
+        self.set_content_width(taille); self.set_content_height(taille); self.set_halign(Gtk.Align.CENTER); self.set_draw_func(self.dessin)
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["Journée sur 24 heures : %d événement%s" % (len(ev), "s" if len(ev) > 1 else "")])
+        GLib.timeout_add_seconds(60, lambda: (self.queue_draw(), self.get_root() is not None)[1])
+
+    def dessin(self, _a, cr, w, h):
+        import math
+        r = min(w, h) / 2 - 8; cx, cy = w / 2, h / 2; ang = lambda hh: -math.pi / 2 + 2 * math.pi * hh / 24
+        cr.set_line_width(r / 5); cr.set_source_rgba(*rgb(self.p["texte"]), .07); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.stroke()
+        for e in self.ev:                                   # arcs des événements (couleur de leur agenda)
+            cr.set_source_rgba(*rgb(e.get("couleur") or self.p["accent"]), .9); cr.set_line_cap(1)
+            cr.arc(cx, cy, r, ang(e["h0"]), ang(max(e["h1"], e["h0"] + .25))); cr.stroke()
+        cr.set_source_rgba(*rgb(self.p["attenue"]), 1); cr.select_font_face(self.p.get("police") or "Inter", 0, 0); cr.set_font_size(9)
+        for hh in (0, 6, 12, 18):
+            x, y = cx + (r - r / 5 - 4) * math.cos(ang(hh)), cy + (r - r / 5 - 4) * math.sin(ang(hh)); t = "%d" % hh; ex = cr.text_extents(t)
+            cr.move_to(x - ex.width / 2 - (ex.width / 2 if hh == 18 else -ex.width / 2 if hh == 6 else 0), y + ex.height / 2); cr.show_text(t)
+        n = datetime.datetime.now(); hh = n.hour + n.minute / 60
+        cr.set_source_rgb(*rgb(self.p["texte"])); cr.set_line_width(2)
+        cr.move_to(cx, cy); cr.line_to(cx + (r + r / 10) * math.cos(ang(hh)), cy + (r + r / 10) * math.sin(ang(hh))); cr.stroke()
+        cr.arc(cx, cy, 3.5, 0, 2 * math.pi); cr.fill()
+
+
 class Carte_activite(Gtk.DrawingArea):
     """Grille jours × semaines ; l'intensité suit le nombre d'actions du jour (survol : détail)."""
     SEM, C, E = 16, 12, 3
@@ -300,7 +326,7 @@ class Production:
         self.cols = n = self.nb_colonnes()
         if n == 5:                              # grand écran
             place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0); place(self.c_habitudes(), 4, 0)
-            place(self.c_semaine(T), 0, 1, 5)
+            place(self.c_semaine(T), 0, 1, 3); place(self.c_orbite(), 3, 1); place(self.c_orbite(), 4, 1)
             place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_activite(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 2); place(self.c_recents(), 4, 2, 1, 2)
             for k, w in enumerate(opt): place(w, 2, 3) if k == 0 else place(w, k - 1, 4)
             place(z, 0, 5, 5)
@@ -314,7 +340,7 @@ class Production:
             place(z, 0, 6, 4)
         else:                                   # petit écran (T420 en 1366×768) : 2 colonnes
             place(self.c_jour(T, j), 0, 0); place(self.c_session(ouv), 1, 0)
-            place(self.c_vider(), 0, 1, 2); place(self.c_semaine(T), 0, 2, 2); place(self.c_a_faire(T, ouv), 0, 3, 2)
+            place(self.c_vider(), 0, 1, 2); place(self.c_semaine(T), 0, 2, 2); place(self.c_a_faire(T, ouv), 0, 3, 2); place(self.c_orbite(), 0, 10, 2)
             place(self.c_habitudes(), 0, 4); place(self.c_activite(), 1, 4)
             place(self.c_projet(pj, dues), 0, 5); place(self.c_recents(), 1, 5)
             for k, w in enumerate(opt): place(w, k % 2, 6 + k // 2)
@@ -441,6 +467,32 @@ class Production:
             b.set_child(x); b.set_tooltip_text("%d échéance%s le %s %d %s" % (len(L), "s" if len(L) > 1 else "", JOURS[k], d.day, MOIS[d.month - 1]))
             b.connect("clicked", lambda *_: self.aller("taches")); r.attach(b, k, 0, 1, 1)
         c.append(r)
+        return c
+
+    def c_orbite(self):
+        """Ma journée : l'agenda du jour en anneau de 24 h, et l'événement en cours ou le prochain."""
+        c = self.carte("Ma journée", droite=bouton("Agenda", None, "plat", rappel=lambda: S.detacher("xiii-calendrier")))
+        place = boite(True, 8); c.append(place); place.append(label("Chargement de l'agenda…", "petit", "attenue"))
+        def charge():
+            from . import agenda
+            a = datetime.datetime.combine(datetime.date.today(), datetime.time()).replace(tzinfo=agenda.ICI)
+            L = []
+            for e in agenda.evenements(a, a + datetime.timedelta(days=1)):
+                if e.get("journee"): continue
+                try: d0, d1 = datetime.datetime.fromisoformat(e["debut"]), datetime.datetime.fromisoformat(e["fin"])
+                except Exception: continue
+                h0 = max(0, (d0 - a).total_seconds() / 3600); h1 = min(24, (d1 - a).total_seconds() / 3600)
+                if h1 > h0: L.append(dict(e, h0=h0, h1=h1, d0=d0))
+            return sorted(L, key=lambda e: e["h0"])
+        def fini(L):
+            if place.get_root() is None: return
+            L = L if isinstance(L, list) else []; vider(place); place.append(Orbite(L, self.p))
+            n = datetime.datetime.now(); h = n.hour + n.minute / 60
+            cours = next((e for e in L if e["h0"] <= h < e["h1"]), None); suiv = next((e for e in L if e["h0"] > h), None)
+            if cours: place.append(label("En ce moment : %s" % cours.get("titre", ""), "petit", "gras", xalign=.5, ellipsize=True))
+            if suiv: place.append(label("Ensuite à %s : %s" % (suiv["d0"].strftime("%H:%M"), suiv.get("titre", "")), "petit", "attenue", xalign=.5, ellipsize=True))
+            if not L: place.append(label("Rien à l'agenda aujourd'hui.", "petit", "attenue", xalign=.5))
+        S.en_fond(charge, fini)
         return c
 
     def c_habitudes(self):

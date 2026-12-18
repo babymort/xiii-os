@@ -226,8 +226,48 @@ python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sle
 wlr-randr --output HEADLESS-1 --custom-mode 1366x768 >/dev/null 2>&1; sleep 1.5          # écran du T420 : colonne réduite aux icônes
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 5; grim /out/production-t420.png
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; wlr-randr --output HEADLESS-1 --custom-mode 1600x900 >/dev/null 2>&1; sleep 2
-for m in fiction multicam backup; do python3 -c "$CFG"'config.modifier(mode_pages={}, mode_bureau="'$m'")'; sleep 4; grim -s 0.5 /out/mode-$m-studio.png; python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; done
-grep -q "bords.py" /out/shell.log && { echo "PLANTAGE  tableaux de bord Fiction / Multicam / Backup"; grep -B2 -A6 "bords.py" /out/shell.log | tail -10; } >> $R || echo "OK        tableaux de bord Fiction, Multicam et Backup affichés sans erreur" >> $R
+echo "== Mélangeur réseau et renommage en lot" >> $R
+(xiii-melangeur --type atem-mini-pro --ip "" > /out/melangeur.log 2>&1 &); sleep 1.5
+python3 - >> $R 2>&1 <<'P'
+import sys, time; sys.path.insert(0, "/usr/lib/xiii")
+from xiii.atem import ATEM
+from xiii import melangeur as M
+a = ATEM("127.0.0.1", lambda e: None); a.start(); time.sleep(1.5)
+ok1 = a.etat["connecte"] and a.etat["modele"] == "ATEM Mini Pro" and a.etat["programme"] == 1
+a.preview(3); time.sleep(.3); a.cut(); time.sleep(.4)
+e = M.lire_etat(); ok2 = a.etat["programme"] == 3 and e["programme"] == 3 and e["clients"]
+print(("OK        " if ok1 and ok2 else "ÉCHEC     ") + "mélangeur réseau ATEM : client connecté (%s), CUT reçu (programme %s), %d client(s) vus" % (a.etat["message"], a.etat["programme"], len(e["clients"])))
+a.arreter()
+P
+for m in fiction multicam backup creation gaming; do python3 -c "$CFG"'config.modifier(mode_pages={}, mode_bureau="'$m'")'; sleep 4; grim -s 0.5 /out/mode-$m-studio.png; python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; done
+xiii-melangeur --stop >/dev/null; sleep 1.5
+(xiii-melangeur --type vmix --ip 127.0.0.1 > /out/melangeur-vmix.log 2>&1 &); sleep 1.5
+python3 - >> $R 2>&1 <<'P'
+import sys, time; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import tally_moteur as T, melangeur as M
+class Mo:
+    def __getattr__(self, n): return lambda *a, **k: None
+s = T.TYPES["vmix"]({"ip": "127.0.0.1"}, Mo()); s.start(); time.sleep(2)
+M.commande("pvw 4"); M.commande("cut"); time.sleep(.6)
+ok = s.connecte and s.etats.get(4) == T.PROGRAMME and s.etats.get(1) == T.PREVIEW
+print(("OK        " if ok else "ÉCHEC     ") + "mélangeur réseau vMix : tally lu par Tally XIII (%s)" % s.etats)
+s.actif = False
+P
+xiii-melangeur --stop >/dev/null; sleep 1
+mkdir -p /root/Rushes-ren && for f in A001C001.MOV A001C001.XML A001C002.MOV A001C002.XML son.wav; do touch /root/Rushes-ren/$f; done
+python3 - >> $R 2>&1 <<'P'
+import sys, os; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import renommage as R
+d = "/root/Rushes-ren"; r = {"modele": "J01_CAM-A_{n}", "extensions": "mov, xml"}
+P = R.plan(R.lister(d, r), r); n, csv = R.appliquer(d, P)
+apres = sorted(os.listdir(d)); u = R.annuler(d); retour = sorted(x for x in os.listdir(d) if not x.endswith(".csv"))
+ok = n == 4 and "J01_CAM-A_002.XML" in apres and "son.wav" in apres and u == 4 and retour == ["A001C001.MOV", "A001C001.XML", "A001C002.MOV", "A001C002.XML", "son.wav"]
+print(("OK        " if ok else "ÉCHEC     ") + "renommage en lot : 4 fichiers renommés par paires, CSV écrit, annulation complète (%s)" % ", ".join(apres[:3]))
+P
+python3 -c "$CFG"'config.modifier(renommer_regles={"modele": "{projet}_J01_CAM-A_{n}", "extensions": "mov, xml"})'
+(xiii-renommer /root/Rushes-ren > /out/renommer.log 2>&1 &); sleep 3; grim -s 0.5 /out/renommer.png; pkill -f xiii.renommer; sleep 0.5
+grep -q Traceback /out/renommer.log && { echo "PLANTAGE  Renommer en lot"; tail -5 /out/renommer.log; } >> $R
+grep -q "bords.py" /out/shell.log && { echo "PLANTAGE  tableaux de bord des modes"; grep -B2 -A6 "bords.py" /out/shell.log | tail -10; } >> $R || echo "OK        tableaux de bord Fiction, Multicam, Backup, Création et Gaming affichés sans erreur" >> $R
 grim -s 0.5 /out/bureau-studio.png
 xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4
 python3 -c "$CFG"'config.modifier(lanceur_style="spotlight")'; sleep 0.6; xiii-ctl lanceur; sleep 1; grim -s 0.5 /out/lanceur-studio.png; wtype -k Escape; sleep 0.4
