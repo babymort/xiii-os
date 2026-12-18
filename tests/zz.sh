@@ -226,7 +226,7 @@ for pg in systeme alimentation; do
   xiii-parametres --page $pg > /out/p-studio.log 2>&1 & sleep 3.5; grim -s 0.5 /out/parametres-studio-$pg.png; pkill -f xiii.parametres; sleep 0.5
   grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › $pg"; tail -4 /out/p-studio.log; } >> $R || echo "OK        Paramètres Studio › $pg : réglages groupés en cartes" >> $R
 done
-xiii-parametres --page accueil > /out/p-studio.log 2>&1 & sleep 3.5
+xiii-parametres --page accueil > /out/p-studio.log 2>&1 & sleep 6
 wtype -M ctrl f -m ctrl; wtype "veille"; sleep 1; grim -s 0.5 /out/parametres-studio-recherche.png
 wtype -k Return; sleep 1.5; grim -s 0.5 /out/parametres-studio-trouve.png; pkill -f xiii.parametres; sleep 0.5
 grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › recherche"; tail -4 /out/p-studio.log; } >> $R || echo "OK        Paramètres Studio › recherche puis réglage surligné, sans erreur" >> $R
