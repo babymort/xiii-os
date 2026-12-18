@@ -55,13 +55,13 @@ class Anneau(Gtk.DrawingArea):
 
 class Carte_activite(Gtk.DrawingArea):
     """Grille jours × semaines ; l'intensité suit le nombre d'actions du jour (survol : détail)."""
-    SEM, C, E = 18, 12, 3
+    SEM, C, E = 16, 12, 3
 
     def __init__(self, A, p):
         super().__init__(); self.A, self.p = A, p
         self.set_content_width(self.SEM * (self.C + self.E)); self.set_content_height(7 * (self.C + self.E)); self.set_halign(Gtk.Align.START)
         self.set_draw_func(self.dessin); self.set_has_tooltip(True); self.connect("query-tooltip", self.bulle)
-        n = sum(1 for v in A.values() if v); self.update_property([Gtk.AccessibleProperty.LABEL], ["Activité : %d jours actifs sur 18 semaines" % n])
+        n = sum(1 for v in A.values() if v); self.update_property([Gtk.AccessibleProperty.LABEL], ["Activité : %d jours actifs sur 16 semaines" % n])
 
     def jour(self, col, lig):
         a = datetime.date.today(); fin = a + datetime.timedelta(days=6 - a.weekday())
@@ -235,14 +235,33 @@ class Production:
         v.append(h)
         g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
         place = lambda w, x, y, l=1, h_=1: w and g.attach(w, x, y, l, h_)
-        place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
-        place(self.c_semaine(T), 0, 1, 4)
-        place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
-        place(self.c_activite(), 2, 3)
-        place(self.c_recents(), 0, 4, 3)
-        for k, w in enumerate(x for x in (self.c_tableaux(), self.c_objectifs(), self.c_plan()) if x): place(w, k, 5)
-        z = self.V.zone_fenetres(); z.add_css_class("w-carte"); place(z, 0, 6, 4)
+        opt = [x for x in (self.c_tableaux(), self.c_objectifs(), self.c_plan()) if x]
+        z = self.V.zone_fenetres(); z.add_css_class("w-carte")
+        if self.largeur() >= 1150:              # 4 colonnes
+            place(self.c_jour(T, j), 0, 0); place(self.c_vider(), 1, 0, 2); place(self.c_session(ouv), 3, 0)
+            place(self.c_semaine(T), 0, 1, 4)
+            place(self.c_a_faire(T, ouv), 0, 2, 2, 2); place(self.c_habitudes(), 2, 2); place(self.c_projet(pj, dues), 3, 2, 1, 3)
+            place(self.c_activite(), 2, 3)
+            place(self.c_recents(), 0, 4, 3)
+            for k, w in enumerate(opt): place(w, k, 5)
+            place(z, 0, 6, 4)
+        else:                                   # petit écran (T420 en 1366×768) : 2 colonnes
+            place(self.c_jour(T, j), 0, 0); place(self.c_session(ouv), 1, 0)
+            place(self.c_vider(), 0, 1, 2); place(self.c_semaine(T), 0, 2, 2); place(self.c_a_faire(T, ouv), 0, 3, 2)
+            place(self.c_habitudes(), 0, 4); place(self.c_activite(), 1, 4)
+            place(self.c_projet(pj, dues), 0, 5); place(self.c_recents(), 1, 5)
+            for k, w in enumerate(opt): place(w, k % 2, 6 + k // 2)
+            place(z, 0, 9, 2)
         self.accueil.set_child(v)
+
+    def largeur(self):
+        """Largeur utile du tableau de bord : celle de la pile si elle est déjà affichée, sinon l'écran moins la colonne."""
+        w = self.pile.get_width()
+        if w > 0: return w - 72
+        try:
+            from gi.repository import Gdk
+            return Gdk.Display.get_default().get_monitors().get_item(0).get_geometry().width - 256 - 72
+        except Exception: return 1300
 
     def menu_nouveau(self):
         """« Nouveau » : les actions rapides de l'ancien tableau de bord (tâche, carte, mémo, objectif, tableau)."""
@@ -364,7 +383,7 @@ class Production:
             c.append(label("Aucune habitude suivie pour l'instant.", "petit", "attenue")); c.append(bouton("Ajouter une habitude", "plus", "fantome", rappel=lambda: self.ajouter_habitude(c))); return c
         for h in H[:5]:
             r = boite(False, 8)
-            cb = Gtk.CheckButton(label=h["nom"], active=bool(h["jours"].get(j)), hexpand=True)
+            cb = Gtk.CheckButton(active=bool(h["jours"].get(j)), hexpand=True); cb.set_child(label(h["nom"], ellipsize=True)); cb.set_tooltip_text(h["nom"])
             def coche(w, h=h):
                 h["jours"][j] = w.get_active(); self.d.ecrire("habitudes"); GLib.idle_add(lambda: (self.aller("accueil"), False)[1])
             cb.connect("toggled", coche); r.append(cb)
@@ -377,7 +396,7 @@ class Production:
         return c
 
     def c_activite(self):
-        """Carte d'activité des 18 dernières semaines (tâches terminées et outils ouverts)."""
+        """Carte d'activité des 16 dernières semaines (tâches terminées et outils ouverts)."""
         A = self.d.lire("activite", {})
         c = self.carte("Activité", sum(A.values()) or None)
         c.append(Carte_activite(A, self.p)); c.append(label("Tâches terminées et outils ouverts, par jour", "petit", "attenue", wrap=True))
