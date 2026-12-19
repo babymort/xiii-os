@@ -371,7 +371,7 @@ class Centre(Panneau):
             (self.tuile("moon", "Mode sombre", None, not theme.palette(c)["clair"],       # Façon Windows 11 / macOS : clair ↔ sombre du même thème
                         lambda: config.modifier(imitation_apparence="clair" if not theme.palette(c)["clair"] else "sombre"), "theme") if theme.imitation(c) else
              self.tuile("sun-moon", "Thème clair" if not theme.palette(c)["clair"] else "Thème sombre", "Clic : basculer", theme.palette(c)["clair"],
-                       lambda: config.modifier(theme={"sobre": "sobrec", "sobrec": "sobre"}.get(c["theme"], "sombre" if theme.palette(c)["clair"] else "clair")), "theme")),
+                       lambda: config.modifier(theme={"sobre": "sobrec", "sobrec": "sobre", "studio": "studionuit", "studionuit": "studio", "studioauto": "studio" if not theme.palette(c)["clair"] else "studionuit"}.get(c["theme"], "sombre" if theme.palette(c)["clair"] else "clair")), "theme")),
             self.tuile(profils.courant(c)[2], "Profil", profils.courant(c)[1], profils.courant(c)[0] != "normal",
                        lambda: self.shell.menu_profils(self._t_profil), "profils"),
             self.tuile("scan-line", "Capture", "Zone, écran, vidéo", False, lambda: (sh.fermer(), S.detacher("sleep 0.4; xiii-outil-capture"))),
