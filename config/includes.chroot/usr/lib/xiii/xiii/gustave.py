@@ -5,7 +5,7 @@
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
-import os, re, sys, json, time, glob, shutil, fcntl, zipfile, subprocess, urllib.request
+import os, re, sys, json, time, glob, shutil, fcntl, zipfile, tarfile, subprocess, urllib.request
 
 PORT = 8013
 API = "http://127.0.0.1:%d/v1" % PORT
@@ -108,14 +108,19 @@ def installer_moteur(dest=None):
     """Dernière version de llama.cpp pour Linux x64 : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
     dest = dest or os.path.join(DOSSIER, "moteur")
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", headers={"User-Agent": "OS-XIII-GUSTAVE"})
-    actifs = [a for a in json.load(urllib.request.urlopen(q, timeout=30)).get("assets", []) if a["name"].endswith(".zip")]
-    gpu = vulkan()
-    motifs = ([r"bin-ubuntu-vulkan-x64\.zip$"] if gpu else []) + [r"bin-ubuntu-x64\.zip$", r"bin-ubuntu-vulkan-x64\.zip$"]
-    a = next((a for mo in motifs for a in actifs if re.search(mo, a["name"])), None)
-    if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 dans la dernière version")
+    tous = json.load(urllib.request.urlopen(q, timeout=30)).get("assets", [])
+    actifs = [a for a in tous if re.search(r"\.(zip|tar\.gz)$", a["name"]) and "ubuntu" in a["name"] and re.search(r"x64|x86_64|amd64", a["name"])]
+    autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
+    vk = [a for a in actifs if "vulkan" in a["name"] and not autres.search(a["name"])]
+    cpu = [a for a in actifs if "vulkan" not in a["name"] and not autres.search(a["name"])]
+    a = ((vk if vulkan() else []) + cpu + vk or [None])[0]
+    if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 parmi : " + ", ".join(x["name"] for x in tous)[:400])
     z = os.path.join(DOSSIER, a["name"]); telecharger(a["browser_download_url"], z, "moteur", a.get("size", 0) / 1073741824)
     shutil.rmtree(dest, ignore_errors=True); os.makedirs(dest, exist_ok=True)
-    with zipfile.ZipFile(z) as zf: zf.extractall(dest)
+    if z.endswith(".zip"):
+        with zipfile.ZipFile(z) as zf: zf.extractall(dest)
+    else:
+        with tarfile.open(z) as tf: tf.extractall(dest, filter="data")
     for f in glob.glob(dest + "/**/*", recursive=True):
         if os.path.isfile(f) and ("llama-" in os.path.basename(f) or f.endswith(".so")): os.chmod(f, 0o755)
     os.remove(z); ecrire_etat(moteur=a["name"])
