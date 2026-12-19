@@ -2480,6 +2480,43 @@ class Parametres(Gtk.Application):
         try: return fin(res)
         except GLib.Error: return None
 
+    def p_gustave(self, c, cle):
+        """GUSTAVE : état du moteur local, matériel vu, palier (automatique ou choisi), test."""
+        from . import gustave as G
+        h = boite(False, 16, "hero"); h.append(ico("sparkles", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("GUSTAVE", "hero-grand"))
+        l_etat = label("", "attenue", wrap=True); v.append(l_etat); h.append(v); c.append(h)
+        pb = Gtk.ProgressBar(show_text=True, visible=False, margin_top=4); c.append(pb)
+        c.append(info("GUSTAVE tourne sur ce PC : rien ne part sur Internet. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
+                      "adapté à la machine, une seule fois, puis le branche à l'Atelier de code et au chat. Rien à installer."))
+        m = G.materiel(); auto = G.PAR_CLE[G.choisir(m)]
+        vu = "%.0f Go de mémoire%s%s" % (m["ram"], ", carte graphique %s (%.0f Go)" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée",
+                                         "" if m["avx2"] else ", processeur sans AVX2")
+        c.append(reglage("cpu", "Ce PC", vu))
+        r = G.reglage()
+        def choisir(k):
+            r["palier"] = k; os.makedirs(os.path.dirname(G.REGLAGE), exist_ok=True); json.dump(r, open(G.REGLAGE, "w"))
+            self.toast("Modèle : " + ("automatique" if k == "auto" else G.PAR_CLE[k][1]) + ". Il sera téléchargé si besoin au prochain démarrage de GUSTAVE.")
+        c.append(reglage("brain", "Modèle", "Automatique ici : %s (%.1f Go)" % (auto[1], auto[4]),
+                         droite=deroulant([("auto", "Automatique")] + [(p[0], "%s · %.1f Go" % (p[1], p[4])) for p in G.PALIERS[1:]], r.get("palier", "auto"), choisir, 280)))
+        def tester():
+            self.toast("Question posée à GUSTAVE…")
+            S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
+        c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
+        c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s (modèle « gustave », sans clé)" % G.API))
+        def maj():
+            if not l_etat.get_mapped() and l_etat.get_root() is None: return False
+            e = G.lire_etat(); et = e.get("etape", "")
+            txt = {"moteur": "Téléchargement du moteur…", "modele": "Téléchargement du modèle %s…" % e.get("nom", ""), "demarrage": "Démarrage…",
+                   "pret": "Prêt : %s" % e.get("nom", ""), "attente": "En attente : %s" % e.get("erreur", ""), "arrete": e.get("erreur", "")}.get(et, "Pas encore lancé (il démarre avec le bureau)")
+            if et == "pret" and not G.pret(): txt = "Démarrage du modèle %s…" % e.get("nom", "")
+            l_etat.set_text(txt)
+            enc = et in ("moteur", "modele") and e.get("total")
+            pb.set_visible(bool(enc))
+            if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
+            return True
+        maj(); GLib.timeout_add_seconds(2, maj)
+
     def p_iacode(self, c, cle):
         """Clés des assistants pour l'atelier de code (mode Création) ; OpenJarvis en local à défaut."""
         from . import ia_code as IC
@@ -2493,7 +2530,7 @@ class Parametres(Gtk.Application):
         c.append(reglage("sparkles", "Assistant par défaut", None, droite=deroulant([(k, n) for k, n, _m in IC.FOURNISSEURS], r["fournisseur"],
                                                                                      lambda k: (r.update(fournisseur=k), IC.sauver(r), self.toast("Assistant par défaut : " + IC.NOMS[k])), 220)))
         liens = {"claude": "https://console.anthropic.com/settings/keys", "chatgpt": "https://platform.openai.com/api-keys", "gemini": "https://aistudio.google.com/apikey"}
-        for k, n, m in IC.FOURNISSEURS[:3]:
+        for k, n, m in IC.FOURNISSEURS[1:4]:
             c.append(groupe_titre(n))
             r_ = boite(False, 8, "reglage")
             e = Gtk.PasswordEntry(show_peek_icon=True, hexpand=True, text=r["cles"].get(k, "")); e.set_property("placeholder-text", "Clé d'API %s" % n)

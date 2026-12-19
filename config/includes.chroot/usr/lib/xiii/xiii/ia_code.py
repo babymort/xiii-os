@@ -5,13 +5,13 @@
 import os, json, re, shutil, urllib.request, urllib.error
 
 FICHIER = os.path.expanduser("~/.config/xiii/ia-code.json")
-FOURNISSEURS = [("claude", "Claude", "claude-sonnet-5-5"), ("chatgpt", "ChatGPT", "gpt-5"), ("gemini", "Gemini", "gemini-2.5-flash"),
+FOURNISSEURS = [("gustave", "GUSTAVE (local, sur ce PC)", "gustave"), ("claude", "Claude", "claude-sonnet-5-5"), ("chatgpt", "ChatGPT", "gpt-5"), ("gemini", "Gemini", "gemini-2.5-flash"),
                 ("openjarvis", "OpenJarvis (local)", "")]
 NOMS = {k: n for k, n, _m in FOURNISSEURS}
 
 
 def reglages():
-    r = {"fournisseur": "claude", "cles": {}, "modeles": {}, "openjarvis_url": "http://localhost:8000/v1"}
+    r = {"fournisseur": "gustave", "cles": {}, "modeles": {}, "openjarvis_url": "http://localhost:8000/v1"}
     try: r.update(json.load(open(FICHIER)))
     except Exception: pass
     return r
@@ -29,9 +29,10 @@ def openjarvis_installe():
 
 
 def prets(r=None):
-    """Fournisseurs utilisables : ceux qui ont une clé, et OpenJarvis s'il est installé."""
+    """Fournisseurs utilisables : GUSTAVE quand son moteur répond, ceux qui ont une clé, OpenJarvis s'il est installé."""
+    from . import gustave
     r = r or reglages()
-    return [k for k, _n, _m in FOURNISSEURS if (k == "openjarvis" and openjarvis_installe()) or r["cles"].get(k)]
+    return [k for k, _n, _m in FOURNISSEURS if (k == "gustave" and gustave.pret()) or (k == "openjarvis" and openjarvis_installe()) or r["cles"].get(k)]
 
 
 def modele(r, k):
@@ -53,8 +54,11 @@ def _post(url, corps, entetes, delai=120):
 
 
 def demander(k, systeme, question, r=None):
-    """Texte de la réponse de l'assistant k (claude, chatgpt, gemini, openjarvis)."""
+    """Texte de la réponse de l'assistant k (gustave, claude, chatgpt, gemini, openjarvis)."""
     r = r or reglages(); cle = r["cles"].get(k, ""); m = modele(r, k)
+    if k == "gustave":
+        from . import gustave
+        return gustave.demander(question, systeme)
     if k == "claude":
         d = _post("https://api.anthropic.com/v1/messages", {"model": m, "max_tokens": 8000, "system": systeme, "messages": [{"role": "user", "content": question}]},
                   {"x-api-key": cle, "anthropic-version": "2023-06-01"})

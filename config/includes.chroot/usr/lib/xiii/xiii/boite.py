@@ -280,7 +280,7 @@ class Boite(Gtk.Application):
             bt = Gtk.Button(child=label(x, wrap=True, largeur=40)); bt.add_css_class("plat")
             bt.connect("clicked", lambda _b, x=x: (self.tv.get_buffer().set_text(x), pop.popdown())); pl.append(bt)
         pop.set_child(pl); mb = Gtk.MenuButton(popover=pop, icon_name="document-edit-symbolic", tooltip_text="Réponses types"); mb.add_css_class("plat"); b.append(mb)
-        mi = bouton("Brouillon par MICHEL", "sparkles", "plat", tip="Arrive avec MICHEL, l'IA de l'OS"); mi.set_sensitive(False); b.append(mi)
+        mi = bouton("Brouillon par GUSTAVE", "sparkles", "plat", tip="Arrive avec GUSTAVE, l'IA de l'OS"); mi.set_sensitive(False); b.append(mi)
         b.append(Gtk.Box(hexpand=True)); b.append(label("Ctrl + Entrée", "petit", "attenue", valign=Gtk.Align.CENTER))
         b.append(bouton("Envoyer", "send", "pilule", rappel=lambda: self.envoyer(c))); s.append(b)
         return s

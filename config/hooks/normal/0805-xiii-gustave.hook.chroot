@@ -1,0 +1,8 @@
+#!/bin/sh
+# OS XIII — GUSTAVE : moteur llama.cpp posé dans l'image (/opt/gustave) si le réseau le permet à la construction.
+# Sinon rien ne casse : le moteur et le modèle se téléchargent au premier démarrage de la session.
+[ "$(dpkg --print-architecture)" = amd64 ] || exit 0
+[ -x /opt/gustave/build/bin/llama-server ] || ls /opt/gustave/*/llama-server /opt/gustave/*/*/llama-server >/dev/null 2>&1 && exit 0
+HOME=/root timeout 600 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.gustave import installer_moteur, MOTEUR_SYSTEME; installer_moteur(MOTEUR_SYSTEME)' >/dev/null 2>&1 || true
+rm -rf /root/.local/share/xiii/gustave
+exit 0

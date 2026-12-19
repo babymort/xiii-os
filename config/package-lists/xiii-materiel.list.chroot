@@ -62,3 +62,5 @@ intel-media-va-driver
 # vieux PC Intel (Core 2 → Skylake) : décodage vidéo matériel
 i965-va-driver
 #endif
+libgomp1
+libcurl4t64

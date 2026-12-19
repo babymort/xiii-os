@@ -131,6 +131,8 @@ class Shell(Gtk.Application):
             except Exception as e: print("[xiii] fiabilité :", e)
             return False
         if not S.DEMO: GLib.timeout_add_seconds(25, _fiab)
+        if not S.DEMO and self.cfg.get("gustave_actif", True):        # GUSTAVE : prépare et lance l'IA locale (une seule instance)
+            GLib.timeout_add_seconds(20, lambda: (S.detacher(["xiii-gustave", "serveur"]), False)[1])
         GLib.timeout_add_seconds(5, self.surveiller_dnd)
         from . import bureaux as BX; self.bureau_courant = BX.courant()
         GLib.timeout_add_seconds(30, self.compter_temps)

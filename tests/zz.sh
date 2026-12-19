@@ -11,6 +11,7 @@ for n in "ATEM Software Control" "ATEM Setup"; do printf '[Desktop Entry]\nName=
 R=/out/zz.txt; : > $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, visite_faite=True)'
 export GSK_RENDERER=cairo MALLOC_ARENA_MAX=2      # comme une session OS XIII sans carte 3D (VM, xiii-demarrer-bureau)
+python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import config; config.modifier(gustave_actif=False)' 2>/dev/null   # GUSTAVE testé à part (modèle d'essai)
 xiii-shell > /out/shell.log 2>&1 &
 sleep 6
 pss_shell() { p=$(pgrep -f "xiii.shell import" | head -1); [ -n "$p" ] && awk '/^Pss:/{print int($2/1024)}' /proc/$p/smaps_rollup; }
@@ -273,6 +274,26 @@ for k in whatsapp gmail; do
   grep -q Traceback /out/boite-$k.log && { echo "PLANTAGE  Boîte XIII › $k"; grep -A6 Traceback /out/boite-$k.log | tail -7; } >> $R || echo "OK        Boîte XIII › $k : page officielle ouverte dans la Boîte" >> $R
 done
 rm -f /root/.config/xiii/boite-comptes.json
+echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import gustave as G
+c = lambda ram, avx2=True, vram=0: G.choisir({"ram": ram, "avx2": avx2, "vram": vram, "gpu": ""})
+ok = c(8, avx2=False) == "mini" and c(8) == "leger" and c(16) == "standard" and c(8, vram=8) == "standard" and c(64) == "puissant" and c(4) == "mini"
+print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE : palier selon la machine (T420 8 Go sans AVX2 → Rapide 1,7 B ; 16 Go → 8 B ; 64 Go → Coder 30 B) ; ici : %s" % G.choisir())
+PY
+T0=$(date +%s)
+timeout 900 xiii-gustave installer essai > /out/gustave-installer.log 2>&1 && echo "OK        GUSTAVE : moteur et modèle d'essai téléchargés en $(( $(date +%s) - T0 )) s ($(python3 -c 'import sys,json; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; print(G.lire_etat().get("moteur","?"))'))" >> $R || { echo "ÉCHEC     GUSTAVE : téléchargement"; tail -5 /out/gustave-installer.log; } >> $R
+mkdir -p /root/.config/xiii; echo '{"palier": "essai"}' > /root/.config/xiii/gustave.json
+xiii-gustave serveur > /out/gustave-serveur.log 2>&1 &
+for i in $(seq 1 90); do python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; sys.exit(0 if G.pret() else 1)' && break; sleep 2; done
+T1=$(date +%s)
+REP=$(timeout 180 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; print(G.demander("Réponds seulement par le mot : prêt").strip()[:60])' 2>&1)
+[ -n "$REP" ] && ! echo "$REP" | grep -q Traceback && echo "OK        GUSTAVE répond en $(( $(date +%s) - T1 )) s : « $REP »" >> $R || { echo "ÉCHEC     GUSTAVE ne répond pas : $REP"; tail -8 /root/.local/share/xiii/gustave/moteur.log; } >> $R
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import ia_code as I; print("OK        Atelier de code : GUSTAVE prêt par défaut" if "gustave" in I.prets() and I.reglages()["fournisseur"] == "gustave" else "ÉCHEC     Atelier de code : GUSTAVE pas branché")' >> $R
+xiii-parametres --page gustave > /out/p-gustave.log 2>&1 & sleep 4; grim -s 0.5 /out/parametres-gustave.png; pkill -f xiii.parametres; sleep 0.5
+grep -q Traceback /out/p-gustave.log && { echo "PLANTAGE  Paramètres › GUSTAVE"; grep -A5 Traceback /out/p-gustave.log | tail -6; } >> $R || echo "OK        Paramètres › GUSTAVE" >> $R
+pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
