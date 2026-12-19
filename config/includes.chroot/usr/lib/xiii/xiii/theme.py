@@ -743,6 +743,9 @@ def css_studio_parametres(p):
     return f"""
 .nav {{ background: {p['fond']}; border-right: none; }}
 .nav-barre.sel {{ background: transparent; }}
+.nav + separator {{ background: transparent; min-width: 0; }}
+.volet .onglet.actif, .ligne-tab.choisi {{ background: {p['carte']}; box-shadow: {o1}; }}
+.volet .onglet:hover {{ background: {p['survol']}; }}
 button.fil-lien:hover label {{ color: {p['texte']}; }}
 button.reglage:hover {{ background: {p['survol']}; border-color: {p['bord']}; }}
 .groupe-studio {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 14px; box-shadow: {o1}; margin-bottom: 4px; }}
@@ -1032,9 +1035,9 @@ gtk-decoration-layout={deco_gtk}
     _ecrire(f"{conf}/gtk-3.0/gtk.css", "/* OS XIII : couleurs dans ~/.local/share/themes/XIII-perso */\n")
     # GTK 4 : couleurs nommées d'Adwaita + réglages de base
     _ecrire(f"{conf}/gtk-4.0/gtk.css", f"""/* OS XIII — thème « {NOMS_THEMES.get(p['theme'], p['theme'])} » (généré par Paramètres XIII) */
-@define-color accent_color {p['accent_texte']};
-@define-color accent_bg_color {A};
-@define-color accent_fg_color {p['sur_accent']};
+@define-color accent_color {p['texte'] if p.get('studio') else p['accent_texte']};
+@define-color accent_bg_color {p['texte'] if p.get('studio') else A};
+@define-color accent_fg_color {p['fond'] if p.get('studio') else p['sur_accent']};
 @define-color window_bg_color {pan};
 @define-color window_fg_color {p['texte']};
 @define-color view_bg_color {p['carte'] if clair else melange(p['fond'], '#000000', .1)};

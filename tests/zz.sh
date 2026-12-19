@@ -242,6 +242,12 @@ O=/root/.config/labwc/themerc-override; A=$(python3 -c "$CFG"'from xiii import t
 [ -f $O ] || echo "ABSENTE   themerc-override" >> $R; grep -qi "border.color: $A" $O && echo "ÉCHEC     Fenêtres Studio : liseré citron encore présent ($A)" >> $R || echo "OK        Fenêtres Studio : bordure, titre et menus sans citron" >> $R
 xiii-parametres --page systeme > /dev/null 2>&1 & sleep 3.5; grim -s 0.5 /out/studio-fenetre.png
 xiii-ctl alttab; sleep 0.8; grim -s 0.5 /out/studio-alttab.png; wtype -k Escape; sleep 0.3; pkill -f xiii.parametres; sleep 0.5
+echo "== Applis XIII en Studio" >> $R
+grep -q "accent_bg_color $(python3 -c "$CFG"'from xiii import theme; print(theme.palette(config.charger())["texte"])')" /root/.config/gtk-4.0/gtk.css && echo "OK        Applis Studio : couleur d'accent GTK en encre (plus de citron dans les sélections)" >> $R || echo "ÉCHEC     Applis Studio : accent GTK pas en encre" >> $R
+for a in fichiers calendrier taches; do
+  xiii-$a > /out/app-studio-$a.log 2>&1 & sleep 4; grim -s 0.5 /out/app-studio-$a.png; pkill -f "xiii-$a"; pkill -f "xiii\.$a\b"; sleep 0.5
+  grep -q Traceback /out/app-studio-$a.log && { echo "PLANTAGE  Applis Studio › $a"; tail -4 /out/app-studio-$a.log; } >> $R || echo "OK        Applis Studio › $a" >> $R
+done
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
