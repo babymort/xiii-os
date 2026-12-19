@@ -30,7 +30,7 @@ window.accueil { background: #0d0c0b; }
 .heure-epure { font-size: 128px; font-weight: 200; letter-spacing: -3px; text-shadow: 0 2px 24px alpha(black, .25); }
 .carte-epure entry.mdp { min-width: 230px; min-height: 36px; border-radius: 999px; background: alpha(white, .20); border: none; }
 .carte-epure button.rond { min-width: 36px; min-height: 36px; background: alpha(white, .20); }
-.carte-epure button.methode:checked { background: alpha(white, .92); color: #111113; }
+.carte-epure button.methode:checked { background: alpha(white, .36); color: white; }
 .carte-epure .nom { font-size: 20px; }
 .avatar-moyen { border-radius: 999px; background: alpha(white, .85); color: #111113; font-size: 40px; font-weight: 600; min-width: 92px; min-height: 92px; }
 .heure-onze { font-size: 120px; font-weight: 600; } .heure-mac { font-size: 112px; font-weight: 300; letter-spacing: -2px; }
