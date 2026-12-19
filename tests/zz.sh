@@ -259,6 +259,20 @@ PY
 XIII_DEMO=1 xiii-boite > /out/boite.log 2>&1 & sleep 4.5; grim -s 0.5 /out/boite.png
 wtype "Bien noté, je préviens l'équipe image."; sleep 0.4; wtype -M ctrl -k Return -m ctrl; sleep 1; grim -s 0.5 /out/boite-reponse.png; pkill -f "from xiii.boite import"; sleep 0.5
 grep -q Traceback /out/boite.log && { echo "PLANTAGE  Boîte XIII"; grep -A6 Traceback /out/boite.log | tail -7; } >> $R || echo "OK        Boîte XIII : trois colonnes, conversation ouverte, réponse au clavier sans erreur" >> $R
+echo "== Boîte XIII (étape 2 : comptes dans leur client web officiel)" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import boite as B
+ok = B.non_lus_titre("(3) WhatsApp") == 3 and B.non_lus_titre("Boîte de réception (12) - moi@gmail.com - Gmail") == 12 and B.non_lus_titre("Teams") == 0 \
+     and B.chez_soi("https://login.microsoftonline.com/x") and B.chez_soi("https://accounts.google.com/") and not B.chez_soi("https://exemple.fr/")
+print(("OK        " if ok else "ÉCHEC     ") + "Boîte XIII : non lus lus dans le titre, connexions gardées dans la Boîte, autres liens vers le navigateur")
+PY
+mkdir -p /root/.config/xiii; echo '["whatsapp", "gmail"]' > /root/.config/xiii/boite-comptes.json
+for k in whatsapp gmail; do
+  xiii-boite --compte $k > /out/boite-$k.log 2>&1 & sleep 12; grim -s 0.5 /out/boite-$k.png; pkill -f "from xiii.boite import"; sleep 1
+  grep -q Traceback /out/boite-$k.log && { echo "PLANTAGE  Boîte XIII › $k"; grep -A6 Traceback /out/boite-$k.log | tail -7; } >> $R || echo "OK        Boîte XIII › $k : page officielle ouverte dans la Boîte" >> $R
+done
+rm -f /root/.config/xiii/boite-comptes.json
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D

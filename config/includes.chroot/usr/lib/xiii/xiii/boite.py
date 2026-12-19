@@ -1,14 +1,24 @@
 # OS XIII — Boîte XIII : une seule boîte de réception pour les mails (Google, Outlook), WhatsApp et Teams, façon Libredesk.
-# Étape 1 : l'interface, la réserve locale des conversations et la carte du mode Production. Les comptes se branchent aux étapes suivantes.
+# Étape 1 : l'interface, la réserve locale des conversations et la carte du mode Production.
+# Étape 2 : chaque compte s'ouvre dans son client web officiel (Gmail, Outlook, WhatsApp Web, Teams), dans la Boîte, session gardée,
+# comme un navigateur : connexion sur la page officielle du service, les règles de l'organisation s'appliquent telles quelles.
+# Les non lus sont lus dans le titre de la page, comme les recettes de Ferdium (ferdium-recipes, MIT).
 # Application développée par Matthieu Lamotte.
-import os, sys, json, time, datetime
+import os, re, sys, json, time, datetime, urllib.parse
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
 from . import appli, systeme as S
 from .ui import *
 
-RESERVE = os.path.expanduser("~/.local/share/xiii/boite/conversations.json")
+DOSSIER = os.path.expanduser("~/.local/share/xiii/boite")
+RESERVE = DOSSIER + "/conversations.json"; COMPTEURS = DOSSIER + "/compteurs.json"; COMPTES = os.path.expanduser("~/.config/xiii/boite-comptes.json")
+WEB = {"gmail": "https://mail.google.com/mail/u/0/", "outlook": "https://outlook.office.com/mail/",
+       "whatsapp": "https://web.whatsapp.com/", "teams": "https://teams.microsoft.com/v2/"}
+# domaines de connexion et des services : ils restent dans la Boîte ; les autres liens s'ouvrent dans le navigateur
+CHEZ_SOI = ("google.com", "gstatic.com", "googleusercontent.com", "microsoftonline.com", "live.com", "microsoft.com", "office.com", "office365.com",
+            "cloud.microsoft", "msauth.net", "msftauth.net", "sharepoint.com", "skype.com", "whatsapp.com", "whatsapp.net")
+UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"     # navigateur pris en charge par les quatre services
 CANAUX = {"gmail": ("Gmail", "mail"), "outlook": ("Outlook", "mail-open"), "whatsapp": ("WhatsApp", "message-circle"), "teams": ("Teams", "users")}
 STATUTS = [("ouverte", "Ouverte"), ("attente", "En attente"), ("resolue", "Résolue")]
 TYPES = ["Bien reçu, je reviens vers vous dans la journée.", "Je vous envoie la feuille de service ce soir.",
@@ -23,6 +33,28 @@ def enregistrer(L):
     if os.environ.get("XIII_DEMO") or any(c.get("exemple") for c in L): return      # l'exemple n'est jamais écrit sur le disque
     os.makedirs(os.path.dirname(RESERVE), exist_ok=True)
     json.dump(L, open(RESERVE + ".tmp", "w"), ensure_ascii=False, indent=1); os.replace(RESERVE + ".tmp", RESERVE)
+
+def lire_json(f, d):
+    try: return json.load(open(f))
+    except Exception: return d
+
+def ecrire_json(f, v):
+    os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(v, open(f + ".tmp", "w")); os.replace(f + ".tmp", f)
+
+def comptes():
+    return lire_json(COMPTES, [])
+
+def compteurs():
+    """Non lus des comptes web, notés par la Boîte pendant qu'elle est ouverte (carte du tableau de bord)."""
+    return {k: v for k, v in lire_json(COMPTEURS, {}).items() if k in comptes()}
+
+def non_lus_titre(t):
+    m = re.search(r"\((\d+)\)", t or "")         # « (3) WhatsApp », « Boîte de réception (12) - Gmail »
+    return int(m.group(1)) if m else 0
+
+def chez_soi(u):
+    h = urllib.parse.urlparse(u).netloc.lower()
+    return any(h == d or h.endswith("." + d) for d in CHEZ_SOI)
 
 def non_lues(L=None):
     """Pour la carte du tableau de bord : nombre de conversations non lues par canal."""
@@ -75,6 +107,8 @@ class Boite(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.Boite", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.L = []; self.filtre = "toutes"; self.cherche = ""; self.choisie = None
+        self.compte_bt = {}; self.badges = {}; self.vues = {}; self.nb = {}
+        self.ouvrir_compte = sys.argv[sys.argv.index("--compte") + 1] if "--compte" in sys.argv[:-1] else None
 
     def do_activate(self):
         if getattr(self, "w", None): self.w.present(); return
@@ -84,10 +118,15 @@ class Boite(Gtk.Application):
         for cle, ic, nom, sec in (("toutes", "inbox", "Toutes", None), ("non_lues", "mail-warning", "Non lues", None), ("attente", "clock", "En attente", None),
                                   ("resolue", "circle-check", "Résolues", None), ("gmail", "mail", "Gmail", "Comptes"), ("outlook", "mail-open", "Outlook", None),
                                   ("whatsapp", "message-circle", "WhatsApp", None), ("teams", "users", "Teams", None)):
-            V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
-        V.pied.prepend(bouton("Connecter un compte", "plus", "fantome", rappel=self.comptes))
+            if cle in WEB: self.compte_bt[cle] = V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.page_compte(c), section=sec)
+            else: V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
+        for cle, b in self.compte_bt.items():
+            l = label("", "petit", "attenue"); b.get_child().append(l); self.badges[cle] = l
+        V.pied.prepend(bouton("Connecter un compte", "plus", "fantome", rappel=lambda: self.volet.aller(next((k for k in WEB if k not in comptes()), "gmail"))))
         V.pile.add_named(self.principal(), "boite"); self.w.set_child(V.racine)
         V.aller("toutes")
+        for k in comptes(): self.vue_web(k)
+        if self.ouvrir_compte in WEB: V.aller(self.ouvrir_compte)          # xiii-boite --compte whatsapp
         if os.environ.get("XIII_DEMO"): self.liste.select_row(self.liste.get_row_at_index(1))     # aperçu : une conversation ouverte
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); self.w.add_controller(k)
         self.w.present()
@@ -105,7 +144,60 @@ class Boite(Gtk.Application):
         return p
 
     def filtrer(self, cle):
-        self.filtre = cle; self.remplir()
+        self.filtre = cle; self.volet.pile.set_visible_child_name("boite"); self.remplir()
+
+    # --- comptes : client web officiel dans la Boîte ---
+    def page_compte(self, cle):
+        if cle in comptes(): self.vue_web(cle)
+        elif not self.volet.pile.get_child_by_name(cle): self.volet.pile.add_named(self.accueil_compte(cle), cle)
+
+    def accueil_compte(self, cle):
+        nom, ic = CANAUX[cle]
+        v = boite(True, 12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=24, margin_end=24)
+        v.append(ico(ic, 40, "d")); v.append(label("Se connecter à " + nom, "page-titre", xalign=.5))
+        v.append(label("La page de connexion officielle de %s s'ouvre ici. Votre mot de passe va directement au service : la Boîte ne le voit pas "
+                       "et garde seulement la session ouverte, comme un navigateur." % nom, "attenue", xalign=.5, wrap=True, largeur=52))
+        if cle == "whatsapp": v.append(label("Sur votre téléphone : WhatsApp › Appareils connectés › Connecter un appareil, puis scannez le code.", "petit", "attenue", xalign=.5, wrap=True, largeur=52))
+        if cle in ("outlook", "teams"): v.append(label("Compte pro ou perso. Si votre entreprise limite l'accès aux appareils qu'elle gère, la page de Microsoft vous le dira.", "petit", "attenue", xalign=.5, wrap=True, largeur=52))
+        v.append(bouton("Se connecter", "log-in", "pilule", rappel=lambda: self.connecter(cle)))
+        return v
+
+    def connecter(self, cle):
+        L = comptes()
+        if cle not in L: L.append(cle); ecrire_json(COMPTES, L)
+        ancien = self.volet.pile.get_child_by_name(cle)
+        if ancien and cle not in self.vues: self.volet.pile.remove(ancien)
+        self.vue_web(cle); self.volet.pile.set_visible_child_name(cle)
+
+    def vue_web(self, cle):
+        if cle in self.vues: return
+        gi.require_version("WebKit", "6.0"); from gi.repository import WebKit
+        base = os.path.join(DOSSIER, "web", cle)
+        sess = WebKit.NetworkSession.new(base + "/donnees", base + "/cache")
+        sess.get_cookie_manager().set_persistent_storage(base + "/cookies.sqlite", WebKit.CookiePersistentStorage.SQLITE)
+        v = WebKit.WebView(network_session=sess, vexpand=True, hexpand=True); st = v.get_settings()
+        st.set_user_agent(UA); st.set_enable_developer_extras(False); st.set_javascript_can_open_windows_automatically(True)
+        for p in ("enable-media-stream", "enable-webrtc"):          # appels Teams et WhatsApp
+            try: st.set_property(p, True)
+            except Exception: pass
+        v.connect("notify::title", lambda w, _p: self.compter(cle, w.get_title()))
+        def politique(_v, dec, typ):
+            if typ in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):
+                u = dec.get_navigation_action().get_request().get_uri() or ""
+                if u.startswith("http") and not chez_soi(u):
+                    Gtk.UriLauncher.new(u).launch(self.w, None, None, None); dec.ignore(); return True
+                if typ == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION: v.load_uri(u); dec.ignore(); return True
+            return False
+        v.connect("decide-policy", politique)
+        # notifications du service autorisées ; caméra et micro seulement pour les appels, demandés par la page officielle
+        v.connect("permission-request", lambda _v, req: (req.allow(), True)[1] if isinstance(req, (WebKit.NotificationPermissionRequest, WebKit.UserMediaPermissionRequest)) else False)
+        v.load_uri(WEB[cle]); self.vues[cle] = v; self.volet.pile.add_named(v, cle)
+
+    def compter(self, cle, titre):
+        n = non_lus_titre(titre); self.nb[cle] = n
+        self.badges[cle].set_text(str(n) if n else "")
+        try: ecrire_json(COMPTEURS, {**lire_json(COMPTEURS, {}), cle: n})
+        except OSError: pass
 
     def visibles(self):
         f, q = self.filtre, self.cherche
@@ -136,7 +228,11 @@ class Boite(Gtk.Application):
     def vide(self):
         v = boite(True, 10, margin_top=40, margin_start=16, margin_end=16, halign=Gtk.Align.CENTER)
         v.append(ico("inbox", 32, "d")); v.append(label("Rien ici", "gras", xalign=.5))
-        if not self.L:
+        if comptes() and not self.L:
+            v.append(label("Vos comptes s'ouvrent dans la colonne de gauche.", "petit", "attenue", xalign=.5, wrap=True, largeur=32))
+            for k in comptes():
+                v.append(bouton("%s%s" % (CANAUX[k][0], " · %d non lus" % self.nb[k] if self.nb.get(k) else ""), CANAUX[k][1], "fantome", rappel=lambda k=k: self.volet.aller(k)))
+        elif not self.L:
             v.append(label("Aucun compte n'est encore connecté. Les mails, WhatsApp et Teams arriveront ici.", "petit", "attenue", xalign=.5, wrap=True, largeur=32))
             v.append(bouton("Voir un exemple", None, "fantome", rappel=lambda: (setattr(self, "L", exemple()), self.remplir())))
         return v
@@ -198,11 +294,6 @@ class Boite(Gtk.Application):
 
     def statut(self, c, s):
         if c["statut"] != s: c["statut"] = s; enregistrer(self.L); GLib.idle_add(lambda: (self.remplir(), False)[1])
-
-    def comptes(self):
-        d = Gtk.AlertDialog(message="Connexion des comptes", detail="Gmail, Outlook, WhatsApp et Teams se connectent à l'étape suivante de la Boîte XIII. "
-                            "En attendant, vos réponses sont gardées et marquées « en attente du compte ».")
-        d.show(self.w)
 
     def touche(self, _c, kv, _k, st):
         if kv == Gdk.KEY_Return and st & Gdk.ModifierType.CONTROL_MASK and self.choisie: self.envoyer(self.choisie); return True

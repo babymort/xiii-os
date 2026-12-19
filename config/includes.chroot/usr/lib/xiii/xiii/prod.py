@@ -671,7 +671,14 @@ class Production:
         """Boîte XIII : non lues par canal et dernières conversations, un clic ouvre la Boîte."""
         from . import boite as B
         L = B.charger(); n = B.non_lues(L)
+        for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v           # non lus des comptes web (Gmail, Outlook, WhatsApp, Teams)
         c = self.carte("Boîte de réception", sum(n.values()) or None, bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-boite"])))
+        if not L and B.comptes():
+            ch = boite(False, 6)
+            for k in B.comptes():
+                p = boite(False, 4, "puce-accent" if n.get(k) else "puce-neutre"); p.append(ico(B.CANAUX[k][1], 12, "d"))
+                p.append(label(B.CANAUX[k][0] + (" %d" % n[k] if n.get(k) else ""), "petit")); ch.append(p)
+            c.append(ch); return c
         if not L:
             c.append(label("Mails Gmail et Outlook, WhatsApp et Teams au même endroit. Aucun compte connecté pour l'instant.", "petit", "attenue", wrap=True))
             c.append(bouton("Ouvrir la Boîte", "inbox", "fantome", rappel=lambda: S.detacher(["xiii-boite"]))); return c

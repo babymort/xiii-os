@@ -308,6 +308,7 @@ button.w-outil:hover {{ background: {survol}; }}
 .w-point.ok {{ background: {vert}; }} .w-point.ko {{ background: {rouge}; }} .w-point.attente {{ background: transparent; border: 1.5px solid {p['attenue']}; }}
 .w-chiffre {{ font-size: 34px; font-weight: 600; letter-spacing: -1px; }}
 .puce-accent {{ background: {p['accent']}; border-radius: 6px; padding: 1px 9px 3px 9px; color: {sur_accent(p['accent'])}; font-weight: 600; font-size: 12px; }}
+.puce-neutre {{ background: alpha(currentColor, .07); border-radius: 6px; padding: 1px 9px 3px 9px; font-weight: 600; font-size: 12px; }}
 .w-carte button:focus-visible, .prod-nav button:focus-visible, .w-carte checkbutton:focus-visible, .w-carte textview:focus-within {{ outline: 2px solid {focus}; outline-offset: 2px; }}
 .w-carte button.plat, .w-carte button.fantome, .w-carte button.pilule {{ min-height: 32px; }}
 .prod-nav.etroite {{ padding: 16px 8px 12px 8px; }}
