@@ -1106,7 +1106,8 @@ class Parametres(Gtk.Application):
 
     def p_ecranconnexion(self, c, cle):
         cfg = self.cfg
-        MOD = [("xiii", "XIII", "Grande horloge en haut, compte au centre"), ("onze", "Façon Windows 11", "Horloge large et grasse, compte en bas"),
+        MOD = [("epure", "Épuré (Studio)", "Date puis heure fine en grand, fond flouté, compte en bas avec un champ discret"),
+               ("xiii", "XIII", "Grande horloge en haut, compte au centre"), ("onze", "Façon Windows 11", "Horloge large et grasse, compte en bas"),
                ("macos", "Façon macOS", "Date puis heure fine en haut, compte dans une carte en bas"), ("studio", "Studio", "Horloge façon timecode à gauche, widgets en colonne, compte à droite"),
                ("minimal", "Minimal", "Rien que le compte, sur le fond flouté"),
                ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau uni à droite"),
@@ -1966,7 +1967,7 @@ class Parametres(Gtk.Application):
         self.galerie(V["menu"], "Alt + Espace (recherche)", LA.STYLES, cfg.get("lanceur_style", "centre"), lambda k: self.regler(lanceur_style=k), "search")
         V["menu"].append(reglage("rows-3", "Résultats rangés par sections", "Applications, Paramètres, Fichiers, Calcul, Commandes séparés",
                          droite=interrupteur(cfg.get("lanceur_sections", False), lambda on: self.regler(lanceur_sections=on))))
-        CX = [("partage", "Partagé", "La photo à gauche, la connexion sur un panneau à droite"), ("multi", "Plusieurs comptes", "Les comptes en ligne en bas"),
+        CX = [("epure", "Épuré", "Heure fine en grand, fond flouté, compte en bas"), ("partage", "Partagé", "La photo à gauche, la connexion sur un panneau à droite"), ("multi", "Plusieurs comptes", "Les comptes en ligne en bas"),
               ("regie", "Régie", "Heure à la seconde, météo et rendez-vous, connexion à droite"), ("xiii", "XIII", "L'écran d'origine")]
         self.galerie(V["connexion"], "Écran de connexion", CX, cfg.get("connexion_modele", "xiii"), lambda k: self.regler(connexion_modele=k), "log-in")
         V["connexion"].append(reglage("log-in", "Appliquer à l'écran de connexion", "Mot de passe administrateur ; visible au prochain démarrage",

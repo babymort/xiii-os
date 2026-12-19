@@ -775,7 +775,7 @@ sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémane
 grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
 
 echo "== Modèles d'écran de connexion, convertisseur, Android natif" >> $R
-for m in xiii onze macos studio minimal partage multi regie; do
+for m in epure xiii onze macos studio minimal partage multi regie; do
   printf '{"modele": "%s", "widgets": ["meteo", "agenda", "batterie", "message", "machine"], "message": "Studio B — régie", "secondes": true, "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": "Paris"}, "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}' $m > /tmp/ecran-$m.json
   XIII_DEMO=1 XIII_ACCUEIL_ECRAN=/tmp/ecran-$m.json xiii-accueil > /out/accueil-$m.log 2>&1 & sleep 3.5; grim -s 0.5 /out/connexion-modele-$m.png
   grep -q Traceback /out/accueil-$m.log && { echo "PLANTAGE  écran de connexion, modèle $m"; grep -A6 Traceback /out/accueil-$m.log | tail -7; } >> $R || echo "OK        écran de connexion, modèle $m" >> $R

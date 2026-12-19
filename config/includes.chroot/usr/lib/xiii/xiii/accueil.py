@@ -27,6 +27,12 @@ CSS = """
 window.accueil { background: #0d0c0b; }
 .voile { background: alpha(black, .38); }
 .heure { font-family: "IBM Plex Sans"; font-size: 96px; font-weight: 200; color: white; text-shadow: 0 2px 12px alpha(black, .5); }
+.heure-epure { font-size: 128px; font-weight: 200; letter-spacing: -3px; text-shadow: 0 2px 24px alpha(black, .25); }
+.carte-epure entry.mdp { min-width: 230px; min-height: 36px; border-radius: 999px; background: alpha(white, .20); border: none; }
+.carte-epure button.rond { min-width: 36px; min-height: 36px; background: alpha(white, .20); }
+.carte-epure button.methode:checked { background: alpha(white, .92); color: #111113; }
+.carte-epure .nom { font-size: 20px; }
+.avatar-moyen { border-radius: 999px; background: alpha(white, .85); color: #111113; font-size: 40px; font-weight: 600; min-width: 92px; min-height: 92px; }
 .heure-onze { font-size: 120px; font-weight: 600; } .heure-mac { font-size: 112px; font-weight: 300; letter-spacing: -2px; }
 .heure-studio { font-family: "IBM Plex Mono", monospace; font-size: 104px; font-weight: 300; color: #f0b378; }
 .carte-centre { background: alpha(black, .42); border-radius: 18px; padding: 34px 40px; border: 1px solid alpha(white, .10); }
@@ -256,7 +262,7 @@ class Accueil(Gtk.Application):
                 pr = Gtk.CssProvider(); pr.load_from_string("frame { border-radius: 999px; border: 2px solid alpha(white,.6); }"); fr.get_style_context().add_provider(pr, 900)
                 return fr
             except Exception: pass
-        l = Gtk.Label(label=(u.get_display_name() or u.get_name())[:1].upper()); l.add_css_class("avatar-grand" if taille > 60 else "avatar-petit"); return l
+        l = Gtk.Label(label=(u.get_display_name() or u.get_name())[:1].upper()); l.add_css_class("avatar-grand" if taille > 100 else "avatar-moyen" if taille > 60 else "avatar-petit"); return l
 
     def diaporama(self, u):
         """Les photos du dossier choisi défilent en fond, une toutes les 15 s, en fondu."""
@@ -275,11 +281,12 @@ class Accueil(Gtk.Application):
         if self.g.get_in_authentication(): self.g.cancel_authentication()
         self.u = u
         while self.av.get_first_child(): self.av.remove(self.av.get_first_child())
-        self.av.append(self.avatar(u, 132)); self.l_nom.set_text(u.get_display_name() or u.get_name())
-        self.ecran = reglages_ecran(u.get_name()); self.appliquer_modele(); self.remplir_widgets()
+        self.ecran = reglages_ecran(u.get_name())
+        self.av.append(self.avatar(u, 92 if self.ecran.get("modele") == "epure" else 132)); self.l_nom.set_text(u.get_display_name() or u.get_name())
+        self.appliquer_modele(); self.remplir_widgets()
         f = (image_compte(u, "fond") if self.ecran.get("fond") != "xiii" else None) or FOND
         try:
-            if self.ecran.get("fond") == "flou" or self.ecran.get("modele") == "minimal":
+            if self.ecran.get("fond") == "flou" or self.ecran.get("modele") in ("minimal", "epure"):
                 pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 96, 54, False).scale_simple(480, 270, GdkPixbuf.InterpType.BILINEAR).scale_simple(1920, 1080, GdkPixbuf.InterpType.BILINEAR)
                 self.fond.set_paintable(Gdk.Texture.new_for_pixbuf(pb))
             else: self.fond.set_filename(f)
@@ -301,8 +308,8 @@ class Accueil(Gtk.Application):
         def pos(w, ha, va, **mg):
             w.set_halign(ha); w.set_valign(va)
             for k in ("top", "bottom", "start", "end"): getattr(w, "set_margin_" + k)(mg.get(k, 0))
-        for cl in ("heure-onze", "heure-mac", "heure-studio"): self.l_heure.remove_css_class(cl)
-        for cl in ("carte-studio", "carte-mac", "carte-centre", "panneau-droit"): self.c.remove_css_class(cl)
+        for cl in ("heure-onze", "heure-mac", "heure-studio", "heure-epure"): self.l_heure.remove_css_class(cl)
+        for cl in ("carte-studio", "carte-mac", "carte-centre", "panneau-droit", "carte-epure"): self.c.remove_css_class(cl)
         self.l_heure.remove_css_class("heure-regie")
         self.c.set_size_request(-1, -1)
         self.b_comptes.set_orientation(Gtk.Orientation.VERTICAL); pos(self.b_comptes, A.START, A.END, start=28, bottom=28)
@@ -317,6 +324,9 @@ class Accueil(Gtk.Application):
             pos(self.h, A.START, A.START, start=90, top=70); self.l_heure.add_css_class("heure-studio"); self.l_heure.set_xalign(0); self.l_date.set_xalign(0)
             self.wg.set_orientation(Gtk.Orientation.VERTICAL); self.wg.set_halign(A.START); self.wg.set_margin_top(28)
             pos(self.c, A.END, A.CENTER, end=110); self.c.add_css_class("carte-studio")
+        elif m == "epure":       # Studio : date puis heure fine en grand, compte en bas, champ discret, fond flouté
+            pos(self.h, A.CENTER, A.START, top=64); self.l_heure.add_css_class("heure-epure"); self.h.reorder_child_after(self.l_heure, self.l_date)
+            pos(self.c, A.CENTER, A.END, bottom=88); self.c.add_css_class("carte-epure")
         elif m == "minimal":
             pos(self.c, A.CENTER, A.CENTER)
         elif m == "partage":
