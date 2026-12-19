@@ -377,6 +377,9 @@ button.tuile.on label {{ color: {p['texte']}; }}
 .tuile-rond {{ background: {p['carte']}; border-radius: 999px; min-width: 30px; min-height: 30px; padding: 0 7px; }}
 button.tuile.on .tuile-rond {{ background: {e}; }}
 .tuile-sous {{ color: {p['attenue']}; opacity: 1; }}
+.alttab-carte.alttab-sel {{ background: alpha({p['texte']}, .07); border-color: {p['texte']}; }}
+.alttab-carte {{ border-radius: 14px; }}
+.tuile-fenetre.actif, .vue-active {{ border-color: {p['texte']}; }}
 .ligne-curseur {{ background: {mute}; border-radius: 16px; padding: 10px 14px; }}
 .pile-notif {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 16px; box-shadow: {o1}; }}
 .pile-notif > .notif {{ background: transparent; border: none; border-radius: 0; box-shadow: none; }}
@@ -1074,7 +1077,11 @@ selection-foreground={h(p['sur_accent'])}
     bw = {"aucune": 0, "fine": 1, "marquee": 3}.get(cfg.get("fen_bordure"), 1 if p['rayon'] != '0px' else 2)
     sa = {"aucune": 0, "legere": 10, "marquee": 28}.get(cfg.get("fen_ombres"), 0 if p['rayon'] == '0px' else 18)
     si = {"aucune": 0, "legere": 5, "marquee": 16}.get(cfg.get("fen_ombres"), 0 if p['rayon'] == '0px' else 10)
-    bord_actif = A if cfg.get("fen_bordure_accent", True) else bord
+    bord_actif = A if cfg.get("fen_bordure_accent", True) and not p.get("studio") else bord
+    if p.get("studio"):          # Studio : barre de titre fondue dans la fenêtre, encre au lieu du citron, ombre large et douce
+        titre_fond = p["carte"]; bw = {"aucune": 0, "marquee": 2}.get(cfg.get("fen_bordure"), 1)
+        sa = {"aucune": 0, "legere": 12, "marquee": 36}.get(cfg.get("fen_ombres"), 28); si = {"aucune": 0, "legere": 6, "marquee": 18}.get(cfg.get("fen_ombres"), 14)
+    E = p["texte"] if p.get("studio") else A; SE = p["fond"] if p.get("studio") else p["sur_accent"]
     if imit:
         IMIT.ecrire_theme_labwc(imit, p, _ecrire)
         _ecrire(f"{conf}/labwc/themerc-override", "# Façon %s : tout est dans ~/.local/share/themes\n" % IMIT.NOMS[imit])
@@ -1082,24 +1089,24 @@ selection-foreground={h(p['sur_accent'])}
 window.inactive.border.color: {bord}
 window.active.title.bg.color: {titre_fond}
 window.inactive.title.bg.color: {titre_fond}
-window.active.label.text.color: {p['accent_texte']}
+window.active.label.text.color: {p['texte'] if p.get('studio') else p['accent_texte']}
 window.inactive.label.text.color: {att}
-window.active.button.unpressed.image.color: {p['accent_texte']}
+window.active.button.unpressed.image.color: {p['texte'] if p.get('studio') else p['accent_texte']}
 window.inactive.button.unpressed.image.color: {att}
 menu.items.bg.color: {pan}
 menu.items.text.color: {p['texte']}
-menu.items.active.bg.color: {A}
-menu.items.active.text.color: {p['sur_accent']}
-menu.border.color: {A}
+menu.items.active.bg.color: {E}
+menu.items.active.text.color: {SE}
+menu.border.color: {bord if p.get('studio') else A}
 osd.bg.color: {pan}
-osd.border.color: {A}
+osd.border.color: {bord if p.get('studio') else A}
 osd.label.text.color: {p['texte']}
 window.switcher.width: 600
 border.width: {bw}
 window.active.shadow.size: {sa}
 window.inactive.shadow.size: {si}
-window.active.shadow.color: {'#00000040' if p['clair'] else '#00000080'}
-window.inactive.shadow.color: {'#00000022' if p['clair'] else '#00000050'}
+window.active.shadow.color: {('#0000002e' if p.get('studio') else '#00000040') if p['clair'] else '#00000080'}
+window.inactive.shadow.color: {('#00000018' if p.get('studio') else '#00000022') if p['clair'] else '#00000050'}
 """)
     # coins arrondis et ombres : mêmes rayons que les panneaux XIII (rc.xml › theme)
     try:

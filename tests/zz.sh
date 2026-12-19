@@ -236,6 +236,12 @@ notify-send -a "Tally XIII" "Caméra 2 au programme" "Companion"; sleep 1
 gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/studio-centre.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
 gapplication action fr.xiii.Shell basculer "'volet'"; sleep 1.2; grim -s 0.5 /out/studio-notifications.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
 pgrep -f xiii.shell >/dev/null && echo "OK        Studio : centre de contrôle et notifications groupées par appli, sans erreur" >> $R || echo "FERMÉE    xiii-shell après centre/notifications Studio" >> $R
+echo "== Fenêtres Studio" >> $R
+python3 -c "$CFG"'config.modifier(theme="studio")'; sleep 1
+O=/root/.config/labwc/themerc-override; A=$(python3 -c "$CFG"'from xiii import theme; print(theme.palette(config.charger())["accent"])')
+[ -f $O ] || echo "ABSENTE   themerc-override" >> $R; grep -qi "border.color: $A" $O && echo "ÉCHEC     Fenêtres Studio : liseré citron encore présent ($A)" >> $R || echo "OK        Fenêtres Studio : bordure, titre et menus sans citron" >> $R
+xiii-parametres --page systeme > /dev/null 2>&1 & sleep 3.5; grim -s 0.5 /out/studio-fenetre.png
+xiii-ctl alttab; sleep 0.8; grim -s 0.5 /out/studio-alttab.png; wtype -k Escape; sleep 0.3; pkill -f xiii.parametres; sleep 0.5
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
