@@ -1,0 +1,42 @@
+
+(-c:11829): Gtk-WARNING **: 12:34:05.780: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11829): Gtk-WARNING **: 12:34:05.843: GtkGizmo 0x375ef960 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:11857): Gtk-WARNING **: 12:34:10.466: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11857): Gtk-WARNING **: 12:34:10.531: GtkGizmo 0x4923d50 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:11884): Gtk-WARNING **: 12:34:15.185: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11884): Gtk-WARNING **: 12:34:15.248: GtkGizmo 0x15292510 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:11911): Gtk-WARNING **: 12:34:19.834: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.882: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.882: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.883: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.883: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.883: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11911): Gtk-CRITICAL **: 12:34:20.884: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11936): Gtk-WARNING **: 12:34:26.401: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11957): Gtk-WARNING **: 12:34:29.958: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
