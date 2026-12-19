@@ -1,0 +1,29 @@
+Tests visuels — comparaison avec la vérification précédente
+25 capture(s) changée(s) au-delà de 1.5 %
+
+CHANGÉE   app-bilan.png : 2.8 % de l'image
+CHANGÉE   app-console.png : 60.7 % de l'image
+CHANGÉE   app-phonebox.png : 5.4 % de l'image
+CHANGÉE   app-presse-telephone.png : 2.4 % de l'image
+CHANGÉE   app-regie.png : 2.1 % de l'image
+CHANGÉE   app-store-github.png : 5.7 % de l'image
+CHANGÉE   app-tally.png : 3.5 % de l'image
+CHANGÉE   barre-gauche-classique-menu.png : 4.8 % de l'image
+CHANGÉE   blackmagic-dans-regie_xiii.png : 1.9 % de l'image
+CHANGÉE   blackmagic-dans-tally.png : 3.5 % de l'image
+NOUVELLE  connexion-modele-epure.png
+CHANGÉE   connexion-modele-onze.png : 1.7 % de l'image
+CHANGÉE   espace-dans-xiii-studio.png : 1.9 % de l'image
+CHANGÉE   espace-dans-xiii-taches.png : 1.9 % de l'image
+CHANGÉE   espace-dans-xiii-tally.png : 3.7 % de l'image
+CHANGÉE   fonds-anneau-tourne.png : 2.6 % de l'image
+CHANGÉE   lanceur.png : 15.7 % de l'image
+CHANGÉE   page-ecranconnexion.png : 4.2 % de l'image
+CHANGÉE   page-heure-manuelle.png : 1.8 % de l'image
+CHANGÉE   page-maj-verif.png : 2.2 % de l'image
+CHANGÉE   page-maj.png : 6.8 % de l'image
+CHANGÉE   panneau-performances.png : 4.9 % de l'image
+CHANGÉE   parametres-volet-fenetres.png : 1.5 % de l'image
+CHANGÉE   parametres-volet-theme.png : 16.4 % de l'image
+CHANGÉE   veille-flip.png : 3.0 % de l'image
+CHANGÉE   wm-ouverture-animee.png : 9.5 % de l'image

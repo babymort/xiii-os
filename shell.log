@@ -1,0 +1,691 @@
+
+(-c:11992): Gtk-WARNING **: 11:42:48.548: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:11992): Gtk-WARNING **: 11:46:46.888: GtkGizmo 0x8ddb930 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 11:51:29.830: Theme parser error: <data>:317:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:51:29.830: Theme parser error: <data>:319:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:51:37.234: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:51:37.235: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:51:44.771: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:51:44.771: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:52:30.114: Theme parser error: <data>:307:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:52:30.114: Theme parser error: <data>:309:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:53:07.785: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 11:53:07.785: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.062: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.062: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.062: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.062: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.062: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.063: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.064: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.064: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.064: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.065: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.065: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.065: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.065: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:32.065: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.241: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.243: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.244: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:38.244: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.438: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.439: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.440: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.440: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.440: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.440: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.441: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.441: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.441: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:44.441: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.632: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:50.634: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.826: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.828: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:55:56.829: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.019: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.020: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:03.022: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.217: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.219: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.220: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:09.220: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.411: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.412: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.412: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.413: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.413: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.413: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.413: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.414: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.414: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.414: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:15.414: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.607: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.608: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.608: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.608: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.608: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.609: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.609: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.609: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.610: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.610: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.610: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.610: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:21.610: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.807: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.808: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.809: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.809: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:56:27.810: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.198: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.200: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:02.201: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.914: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.914: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.914: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.914: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.915: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.916: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:12.917: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.722: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.722: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.722: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.722: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.723: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.724: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.724: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 11:57:20.725: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-WARNING **: 12:02:43.506: GtkGizmo 0x19374750 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:45.897: GtkGizmo 0x2031b5b0 (slider) reported min height -14, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:45.897: GtkGizmo 0x2031b5b0 (slider) reported min width -14, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:47.552: GtkGizmo 0x1eb5a260 (slider) reported min height -14, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:47.552: GtkGizmo 0x1eb5a260 (slider) reported min width -14, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:49.206: GtkGizmo 0x200c68d0 (slider) reported min height -14, but sizes must be >= 0
+
+(-c:11992): Gtk-WARNING **: 12:11:49.206: GtkGizmo 0x200c68d0 (slider) reported min width -14, but sizes must be >= 0
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.959: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.959: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.959: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.959: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.960: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.961: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.961: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:12:08.962: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+Gtk-Message: 12:12:17.228: GtkDialog mapped without a transient parent. This is discouraged.
+
+(-c:11992): Gtk-WARNING **: 12:13:01.745: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:01.745: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:08.136: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:08.137: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:08.670: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:08.670: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:22.536: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:22.536: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:27.337: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:27.337: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:29.649: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:29.649: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:29.951: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:29.951: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:30.222: Theme parser error: <data>:302:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:30.222: Theme parser error: <data>:304:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:33.791: Theme parser error: <data>:302:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:33.791: Theme parser error: <data>:304:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:34.064: Theme parser error: <data>:302:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:34.065: Theme parser error: <data>:304:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:34.336: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:34.336: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:35.857: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:35.857: Theme parser error: <data>:308:107-123: Expected a valid color.
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.897: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.898: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.899: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.899: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.899: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.899: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.900: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.900: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.900: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-CRITICAL **: 12:13:35.900: gtk_widget_add_css_class: assertion 'css_class[0] != '\0'' failed
+
+(-c:11992): Gtk-WARNING **: 12:13:39.991: Theme parser error: <data>:306:104-120: Expected a valid color.
+
+(-c:11992): Gtk-WARNING **: 12:13:39.991: Theme parser error: <data>:308:107-123: Expected a valid color.
