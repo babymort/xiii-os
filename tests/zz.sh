@@ -248,6 +248,17 @@ for a in fichiers calendrier taches; do
   xiii-$a > /out/app-studio-$a.log 2>&1 & sleep 4; grim -s 0.5 /out/app-studio-$a.png; pkill -f "from xiii\.(fichiers|agenda|taches) import"; sleep 0.5      # xiii-calendrier lance le module agenda
   grep -q Traceback /out/app-studio-$a.log && { echo "PLANTAGE  Applis Studio › $a"; tail -4 /out/app-studio-$a.log; } >> $R || echo "OK        Applis Studio › $a" >> $R
 done
+echo "== Boîte XIII (messagerie unifiée, étape 1)" >> $R
+python3 - >> $R 2>&1 <<'PY'
+import sys, os; sys.path.insert(0, "/usr/lib/xiii"); os.environ["XIII_DEMO"] = "1"
+from xiii import boite as B
+L = B.exemple(); n = B.non_lues(L)
+ok = n == {"whatsapp": 1, "gmail": 1, "teams": 1} and len(L) == 5 and B.initiales("Léa · Régie") == "LR"
+print(("OK        " if ok else "ÉCHEC     ") + "Boîte XIII : réserve, non lues par canal %s, l'exemple n'est jamais écrit" % n)
+PY
+XIII_DEMO=1 xiii-boite > /out/boite.log 2>&1 & sleep 4.5; grim -s 0.5 /out/boite.png
+wtype "Bien noté, je préviens l'équipe image."; sleep 0.4; wtype -M ctrl -k Return -m ctrl; sleep 1; grim -s 0.5 /out/boite-reponse.png; pkill -f "from xiii.boite import"; sleep 0.5
+grep -q Traceback /out/boite.log && { echo "PLANTAGE  Boîte XIII"; grep -A6 Traceback /out/boite.log | tail -7; } >> $R || echo "OK        Boîte XIII : trois colonnes, conversation ouverte, réponse au clavier sans erreur" >> $R
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D

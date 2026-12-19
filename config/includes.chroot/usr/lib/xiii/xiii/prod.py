@@ -338,7 +338,8 @@ class Production:
                 ("habitudes", "Habitudes", self.c_habitudes, 1, 1), ("projet", "Projet", lambda: self.c_projet(self.pj, self.dues), 1, 3),
                 ("activite", "Activité", self.c_activite, 1, 1), ("recents", "Récents", self.c_recents, 3, 1),
                 ("tableaux", "Tableaux", self.c_tableaux, 1, 1), ("objectifs", "Objectifs et mémos", self.c_objectifs, 1, 1),
-                ("plan", "Plan de travail", self.c_plan, 1, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
+                ("plan", "Plan de travail", self.c_plan, 1, 1), ("boite", "Boîte de réception", self.c_boite, 2, 1),
+                ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def zone(self):
         z = self.V.zone_fenetres(); z.add_css_class("w-carte"); return z
@@ -664,6 +665,26 @@ class Production:
             x.append(label(depuis(ts) if ts else "à ouvrir", "w-id", xalign=.5)); b.set_child(x)
             b.connect("clicked", lambda _b, t=t, i=i, nom=nom, ic=ic: self.V.ouvrir(t, i, nom, ic)); fl.append(b)
         c.append(fl)
+        return c
+
+    def c_boite(self):
+        """Boîte XIII : non lues par canal et dernières conversations, un clic ouvre la Boîte."""
+        from . import boite as B
+        L = B.charger(); n = B.non_lues(L)
+        c = self.carte("Boîte de réception", sum(n.values()) or None, bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-boite"])))
+        if not L:
+            c.append(label("Mails Gmail et Outlook, WhatsApp et Teams au même endroit. Aucun compte connecté pour l'instant.", "petit", "attenue", wrap=True))
+            c.append(bouton("Ouvrir la Boîte", "inbox", "fantome", rappel=lambda: S.detacher(["xiii-boite"]))); return c
+        ch = boite(False, 6)
+        for k, (nom, ic) in B.CANAUX.items():
+            if n.get(k): p = boite(False, 4, "puce-accent"); p.append(ico(ic, 12, "d")); p.append(label("%s %d" % (nom, n[k]), "petit")); ch.append(p)
+        c.append(ch)
+        for x in sorted(L, key=lambda x: x["messages"][-1]["quand"] if x["messages"] else "", reverse=True)[:3]:
+            b = Gtk.Button(); b.add_css_class("w-ligne"); h = boite(False, 8)
+            h.append(ico(B.CANAUX[x["canal"]][1], 14, "d")); h.append(label(x["contact"], "gras" if x.get("non_lu") else "", ellipsize=True))
+            h.append(label(x["messages"][-1]["texte"] if x["messages"] else "", "petit", "attenue", hexpand=True, ellipsize=True))
+            h.append(label(B.heure(x["messages"][-1]["quand"]) if x["messages"] else "", "w-id")); b.set_child(h)
+            b.connect("clicked", lambda _b: S.detacher(["xiii-boite"])); c.append(b)
         return c
 
     def c_tableaux(self):
