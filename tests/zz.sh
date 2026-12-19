@@ -245,7 +245,7 @@ xiii-ctl alttab; sleep 0.8; grim -s 0.5 /out/studio-alttab.png; wtype -k Escape;
 echo "== Applis XIII en Studio" >> $R
 grep -q "accent_bg_color $(python3 -c "$CFG"'from xiii import theme; print(theme.palette(config.charger())["texte"])')" /root/.config/gtk-4.0/gtk.css && echo "OK        Applis Studio : couleur d'accent GTK en encre (plus de citron dans les sélections)" >> $R || echo "ÉCHEC     Applis Studio : accent GTK pas en encre" >> $R
 for a in fichiers calendrier taches; do
-  xiii-$a > /out/app-studio-$a.log 2>&1 & sleep 4; grim -s 0.5 /out/app-studio-$a.png; pkill -f "xiii-$a"; pkill -f "xiii\.$a\b"; sleep 0.5
+  xiii-$a > /out/app-studio-$a.log 2>&1 & sleep 4; grim -s 0.5 /out/app-studio-$a.png; pkill -f "from xiii\.(fichiers|agenda|taches) import"; sleep 0.5      # xiii-calendrier lance le module agenda
   grep -q Traceback /out/app-studio-$a.log && { echo "PLANTAGE  Applis Studio › $a"; tail -4 /out/app-studio-$a.log; } >> $R || echo "OK        Applis Studio › $a" >> $R
 done
 echo "== Tableau de bord personnalisable" >> $R
