@@ -159,7 +159,9 @@ class Chat(Gtk.Box):
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); self.tv.add_controller(k); s.append(self.tv)
         b = boite(False, 6); b.append(bouton(None, "rotate-ccw", "plat", taille=14, tip="Nouvelle conversation", rappel=self.nouvelle))
         self.l_etat = label("", "petit", "attenue", hexpand=True, ellipsize=True); b.append(self.l_etat)
-        self.b_env = bouton(None, "arrow-up", "pilule", taille=14, tip="Envoyer (Entrée)", rappel=self.envoyer); b.append(self.b_env); s.append(b)
+        from . import config, theme
+        P = theme.palette(config.charger()); encre = P.get("sur_encre") or theme.sur_accent(P["accent"])     # flèche lisible sur le bouton plein
+        self.b_env = bouton(None, "arrow-up", "pilule", taille=14, role=encre, tip="Envoyer (Entrée)", rappel=self.envoyer); b.append(self.b_env); s.append(b)
         self.append(s); self.nouvelle()
 
     def nouvelle(self):
