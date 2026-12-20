@@ -110,13 +110,15 @@ def installer_moteur(dest=None):
     # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
     rel = json.load(urllib.request.urlopen(q, timeout=30))
-    tous = next((x["assets"] for x in rel if any("ubuntu" in a["name"] for a in x.get("assets", []))), rel[0].get("assets", []) if rel else [])
-    actifs = [a for a in tous if re.search(r"\.(zip|tar\.gz)$", a["name"]) and "ubuntu" in a["name"] and re.search(r"x64|x86_64|amd64", a["name"])]
     autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
-    vk = [a for a in actifs if "vulkan" in a["name"] and not autres.search(a["name"])]
-    cpu = [a for a in actifs if "vulkan" not in a["name"] and not autres.search(a["name"])]
-    a = ((vk if vulkan() else []) + cpu + vk or [None])[0]
-    if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 parmi : " + ", ".join(x["name"] for x in tous)[:400])
+    veut_vk = vulkan(); a = None
+    for x in rel:                       # une version en cours de mise en ligne peut n'avoir que quelques archives : on passe à la suivante
+        actifs = [y for y in x.get("assets", []) if re.search(r"\.(zip|tar\.gz)$", y["name"]) and "ubuntu" in y["name"]
+                  and re.search(r"x64|x86_64|amd64", y["name"]) and not autres.search(y["name"])]
+        vk = [y for y in actifs if "vulkan" in y["name"]]; cpu = [y for y in actifs if "vulkan" not in y["name"]]
+        a = ((vk if veut_vk else []) + cpu + vk or [None])[0]
+        if a: break
+    if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 dans les dix dernières versions")
     z = os.path.join(DOSSIER, a["name"]); telecharger(a["browser_download_url"], z, "moteur", a.get("size", 0) / 1073741824)
     shutil.rmtree(dest, ignore_errors=True); os.makedirs(dest, exist_ok=True)
     if z.endswith(".zip"):
