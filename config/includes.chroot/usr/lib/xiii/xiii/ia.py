@@ -1,10 +1,10 @@
-# OS XIII — IA XIII : Claude, ChatGPT, Gemini et OpenJarvis dans un volet à droite de l'écran, avec VOTRE compte
-# (vraie connexion par le site, pas d'API). La session reste ouverte d'une fois sur l'autre.
+# OS XIII — IA XIII : GUSTAVE (IA locale qui agit sur le PC), Claude, ChatGPT, Gemini et OpenJarvis dans un volet à droite de l'écran.
+# Claude, ChatGPT et Gemini : avec VOTRE compte, par leur site (session gardée). GUSTAVE et OpenJarvis : conversation intégrée (agent.py).
 # Bouton en haut de l'écran (pastille de l'IA en cours), Super + J pour afficher / masquer.
 #   xiii-ia                    afficher / masquer le volet
 #   xiii-ia --demander "texte" ouvrir l'IA en cours avec ce texte (assistant de synthèse, recherche…)
 # Application développée par Matthieu Lamotte.
-import os, sys, json, shutil, subprocess, urllib.parse
+import os, sys, json, shutil, subprocess, urllib.parse, urllib.request
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, WebKit
@@ -19,8 +19,8 @@ DONNEES = os.path.join(GLib.get_user_data_dir(), "xiii", "ia")
 CACHE = os.path.join(GLib.get_user_cache_dir(), "xiii", "ia")
 
 def actuelle():
-    k = config.charger().get("ia", "claude")
-    return k if k in PAR_CLE else "claude"
+    k = config.charger().get("ia", "gustave")
+    return k if k in PAR_CLE else "gustave"
 
 class IA(Gtk.Application):
     def __init__(self):
@@ -50,7 +50,7 @@ class IA(Gtk.Application):
 
     def construire(self):
         preparer(".volet-ia { background: @window_bg_color; border-left: 1px solid alpha(@accent_bg_color, .4); box-shadow: -8px 0 30px alpha(black, .35); }"
-                 ".choix-ia { border-radius: 999px; padding: 2px 10px; } .choix-ia.actif { background: alpha(@accent_bg_color, .2); }")
+                 ".choix-ia { border-radius: 999px; padding: 2px 10px; } .choix-ia.actif { background: alpha(@accent_bg_color, .2); }" + __import__("xiii.agent", fromlist=["CSS"]).CSS)
         self.session = WebKit.NetworkSession.new(DONNEES, CACHE)
         try: self.session.get_cookie_manager().set_persistent_storage(os.path.join(DONNEES, "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
         except Exception: pass
@@ -103,8 +103,26 @@ class IA(Gtk.Application):
                 wv.connect("create", lambda v, act: (S.detacher(["xdg-open", act.get_request().get_uri()]), None)[1])   # fenêtres de connexion → navigateur si besoin
                 wv.load_uri(url); self.vues[k] = wv; self.pile.add_named(wv, k)
             else:
-                self.vues[k] = None; self.pile.add_named(self.page_openjarvis(), k)
+                self.vues[k] = None; self.pile.add_named(self.chat_local(k), k)
         self.pile.set_visible_child_name(k)
+
+    def chat_local(self, k):
+        """GUSTAVE ou OpenJarvis : conversation dans le volet, avec les outils de l'OS (pas de terminal)."""
+        from . import agent, gustave as G, ia_code as IC
+        if k == "gustave":
+            def attente():
+                e = G.lire_etat(); et = e.get("etape")
+                if et in ("moteur", "modele") and e.get("total"): return "GUSTAVE se prépare : %d %%" % (100 * e["fait"] / e["total"])
+                return e.get("erreur") or "GUSTAVE démarre…"
+            return agent.Chat("gustave", "GUSTAVE", G.API, "gustave", G.pret, attente)
+        if not IC.openjarvis_installe(): return self.page_openjarvis()
+        url = IC.reglages()["openjarvis_url"]
+        def pret():
+            try: urllib.request.urlopen(url.rstrip("/") + "/models", timeout=2); return True
+            except Exception:
+                S.detacher(["sh", "-c", 'export PATH="$HOME/.local/bin:$PATH"; pgrep -f "jarvis serve" >/dev/null || exec jarvis serve'])     # lancé tout seul
+                return False
+        return agent.Chat("openjarvis", "OpenJarvis", url, IC.modele(IC.reglages(), "openjarvis") or "default", pret, lambda: "OpenJarvis démarre, réessayez dans quelques secondes")
 
     def page_openjarvis(self):
         v = boite(True, 12, margin_start=20, margin_end=20, margin_top=24, valign=Gtk.Align.START)
@@ -133,7 +151,10 @@ class IA(Gtk.Application):
         k = actuelle(); self.choisir(k); _, nom, mono, url, q = PAR_CLE[k]
         Gdk.Display.get_default().get_clipboard().set_text(texte)
         wv = self.vue()
-        if not wv: return
+        if not wv:                                            # GUSTAVE / OpenJarvis : la demande part directement dans la conversation
+            ch = self.pile.get_child_by_name(k)
+            if hasattr(ch, "envoyer"): ch.tv.get_buffer().set_text(texte); ch.envoyer()
+            return
         if q and len(texte) < 6000:
             wv.load_uri(q % urllib.parse.quote(texte)); return
         js = """(function(t){var e=document.querySelector('rich-textarea .ql-editor, div[contenteditable="true"], textarea');

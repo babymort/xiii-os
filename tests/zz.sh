@@ -293,6 +293,45 @@ REP=$(timeout 180 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); fr
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import ia_code as I; print("OK        Atelier de code : GUSTAVE prêt par défaut" if "gustave" in I.prets() and I.reglages()["fournisseur"] == "gustave" else "ÉCHEC     Atelier de code : GUSTAVE pas branché")' >> $R
 xiii-parametres --page gustave > /out/p-gustave.log 2>&1 & sleep 4; grim -s 0.5 /out/parametres-gustave.png; pkill -f xiii.parametres; sleep 0.5
 grep -q Traceback /out/p-gustave.log && { echo "PLANTAGE  Paramètres › GUSTAVE"; grep -A5 Traceback /out/p-gustave.log | tail -6; } >> $R || echo "OK        Paramètres › GUSTAVE" >> $R
+echo "== GUSTAVE agent (outils de l'OS, accord avant d'agir)" >> $R
+rm -rf /tmp/zz-agent; mkdir -p /tmp/zz-agent; for i in 1 2 3; do echo x > /tmp/zz-agent/clip$i.mov; done
+python3 - >> $R 2>&1 <<'PY'
+import sys, json, threading, http.server; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import agent as A
+ap = A.o_renommer("/tmp/zz-agent", "Tournage_{n}")
+fait = A.o_renommer("/tmp/zz-agent", "Tournage_{n}", appliquer=True)
+import os; noms = sorted(os.listdir("/tmp/zz-agent"))
+ok = "Aperçu (3 fichiers" in ap and "Tournage_001.mov" in noms and A.a_confirmer(A.PAR_NOM["executer_commande"], {}) and not A.a_confirmer(A.PAR_NOM["lister_dossier"], {}) \
+     and not A.a_confirmer(A.PAR_NOM["renommer_en_lot"], {}) and A.a_confirmer(A.PAR_NOM["renommer_en_lot"], {"appliquer": True})
+print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE outils : renommer en lot (aperçu puis 3 fichiers renommés), accord demandé pour commandes et renommage, pas pour lire · %s" % noms)
+# faux serveur OpenAI : 1) demande une commande, 2) répond ; l'accord est refusé -> l'outil ne doit pas tourner
+etapes = [{"role": "assistant", "content": "", "tool_calls": [{"id": "1", "type": "function", "function": {"name": "executer_commande", "arguments": json.dumps({"commande": "touch /tmp/zz-agent/NE-DOIT-PAS-EXISTER"})}}]},
+          {"role": "assistant", "content": "D'accord, je n'ai rien fait."}]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"])); b = json.dumps({"choices": [{"message": etapes.pop(0)}]}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+srv = http.server.HTTPServer(("127.0.0.1", 8099 + 7), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+class Faux: pass
+c = Faux(); c.url = "http://127.0.0.1:8106/v1"; c.modele = "x"; c.messages = [{"role": "user", "content": "x"}]; c.toujours = False; c.nom = "GUSTAVE"
+c.autoriser = lambda t: False; rep = []
+import xiii.agent
+A.GLib.idle_add = lambda f, *a: rep.append((f.__name__ if hasattr(f, "__name__") else str(f), a))
+c.reponse = c.fin = c.ligne_outil = lambda *a: None
+A.Chat.boucle(c)
+ok = not os.path.exists("/tmp/zz-agent/NE-DOIT-PAS-EXISTER") and any(m.get("role") == "tool" and "refusé" in m["content"] for m in c.messages)
+print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE agent : action refusée par l'utilisateur = rien n'est fait")
+PY
+REP=$(timeout 240 python3 -c '
+import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import agent as A, gustave as G
+m=[{"role":"system","content":A.systeme()},{"role":"user","content":"Liste le dossier /tmp/zz-agent avec ton outil."}]
+r=A.appel(G.API, m, "gustave"); print("outil" if r.get("tool_calls") else "texte", (r.get("tool_calls") or [{}])[0].get("function",{}).get("name","") if r.get("tool_calls") else (r.get("content") or "")[:60])' 2>&1 | tail -1)
+echo "INFO      GUSTAVE (modèle d'essai 0,6 B) face à « liste ce dossier » : $REP" >> $R
+python3 -c "$CFG"'config.modifier(ia="gustave")'
+xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png
+grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"; grep -A6 Traceback /out/ia-gustave.log | tail -7; } >> $R || echo "OK        volet IA › GUSTAVE : conversation intégrée, sans terminal" >> $R
+pkill -f "xiii.ia import"; sleep 0.5
 pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json

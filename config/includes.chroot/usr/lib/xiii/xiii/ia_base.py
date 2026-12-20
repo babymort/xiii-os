@@ -5,6 +5,7 @@ from .ui import ACC
 
 # clé, nom, monogramme, adresse, adresse avec question (ou None)
 IAS = [
+    ("gustave", "GUSTAVE", "Gu", None, None),
     ("claude", "Claude", "C", "https://claude.ai/new", "https://claude.ai/new?q=%s"),
     ("chatgpt", "ChatGPT", "G", "https://chatgpt.com/", "https://chatgpt.com/?q=%s"),
     ("gemini", "Gemini", "Ge", "https://gemini.google.com/app", None),

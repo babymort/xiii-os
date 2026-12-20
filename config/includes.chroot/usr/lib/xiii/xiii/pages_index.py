@@ -76,7 +76,7 @@ PAGES = [
     ("confidentialite", "Historique et localisation", "eye", "securite", "Fichiers récents, ville météo", "historique recents localisation"),
     ("jeux", "Jeux", "gamepad-2", None, "Steam, Proton, mode console, GameMode, MangoHud", "steam proton jeux gamemode mangohud console big picture"),
     ("sauvegarde", "Sauvegardes", "archive", "securite", "Sauvegarde des dossiers, instantanés du système", "sauvegarde backup time machine timeshift deja dup instantane snapshot btrfs retour arriere restaurer"),
-    ("claude", "Claude", "sparkles", None, "Claude Desktop, Claude Code, Cowork, lien avec OS XIII", "claude ia ai anthropic assistant code cowork mcp intelligence artificielle chat"),
+    ("claude", "Intelligence artificielle", "sparkles", None, "GUSTAVE, assistants pour le code, Claude Desktop, Claude Code, lien avec OS XIII", "claude ia ai gustave anthropic assistant code cowork mcp intelligence artificielle chat openjarvis"),
     ("gustave", "GUSTAVE", "sparkles", "claude", "L'IA locale de l'OS : modèle choisi selon ce PC, téléchargé et branché tout seul", "gustave ia locale llama modele qwen hors ligne gpu carte graphique vulkan telechargement intelligence artificielle"),
     ("iacode", "Assistants pour le code", "code-xml", "claude", "Claude, ChatGPT, Gemini ou OpenJarvis dans l'atelier de code du mode Création", "ia code cle api anthropic openai chatgpt gemini google openjarvis arduino raspberry kode dot programmation"),
     ("maj", "Mises à jour", "refresh-cw", None, "Mettre à jour OS XIII", "update mise a jour"),

@@ -2413,8 +2413,12 @@ class Parametres(Gtk.Application):
         c.append(info("Les jeux protégés par certains anti-triche (Valorant, Fortnite…) ne fonctionnent pas sous Linux. Vérifiez la compatibilité d'un jeu sur protondb.com."))
 
     def p_claude(self, c, cle):
-        from . import claude as CL
+        from . import claude as CL, gustave as G
         demo = S.DEMO
+        e = G.lire_etat()
+        c.append(reglage("sparkles", "GUSTAVE", ("Prêt : " + e.get("nom", "")) if e.get("etape") == "pret" else "IA locale qui agit sur ce PC, dans le volet IA (Super + J)", clic=lambda: self.aller("gustave")))
+        c.append(reglage("code-xml", "Assistants pour le code", "GUSTAVE, Claude, ChatGPT, Gemini ou OpenJarvis dans l'Atelier de code", clic=lambda: self.aller("iacode")))
+        c.append(groupe_titre("Claude"))
         vd = "5.11492.5" if demo else CL.version_paquet("claude-desktop")
         vc = "2.1.311" if demo else (CL.version_code() if CL.code_installe() else None)
         h = boite(False, 16, "hero"); h.append(gicon_image(Gio.ThemedIcon.new("claude-desktop"), 48) if (vd or demo) else ico("sparkles", 40, "c"))
