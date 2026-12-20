@@ -107,8 +107,10 @@ def serveur_llama():
 def installer_moteur(dest=None):
     """Dernière version de llama.cpp pour Linux x64 : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
     dest = dest or os.path.join(DOSSIER, "moteur")
-    q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", headers={"User-Agent": "OS-XIII-GUSTAVE"})
-    tous = json.load(urllib.request.urlopen(q, timeout=30)).get("assets", [])
+    # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
+    q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
+    rel = json.load(urllib.request.urlopen(q, timeout=30))
+    tous = next((x["assets"] for x in rel if any("ubuntu" in a["name"] for a in x.get("assets", []))), rel[0].get("assets", []) if rel else [])
     actifs = [a for a in tous if re.search(r"\.(zip|tar\.gz)$", a["name"]) and "ubuntu" in a["name"] and re.search(r"x64|x86_64|amd64", a["name"])]
     autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
     vk = [a for a in actifs if "vulkan" in a["name"] and not autres.search(a["name"])]
