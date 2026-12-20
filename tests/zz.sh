@@ -341,6 +341,8 @@ import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import agent as A, gus
 m=[{"role":"system","content":A.systeme()},{"role":"user","content":"Liste le dossier /tmp/zz-agent avec ton outil."}]
 r=A.appel(G.API, m, "gustave"); print("outil" if r.get("tool_calls") else "texte", (r.get("tool_calls") or [{}])[0].get("function",{}).get("name","") if r.get("tool_calls") else (r.get("content") or "")[:60])' 2>&1 | tail -1)
 echo "INFO      GUSTAVE (modèle d'essai 0,6 B) face à « liste ce dossier » : $REP" >> $R
+xiii-gustave fenetre --demander "Réponds juste : bonjour" > /out/gustave-fenetre.log 2>&1 & sleep 20; grim -s 0.5 /out/gustave-fenetre.png; pkill -f "xiii.gustave import main; main() fenetre" ; pkill -f "gustave.*fenetre"; sleep 0.5
+ls /root/.local/share/xiii/gustave/conversations/*.json >/dev/null 2>&1 && ! grep -q Traceback /out/gustave-fenetre.log && echo "OK        GUSTAVE fenêtre complète : question posée, conversation gardée dans l'historique" >> $R || { echo "ÉCHEC     GUSTAVE fenêtre / historique"; grep -A5 Traceback /out/gustave-fenetre.log | tail -6; } >> $R
 python3 -c "$CFG"'config.modifier(ia="gustave")'
 xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png
 grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"; grep -A6 Traceback /out/ia-gustave.log | tail -7; } >> $R || echo "OK        volet IA › GUSTAVE : conversation intégrée, sans terminal" >> $R

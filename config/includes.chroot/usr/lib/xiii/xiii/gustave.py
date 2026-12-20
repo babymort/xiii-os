@@ -184,6 +184,34 @@ def demander(question, systeme="Tu es GUSTAVE, l'assistant de l'OS XIII. Répond
 def main():
     a = sys.argv[1:] or ["etat"]
     if a[0] == "serveur": servir()
+    elif a[0] == "fenetre": fenetre(a[a.index("--demander") + 1] if "--demander" in a[:-1] else None)
     elif a[0] == "installer": print(installer(a[1] if len(a) > 1 else None)[1])
     elif a[0] == "moteur-systeme": installer_moteur(MOTEUR_SYSTEME)                       # construction de l'image
     else: print(json.dumps(dict(lire_etat(), materiel=materiel(), auto=choisir(), pret=pret()), ensure_ascii=False, indent=1))
+
+def fenetre(question=None):
+    """Fenêtre complète : historique des conversations à gauche, conversation à droite (xiii-gustave fenetre [--demander …])."""
+    import gi
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gtk, Gio
+    from . import agent, appli
+    from .ui import boite, label, bouton, vider
+    app = Gtk.Application(application_id="fr.xiii.Gustave", flags=Gio.ApplicationFlags.NON_UNIQUE)
+    def act(_a):
+        appli.preparer(agent.CSS + " .gu-conv { padding: 8px 10px; border-radius: 10px; }")
+        w = Gtk.ApplicationWindow(application=app, title="GUSTAVE", default_width=1100, default_height=760)
+        def attente():
+            e = lire_etat(); return ("GUSTAVE se prépare : %d %%" % (100 * e["fait"] / e["total"])) if e.get("etape") in ("moteur", "modele") and e.get("total") else (e.get("erreur") or "GUSTAVE démarre…")
+        ch = agent.Chat("gustave", "GUSTAVE", API, "gustave", pret, attente); ch.set_hexpand(True)
+        g = boite(True, 6, margin_top=12, margin_start=10, margin_end=10); g.set_size_request(260, -1)
+        g.append(bouton("Nouvelle conversation", "plus", "fantome", rappel=lambda: ch.nouvelle()))
+        lst = boite(True, 2); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(lst); g.append(label("Historique", "petit", "attenue")); g.append(sc)
+        def remplir():
+            vider(lst)
+            for cid, t, _d in agent.conversations():
+                b = Gtk.Button(child=label(t, ellipsize=True)); b.add_css_class("plat"); b.add_css_class("gu-conv")
+                b.connect("clicked", lambda _b, c=cid: ch.charger(c)); lst.append(b)
+        ch.change = remplir; remplir()
+        p = Gtk.Paned(start_child=g, end_child=ch, position=270, shrink_start_child=False); w.set_child(p); w.present()
+        if question: ch.tv.get_buffer().set_text(question); ch.envoyer()
+    app.connect("activate", act); app.run(None)

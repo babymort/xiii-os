@@ -11,6 +11,15 @@ from . import systeme as S
 from .ui import *
 
 MAISON = os.path.expanduser("~")
+HISTO = os.path.expanduser("~/.local/share/xiii/gustave/conversations")
+
+def conversations():
+    """[(id, titre, date)] les plus récentes d'abord."""
+    L = []
+    for f in sorted(glob.glob(HISTO + "/*.json"), key=os.path.getmtime, reverse=True)[:100]:
+        try: d = json.load(open(f)); L.append((os.path.basename(f)[:-5], d.get("titre", "Conversation"), os.path.getmtime(f)))
+        except Exception: pass
+    return L
 
 def chemin(p):
     p = os.path.expanduser((p or "~").strip())
@@ -219,7 +228,7 @@ class Chat(Gtk.Box):
     def __init__(self, cle, nom, url, modele, pret=lambda: True, attente=lambda: ""):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self.cle, self.nom, self.url, self.modele, self.pret, self.attente = cle, nom, url, modele, pret, attente
-        self.toujours = False; self.occupe = False
+        self.toujours = False; self.occupe = False; self.change = None
         self.liste = boite(True, 14, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         self.sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); self.sc.set_child(self.liste); self.append(self.sc)
         s = boite(True, 6, "ag-saisie", margin_start=12, margin_end=12, margin_bottom=12)
@@ -233,7 +242,23 @@ class Chat(Gtk.Box):
         self.b_env = bouton(None, "arrow-up", "pilule", taille=14, role=encre, tip="Envoyer (Entrée)", rappel=self.envoyer); b.append(self.b_env); s.append(b)
         self.append(s); self.nouvelle()
 
+    def charger(self, cid):
+        """Rouvre une conversation de l'historique."""
+        d = json.load(open(os.path.join(HISTO, cid + ".json"))); self.nouvelle(); self.id = cid
+        self.messages = [{"role": "system", "content": systeme()}] + [m for m in d["messages"] if m["role"] != "system"]
+        for m in self.messages[1:]:
+            if m["role"] == "user": self.bulle_moi(m["content"])
+            elif m["role"] == "assistant" and m.get("content"): self.reponse(m["content"])
+
+    def garder(self):
+        u = [m["content"] for m in self.messages if m["role"] == "user"]
+        if not u: return
+        os.makedirs(HISTO, exist_ok=True)
+        json.dump({"titre": u[0][:60], "messages": self.messages}, open(os.path.join(HISTO, self.id + ".json"), "w"), ensure_ascii=False)
+        if self.change: self.change()
+
     def nouvelle(self):
+        self.id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         self.messages = [{"role": "system", "content": systeme()}]; self.toujours = False; vider(self.liste)
         v = boite(True, 10, margin_top=40, halign=Gtk.Align.CENTER)
         v.append(label("Bonjour, je suis " + self.nom, "page-titre", xalign=.5))
@@ -306,7 +331,7 @@ class Chat(Gtk.Box):
         GLib.idle_add(self.fin)
 
     def fin(self):
-        self.occupe = False; self.b_env.set_sensitive(True); self.l_etat.set_text("")
+        self.occupe = False; self.b_env.set_sensitive(True); self.l_etat.set_text(""); self.garder()
 
     def autoriser(self, texte):
         """Carte « Autoriser / Refuser » dans la conversation ; le fil de l'agent attend la réponse."""

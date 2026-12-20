@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=GUSTAVE
+Comment=L'IA locale de l'OS : conversations, historique, actions sur le PC
+Exec=xiii-gustave fenetre
+Icon=xiii-gustave
+Type=Application
+Categories=Utility;XIII;
+Keywords=ia;assistant;chat;gustave;

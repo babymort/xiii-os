@@ -126,6 +126,10 @@ class Lanceur:
                     R.append((ic, None, t, chemin if chemin.startswith("Paramètres") else "Paramètres · " + chemin, lambda c=cle: S.detacher(["xiii-parametres", "--page", c])))
                     if sum(1 for x in R if x[3].startswith("Paramètres")) >= 3: break
         except Exception: pass
+        # GUSTAVE : une question (« ? » ou plusieurs mots) passe en tête, sinon en dernière ligne ; Entrée = réponse dans sa fenêtre
+        g_ = ("sparkles", None, "Demander à GUSTAVE", brut, lambda b=brut: S.detacher(["xiii-gustave", "fenetre", "--demander", b]))
+        if brut.endswith("?") or len(brut.split()) >= 3 or not R: R.insert(0, g_)
+        else: R.append(g_)
         self._afficher(R)
         # fichiers : index plocate dans un fil, seulement si on s'arrête de taper (pas de blocage à chaque touche)
         if len(q) >= 3 and not S.DEMO:
