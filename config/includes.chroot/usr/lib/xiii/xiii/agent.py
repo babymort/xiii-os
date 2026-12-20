@@ -82,6 +82,60 @@ def o_melangeur(type="atem-mini-pro", ip="", nom="Mélangeur XIII", arreter=Fals
     e = M.lire_etat() or {}
     return e.get("erreur") or "Mélangeur %s en marche sur %s (Companion le voit comme un vrai)." % (M.TYPES.get(type, (type,))[0], ip or "toutes les adresses")
 
+# --- outils d'Organiser, de la Boîte, des réglages ---
+def o_taches(toutes=False):
+    from .studio import Donnees
+    d = Donnees(); L = [x for x in d.taches() if toutes or x.get("statut") != "fait"]
+    return "\n".join("- [%s] %s%s" % ("x" if x.get("statut") == "fait" else " ", x["titre"], " (pour le %s)" % x["echeance"] if x.get("echeance") else "") for x in L) or "Aucune tâche"
+
+def o_ajouter_tache(titre, echeance="", priorite="moyenne"):
+    import time
+    from .studio import Donnees, nid
+    d = Donnees(); d.taches().append({"id": nid(), "titre": titre, "priorite": priorite, "statut": "a_faire", "echeance": echeance, "cree": time.time()})
+    d.ecrire("taches"); return "Tâche ajoutée dans Organiser : " + titre
+
+def o_agenda(jours=7):
+    from . import agenda as AG
+    import datetime as dt
+    d0 = dt.datetime.now(AG.ICI).replace(hour=0, minute=0, second=0, microsecond=0)
+    L = AG.evenements(d0, d0 + dt.timedelta(days=int(jours)))
+    return "\n".join("%s %s%s" % (e["debut"][:16].replace("T", " "), e["titre"], " · " + e["lieu"] if e.get("lieu") else "") for e in L) or "Rien à l'agenda"
+
+def o_ajouter_evenement(titre, debut, fin="", lieu="", notes=""):
+    from . import agenda as AG, studio
+    import datetime as dt
+    d0 = dt.datetime.fromisoformat(debut); d1 = dt.datetime.fromisoformat(fin) if fin else d0 + dt.timedelta(hours=1)
+    if d0.tzinfo is None: d0, d1 = d0.replace(tzinfo=AG.ICI), d1.replace(tzinfo=AG.ICI)
+    L = AG.locaux(); L.append({"id": studio.nid(), "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False})
+    AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s" % (titre, d0.strftime("%d/%m à %H:%M"))
+
+def o_boite():
+    from . import boite as B
+    L = B.charger(); n = B.non_lues(L)
+    for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v
+    lignes = ["%s : %d non lus" % (B.CANAUX[k][0], v) for k, v in n.items() if v] or ["Aucun message non lu"]
+    for c in [c for c in L if c.get("non_lu")][:8]:
+        lignes.append("- %s (%s) : %s" % (c["contact"], B.CANAUX[c["canal"]][0], c["messages"][-1]["texte"][:120] if c["messages"] else ""))
+    return "\n".join(lignes)
+
+def o_reglage(nom, valeur):
+    """theme (clair / nuit), ne_pas_deranger (oui / non), volume (0-100), luminosite (0-100)."""
+    from . import config
+    v = str(valeur).strip().lower()
+    if nom == "theme":
+        config.modifier(theme="studionuit" if v in ("nuit", "sombre", "studionuit", "dark") else "studio"); return "Thème : " + ("Studio nuit" if "nuit" in v or "sombre" in v else "Studio clair")
+    if nom == "ne_pas_deranger":
+        on = v in ("oui", "true", "1", "on", "activer"); config.modifier(ne_pas_deranger=on); return "Ne pas déranger " + ("activé" if on else "désactivé")
+    if nom == "volume": S.regler_volume(int(float(v))); return "Volume : %d %%" % int(float(v))
+    if nom == "luminosite": S.regler_luminosite(int(float(v))); return "Luminosité : %d %%" % int(float(v))
+    return "Réglage inconnu : " + nom
+
+def o_capture():
+    d = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or MAISON, "Captures"); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, datetime.datetime.now().strftime("Capture %Y-%m-%d %H.%M.%S.png"))
+    r = subprocess.run(["grim", f], capture_output=True, text=True)
+    return ("Capture enregistrée : " + f) if r.returncode == 0 else "Échec de la capture : " + r.stderr.strip()
+
 S_ = lambda **p: {"type": "object", "properties": {k: ({"type": v} if isinstance(v, str) else v) for k, v in p.items()}}
 OUTILS = [
     ("lister_dossier", "Liste un dossier (chemin absolu ou depuis le dossier personnel).", S_(dossier="string"), False, o_lister),
@@ -102,12 +156,24 @@ OUTILS = [
      S_(type={"type": "string", "enum": ["atem-mini-pro", "atem-mini-extreme", "atem-tvs-hd", "atem-constellation-hd", "vmix"]}, ip="string", nom="string", arreter="boolean"),
      True, o_melangeur),
 ]
+OUTILS += [
+    ("taches", "Tâches du projet en cours dans Organiser (à faire, ou toutes).", S_(toutes="boolean"), False, o_taches),
+    ("ajouter_tache", "Ajoute une tâche dans Organiser (échéance AAAA-MM-JJ facultative).", S_(titre="string", echeance="string",
+     priorite={"type": "string", "enum": ["basse", "moyenne", "haute"]}), True, o_ajouter_tache),
+    ("agenda", "Rendez-vous, tournages et dates de projet des prochains jours.", S_(jours="integer"), False, o_agenda),
+    ("ajouter_evenement", "Ajoute un rendez-vous à l'agenda (début et fin au format AAAA-MM-JJTHH:MM).", S_(titre="string", debut="string", fin="string", lieu="string", notes="string"), True, o_ajouter_evenement),
+    ("boite_de_reception", "Messages non lus de la Boîte XIII (mails, WhatsApp, Teams).", S_(), False, o_boite),
+    ("reglage_systeme", "Change un réglage : theme (clair ou nuit), ne_pas_deranger (oui ou non), volume (0 à 100), luminosite (0 à 100).",
+     S_(nom={"type": "string", "enum": ["theme", "ne_pas_deranger", "volume", "luminosite"]}, valeur="string"), True, o_reglage),
+    ("capture_ecran", "Fait une capture de l'écran et l'enregistre dans Images › Captures.", S_(), False, o_capture),
+]
 PAR_NOM = {o[0]: o for o in OUTILS}
 SCHEMAS = [{"type": "function", "function": {"name": n, "description": d, "parameters": p}} for n, d, p, _c, _f in OUTILS]
 
 def systeme():
     return ("Tu es GUSTAVE, l'assistant intégré à OS XIII (Linux Debian, bureau labwc), sur le PC de l'utilisateur. Réponds en français, court et clair. "
-            "Tu peux agir sur l'ordinateur avec tes outils : fichiers, commandes, applis et outils d'OS XIII (Renommer en lot, Mélangeur réseau…). "
+            "Tu peux agir sur l'ordinateur avec tes outils : fichiers, commandes, applis, tâches et agenda d'Organiser, Boîte XIII, réglages, "
+            "capture d'écran et outils d'OS XIII (Renommer en lot, Mélangeur réseau…). "
             "Quand une demande se fait avec un outil, utilise-le au lieu d'expliquer comment faire. Pour un renommage, montre d'abord l'aperçu. "
             "L'utilisateur confirme lui-même chaque action qui modifie quelque chose. Dossier personnel : %s. Nous sommes le %s."
             % (MAISON, datetime.date.today().strftime("%d/%m/%Y")))
@@ -127,6 +193,9 @@ def resume(nom, args):
     return {"ecrire_fichier": "Écrire le fichier %s" % a.get("fichier"), "deplacer": "Déplacer %s vers %s" % (a.get("source"), a.get("destination")),
             "mettre_a_la_corbeille": "Mettre à la corbeille %s" % a.get("cible"), "executer_commande": "Lancer la commande : %s" % a.get("commande"),
             "renommer_en_lot": "Renommer les fichiers de %s (modèle %s)" % (a.get("dossier"), a.get("modele", "{nom}")),
+            "ajouter_tache": "Ajouter la tâche « %s »%s" % (a.get("titre"), " pour le " + a["echeance"] if a.get("echeance") else ""),
+            "ajouter_evenement": "Ajouter « %s » à l'agenda le %s" % (a.get("titre"), str(a.get("debut", "")).replace("T", " à ")),
+            "reglage_systeme": "Régler %s sur %s" % ({"ne_pas_deranger": "Ne pas déranger", "luminosite": "la luminosité"}.get(a.get("nom"), a.get("nom")), a.get("valeur")),
             "melangeur_reseau": ("Arrêter le mélangeur réseau" if a.get("arreter") else "Créer un %s sur %s" % (a.get("type", "atem-mini-pro"), a.get("ip") or "toutes les adresses"))
             }.get(nom, "%s %s" % (nom, json.dumps(a, ensure_ascii=False)))
 
@@ -170,7 +239,7 @@ class Chat(Gtk.Box):
         v.append(label("Bonjour, je suis " + self.nom, "page-titre", xalign=.5))
         v.append(label("Je peux agir sur ce PC : fichiers, applis et outils d'OS XIII. Je demande toujours avant de modifier quelque chose.", "attenue", xalign=.5, wrap=True, largeur=40))
         f = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=1, halign=Gtk.Align.CENTER)
-        for x in ("Renomme les vidéos de ~/Vidéos en Tournage_{n}", "Crée un ATEM Mini Pro sur 192.168.10.240", "Qu'y a-t-il dans mon dossier Téléchargements ?"):
+        for x in ("Renomme les vidéos de ~/Vidéos en Tournage_{n}", "Crée un ATEM Mini Pro sur 192.168.10.240", "Qu'est-ce que j'ai cette semaine ?", "Des messages non lus ?"):
             bt = Gtk.Button(label=x); bt.add_css_class("ag-idee"); bt.connect("clicked", lambda _b, x=x: (self.tv.get_buffer().set_text(x), self.envoyer())); f.append(bt)
         v.append(f); self.liste.append(v); self.vide = v
 

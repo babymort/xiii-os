@@ -322,6 +322,19 @@ c.reponse = c.fin = c.ligne_outil = lambda *a: None
 A.Chat.boucle(c)
 ok = not os.path.exists("/tmp/zz-agent/NE-DOIT-PAS-EXISTER") and any(m.get("role") == "tool" and "refusé" in m["content"] for m in c.messages)
 print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE agent : action refusée par l'utilisateur = rien n'est fait")
+import datetime as dt
+from xiii import config
+r = []
+try:
+    A.o_ajouter_tache("Vérifier les batteries ZZ", "2026-12-31"); r.append("Vérifier les batteries ZZ" in A.o_taches())
+    dem = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    A.o_ajouter_evenement("Repérage ZZ", dem + "T10:00", dem + "T11:30", "Studio B"); r.append("Repérage ZZ" in A.o_agenda(3))
+    r.append("non lu" in A.o_boite() or "Aucun message" in A.o_boite())
+    A.o_reglage("ne_pas_deranger", "oui"); r.append(config.charger()["ne_pas_deranger"] is True); A.o_reglage("ne_pas_deranger", "non")
+    r.append(A.o_capture().startswith("Capture enregistrée"))
+    r.append(A.a_confirmer(A.PAR_NOM["ajouter_tache"], {}) and not A.a_confirmer(A.PAR_NOM["agenda"], {}))
+except Exception as e: r.append(repr(e))
+print(("OK        " if all(x is True for x in r) else "ÉCHEC     ") + "GUSTAVE outils de l'OS : tâche Organiser, rendez-vous agenda, Boîte, Ne pas déranger, capture d'écran · %s" % r)
 PY
 REP=$(timeout 240 python3 -c '
 import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import agent as A, gustave as G
