@@ -181,7 +181,7 @@ def main():
     if cle not in ESPACES: print("espaces :", " ".join(ESPACES)); return 2
     if cle == "plateau":                       # Plateau et direct = Blackmagic XIII : une seule appli de régie
         o = (outil or "").removesuffix(".desktop")
-        if o: os.environ["XIII_PAGE"] = PLATEAU_PAGES.get(o) or ("pack:" + o.removeprefix("xiii-pack-"))
+        if o in PLATEAU_PAGES or o.startswith("xiii-pack-"): os.environ["XIII_PAGE"] = PLATEAU_PAGES.get(o) or ("pack:" + o.removeprefix("xiii-pack-"))
         os.execvp("xiii-blackmagic", ["xiii-blackmagic"])
     nom, ic, phrase, sections = ESPACES[cle]
     import gi; gi.require_version("Gtk", "4.0")

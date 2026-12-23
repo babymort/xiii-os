@@ -14,10 +14,11 @@ CSS = """
 .tuile { border-radius: 12px; padding: 14px; min-width: 150px; min-height: 118px; border: 2px solid alpha(currentColor, .14); background: alpha(currentColor, .04); }
 .tuile.programme { background: #d50000; border-color: #ff5252; color: #fff; }
 .tuile.preview { background: #00a344; border-color: #3ddc84; color: #fff; }
+.tuile.programme label, .tuile.preview label { color: #fff; }
 .tuile-num { font-size: 34pt; font-weight: 900; }
 .tuile-nom { font-weight: 700; }
 .tuile-etat { font-size: 9pt; font-weight: 800; letter-spacing: .14em; }
-.tuile-alerte { color: #ffd54f; font-weight: 700; }
+.tuile label.tuile-alerte { color: #ffe082; font-weight: 700; }
 .point-ok { color: #3ddc84; } .point-ko { color: #ff5252; }
 .qr { background: #fff; border-radius: 12px; padding: 8px; }
 """

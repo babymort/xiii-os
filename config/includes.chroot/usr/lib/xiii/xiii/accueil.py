@@ -332,6 +332,7 @@ class Accueil(Gtk.Application):
         elif m == "partage":
             pos(self.h, A.START, A.END, start=80, bottom=90); self.l_heure.set_xalign(0); self.l_date.set_xalign(0); self.wg.set_halign(A.START)
             pos(self.c, A.END, A.FILL); self.c.add_css_class("panneau-droit"); self.c.set_size_request(460, -1)
+            pos(self.b_comptes, A.START, A.START, start=28, top=28)              # en haut : l'heure occupe le bas gauche
         elif m == "multi":
             pos(self.h, A.CENTER, A.START, top=50); pos(self.c, A.CENTER, A.CENTER, top=40)
             self.b_comptes.set_orientation(Gtk.Orientation.HORIZONTAL); pos(self.b_comptes, A.CENTER, A.END, bottom=70)

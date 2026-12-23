@@ -29,7 +29,7 @@ class VueTaches:
         fond = Gtk.Box(); fond.add_css_class("voile-vue")
         g = Gtk.GestureClick(); g.connect("released", lambda *_: self.fermer()); fond.add_controller(g)
         ov = Gtk.Overlay(); ov.set_child(fond); self.w.set_child(ov)
-        self.corps = boite(True, 18, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.corps = boite(True, 18, "vue-corps", halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         ov.add_overlay(self.corps)
 
     def nb_bureaux(self):

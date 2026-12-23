@@ -11,6 +11,7 @@ for n in "ATEM Software Control" "ATEM Setup"; do printf '[Desktop Entry]\nName=
 R=/out/zz.txt; : > $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, visite_faite=True)'
 export XIII_LISIBLE=1                                  # chaque fenêtre signale ses textes confondus avec leur fond (lisible.py)
+lisible() { touch "${XDG_RUNTIME_DIR:-/tmp}/xiii-lisible"; sleep 2.5; }      # le bureau contrôle ce qu'il affiche en ce moment
 export GSK_RENDERER=cairo MALLOC_ARENA_MAX=2      # comme une session OS XIII sans carte 3D (VM, xiii-demarrer-bureau)
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import config; config.modifier(gustave_actif=False)' 2>/dev/null   # GUSTAVE testé à part (modèle d'essai)
 xiii-shell > /out/shell.log 2>&1 &
@@ -97,7 +98,7 @@ python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import the
 for f in ("/usr/share/xiii/wallpapers/xiii-sombre.png","/usr/share/xiii/wallpapers/xiii-clair.png"): print("OK        accent tiré du fond", f.split("/")[-1], ":", theme.accent_du_fond(f))' >> $R 2>&1
 for m in flip logo; do xiii-veille $m > /out/veille-$m.log 2>&1 & sleep 3; grim -s 0.5 /out/veille-$m.png; verifier "Écran de veille $m" "xiii.veille" /out/veille-$m.log; pkill -f xiii.veille; sleep 0.4; done
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, widgets_bureau=['calendrier','disques','compte','systeme'], compte_nom='Concert Dôme', compte_date='2026-12-12')"
-sleep 3; grim -s 0.5 /out/bureau-widgets.png
+sleep 3; grim -s 0.5 /out/bureau-widgets.png; lisible
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, fond_anime=True)"
 sleep 4; grim -s 0.5 /out/bureau-fond-anime.png; pgrep -f xiii.fond_anime >/dev/null && echo "OK        fond animé lancé" >> $R || echo "ÉCHEC     fond animé non lancé" >> $R
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, fond_anime=False, widgets_bureau=[])"
@@ -143,7 +144,7 @@ python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import rac
 for s in /usr/local/bin/xiii-capture; do bash -n $s && echo "OK        syntaxe $(basename $s)" >> $R; done
 python3 -c 'import ast; ast.parse(open("/usr/local/sbin/xiii-gestes").read()); print("OK        syntaxe xiii-gestes")' >> $R 2>&1
 printf 'Texte copié pour le test\n' | wl-copy 2>/dev/null; sleep 0.5
-xiii-ctl presse; sleep 1.5; grim -s 0.5 /out/presse-papiers.png; xiii-ctl fermer
+xiii-ctl presse; sleep 1.5; grim -s 0.5 /out/presse-papiers.png; lisible; xiii-ctl fermer
 notify-send -a Test "Notification de test" "Historique sur 7 jours"; sleep 1
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii.notifs import historique; print("OK        historique des notifications :", len(historique()), "entrée(s)")' >> $R 2>&1
 grim -s 0.5 /out/barre-pastilles.png
@@ -217,10 +218,10 @@ json.dump({"format": "xiii-link", "kind": "workplan", "project": {"name": "Test"
 P
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4
-grim -s 0.5 /out/production-accueil.png
+grim -s 0.5 /out/production-accueil.png; lisible
 for pg in organiser memos taches objectifs contacts materiel budget tableau planning; do
   python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 2
-  python3 -c "$CFG"'config.modifier(production_page="'$pg'", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-$pg.png
+  python3 -c "$CFG"'config.modifier(production_page="'$pg'", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-$pg.png; lisible
 done
 echo "== Paramètres façon Réglages (Studio)" >> $R
 python3 -c "$CFG"'config.modifier(theme="studio")'; sleep 0.5
@@ -235,8 +236,8 @@ grep -q Traceback /out/p-studio.log && { echo "PLANTAGE  Paramètres Studio › 
 echo "== Centre de contrôle et notifications (Studio)" >> $R
 for i in 1 2 3 4 5; do notify-send -a "Backup XIII" "Copie $i terminée" "A00$i vérifiée, somme de contrôle identique"; done
 notify-send -a "Tally XIII" "Caméra 2 au programme" "Companion"; sleep 1
-gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/studio-centre.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
-gapplication action fr.xiii.Shell basculer "'volet'"; sleep 1.2; grim -s 0.5 /out/studio-notifications.png; gapplication action fr.xiii.Shell fermer; sleep 0.4
+gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/studio-centre.png; lisible; gapplication action fr.xiii.Shell fermer; sleep 0.4
+gapplication action fr.xiii.Shell basculer "'volet'"; sleep 1.2; grim -s 0.5 /out/studio-notifications.png; lisible; gapplication action fr.xiii.Shell fermer; sleep 0.4
 pgrep -f xiii.shell >/dev/null && echo "OK        Studio : centre de contrôle et notifications groupées par appli, sans erreur" >> $R || echo "FERMÉE    xiii-shell après centre/notifications Studio" >> $R
 echo "== Fenêtres Studio" >> $R
 python3 -c "$CFG"'config.modifier(theme="studio")'; sleep 1
@@ -335,7 +336,7 @@ PY
 PID_ECRAN=$!; sleep 8; grim -s 0.6 /out/gustave-conversation.png; sleep 4; grim -s 0.6 /out/gustave-modeles.png; wait $PID_ECRAN
 grep -q Traceback /out/gustave-ecran.log && { echo "PLANTAGE  GUSTAVE conversation / menu des modèles"; grep -A8 Traceback /out/gustave-ecran.log | tail -9; } >> $R || echo "OK        GUSTAVE : image dans le fil, carte d'accord, menu des modèles" >> $R
 python3 -c "$CFG"'config.modifier(ia="gustave")'
-xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png
+xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png; lisible
 grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"; grep -A6 Traceback /out/ia-gustave.log | tail -7; } >> $R || echo "OK        volet IA › GUSTAVE : conversation intégrée, sans terminal" >> $R
 pkill -f "xiii.ia import"; sleep 0.5
 pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json; sleep 1
@@ -352,16 +353,16 @@ echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5
-python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-perso.png
+python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-perso.png; lisible
 # bouton « Personnaliser » cliqué à la souris virtuelle (le clavier n'atteint pas la couche du bureau)
 if command -v wlrctl >/dev/null; then
   wlrctl pointer move -3000 -3000; wlrctl pointer move 1488 124; sleep 0.3; wlrctl pointer click left; sleep 1.5
-  grim -s 0.5 /out/production-edition.png; wlrctl pointer click left; sleep 1
+  grim -s 0.5 /out/production-edition.png; lisible; wlrctl pointer click left; sleep 1
 fi
 python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; rm -f $D
 grep -q "prod.py" /out/shell.log && echo "PLANTAGE  tableau de bord personnalisable" >> $R || echo "OK        tableau de bord personnalisable : disposition du projet appliquée, mode édition (E) sans erreur" >> $R
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studionuit")'; sleep 2
-python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-accueil-nuit.png
+python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 4; grim -s 0.5 /out/production-accueil-nuit.png; lisible
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", theme="studio")'; sleep 2
 wlr-randr --output HEADLESS-1 --custom-mode 1366x768 >/dev/null 2>&1; sleep 1.5          # écran du T420 : colonne réduite aux icônes
 python3 -c "$CFG"'config.modifier(production_page="accueil", mode_bureau="production")'; sleep 5; grim /out/production-t420.png
@@ -379,7 +380,7 @@ e = M.lire_etat(); ok2 = a.etat["programme"] == 3 and e["programme"] == 3 and e[
 print(("OK        " if ok1 and ok2 else "ÉCHEC     ") + "mélangeur réseau ATEM : client connecté (%s), CUT reçu (programme %s), %d client(s) vus" % (a.etat["message"], a.etat["programme"], len(e["clients"])))
 a.arreter()
 P
-for m in fiction multicam backup creation gaming; do python3 -c "$CFG"'config.modifier(mode_pages={}, mode_bureau="'$m'")'; sleep 4; grim -s 0.5 /out/mode-$m-studio.png; python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; done
+for m in fiction multicam backup creation gaming; do python3 -c "$CFG"'config.modifier(mode_pages={}, mode_bureau="'$m'")'; sleep 4; grim -s 0.5 /out/mode-$m-studio.png; lisible; python3 -c "$CFG"'config.modifier(mode_bureau="classique")'; sleep 1.5; done
 xiii-melangeur --stop >/dev/null; sleep 1.5
 (xiii-melangeur --type vmix --ip 127.0.0.1 > /out/melangeur-vmix.log 2>&1 &); sleep 1.5
 python3 - >> $R 2>&1 <<'P'
@@ -424,13 +425,13 @@ print(("OK        " if code == "void setup(){}\nvoid loop(){}\n" else "ÉCHEC   
 print("INFO      atelier : %d cible(s), éditeur %s, cartes USB vues : %d" % (len(AT.CIBLES), "GtkSourceView" if AT.GtkSource else "texte simple", len(AT.ports())))
 P
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/atelier.py" /out/atelier-gustave.png >> $R 2>/out/atelier-gustave.log || { echo "PLANTAGE  tests/atelier.py"; tail -8 /out/atelier-gustave.log; } >> $R
-python3 -c "$CFG"'config.modifier(mode_pages={"creation": "code"}, mode_bureau="creation")'; sleep 4; grim -s 0.5 /out/atelier-code.png
+python3 -c "$CFG"'config.modifier(mode_pages={"creation": "code"}, mode_bureau="creation")'; sleep 4; grim -s 0.5 /out/atelier-code.png; lisible
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", mode_pages={})'; sleep 1.5
 grep -q "atelier.py" /out/shell.log && { echo "PLANTAGE  atelier de code"; grep -B2 -A6 "atelier.py" /out/shell.log | tail -10; } >> $R
 grep -q "bords.py" /out/shell.log && { echo "PLANTAGE  tableaux de bord des modes"; grep -B2 -A6 "bords.py" /out/shell.log | tail -10; } >> $R || echo "OK        tableaux de bord Fiction, Multicam, Backup, Création et Gaming affichés sans erreur" >> $R
 grim -s 0.5 /out/bureau-studio.png
 xiii-ctl demarrer; sleep 1.5; grim -s 0.5 /out/bureau-studio-menu.png; xiii-ctl fermer; sleep 0.4
-python3 -c "$CFG"'config.modifier(lanceur_style="spotlight")'; sleep 0.6; xiii-ctl lanceur; sleep 1; grim -s 0.5 /out/lanceur-studio.png; wtype -k Escape; sleep 0.4
+python3 -c "$CFG"'config.modifier(lanceur_style="spotlight")'; sleep 0.6; xiii-ctl lanceur; sleep 1; grim -s 0.5 /out/lanceur-studio.png; lisible; wtype -k Escape; sleep 0.4
 grep -q "prod.py" /out/shell.log && { echo "PLANTAGE  tableau de bord Production"; grep -B2 -A6 "prod.py" /out/shell.log | tail -10; } >> $R
 journalctl --user -n 0 >/dev/null 2>&1; echo "OK        mode Production capturé (accueil, organiser, mémos, tâches, objectifs, tableau, planning)" >> $R
 xiii-studio --test >> $R 2>&1 || echo "ÉCHEC     Studio XIII (test des données)" >> $R
@@ -481,7 +482,7 @@ python3 -c "$CFG"'config.modifier(barre_position="bas", barre_forme="dock")'; sl
 xiii-ctl dock; sleep 1; grim -s 0.5 /out/dock-montre.png
 mousepad /root/Bureau/Notes.txt >/dev/null 2>&1 & sleep 2
 python3 -c "$CFG"'config.modifier(barre_position="bas", barre_forme="ile")'; sleep 3; grim -s 0.5 /out/ile-repliee.png
-xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-ouverte.png; xiii-ctl ile; sleep 1.5; grim -s 0.5 /out/ile-refermee.png
+xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-ouverte.png; lisible; xiii-ctl ile; sleep 1.5; grim -s 0.5 /out/ile-refermee.png
 python3 - >> $R 2>&1 <<'PY'
 from PIL import Image, ImageChops
 z = (200, 230, 600, 450)          # bas de l'écran, au centre (captures à 50 %)
@@ -490,7 +491,7 @@ d = lambda x, y: sum(1 for v in ImageChops.difference(x, y).getdata() if v > 30)
 print(("OK        " if d(a, o) > 0.05 and d(a, f) < 0.006 else "ÉCHEC     ") + "île dynamique : repliée après ouverture comme avant (écart %.1f %%, ouverte : %.1f %%)" % (100 * d(a, f), 100 * d(a, o)))
 PY
 xiii-ctl minuteur-5; sleep 2.5; grim -s 0.5 /out/ile-minuteur.png
-xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-minuteur-ouverte.png; xiii-ctl ile; xiii-ctl minuteur-zero; sleep 0.5
+xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-minuteur-ouverte.png; lisible; xiii-ctl ile; xiii-ctl minuteur-zero; sleep 0.5
 # faux Tally XIII sur le port 8790 : caméra 2 au programme, 3 en preview
 python3 -c 'import http.server,json
 class H(http.server.BaseHTTPRequestHandler):
@@ -498,7 +499,7 @@ class H(http.server.BaseHTTPRequestHandler):
         b=json.dumps({"cameras":{"2":{"etat":"programme","nom":"Cam 2"},"3":{"etat":"preview","nom":"Grue"}}}).encode(); s.send_response(200); s.end_headers(); s.wfile.write(b)
     def log_message(s,*a): pass
 http.server.HTTPServer(("127.0.0.1",8790),H).serve_forever()' & TPID=$!; sleep 4.5; grim -s 0.5 /out/ile-tally.png
-xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-tally-ouverte.png; xiii-ctl ile; kill $TPID; sleep 0.5
+xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-tally-ouverte.png; lisible; xiii-ctl ile; kill $TPID; sleep 0.5
 python3 -c "$CFG"'config.modifier(barre_position="haut")'; sleep 2.5; xiii-ctl ile; sleep 1.2; grim -s 0.5 /out/ile-haut-ouverte.png; xiii-ctl ile; pkill mousepad
 python3 -c "$CFG"'config.modifier(barre_position="bas", barre_forme="dock", barre_taille="grande")'; sleep 2.5; xiii-ctl dock; sleep 1; grim -s 0.5 /out/dock-grand.png
 python3 -c "$CFG"'config.modifier(barre_forme="classique", barre_taille="petite")'; sleep 2.5; grim -s 0.5 /out/barre-petite.png
@@ -634,7 +635,7 @@ PY
 xiii-horloge --sonner "Test ZZ" > /out/horloge-sonne.log 2>&1 & sleep 3; grim -s 0.5 /out/horloge-sonnerie.png
 verifier "Horloge › sonnerie d'alarme" "xiii.horloge" /out/horloge-sonne.log; pkill -f "xiii.horloge"; pkill -f alarm-clock-elapsed; sleep 0.5
 xiii-ctl concentration-travail; sleep 1.5; grim -s 0.5 /out/concentration-barre.png
-gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/concentration-centre.png; gapplication action fr.xiii.Shell fermer
+gapplication action fr.xiii.Shell basculer "'centre'"; sleep 1.2; grim -s 0.5 /out/concentration-centre.png; lisible; gapplication action fr.xiii.Shell fermer
 xiii-ctl concentration-off; sleep 0.5
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; c=config.charger(); print("OK        concentration activée puis coupée depuis xiii-ctl" if c.get("concentration") is None else "ÉCHEC     concentration : %r" % c.get("concentration"))' >> $R
 python3 -c 'import xml.etree.ElementTree as E; E.parse("/etc/skel/.config/labwc/rc.xml")' 2>/dev/null && grep -q 'title="Picture-in-Picture"' /etc/skel/.config/labwc/rc.xml && grep -q "xiii-ctl epingle" /etc/skel/.config/labwc/rc.xml \
@@ -645,7 +646,7 @@ echo "== Bureaux virtuels, captures avancées, presse-papiers avec le téléphon
 B0=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import bureaux; print(bureaux.lire()[0])')
 xiii-ctl bureau-nouveau; sleep 1.5
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import bureaux; bureaux.renommer(1, "Montage")'
-xiii-ctl bureau-est-2; sleep 0.5; xiii-ctl vue; sleep 1.5; grim -s 0.5 /out/bureaux-vue.png; wtype -k Escape; sleep 0.4
+xiii-ctl bureau-est-2; sleep 0.5; xiii-ctl vue; sleep 1.5; grim -s 0.5 /out/bureaux-vue.png; lisible; wtype -k Escape; sleep 0.4
 python3 - "$B0" >> $R 2>&1 <<'PY'
 import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import bureaux
 n, noms = bureaux.lire(); b0 = int(sys.argv[1])
@@ -832,7 +833,7 @@ RZ.restaurer(d, h); n2 = json.load(open(h + "/.config/xiii/reglages.json"))
 ok = ok1 and n2.get("theme") == "violet"
 print(("OK        " if ok else "ÉCHEC     ") + "réinitialiser ce PC : fichiers gardés, réglages d'origine, ville gardée, puis anciens réglages remis (%s)" % n2.get("theme"))
 PY
-xiii-barre-jeu > /out/barre-jeu.log 2>&1 & sleep 3; grim -s 0.5 /out/barre-jeu.png
+xiii-barre-jeu > /out/barre-jeu.log 2>&1 & sleep 3; grim -s 0.5 /out/barre-jeu.png; lisible
 verifier "Barre de jeu (Super + G)" "xiii.barre_jeu" /out/barre-jeu.log; xiii-barre-jeu; sleep 1
 pgrep -f "xiii.barre_jeu" >/dev/null && echo "ÉCHEC     barre de jeu : un 2e Super + G ne la referme pas" >> $R || echo "OK        barre de jeu : un 2e Super + G la referme" >> $R
 
@@ -1084,9 +1085,9 @@ grep -q 'key="Print"><action name="Execute" command="xiii-capture zone"' /etc/sk
 
 echo "== Barre du haut : Performances, Lanceur (Alt + Espace), menu Démarrer rapide, console Gaming" >> $R
 foot -T zz-perf sh -c 'sleep 30' >/dev/null 2>&1 & sleep 1.5
-xiii-ctl perf; sleep 2.5; grim -s 0.5 /out/panneau-performances.png; xiii-ctl fermer; sleep 0.5
+xiii-ctl perf; sleep 2.5; grim -s 0.5 /out/panneau-performances.png; lisible; xiii-ctl fermer; sleep 0.5
 xiii-ctl lanceur; sleep 0.8; wtype "param"; sleep 1; grim -s 0.5 /out/lanceur.png; wtype -k Escape; sleep 0.5
-xiii-ctl lanceur; sleep 0.5; wtype "12*7"; sleep 0.6; grim -s 0.5 /out/lanceur-calcul.png; wtype -k Escape; sleep 0.4
+xiii-ctl lanceur; sleep 0.5; wtype "12*7"; sleep 0.6; grim -s 0.5 /out/lanceur-calcul.png; lisible; wtype -k Escape; sleep 0.4
 for n in 1 2 3; do xiii-ctl demarrer; sleep 1.2; cp ${XDG_RUNTIME_DIR:-/tmp}/xiii-chrono-demarrer /tmp/chrono-$n 2>/dev/null; xiii-ctl fermer; sleep 0.6; done
 echo "INFO      menu Démarrer : ouverture en $(cat /tmp/chrono-1 2>/dev/null) ms, puis $(cat /tmp/chrono-2 2>/dev/null) ms et $(cat /tmp/chrono-3 2>/dev/null) ms (conteneur de test, sans carte graphique)" >> $R
 python3 - >> $R 2>&1 <<'PY'

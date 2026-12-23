@@ -1,6 +1,7 @@
 # OS XIII — contrôle de lisibilité, pour la vérification ZZ (XIII_LISIBLE=1) : compare la couleur de chaque texte et de chaque icône
 # à ce qui est vraiment dessiné derrière. Un test qui ouvre une fenêtre ne voit pas un texte noir sur noir ; celui-ci, si.
 # Application développée par Matthieu Lamotte.
+import os
 from collections import Counter
 from gi.repository import Gtk, GLib, Gdk
 
@@ -12,7 +13,7 @@ def contraste(a, b):
     a, b = _lum(a), _lum(b); return (max(a, b) + .05) / (min(a, b) + .05)
 
 def _parcourir(w):
-    if not w.get_mapped() or w.get_opacity() < .5: return
+    if not w.get_mapped() or w.get_opacity() < .5 or isinstance(w, Gtk.Popover): return         # un menu a sa propre surface, dessinée à part
     yield w
     c = w.get_first_child()
     while c: yield from _parcourir(c); c = c.get_next_sibling()
@@ -45,9 +46,17 @@ def defauts(win, seuil=2.2):
     return R
 
 def surveiller(delai=3000):
+    """Contrôle à l'ouverture, puis chaque fois que ZZ touche $XDG_RUNTIME_DIR/xiii-lisible : le bureau change d'écran sans rouvrir de fenêtre."""
+    signal = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-lisible"); vus = set(); date = [0]
     def go():
         for win in Gtk.Window.list_toplevels():
             if win.get_mapped():
-                for t, c in defauts(win): print("ILLISIBLE %s : « %s » (contraste %.1f)" % (win.get_title() or "fenêtre", t, c), flush=True)
+                for t, c in defauts(win):
+                    m = "ILLISIBLE %s : « %s » (contraste %.1f)" % (win.get_title() or "fenêtre", t, c)
+                    if m not in vus or t == "[icône]": vus.add(m); print(m, flush=True)
         return False
-    GLib.timeout_add(delai, go)
+    def attendre():
+        d = os.path.getmtime(signal) if os.path.exists(signal) else 0
+        if d != date[0]: date[0] = d; go()
+        return True
+    GLib.timeout_add(delai, go); GLib.timeout_add(delai + 400, lambda: (attendre(), GLib.timeout_add(400, attendre), False)[2])

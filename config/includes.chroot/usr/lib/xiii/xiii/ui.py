@@ -30,6 +30,8 @@ ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a", "e": "#111113"}
 def couleurs(cfg):
     p = theme.palette(cfg)
     ACC.update(c=p["accent_texte"], t=p["texte"], d=p["attenue"], e=p.get("sur_encre") or theme.sur_accent(p["accent"]))
+    s = Gtk.Settings.get_default()                                # champs et boutons de base GTK : en clair ou en nuit avec le thème, sans attendre la prochaine session
+    if s and s.get_property("gtk-application-prefer-dark-theme") == p["clair"]: s.set_property("gtk-application-prefer-dark-theme", not p["clair"])
 
 def ico(nom, taille=18, role="t"):
     """Icône Lucide teintée : role c=accent, t=texte, d=atténué, e=sur un bouton plein, ou couleur #hex."""

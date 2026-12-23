@@ -8,6 +8,7 @@ import gi
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, GLib
 from gi.repository import Gtk4LayerShell as LS
+from . import theme
 from .ui import boite, label, ico
 
 STYLES = [("android", "Android : pilule au bord droit"), ("pilule", "Pilule en bas"), ("ligne", "Ligne en haut de l'écran"), ("rond", "Jauge ronde au centre")]
@@ -70,8 +71,9 @@ class OSD:
 
     def dessiner_rond(self, da, cr, l, h):
         v, m = getattr(self, "_v", (0, False)); r = min(l, h) / 2 - 8
-        cr.set_source_rgba(0.08, 0.07, 0.07, 0.82); cr.arc(l / 2, h / 2, r + 6, 0, 2 * math.pi); cr.fill()
-        cr.set_line_width(8); cr.set_source_rgba(1, 1, 1, .15); cr.arc(l / 2, h / 2, r - 6, 0, 2 * math.pi); cr.stroke()
+        p = self.shell.p; F, T = ([int(theme.couleur_pleine(p[k], p["fond"])[i:i + 2], 16) / 255 for i in (1, 3, 5)] for k in ("panneau_plein", "texte"))
+        cr.set_source_rgba(*F, .92); cr.arc(l / 2, h / 2, r + 6, 0, 2 * math.pi); cr.fill()
+        cr.set_line_width(8); cr.set_source_rgba(*T, .15); cr.arc(l / 2, h / 2, r - 6, 0, 2 * math.pi); cr.stroke()
         a = (self.shell.cfg.get("accent") or "#f0b378").lstrip("#"); rgb = [int(a[i:i + 2], 16) / 255 for i in (0, 2, 4)]
         cr.set_source_rgba(*(rgb if not m else (.5, .5, .5)), 1); cr.arc(l / 2, h / 2, r - 6, -math.pi / 2, -math.pi / 2 + 2 * math.pi * min(v, 1)); cr.stroke()
 

@@ -33,7 +33,7 @@ class BarreJeu(Gtk.Application):
         self.T = taches; self.cfg = config.charger()
         preparer(""".bj { background: alpha(#141210, .9); border-radius: 12px; padding: 14px; border: 1px solid alpha(#f0b378, .25); }
             .bj-carte { background: alpha(white, .05); border-radius: 12px; padding: 10px 12px; } .bj-val { font-family: "IBM Plex Mono", monospace; font-size: 20px; }
-            .bj-titre { color: #f0b378; font-weight: 700; letter-spacing: .06em; font-size: 13px; }""")
+            .bj-titre { color: #f0b378; font-weight: 700; letter-spacing: .06em; font-size: 13px; }""", noir=True)
         w = Gtk.Window(application=self); self.w = w
         LS.init_for_window(w); LS.set_namespace(w, "xiii-barre-jeu"); LS.set_layer(w, LS.Layer.OVERLAY)
         LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 28); LS.set_keyboard_mode(w, LS.KeyboardMode.ON_DEMAND)

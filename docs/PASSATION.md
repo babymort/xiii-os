@@ -59,5 +59,6 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `banc_gustave.py` (vrai modèle, processeur de T420 imité).
 - `noms.py` : noms employés mais jamais définis (cachés par `from .ui import *`) et messages d'erreur perdus. À lancer après chaque modification, il prend 2 secondes.
 - `XIII_LISIBLE=1` : chaque fenêtre signale ses textes confondus avec leur fond (`lisible.py`). ZZ échoue s'il en reste.
+- Le bureau (`shell.py`) ne relit jamais `gtk.css` : ses couleurs GTK de base viennent de `theme.css_couleurs()` et de `ui.couleurs()` (clair ou nuit). Dans ZZ, la fonction `lisible` lui fait contrôler l'écran affiché.
 - Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.

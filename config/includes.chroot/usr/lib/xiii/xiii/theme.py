@@ -543,7 +543,7 @@ popover > contents { animation: xiii-ouvrir 140ms ease-out; }
 # --------------------------------------------------------------------------------------------- CSS du bureau
 def css_shell(cfg):
     p = palette(cfg)
-    return css_commun(p) + f"""
+    return css_couleurs(p) + css_commun(p) + f"""
 window.xiii-surface {{ background: transparent; }}
 .barre {{ background: {p['barre_fond'] if not p['arcenciel'] else p['panneau']}; border-top: 1px solid {p['barre_ligne']}; box-shadow: 0 -1px 0 {p['barre_ligne']}; }}
 .haut {{ background: {p['barre_fond']}; border-bottom: 1px solid {p['barre_ligne']}; }}
@@ -595,7 +595,7 @@ button.tb.rebond {{ animation: xiii-rebond 900ms ease-in-out infinite; }} .barre
 .ile.ile-programme {{ border-color: #e5534b; box-shadow: 0 0 0 2px alpha(#e5534b,0.55), 0 8px 28px alpha(black,0.45); }} .ile.ile-preview {{ border-color: #3fb950; }}
 .ile-pastille {{ min-width: 8px; min-height: 8px; border-radius: 6px; background: #e5534b; }} .ile-pastille.preview {{ background: #3fb950; }}
 .ile-chrono {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; }}
-.ile {{ background: alpha(#0c0b0a,0.94); border-radius: 22px; padding: 6px 16px; border: 1px solid alpha({p['texte']},0.10); box-shadow: 0 8px 28px alpha(black,0.45);
+.ile {{ background: alpha({p['panneau_plein'] if p['clair'] and p['panneau_plein'].startswith('#') else '#0c0b0a'},0.94); border-radius: 22px; padding: 6px 16px; border: 1px solid alpha({p['texte']},0.10); box-shadow: 0 8px 28px alpha(black,0.45);
         transition: padding 220ms ease, border-radius 220ms ease; }}
 .ile.ile-ouverte {{ border-radius: 26px; padding: 12px 18px; }}
 .ile.ile-rec {{ border-color: alpha(#e5534b,0.8); }} .ile.ile-media {{ border-color: alpha({p['accent']},0.45); }}
@@ -673,7 +673,7 @@ button.tuile.on label {{ color: {p['sur_accent']}; }}
 .grand {{ font-size: 34px; font-weight: 700; }}
 .meteo-grand {{ font-size: 40px; font-weight: 300; }}
 .timecode {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; color: {p['accent_texte']}; background: alpha({p['accent']},0.10); border-radius: 5px; padding: 1px 8px; }}
-.voile-vue {{ background: rgba(0,0,0,0.55); }}
+.voile-vue {{ background: rgba(0,0,0,0.55); }} .vue-corps > label {{ color: #fff; }} .vue-corps > label.attenue {{ color: rgba(255,255,255,.75); }}
 .vue-active {{ border-color: {p['accent']}; }}
 .dispo-cadre {{ background: {p['carte2']}; border: 1px solid {p['bord']}; border-radius: 6px; }}
 button.dispo-zone {{ background: alpha({p['accent']},0.22); border: 1px solid alpha({p['accent']},0.45); border-radius: 6px; padding: 0; min-height: 0; min-width: 0; box-shadow: none; }}
@@ -1021,6 +1021,28 @@ scrollbar slider {{ background: alpha({tx},0.28); }}
 """ + (IMIT.css_gtk3(p) if p.get("imitation") else "")
 
 
+def css_couleurs(p):
+    """Couleurs nommées de GTK 4 (champs, boutons, menus de base). Dans gtk.css pour les applis, et dans le style du bureau : lui ne relit pas gtk.css."""
+    pan = p["panneau_plein"]; bord = couleur_pleine(p["bord"], pan); clair = p["clair"]; A = p["accent"]
+    return f"""@define-color accent_color {p['texte'] if p.get('studio') else p['accent_texte']};
+@define-color accent_bg_color {p['texte'] if p.get('studio') else A};
+@define-color accent_fg_color {p['fond'] if p.get('studio') else p['sur_accent']};
+@define-color window_bg_color {pan};
+@define-color window_fg_color {p['texte']};
+@define-color view_bg_color {p['carte'] if clair else melange(p['fond'], '#000000', .1)};
+@define-color view_fg_color {p['texte']};
+@define-color headerbar_bg_color {melange(pan, p['fond'], .5)};
+@define-color headerbar_fg_color {p['texte']};
+@define-color sidebar_bg_color {melange(pan, p['fond'], .4)};
+@define-color card_bg_color {p['carte']};
+@define-color card_fg_color {p['texte']};
+@define-color popover_bg_color {pan};
+@define-color popover_fg_color {p['texte']};
+@define-color dialog_bg_color {pan};
+@define-color dialog_fg_color {p['texte']};
+@define-color borders {bord};
+"""
+
 def appliquer_systeme(cfg):
     """Un choix, partout : apps GTK3 / GTK4, Qt (via GTK), Firefox (suit GTK), terminal, fenêtres labwc, verrouillage, icônes."""
     p = palette(cfg); A = p["accent"]; conf = GLib.get_user_config_dir(); data = GLib.get_user_data_dir()
@@ -1055,24 +1077,7 @@ gtk-decoration-layout={deco_gtk}
     _ecrire(f"{conf}/gtk-3.0/gtk.css", "/* OS XIII : couleurs dans ~/.local/share/themes/XIII-perso */\n")
     # GTK 4 : couleurs nommées d'Adwaita + réglages de base
     _ecrire(f"{conf}/gtk-4.0/gtk.css", f"""/* OS XIII — thème « {NOMS_THEMES.get(p['theme'], p['theme'])} » (généré par Paramètres XIII) */
-@define-color accent_color {p['texte'] if p.get('studio') else p['accent_texte']};
-@define-color accent_bg_color {p['texte'] if p.get('studio') else A};
-@define-color accent_fg_color {p['fond'] if p.get('studio') else p['sur_accent']};
-@define-color window_bg_color {pan};
-@define-color window_fg_color {p['texte']};
-@define-color view_bg_color {p['carte'] if clair else melange(p['fond'], '#000000', .1)};
-@define-color view_fg_color {p['texte']};
-@define-color headerbar_bg_color {melange(pan, p['fond'], .5)};
-@define-color headerbar_fg_color {p['texte']};
-@define-color sidebar_bg_color {melange(pan, p['fond'], .4)};
-@define-color card_bg_color {p['carte']};
-@define-color card_fg_color {p['texte']};
-@define-color popover_bg_color {pan};
-@define-color popover_fg_color {p['texte']};
-@define-color dialog_bg_color {pan};
-@define-color dialog_fg_color {p['texte']};
-@define-color borders {bord};
-""")
+{css_couleurs(p)}""")
     # Qt 5 / 6 : suivent le thème GTK
     # terminal (foot)
     def h(c): return couleur_pleine(c, pan).lstrip("#")

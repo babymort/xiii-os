@@ -69,6 +69,12 @@ class FenetreHote(Gtk.Box):
         return super().connect(sig, *a, **kw)
 
 
+class _Ligne:
+    """Ligne de commande d'un outil qui s'ouvre par là (Retour plateau, Transferts, Lecteurs réseau) au lieu de « activate »."""
+    def get_arguments(self): return list(sys.argv)
+    def get_cwd(self): return None
+
+
 def _activer_sans_enregistrer(app, *a, **kw):
     """Remplace Gtk.Application.run : déclenche « activate » sans prendre de nom sur le bus (l'appli à part peut tourner aussi)."""
     # do_startup propre à l'outil (moteur, actions…) ; celui de GTK est sauté : sur une appli non enregistrée il fait planter
@@ -77,7 +83,8 @@ def _activer_sans_enregistrer(app, *a, **kw):
         try: type(app).do_startup(app)
         except Exception: traceback.print_exc()
         finally: Gtk.Application.do_startup = vieux
-    try: app.emit("activate")
+    C = vars(type(app))
+    try: app.do_command_line(_Ligne()) if "do_command_line" in C and "do_activate" not in C else app.emit("activate")
     except Exception: traceback.print_exc()
     return 0
 
