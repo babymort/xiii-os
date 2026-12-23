@@ -207,7 +207,7 @@ class Dictaphone(Gtk.Application):
                 open(os.path.splitext(f)[0] + ".txt", "w", encoding="utf-8").write(t)
                 GLib.idle_add(lambda: (Gdk.Display.get_default().get_clipboard().set_text(t), self.l_info.set_text("Transcription copiée et rangée à côté de l'enregistrement"), self.remplir(), False)[3])
             except Exception as e:
-                GLib.idle_add(lambda: (self.l_info.set_text("Transcription impossible : %s" % e), c.remove(pb), False)[2])
+                GLib.idle_add(lambda e=e: (self.l_info.set_text("Transcription impossible : %s" % e), c.remove(pb), False)[2])
         threading.Thread(target=fond, daemon=True).start()
 
 

@@ -6,8 +6,8 @@ from gi.repository import Gtk, Gdk, GLib
 from . import config, theme
 from .ui import *
 
-def preparer(css_en_plus=""):
-    cfg = config.charger(); couleurs(cfg)
+def preparer(css_en_plus="", noir=False):
+    cfg = config.charger(); cfg = theme.nuit(cfg) if noir else cfg; couleurs(cfg)
     css = Gtk.CssProvider(); css.load_from_string("""
         .volet { padding: 12px 8px; min-width: 210px; }
         .volet .onglet { border-radius: 12px; padding: 8px 12px; background: transparent; border: none; }
@@ -22,6 +22,16 @@ def preparer(css_en_plus=""):
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     return cfg
 
+def habiller():
+    """Utilitaires écrits en GTK nu (Bilan matériel, Animation de démarrage) : le thème du bureau, avec leurs classes à eux."""
+    p = theme.palette(config.charger())
+    return preparer(""".titre { font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 24px; color: %(texte)s; }
+        .sous, .val { color: %(attenue)s; } .nom { font-weight: 600; } .credit { color: %(attenue)s; font-size: 11px; } .conseil, .etat { font-size: 12px; color: %(accent_texte)s; }
+        .carte { padding: 12px 16px; } .carte.actif { border: 1.5px solid %(texte)s; }
+        .ok { color: #2f9e5b; font-size: 16px; } .ko { color: #d64545; font-size: 16px; } .neutre { color: %(attenue)s; font-size: 16px; }
+        stackswitcher { border-spacing: 4px; } stackswitcher button { background: none; border: none; box-shadow: none; padding: 6px 14px; border-radius: 999px; }
+        stackswitcher button:checked { background: %(carte)s; } stackswitcher button:checked label { font-weight: 600; }""" % p)
+
 class Volet:
     """Volet d'onglets à gauche + pile de pages à droite."""
     def __init__(self, titre, sous=None):
@@ -31,7 +41,7 @@ class Volet:
         if sous: self.nav.append(label(sous, "petit", "attenue", margin_start=8, margin_bottom=12, wrap=True, largeur=26))
         self.liste = boite(True, 2)
         sl = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, propagate_natural_height=True); sl.set_child(self.liste); self.nav.append(sl)
-        self.pied = boite(True, 2, valign=Gtk.Align.END); self.nav.append(self.pied)
+        self.pied = boite(True, 2, valign=Gtk.Align.END, margin_top=12); self.nav.append(self.pied)
         self.pied.append(label("Application développée par Matthieu Lamotte", "petit", "attenue", margin_start=8, wrap=True, largeur=26))
         self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, hexpand=True, vexpand=True)
         self.racine.append(self.nav); self.racine.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)); self.racine.append(self.pile)

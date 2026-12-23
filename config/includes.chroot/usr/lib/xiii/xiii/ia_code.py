@@ -5,7 +5,7 @@
 import os, json, re, shutil, urllib.request, urllib.error
 
 FICHIER = os.path.expanduser("~/.config/xiii/ia-code.json")
-FOURNISSEURS = [("gustave", "GUSTAVE (local, sur ce PC)", "gustave"), ("claude", "Claude", "claude-sonnet-5-5"), ("chatgpt", "ChatGPT", "gpt-5"), ("gemini", "Gemini", "gemini-2.5-flash"),
+FOURNISSEURS = [("gustave", "GUSTAVE (local, sur ce PC)", "gustave"), ("claude", "Claude", "claude-sonnet-5-6"), ("chatgpt", "ChatGPT", "gpt-6.2-sol"), ("gemini", "Gemini", "gemini-flash-latest"),
                 ("openjarvis", "OpenJarvis (local)", "")]
 NOMS = {k: n for k, n, _m in FOURNISSEURS}
 

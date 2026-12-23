@@ -522,6 +522,7 @@ switch slider {{ background: #ffffff; border-radius: 50%; min-width: 16px; min-h
 checkbutton check:checked, radio:checked, checkbutton radio:checked {{ background: {p['accent']}; border-color: {p['accent']}; color: {p['sur_accent']}; }}
 progressbar trough {{ background: alpha({p['texte']},0.14); border-radius: 6px; min-height: 6px; }}
 progressbar progress {{ background: {p['accent']}; border-radius: 6px; min-height: 6px; }}
+progressbar text {{ color: {p['attenue']}; }}
 levelbar block.filled {{ background: {p['accent']}; }}
 levelbar block.empty {{ background: alpha({p['texte']},0.14); }}
 scrollbar slider {{ background: alpha({p['texte']},0.25); border-radius: 999px; min-width: 4px; }}
@@ -686,6 +687,10 @@ button.emoji {{ font-size: 22px; padding: 2px; min-width: 36px; min-height: 36px
 """ + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p)
 
 # --------------------------------------------------------------------------------------------- CSS Paramètres
+def nuit(cfg):
+    """Réglages d'une fenêtre sur fond noir (régie, retour plateau, timecode…) : Studio nuit quand le bureau est clair, sinon le texte est noir sur noir."""
+    return dict(cfg, theme="studionuit") if palette(cfg)["clair"] else cfg
+
 def css_parametres(cfg):
     p = palette(cfg)
     return css_commun(p) + f""".avatar-rond {{ border-radius: 999px; }}

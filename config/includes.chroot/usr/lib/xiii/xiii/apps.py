@@ -39,7 +39,7 @@ except Exception as _e:
 IA = {"com.anthropic.Claude.desktop", "xiii-claude-code.desktop"}
 
 _CACHE_TOUTES = []
-def _invalider(*_): _CACHE_TOUTES.clear()
+def _invalider(*_): _CACHE_TOUTES.clear(); oublier()
 try: Gio.AppInfoMonitor.get().connect("changed", _invalider)
 except Exception: pass
 
@@ -82,13 +82,18 @@ def par_id(i):
     except TypeError:
         return None
 
-_index_wm = None
+_index_wm = None; _FENETRES = {}
 def oublier():
     """Une appli a été installée, retirée ou a changé de logo : l'index des fenêtres sera refait."""
     global _index_wm
-    _index_wm = None
+    _index_wm = None; _FENETRES.clear()
 
 def pour_fenetre(app_id):
+    """L'appli .desktop d'une fenêtre, gardée en mémoire : la barre la demande pour chaque fenêtre à chaque changement."""
+    if app_id not in _FENETRES: _FENETRES[app_id] = _pour_fenetre(app_id)
+    return _FENETRES[app_id]
+
+def _pour_fenetre(app_id):
     """Trouve l'appli .desktop d'une fenêtre (app_id Wayland / classe X11)."""
     global _index_wm
     if not app_id: return None
@@ -102,6 +107,11 @@ def pour_fenetre(app_id):
         if a: return a
     if app_id.lower() in alias:
         a = par_id(alias[app_id.lower()])
+        if a: return a
+    # applis XIII : « fr.xiii.calculatrice » → xiii-calculatrice.desktop (sans cela, icône vide dans la barre)
+    if app_id.lower().startswith("fr.xiii."):
+        nu = app_id[8:].lower().replace(".", "").replace("_", "").replace("-", "")
+        a = next((x for x in Gio.AppInfo.get_all() if (x.get_id() or "").startswith("xiii-") and x.get_id()[5:-8].replace("-", "") == nu), None)
         if a: return a
     for cand in (app_id, app_id.lower(), app_id.split(".")[-1].lower()):
         a = par_id(cand + ".desktop")

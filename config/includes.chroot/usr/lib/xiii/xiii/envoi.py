@@ -126,7 +126,7 @@ class Recepteur:
                 self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             def corps(self):
                 n = int(self.headers.get("Content-Length") or 0)
-                return json.loads(self.rfile.read(n) or b"{}") if n else {}
+                return json.loads(self.rfile.read(min(n, 4 << 20)) or b"{}") if n else {}        # des listes de fichiers, jamais des Go
             def do_GET(self):
                 u = urllib.parse.urlparse(self.path)
                 if u.path in (API + "/info", "/api/localsend/v1/info"): return self.json(200, identite())

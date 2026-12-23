@@ -214,11 +214,23 @@ def en_ligne():
     from . import ia_code as IC
     r = IC.reglages(); return [k for k in EN_LIGNE if r["cles"].get(k)]
 
-def moteur():
-    """(url, modèle, clé) du cerveau choisi pour GUSTAVE. Local, sauf choix explicite d'un cerveau en ligne."""
+def choix(usage="chat"):
+    """Cerveau choisi pour le chat, ou pour l'atelier de code (usage « code ») : « local », en ligne, ou OpenJarvis."""
     from . import gustave as G, ia_code as IC
-    k = G.reglage().get("cerveau", "local")
-    if k in en_ligne(): r = IC.reglages(); return EN_LIGNE[k][1], IC.modele(r, k), r["cles"][k]
+    k = IC.reglages()["fournisseur"] if usage == "code" else G.reglage().get("cerveau", "local")
+    return k if k in en_ligne() or (k == "openjarvis" and IC.openjarvis_installe()) else "local"
+
+def choisir(k, usage="chat"):
+    from . import gustave as G, ia_code as IC
+    if usage == "code": IC.sauver(dict(IC.reglages(), fournisseur="gustave" if k == "local" else k))
+    else: G.regler(cerveau=k)
+
+def moteur(usage="chat"):
+    """(url, modèle, clé) du cerveau choisi. Local, sauf choix explicite."""
+    from . import gustave as G, ia_code as IC
+    k = choix(usage); r = IC.reglages()
+    if k in EN_LIGNE: return EN_LIGNE[k][1], IC.modele(r, k), r["cles"][k]
+    if k == "openjarvis": return r["openjarvis_url"], IC.modele(r, k) or "default", ""
     return G.API, "gustave", ""
 
 class Arret(threading.Event):
@@ -240,6 +252,8 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
     if modele == "gustave":
         from . import gustave as G
         corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
+    elif "anthropic.com" in u.netloc: corps["max_tokens"] = max_tokens or 4096
+    elif "openai.com" in u.netloc and outils: corps["reasoning_effort"] = "none"                  # exigé avec des outils sur cette adresse
     c = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=900)
     try:
         c.connect()
@@ -270,11 +284,12 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
 
 def pour_moteur(messages, ctx=8192):
     """Ce qu'on envoie vraiment : la date devant la première question de chaque jour, les vieux résultats raccourcis, et le tout tient en mémoire."""
-    L = []; n = len(messages)
+    L = []; n = len(messages); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1)
     for i, m in enumerate(messages):
         c = m.get("content") or ""
         if m["role"] == "tool" and i < n - 6 and len(c) > 400: c = c[:400] + " […]"
         if m["role"] == "user" and m.get("jour"): c = "[%s]\n%s" % (m["jour"], c)
+        if i == joint: c += "\n\n" + m["contexte"]                   # seulement le plus récent : les anciens états du programme n'aident plus
         L.append(dict({k: v for k, v in m.items() if k in ("role", "tool_calls", "tool_call_id")}, content=c))
     place = int((ctx - 3500) * 2.8)                                  # environ 2,8 caractères par mot-machine en français ; 3500 pour les consignes et la réponse
     while len(L) > 2 and sum(len(m["content"]) + len(json.dumps(m.get("tool_calls", ""))) for m in L[1:]) > place:
@@ -295,15 +310,15 @@ class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
-        self.arret = Arret(); self.toujours = False; self.vider()
+        self.arret = Arret(); self.toujours = False; self.precedente = None; self.vider()
 
     def vider(self):
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = False
 
-    def demander(self, texte):
-        jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
-        self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour})))
-        self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}
+    def demander(self, texte, contexte=""):
+        self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
+        self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
+        self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
             m = self.tour()
             if self.arret.is_set(): break
@@ -315,7 +330,7 @@ class Dialogue:
             for a in m["tool_calls"]:
                 res = "Arrêté par l'utilisateur." if self.arret.is_set() else self.agir(a["function"], faits)
                 self.messages.append({"role": "tool", "tool_call_id": a.get("id", ""), "content": res[:8000]})
-            if max(faits.values(), default=0) > 2: break             # il relance sans fin la même action
+            if max(faits.values(), default=0) > 4: break             # il relance sans fin la même action
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
 
@@ -346,7 +361,8 @@ class Dialogue:
         manque = [k for k in o[2]["required"] if k not in args]
         if manque: return "Erreur : il manque " + ", ".join(manque)
         cle = f["name"] + json.dumps(args, sort_keys=True); faits[cle] = faits.get(cle, 0) + 1
-        if faits[cle] > 1: return "Déjà fait juste avant, avec le même résultat. Donne ta réponse."
+        meme, self.precedente = self.precedente == cle, cle
+        if meme and faits[cle] > 1: return "Déjà fait juste avant, avec le même résultat. Donne ta réponse."
         phrase = self.resume(f["name"], args)
         if self.a_confirmer(o, args) and not self.ecran.autoriser(phrase): return "L'utilisateur a refusé cette action. N'insiste pas."
         self.ecran.outil(phrase)

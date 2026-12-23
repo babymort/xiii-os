@@ -10,6 +10,7 @@ mkdir -p "/root/.local/share/applications/wine/Programs/Blackmagic Design/ATEM"
 for n in "ATEM Software Control" "ATEM Setup"; do printf '[Desktop Entry]\nName=%s\nExec=env WINEPREFIX="/root/.wine" wine "C:\\\\Program Files\\\\Blackmagic Design\\\\%s.exe"\nType=Application\nIcon=atem\n' "$n" "$n" > "/root/.local/share/applications/wine/Programs/Blackmagic Design/ATEM/$n.desktop"; done
 R=/out/zz.txt; : > $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, visite_faite=True)'
+export XIII_LISIBLE=1                                  # chaque fenêtre signale ses textes confondus avec leur fond (lisible.py)
 export GSK_RENDERER=cairo MALLOC_ARENA_MAX=2      # comme une session OS XIII sans carte 3D (VM, xiii-demarrer-bureau)
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import config; config.modifier(gustave_actif=False)' 2>/dev/null   # GUSTAVE testé à part (modèle d'essai)
 xiii-shell > /out/shell.log 2>&1 &
@@ -422,6 +423,7 @@ code = IC.extraire_code(IC.demander("openjarvis", "consigne", "question", r))
 print(("OK        " if code == "void setup(){}\nvoid loop(){}\n" else "ÉCHEC     ") + "assistant de code : réponse au format OpenAI (OpenJarvis) lue, bloc de code extrait (%d lignes)" % code.count("\n"))
 print("INFO      atelier : %d cible(s), éditeur %s, cartes USB vues : %d" % (len(AT.CIBLES), "GtkSourceView" if AT.GtkSource else "texte simple", len(AT.ports())))
 P
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/atelier.py" /out/atelier-gustave.png >> $R 2>/out/atelier-gustave.log || { echo "PLANTAGE  tests/atelier.py"; tail -8 /out/atelier-gustave.log; } >> $R
 python3 -c "$CFG"'config.modifier(mode_pages={"creation": "code"}, mode_bureau="creation")'; sleep 4; grim -s 0.5 /out/atelier-code.png
 python3 -c "$CFG"'config.modifier(mode_bureau="classique", mode_pages={})'; sleep 1.5
 grep -q "atelier.py" /out/shell.log && { echo "PLANTAGE  atelier de code"; grep -B2 -A6 "atelier.py" /out/shell.log | tail -10; } >> $R
@@ -1316,6 +1318,7 @@ cfg2 "mode_bureau='classique'"; sleep 1.5
 echo "== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)" >> $R
 cfg() { python3 -c "import sys; sys.path.insert(0,'/usr/lib/xiii'); from xiii import config; config.modifier(_histo=False, $1)"; }
 foot -T zz-style-1 >/dev/null 2>&1 & foot -T zz-style-2 >/dev/null 2>&1 & sleep 1.5
+timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/alttab.py" /out/alttab-14-fenetres.png >> $R 2>/out/alttab-test.log || { echo "PLANTAGE  tests/alttab.py"; tail -6 /out/alttab-test.log; } >> $R
 for s in vignettes liste applis; do cfg "alttab_style='$s'"; sleep 0.8; xiii-ctl alttab; sleep 0.6; grim -s 0.5 /out/alttab-$s.png; wtype -k Escape; sleep 0.3; done
 for s in centre spotlight commandes; do cfg "lanceur_style='$s'"; sleep 0.6; xiii-ctl lanceur; sleep 0.5; [ $s = commandes ] || wtype "par"; sleep 0.6; grim -s 0.5 /out/lanceur-$s.png; wtype -k Escape; sleep 0.3; done
 pkill -f "foot -T zz-style"
@@ -1527,7 +1530,15 @@ python3 -c 'import json,os,datetime as d; n=d.datetime.now().astimezone(); os.ma
 xiii-calendrier > /out/xiii-calendrier.log 2>&1 & sleep 5; grim -s 0.5 /out/app-calendrier.png; pkill -f "xiii.agenda import"; sleep 1
 xiii-scanner > /out/xiii-scanner.log 2>&1 & sleep 5; grim -s 0.5 /out/app-scanner.png; pkill -f "xiii.scanner import"; sleep 1
 xiii-enregistreur > /out/xiii-enregistreur.log 2>&1 & sleep 5; grim -s 0.5 /out/app-enregistreur.png; pkill -f "xiii.enregistreur import"; sleep 1
-xiii-taches > /out/xiii-taches.log 2>&1 & sleep 6; grim -s 0.5 /out/app-moniteur.png; pkill -f "xiii.taches import"; sleep 1
+xiii-calculatrice > /dev/null 2>&1 & xiii-taches > /out/xiii-taches.log 2>&1 & sleep 8; grim -s 0.6 /out/app-moniteur.png; pkill -f "xiii.taches import"; sleep 1
+python3 - >> $R 2>/out/taches-test.log <<'PY' || { echo "PLANTAGE  Gestionnaire des tâches"; tail -5 /out/taches-test.log; } >> $R
+import sys, time, os; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import taches as T
+n = T.lanceurs(); t0 = time.time(); P = T.processus(); G = {g["nom"]: g for g in T.groupes(P, n)}; ms = (time.time() - t0) * 1000
+b = G.get("Bureau OS XIII", {}); c = next((g for k, g in G.items() if k.startswith("Calculatrice")), {})
+print(("OK        " if c.get("appli") and b.get("vital") and not b.get("appli") else "ÉCHEC     ") + "Gestionnaire des tâches : applis regroupées sous leur nom (%s), bureau protégé, relevé en %.0f ms pour %d processus" % (", ".join(k for k, g in G.items() if g["appli"])[:120], ms, len(P)))
+PY
+pkill -f "xiii.calculatrice import"
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=1280x720:r=25:d=20" -f lavfi -i "sine=d=20" -timecode 10:00:00:00 -c:v libx264 -preset ultrafast -c:a aac /tmp/essai-tc.mov
 xiii-lecteur --input-ipc-server=/tmp/mpv.sock --pause --start=4 /tmp/essai-tc.mov > /out/xiii-lecteur.log 2>&1 & sleep 5
 echo '{ "command": ["script-binding", "xiii/waveform"] }' | socat - /tmp/mpv.sock >/dev/null 2>&1; sleep 2; grim -s 0.5 /out/app-lecteur.png
@@ -1613,5 +1624,10 @@ if ls /usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.? >/dev/null 2>&1; then
 else
   echo "ABSENT    gtk4-layer-shell 1.3 (workflow « gtk4-layer-shell récent » pas encore passé) : verrouillage classique" >> $R
 fi
+echo "== Lisibilité et défauts de l'audit" >> $R
+timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/audit.py" >> $R 2>/out/audit.log || { echo "PLANTAGE  tests/audit.py"; tail -6 /out/audit.log; } >> $R
+grep -h "^ILLISIBLE" /out/*.log | grep -v "\[icône\]" | sort -u > /tmp/illisible; N=$(wc -l < /tmp/illisible)
+[ "$N" = 0 ] && echo "OK        lisibilité : aucun texte confondu avec son fond, toutes fenêtres" >> $R || { echo "ÉCHEC     lisibilité : $N textes confondus avec leur fond"; head -40 /tmp/illisible; } >> $R
+grep -h "^ILLISIBLE.*\[icône\]" /out/*.log | sort | uniq -c | sort -rn | head -12 | sed 's/^/INFO      /' >> $R
 echo "== Fin" >> $R
 labwc --exit

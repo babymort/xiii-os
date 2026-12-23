@@ -72,7 +72,7 @@ EN = {
     "Mode d'alimentation": "Power mode", "Performances": "Performance", "Performances normales rétablies.": "Normal performance restored.",
     "Sur batterie : performances réduites pour durer plus longtemps.": "On battery: reduced performance to last longer.", "Libérer de la mémoire": "Free up memory",
     "Applis qui utilisent le plus de mémoire": "Apps using the most memory", "Mémoire": "Memory", "Processeur": "Processor", "Disque": "Disk", "Température": "Temperature",
-    "%d cœurs · charge %.1f": "%d cores · load %.1f", "Gestionnaire des tâches": "Task manager", "Moniteur système (Ctrl + Maj + Échap)": "System monitor (Ctrl + Shift + Esc)",
+    "%d cœurs · charge %.1f": "%d cores · load %.1f", "Gestionnaire des tâches": "Task manager", "Gestionnaire des tâches (Ctrl + Maj + Échap)": "Task manager (Ctrl + Shift + Esc)",
     "Mettre à jour OS XIII": "Update OS XIII", "Nouvelle version d'OS XIII": "New version of OS XIII", "%d nouveauté(s) — Paramètres › Mises à jour": "%d new item(s) — Settings › Updates",
     "Enregistrement de l'écran — cliquer pour arrêter (Super + Maj + R)": "Screen recording — click to stop (Super + Shift + R)", "● Enregistrement de l'écran": "● Screen recording",
     "caméra utilisée": "camera in use", "micro utilisé (visio ou enregistrement)": "microphone in use (call or recording)", "Minuteur": "Timer", "Minuteur terminé": "Timer finished",

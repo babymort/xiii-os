@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Moniteur XIII
-GenericName=Gestionnaire des tâches
-Comment=Processus, performances, applications au démarrage (Ctrl + Maj + Échap)
+Name=Gestionnaire des tâches
+GenericName=Moniteur système
+Comment=Applications ouvertes, performances, ce qui bloque, démarrage (Ctrl + Maj + Échap)
 Exec=xiii-taches
 Icon=xiii-bilan
 Categories=System;Monitor;X-XIII;

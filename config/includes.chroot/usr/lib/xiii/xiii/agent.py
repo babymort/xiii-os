@@ -29,6 +29,13 @@ def markup(t):
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t); t = re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", t)
     return re.sub(r"^#{1,3} (.+)$", r"<b>\1</b>", t, flags=re.M)
 
+def differences(t):
+    """Lignes ajoutées en vert, retirées en rouge et barrées ; le reste tel quel."""
+    def ligne(l):
+        e = GLib.markup_escape_text(l)
+        return '<span foreground="#1f7a3d">%s</span>' % e if l.startswith("+ ") else '<span foreground="#b3261e"><s>%s</s></span>' % e if l.startswith("- ") else e
+    return "\n".join(ligne(l) for l in t.split("\n"))
+
 def flux_bouton(b, icone, tip):
     """Change l'icône d'un bouton sans le recréer (Envoyer ↔ Arrêter)."""
     b.set_child(icone); b.set_tooltip_text(tip); b.update_property([Gtk.AccessibleProperty.LABEL], [tip])
@@ -37,11 +44,12 @@ class Chat(Gtk.Box):
     """Écran d'un Dialogue. Les méthodes flux, reponse, outil, autoriser, resultat et etat sont appelées depuis son fil."""
     IDEES = ("Renomme les vidéos de ~/Vidéos en Tournage_{n}", "Dessine un logo de caméra minimaliste", "Crée un ATEM Mini Pro sur 192.168.10.240", "Qu'est-ce que j'ai cette semaine ?")
     ACCUEIL = "Demandez, je fais. Rien n'est modifié sans votre accord."
+    USAGE = "chat"                                                   # « code » : l'atelier a son propre choix de modèle
 
     def __init__(self, cle, nom, url, modele, pret=lambda: True, attente=lambda: "", **dialogue):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self.cle, self.nom, self.pret, self.attente = cle, nom, pret, attente
-        self.d = C.Dialogue(self, moteur=C.moteur if modele == "gustave" else (lambda: (url, modele, "")), **dialogue)
+        self.d = C.Dialogue(self, moteur=(lambda: C.moteur(self.USAGE)) if modele == "gustave" else (lambda: (url, modele, "")), **dialogue)
         self.occupe = False; self.change = None; self.l_flux = None; self.a_dire = None; self.colle = True; self.vide = None
         self.liste = boite(True, 14, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         self.sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); self.sc.set_child(self.liste); self.append(self.sc)
@@ -62,13 +70,13 @@ class Chat(Gtk.Box):
     # --- modèle ---
     def maj_modele(self):
         from . import gustave as G
-        k = G.reglage().get("cerveau", "local")
-        t = C.EN_LIGNE[k][0] + " (en ligne)" if k in C.en_ligne() else (G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[1]
+        k = C.choix(self.USAGE)
+        t = "OpenJarvis" if k == "openjarvis" else C.EN_LIGNE[k][0] + " (en ligne)" if k in C.EN_LIGNE else (G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[1]
         self.b_mod.set_child(label(t + " ▾", "petit"))
 
     def menu_modeles(self):
-        from . import gustave as G
-        r = G.reglage(); m = G.materiel(); en_l = C.en_ligne(); ici = r.get("cerveau") if r.get("cerveau") in en_l else r.get("palier", "auto")
+        from . import gustave as G, ia_code as IC
+        m = G.materiel(); en_l = C.en_ligne(); k = C.choix(self.USAGE); ici = k if k != "local" else G.reglage().get("palier", "auto")
         pop = Gtk.Popover(has_arrow=False, position=Gtk.PositionType.TOP); pop.set_parent(self.b_mod); v = boite(True, 2); v.set_size_request(320, -1)
         def ligne(cle, titre, detail, ok=True):
             b = Gtk.Button(sensitive=ok); b.add_css_class("plat"); b.add_css_class("ag-choix"); x = boite(False, 8); w = boite(True, 0, hexpand=True)
@@ -81,14 +89,15 @@ class Chat(Gtk.Box):
             ligne(p[0], p[1], "Demande %d Go de mémoire, ce PC en a %.0f" % (p[5], m["ram"]) if not tient else
                   ("Déjà sur ce PC" if la else G.go(p[4]) + " à télécharger") + (", lent sur ce PC" if G.lent(p) else ""), tient)
         v.append(Gtk.Separator(margin_top=4, margin_bottom=4))
+        if IC.openjarvis_installe(): ligne("openjarvis", "OpenJarvis", "Sur ce PC, sans Internet")
         for k in en_l: ligne(k, C.EN_LIGNE[k][0] + " (en ligne)", "Votre clé. Vos messages et les fichiers lus partent chez %s" % C.EN_LIGNE[k][2])
         b = bouton("Ajouter une clé Claude, ChatGPT ou Gemini" if len(en_l) < 3 else "Gérer les clés", "key-round", "plat", taille=13, rappel=lambda: (pop.popdown(), S.detacher(["xiii-parametres", "--page", "iacode"]))); v.append(b)
         pop.set_child(v); pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup(); return pop
 
     def choisir_modele(self, k):
         from . import gustave as G
-        if k in C.EN_LIGNE: G.regler(cerveau=k)
-        else: G.regler(cerveau="local", palier=k)
+        C.choisir(k if k in C.EN_LIGNE or k == "openjarvis" else "local", self.USAGE)
+        if k == "auto" or k in G.PAR_CLE: G.regler(palier=k)
         self.suivre_modele()
 
     def suivre_modele(self):
@@ -97,7 +106,7 @@ class Chat(Gtk.Box):
         n = [0]
         def tour():
             n[0] += 1; e = G.lire_etat(); self.maj_modele()
-            voulu = G.palier()[0]; fini = G.reglage().get("cerveau", "local") != "local" or e.get("refus") or e.get("erreur") or (e.get("actif") == voulu and e.get("etape") == "pret")
+            voulu = G.palier()[0]; fini = C.choix(self.USAGE) != "local" or e.get("refus") or e.get("erreur") or (e.get("actif") == voulu and e.get("etape") == "pret")
             if not self.occupe: self.l_etat.set_text("" if fini and not e.get("refus") and not e.get("erreur") else G.message_etat())
             return self.get_root() is not None and (n[0] < 4 or not fini)
         tour(); GLib.timeout_add_seconds(1, tour)
@@ -115,7 +124,7 @@ class Chat(Gtk.Box):
 
     def garder(self):
         u = [m["content"] for m in self.d.messages if m["role"] == "user"]
-        if not u: return
+        if not u or self.USAGE != "chat": return
         os.makedirs(HISTO, exist_ok=True)
         json.dump({"titre": u[0][:60], "messages": self.d.messages}, open(os.path.join(HISTO, self.id + ".json"), "w"), ensure_ascii=False)
         if self.change: self.change()
@@ -161,6 +170,10 @@ class Chat(Gtk.Box):
         im = Gtk.Picture.new_for_filename(m.group(1)); im.set_size_request(280, 280); im.set_content_fit(Gtk.ContentFit.CONTAIN)
         b = Gtk.Button(child=im, halign=Gtk.Align.START, tooltip_text="Ouvrir l'image", overflow=Gtk.Overflow.HIDDEN); b.add_css_class("ag-image"); b.connect("clicked", lambda _b: S.detacher(["xdg-open", m.group(1)])); self.ajouter(b)
 
+    def contexte(self):
+        """Ce que la question emporte avec elle sans l'afficher (l'atelier y met le programme ouvert)."""
+        return ""
+
     def envoyer(self):
         buf = self.tv.get_buffer(); t = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
         if not t or self.occupe: return
@@ -171,9 +184,9 @@ class Chat(Gtk.Box):
         def compte():
             if self.occupe and self.phase: s = (GLib.get_monotonic_time() - t0) // 1000000; self.l_etat.set_text("%s %s…%s" % (self.nom, self.phase, " %d s" % s if s > 2 else ""))
             return self.occupe
-        compte(); GLib.timeout_add(1000, compte)
+        compte(); GLib.timeout_add(1000, compte); joint = self.contexte()
         def fil():
-            try: self.d.demander(t)
+            try: self.d.demander(t, joint)
             except Exception as e: self.reponse("Je n'arrive pas à joindre %s : %s" % (self.nom, e))
             GLib.idle_add(self.fin)
         threading.Thread(target=fil, daemon=True).start()
@@ -204,16 +217,16 @@ class Chat(Gtk.Box):
     def resultat(self, _nom, res): self.phase = "réfléchit"; GLib.idle_add(lambda: (self.image(res), False)[-1])
     def etat(self, t): self.phase = ""; GLib.idle_add(lambda: (self.l_etat.set_text(t), False)[-1])
 
-    def autoriser(self, texte):
+    def autoriser(self, texte, oui="Autoriser"):
         """Carte « Autoriser / Refuser » dans la conversation ; le dialogue attend la réponse (ou le bouton Arrêter)."""
         ev = threading.Event(); rep = {}
         def carte():
             self.finir_flux(); c = boite(True, 8, "ag-carte"); titre, _s, reste = texte.partition("\n"); c.append(label(titre, "gras", wrap=True, selectable=True))
-            if reste: c.append(label(reste, "ag-code", wrap=True, selectable=True))
+            if reste: c.append(label(differences(reste), "ag-code", wrap=True, selectable=True, markup=True))
             ck = Gtk.CheckButton(label="Ne plus demander dans cette conversation"); r = boite(False, 6)
             def choix(ok):
-                rep["ok"] = ok; self.d.toujours = self.d.toujours or (ok and ck.get_active()); vider(r); r.append(label("Autorisé" if ok else "Refusé", "petit", "attenue")); ck.set_visible(False); ev.set()
-            b = bouton("Autoriser", None, "pilule", rappel=lambda: choix(True)); r.append(b); r.append(bouton("Refuser", None, "fantome", rappel=lambda: choix(False)))
+                rep["ok"] = ok; self.d.toujours = self.d.toujours or (ok and ck.get_active()); vider(r); r.append(label({"Autoriser": "Autorisé", "Accepter": "Accepté"}[oui] if ok else "Refusé", "petit", "attenue")); ck.set_visible(False); ev.set()
+            b = bouton(oui, None, "pilule", rappel=lambda: choix(True)); r.append(b); r.append(bouton("Refuser", None, "fantome", rappel=lambda: choix(False)))
             c.append(r); c.append(ck); self.ajouter(c); self.phase = ""; self.l_etat.set_text("En attente de votre accord"); b.grab_focus()
         GLib.idle_add(carte)
         while not ev.wait(0.3):

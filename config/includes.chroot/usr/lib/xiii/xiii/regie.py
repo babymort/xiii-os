@@ -38,7 +38,7 @@ class Regie(Gtk.Application):
             .r-antenne { background: #c92a2a; border-radius: 12px; padding: 6px 18px; } .r-antenne label { color: white; }
             .r-attente { background: alpha(#f0b378, .18); border-radius: 12px; padding: 6px 18px; }
             .r-sujet { padding: 8px 12px; border-radius: 12px; } .r-sujet.actuel { background: alpha(#f0b378, .22); border: 1px solid #f0b378; }
-            .r-sujet.passe label { opacity: .4; } .r-rouge { color: #ff6b6b; } .r-titre { font-size: 22px; font-weight: 700; }""")
+            .r-sujet.passe label { opacity: .4; } .r-rouge { color: #ff6b6b; } .r-titre { font-size: 22px; font-weight: 700; }""", noir=True)
         self.dnd_avant = config.charger().get("ne_pas_deranger", False); config.modifier(_histo=False, ne_pas_deranger=True)
         self.win = Gtk.ApplicationWindow(application=self, title="Régie XIII", default_width=1500, default_height=900); self.win.add_css_class("regie")
         self.chrono_t0 = None; self.chrono_acc = 0.0; self.i = 0; self.sujet_t0 = time.time()

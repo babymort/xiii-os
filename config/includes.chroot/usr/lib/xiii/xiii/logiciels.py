@@ -149,7 +149,7 @@ def _installer(src, progres):
         url, paq = v.split("|"); progres("Téléchargement…")
         f = os.path.join(GLib.get_tmp_dir(), paq + ".deb"); urllib.request.urlretrieve(url, f)
         progres("Installation (mot de passe administrateur)…")
-        if subprocess.run(["pkexec", "sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y '%s'" % f]).returncode: raise RuntimeError("installation annulée")
+        if subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", f]).returncode: raise RuntimeError("installation annulée")
     elif t == "conteneur":
         from . import conteneurs
         conteneurs.installer(v, progres)
@@ -166,7 +166,7 @@ def _installer(src, progres):
         u = next(x["url"] for x in rel if x["url"].endswith("_amd64.deb"))
         f = os.path.join(GLib.get_tmp_dir(), "plexmediaserver.deb"); urllib.request.urlretrieve(u, f)
         progres("Installation (mot de passe administrateur)…")
-        if subprocess.run(["pkexec", "sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y '%s'" % f]).returncode: raise RuntimeError("installation annulée")
+        if subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", f]).returncode: raise RuntimeError("installation annulée")
 
 def retirer(src):
     t, _, v = src.partition(":")

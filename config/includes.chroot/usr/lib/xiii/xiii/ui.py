@@ -1,6 +1,6 @@
 # OS XIII — petits composants GTK4 partagés (bureau et Paramètres).
 # Application développée par Matthieu Lamotte.
-import unicodedata
+import os, re, unicodedata
 from gi.repository import Gtk, Gdk, GLib, Pango
 from . import theme, i18n
 i18n.installer()          # interface en anglais si la langue d'affichage est l'anglais
@@ -25,14 +25,14 @@ def _chrono():
 _chrono()
 
 PICTO = {"⚠": "#e8a33d", "✓": "#3fb950", "✅": "#3fb950", "✗": "#e5534b", "●": "#e5534b"}
-ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a"}
+ACC = {"c": "#f0b378", "t": "#eee9e3", "d": "#9b938a", "e": "#111113"}
 
 def couleurs(cfg):
     p = theme.palette(cfg)
-    ACC.update(c=p["accent_texte"], t=p["texte"], d=p["attenue"])
+    ACC.update(c=p["accent_texte"], t=p["texte"], d=p["attenue"], e=p.get("sur_encre") or theme.sur_accent(p["accent"]))
 
 def ico(nom, taille=18, role="t"):
-    """Icône Lucide teintée : role c=accent, t=texte, d=atténué, ou couleur #hex."""
+    """Icône Lucide teintée : role c=accent, t=texte, d=atténué, e=sur un bouton plein, ou couleur #hex."""
     im = theme.image(nom, taille, ACC.get(role, role))
     im.set_halign(Gtk.Align.CENTER); im.set_valign(Gtk.Align.CENTER)
     return im
@@ -89,6 +89,7 @@ def boite(vertical=False, esp=0, *classes, **kw):
 
 def bouton(texte=None, icone=None, *classes, rappel=None, taille=16, role="t", tip=None):
     b = Gtk.Button()
+    if "pilule" in classes and role == "t": role = "e"         # bouton plein : icône de la couleur de son texte, sinon elle disparaît
     for c in classes: b.add_css_class(c)
     if icone and texte:
         bx = boite(False, 8); bx.append(ico(icone, taille, role)); bx.append(label(texte)); b.set_child(bx)
@@ -213,6 +214,13 @@ def icone_batterie(b):
     if b["charge"]: return "battery-charging"
     return "battery-full" if b["pct"] >= 70 else "battery-medium" if b["pct"] >= 35 else "battery-low" if b["pct"] >= 12 else "battery-warning"
 
+def calculer(texte):
+    """« 12 x 3,5 » → « 42 », ou None si ce n'est pas un calcul. Pas de puissances : « 9**9**9 » figerait le bureau."""
+    e = texte.strip().lstrip("=").replace(",", ".").replace("x", "*").replace("÷", "/")
+    if len(e) > 80 or "**" in e or not re.fullmatch(r"[0-9.+\-*/() %]+", e) or not re.search(r"[+\-*/%]", e) or not re.search(r"\d", e): return None
+    try: return ("%.10g" % eval(e, {"__builtins__": {}}, {})).replace(".", ",")
+    except Exception: return None
+
 def sans_accents(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
 
@@ -226,3 +234,6 @@ def glisser_deposer(b, cle, deposer):
     dt = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
     dt.connect("drop", lambda t, v, x, y: (GLib.idle_add(lambda: (deposer(v), False)[1]), True)[1] if v != cle else False)
     b.add_controller(dt)
+
+if os.environ.get("XIII_LISIBLE"):                              # vérification ZZ : textes et icônes confondus avec leur fond
+    from . import lisible; lisible.surveiller()

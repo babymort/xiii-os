@@ -480,7 +480,7 @@ def taille_dossier(p):
 def humain(n):
     for u in ("o", "Ko", "Mo", "Go", "To"):
         if n < 1024 or u == "To":
-            return ("%.0f %s" if u in ("o", "Ko") else "%.1f %s") % (n, u)
+            return (("%.0f %s" if u in ("o", "Ko") else "%.1f %s") % (n, u)).replace(".", ",")
         n /= 1024
 
 def admin(cmd, entree=None, timeout=900):

@@ -1,26 +1,10 @@
 #!/usr/bin/env python3
 # OS XIII — Bilan matériel & Pilotes. Application développée par Matthieu Lamotte.
 import gi, subprocess, sys, os, re, glob, threading, shutil
+import sys; sys.path.insert(0, "/usr/lib/xiii")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gdk
 
-CSS = b"""
-window { background: #1e1e1e; color: #eee9e3; }
-.wm { font-family: 'Space Grotesk', 'Archivo Black'; font-weight: 700, sans-serif; font-size: 64px; color: alpha(#f0b378,0.10); }
-.titre { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 26px; color: #f0b378; }
-.sous { color: #9b938a; }
-.carte { background: #2d2d2d; border-radius: 10px; padding: 12px 14px; border: 1px solid #35302b; }
-.nom { font-weight: bold; }
-.val { color: #c9c3bb; }
-.ok { color: #6fbf73; font-size: 16px; } .ko { color: #e98080; font-size: 16px; } .neutre { color: #6d675f; font-size: 16px; }
-.conseil { color: #f0b378; font-size: 12px; }
-button.acc { background: #f0b378; color: #1a1a1a; border-radius: 6px; font-weight: bold; padding: 4px 12px; }
-button.acc:hover { background: #f5c594; }
-button.ghost { background: none; color: #f0b378; border: 1px solid alpha(#f0b378,0.5); border-radius: 6px; }
-stackswitcher button { background: none; color: #9b938a; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; }
-stackswitcher button:checked { color: #f0b378; border-bottom-color: #f0b378; }
-.credit { color: #6d675f; font-size: 11px; }
-"""
 
 def sh(cmd):
     try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=15).stdout.strip()
@@ -287,21 +271,18 @@ class App(Gtk.Application):
     def __init__(self, page):
         super().__init__(application_id="fr.xiii.bilan"); self.page = page
     def do_activate(self):
-        prov = Gtk.CssProvider(); prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, 800)
+        from xiii import appli; appli.habiller()
         self.win = Gtk.ApplicationWindow(application=self, title="Utilitaires XIII", default_width=760, default_height=640)
-        over = Gtk.Overlay(); self.win.set_child(over)
-        wm = Gtk.Label(label="XIII", css_classes=["wm"], halign=Gtk.Align.END, valign=Gtk.Align.START, margin_end=20, can_target=False)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=18, margin_bottom=12, margin_start=22, margin_end=22)
-        over.set_child(root); over.add_overlay(wm)
-        root.append(Gtk.Label(label="Utilitaires XIII", css_classes=["titre"], xalign=0))
+        self.win.add_css_class("parametres"); self.win.set_child(root)
+        root.append(Gtk.Label(label="Bilan du PC", css_classes=["titre"], xalign=0))
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
         sw = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.START); root.append(sw)
         self.p_bilan = self.page_vide("bilan", "Bilan matériel", "Ce qui fonctionne sur cet ordinateur.", self.charge_bilan)
         self.p_pil = self.page_vide("pilotes", "Pilotes", "Scan des pilotes et firmwares manquants.", self.charge_pilotes)
         self.p_san = self.page_vide("sante", "Santé du PC", "Note de forme et conseils pour redonner vie à cet ordinateur.", self.charge_sante)
         root.append(self.stack)
-        br = Gtk.Button(label="📄 Rapport de compatibilité (à imprimer ou envoyer)", css_classes=["acc"], halign=Gtk.Align.START)
+        br = Gtk.Button(label="Rapport de compatibilité (à imprimer ou envoyer)", css_classes=["pilule"], halign=Gtk.Align.START)
         def gen(btn):
             btn.set_sensitive(False); btn.set_label("Rapport en cours…")
             def run():
@@ -318,7 +299,7 @@ class App(Gtk.Application):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         head = Gtk.Box(spacing=8)
         head.append(Gtk.Label(label=sous, css_classes=["sous"], xalign=0, hexpand=True))
-        b = Gtk.Button(label="↻ Actualiser", css_classes=["ghost"]); b.connect("clicked", lambda *_: recharge()); head.append(b)
+        b = Gtk.Button(label="Actualiser", css_classes=["fantome"]); b.connect("clicked", lambda *_: recharge()); head.append(b)
         box.append(head)
         liste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(liste); box.append(sc)
@@ -338,7 +319,7 @@ class App(Gtk.Application):
         c.append(dot); c.append(txt)
         if action:
             lab, cmd = action
-            b = Gtk.Button(label=lab, css_classes=["ghost"], valign=Gtk.Align.CENTER)
+            b = Gtk.Button(label=lab, css_classes=["fantome"], valign=Gtk.Align.CENTER)
             b.connect("clicked", lambda *_: self.stack.set_visible_child_name("pilotes") if cmd == "PILOTES" else subprocess.Popen(cmd, shell=True))
             c.append(b)
         return c
@@ -362,7 +343,7 @@ class App(Gtk.Application):
             if P:
                 c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["carte"])
                 c.append(Gtk.Label(label="À installer : " + ", ".join(P), css_classes=["conseil"], xalign=0, wrap=True))
-                b = Gtk.Button(label="Installer les pilotes conseillés", css_classes=["acc"], halign=Gtk.Align.START)
+                b = Gtk.Button(label="Installer les pilotes conseillés", css_classes=["pilule"], halign=Gtk.Align.START)
                 def go(btn):
                     btn.set_sensitive(False); btn.set_label("Installation…")
                     def run():

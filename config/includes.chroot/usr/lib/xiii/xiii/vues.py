@@ -398,9 +398,15 @@ class AltTab:
                 if f.app_id not in vus: vus[f.app_id] = 0; L.append(f)
                 vus[f.app_id] += 1
             self.fen, self._nb = L, vus; self.i = min(self.i, len(L) - 1)
-        if st == "liste": bx = boite(True, 2, "panneau", "alttab", "alttab-liste")
-        else: bx = boite(False, 14, "panneau", "alttab", "alttab-" + st)
-        self.cartes = []; ram = []
+        # toutes les fenêtres tiennent à l'écran : plusieurs lignes, et des cartes plus petites s'il y en a beaucoup
+        le, he = self.ecran(); L_, H_ = 240, 126; self.par_ligne = 1
+        if st == "applis": self.par_ligne = max(1, int((le * .92 - 36) // 154))
+        elif st != "liste":
+            for L_, H_ in ((240, 126), (200, 105), (160, 84)):
+                self.par_ligne = max(1, int((le * .92 - 36) // (L_ + 40)))
+                if -(-len(self.fen) // self.par_ligne) * (H_ + 110) <= he * .84: break
+        bx = boite(True, 2, "panneau", "alttab", "alttab-liste") if st == "liste" else boite(True, 14, "panneau", "alttab", "alttab-" + st)
+        self.cartes = []; ram = []; rangee = bx
         for n, f in enumerate(self.fen):
             a = apps.pour_fenetre(f.app_id)
             icone = lambda t: gicon_image(a.get_icon(), t) if a else ico("app-window", t, "c")
@@ -415,7 +421,6 @@ class AltTab:
                 c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=14))
                 k = self._nb.get(f.app_id, 1); c.append(label("%d fenêtres" % k if k > 1 else " ", "petit", "attenue", xalign=0.5))
             else:
-                L_, H_ = 240, 126
                 c = boite(True, 8, "alttab-carte"); c.set_size_request(L_, -1)
                 h = boite(False, 8); h.append(icone(20))
                 h.append(label(nom, "gras", "petit", hexpand=True, ellipsize=True, largeur=18)); h.append(lr)
@@ -429,14 +434,10 @@ class AltTab:
                     im = icone(64); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im); c.append(ph)
                 c.append(label(f.titre or "", "petit", "attenue", xalign=0.5, ellipsize=True, largeur=28))
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, n=n: (setattr(self, "i", n), self.choisir())); c.add_controller(g)
-            self.cartes.append(c); bx.append(c)
-        if st == "liste":
-            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True); sc.set_max_content_height(640)
-        else:
-            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER,
-                                    propagate_natural_width=True, propagate_natural_height=True)
-            sc.set_max_content_width(1500); sc.set_max_content_height(760)
-        sc.set_child(bx); self.w.set_child(sc); self.marquer()
+            if st != "liste" and n % self.par_ligne == 0: rangee = boite(False, 14, halign=Gtk.Align.CENTER); bx.append(rangee)
+            self.cartes.append(c); rangee.append(c)
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True); sc.set_max_content_height(int(he * .88))
+        sc.set_child(bx); self.sc = sc; self.bx = bx; self.w.set_child(sc); self.marquer()
         def memoire():               # lecture de /proc en arrière-plan : la liste s'affiche sans attendre
             try: P = MEM.processus()
             except Exception: return
@@ -455,6 +456,16 @@ class AltTab:
 
     def marquer(self):
         for n, c in enumerate(self.cartes): (c.add_css_class if n == self.i else c.remove_css_class)("alttab-sel")
+        if not self.cartes: return
+        ok, r = self.cartes[self.i].compute_bounds(self.bx); va = self.sc.get_vadjustment()        # la fenêtre choisie reste visible
+        if ok and va.get_page_size() > 1:
+            if r.get_y() < va.get_value(): va.set_value(r.get_y() - 8)
+            elif r.get_y() + r.get_height() > va.get_value() + va.get_page_size(): va.set_value(r.get_y() + r.get_height() - va.get_page_size() + 8)
+
+    def ecran(self):
+        """Taille de l'écran où s'affiche la liste."""
+        d = Gdk.Display.get_default(); s = self.w and self.w.get_surface()
+        m = (d.get_monitor_at_surface(s) if s else None) or d.get_monitors().get_item(0); g = m.get_geometry(); return g.width, g.height
 
     def deplacer(self, sens):
         if self.fen: self.i = (self.i + sens) % len(self.fen); self.marquer()
@@ -492,6 +503,7 @@ class AltTab:
         if kv in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space): self.choisir(); return True
         if kv in (Gdk.KEY_ISO_Left_Tab, Gdk.KEY_Left) or (kv == Gdk.KEY_Tab and st & Gdk.ModifierType.SHIFT_MASK): self.deplacer(-1); return True
         if kv in (Gdk.KEY_Tab, Gdk.KEY_Right): self.deplacer(1); return True
+        if kv in (Gdk.KEY_Up, Gdk.KEY_Down): self.deplacer(self.par_ligne if kv == Gdk.KEY_Down else -self.par_ligne); return True
         return False
 
     def _relache(self, c, kv, code, st):

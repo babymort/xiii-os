@@ -89,7 +89,7 @@ def _installer(depot, progres):
     progres(.9, "Installation…")
     e = {"depot": depot, "nom": nom, "version": rel.get("tag_name", ""), "type": typ, "fichier": a["name"], "date": time.strftime("%Y-%m-%d")}
     if typ == "deb":
-        r = subprocess.run(["pkexec", "sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y '%s'" % tmp], capture_output=True, text=True)
+        r = subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", tmp], capture_output=True, text=True)
         if r.returncode: raise RuntimeError("installation du paquet refusée ou impossible")
         e["paquet"] = subprocess.run(["dpkg-deb", "-f", tmp, "Package"], capture_output=True, text=True).stdout.strip()
     elif typ == "appimage":

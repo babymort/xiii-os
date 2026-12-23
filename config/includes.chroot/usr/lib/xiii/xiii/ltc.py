@@ -148,7 +148,7 @@ def main():
 
         def do_activate(self):
             if getattr(self, "win", None): self.win.present(); return
-            cfg = config.charger(); couleurs(cfg)
+            cfg = theme.nuit(config.charger()); couleurs(cfg)
             css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
                 .tc-fond { background: #000; } .tc { font-family: "IBM Plex Mono", monospace; font-size: 96pt; font-weight: 700; color: #fff; }
                 .tc.perdu { color: alpha(#fff, .35); }""")

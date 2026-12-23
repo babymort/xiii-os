@@ -114,7 +114,7 @@ def fenetre(fichiers):
                     assembler(fichiers, sortie, e.get_text().strip(), mus["f"], lambda x, t: GLib.idle_add(lambda: (pr.set_fraction(x), pr.set_text(t), False)[2]))
                     GLib.idle_add(lambda: (subprocess.Popen(["xdg-open", sortie]), w.close(), False)[2])
                 except Exception as ex:
-                    GLib.idle_add(lambda: (pr.set_text("Échec : %s" % ex), go.set_sensitive(True), False)[2])
+                    GLib.idle_add(lambda ex=ex: (pr.set_text("Échec : %s" % ex), go.set_sensitive(True), False)[2])
             threading.Thread(target=fond, daemon=True).start()
         go.connect("clicked", creer); w.present()
     app.connect("activate", activer); app.run([])

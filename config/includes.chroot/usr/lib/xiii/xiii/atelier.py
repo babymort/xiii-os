@@ -1,13 +1,13 @@
 # OS XIII — atelier de code du mode Création : Kode Dot, Arduino, ESP32, PlatformIO, MicroPython (Pico…) et Raspberry Pi.
 # Éditeur (GtkSourceView), carte détectée sur l'USB, vérification et envoi (arduino-cli, PlatformIO, mpremote, SSH),
-# moniteur série, et assistant (Claude, ChatGPT, Gemini ou OpenJarvis, voir ia_code.py) qui écrit, corrige ou explique le code.
+# moniteur série, et GUSTAVE en agent (local, Claude, ChatGPT, Gemini ou OpenJarvis) : il modifie le programme, le vérifie et corrige ses erreurs.
 # Application développée par Matthieu Lamotte.
-import os, json, glob, grp, pwd, shutil, subprocess, threading, tempfile, re, time
+import os, json, glob, grp, pwd, shutil, difflib, subprocess, threading, tempfile, re, time
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib, Gio
+from gi.repository import Gtk, Gdk, GLib, Gio
 import signal
-from . import systeme as S, ia_code as IC
+from . import systeme as S, agent, cerveau as C, gustave as G
 from .ui import *
 
 try:
@@ -36,8 +36,11 @@ VENDEURS = {"303a": ("ESP32-S3 (Kode Dot ?)", "kodedot"), "2e8a": ("Raspberry Pi
             "0403": ("FTDI", "arduino")}
 MODELES = {"cpp": "// %s — écrit dans l'atelier de code d'OS XIII\n\nvoid setup() {\n  Serial.begin(115200);\n  delay(500);\n  Serial.println(\"Bonjour depuis OS XIII\");\n}\n\nvoid loop() {\n  Serial.println(millis());\n  delay(1000);\n}\n",
            "python": "# %s — écrit dans l'atelier de code d'OS XIII\nimport time\n\nprint(\"Bonjour depuis OS XIII\")\nwhile True:\n    print(time.time())\n    time.sleep(1)\n"}
-CONSIGNE = ("Tu es l'assistant de programmation embarquée d'OS XIII. Cible : {cible}. Langage : {langage}. Réponds en français, brièvement. "
-            "Quand tu écris ou corriges du code, donne le programme COMPLET dans un seul bloc ```, prêt à être envoyé à la carte, avec des commentaires courts en français. {plus}")
+CONSIGNE = ("Tu es GUSTAVE, dans l'atelier de code d'OS XIII. Carte : {cible}. Langage : {langage}. Réponds en français, en une ou deux phrases.\n"
+            "- Le programme ouvert arrive avec la question. Change-le avec modifier_code (un passage) ou ecrire_programme (programme entier). N'écris pas le code dans ta réponse.\n"
+            "- L'utilisateur voit chaque changement et l'accepte lui-même : ne demande pas la permission.\n"
+            "- Après un changement, appelle verifier. S'il y a une erreur, corrige-la et vérifie encore, trois fois au plus.\n"
+            "- N'envoie à la carte que si l'utilisateur le demande. Commentaires du code courts, en français.\n{plus}")
 PLUS = {"kodedot": "Kode Dot : ESP32-S3 (8 Mo de PSRAM), écran AMOLED 2,13 pouces, centrale inertielle 9 axes, micro, haut-parleur, horloge RTC, boutons, connecteur GPIO ; "
                    "programmé en Arduino ou PlatformIO (exemples officiels : github.com/kodediy). Si une broche n'est pas connue, dis-le plutôt que de l'inventer.",
         "raspberrypi": "Python 3 sur Raspberry Pi OS ; bibliothèques gpiozero ou RPi.GPIO pour les broches."}
@@ -90,6 +93,7 @@ class Atelier:
     def __init__(self, shell):
         self.sh = shell; self.r = reglages(); self.proc = None; self.serie = None; self.fichier = self.r["fichier"] if os.path.exists(self.r["fichier"] or "") else ""
         os.makedirs(DOSSIER, exist_ok=True)
+        css = Gtk.CssProvider(); css.load_from_string(agent.CSS); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.widget = boite(False, 0, vexpand=True, hexpand=True)
         gauche = boite(True, 10, hexpand=True, margin_start=28, margin_end=14, margin_top=22, margin_bottom=18); self.widget.append(gauche)
         # --- barre : fichier, cible, port, actions
@@ -128,25 +132,10 @@ class Atelier:
         self.console = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8, bottom_margin=8, left_margin=10, right_margin=10)
         self.console.add_css_class("w-console"); self.console.update_property([Gtk.AccessibleProperty.LABEL], ["Console"])
         scc = Gtk.ScrolledWindow(); scc.set_size_request(-1, 150); scc.set_child(self.console); self.sc_console = scc; gauche.append(scc)
-        # --- assistant
-        droite = boite(True, 10, "w-carte", margin_end=28, margin_top=22, margin_bottom=18); droite.set_size_request(320, -1); self.widget.append(droite)
-        hd = boite(False, 8); hd.append(label("Assistant", "w-titre", hexpand=True)); self.dd_ia = Gtk.DropDown.new_from_strings(["—"]); self.dd_ia.set_size_request(150, -1)
-        self.dd_ia.update_property([Gtk.AccessibleProperty.LABEL], ["Assistant"]); hd.append(self.dd_ia); droite.append(hd)
-        self.prompt = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12)
-        self.prompt.add_css_class("w-saisie"); self.prompt.set_size_request(-1, 110); self.prompt.update_property([Gtk.AccessibleProperty.LABEL], ["Demande à l'assistant"])
-        droite.append(self.prompt)
-        droite.append(label("Ex. « Fais clignoter l'écran en bleu quand on appuie sur le bouton » ou « ajoute un menu »", "petit", "attenue", wrap=True))
-        b = bouton("Écrire le code", "wand-sparkles", "pilule", rappel=lambda: self.demander("ecrire")); droite.append(b)
-        r = boite(False, 6, homogeneous=True)
-        r.append(bouton("Corriger", "bug", "fantome", rappel=lambda: self.demander("corriger"))); r.append(bouton("Expliquer", "book-open", "fantome", rappel=lambda: self.demander("expliquer")))
-        droite.append(r)
-        self.reponse = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=12, right_margin=12, vexpand=True)
-        self.reponse.update_property([Gtk.AccessibleProperty.LABEL], ["Réponse de l'assistant"])
-        sr = Gtk.ScrolledWindow(vexpand=True); sr.set_child(self.reponse); sr.add_css_class("w-note"); droite.append(sr)
-        r = boite(False, 6, homogeneous=True); self.b_remplacer = bouton("Remplacer le code", "replace", "pilule", rappel=self.remplacer); r.append(self.b_remplacer)
-        self.b_copier = bouton("Copier", "copy", "fantome", rappel=lambda: self.widget.get_clipboard().set_text(self.texte(self.reponse))); r.append(self.b_copier); droite.append(r)
-        self.b_remplacer.set_sensitive(False)
-        self.charger(self.fichier); self.maj_ports(); self.maj_ia(); self.cible_changee(garder=False)
+        # --- GUSTAVE : lit le programme, propose des changements visibles, vérifie, corrige, envoie
+        self.apres = None; droite = boite(True, 6, "w-carte", margin_end=28, margin_top=22, margin_bottom=18); droite.set_size_request(380, -1); self.widget.append(droite)
+        self.chat = ChatAtelier(self); droite.append(self.chat)
+        self.charger(self.fichier); self.maj_ports(); self.cible_changee(garder=False)
         GLib.timeout_add_seconds(3, self.surveiller)
 
     # --- petits outils
@@ -211,7 +200,6 @@ class Atelier:
         d.save(self.widget.get_root(), None, fini)
 
     def touche(self, _c, kv, _code, st):
-        from gi.repository import Gdk
         if st & Gdk.ModifierType.CONTROL_MASK and kv in (Gdk.KEY_s, Gdk.KEY_S): self.enregistrer(); return True
         return False
 
@@ -277,10 +265,10 @@ class Atelier:
         if c[2] == "mpy":
             if not envoi: return ["python3", "-m", "py_compile", src]
             return [outil("mpremote"), "connect", port, "fs", "cp", src, ":main.py", "+", "reset"]
-        u_h = self.e_hote.get_text().strip()
+        u_h = sq(self.e_hote.get_text().strip().lstrip("-"))              # jamais lu comme une option ou une commande par le shell
         if not envoi: return ["python3", "-m", "py_compile", src]
         dist = "xiii-code/" + os.path.basename(src)
-        return ["sh", "-c", "ssh -o ConnectTimeout=8 %s mkdir -p xiii-code && scp -q %s %s:%s && ssh %s python3 -u %s" % (u_h, sq(src), u_h, dist, u_h, dist)]
+        return ["sh", "-c", "ssh -o ConnectTimeout=8 %s mkdir -p xiii-code && scp -q %s %s:%s && ssh %s %s" % (u_h, sq(src), u_h, sq(dist), u_h, sq("python3 -u " + sq(dist)))]
 
     def lancer(self, envoi):
         if self.proc:
@@ -302,8 +290,9 @@ class Atelier:
                 rc = p.wait(); GLib.idle_add(fin, rc)
             def fin(rc):
                 self.proc = None; self.b_envoi.get_child().get_last_child().set_text("Envoyer"); self.b_verif.get_child().get_last_child().set_text("Vérifier")
-                self.dernier_code = rc
-                self.ecrire("✓ Terminé\n" if rc == 0 else "Arrêté\n" if rc in (-15, 143) else "✗ Échec (code %d) : « Corriger » envoie l'erreur à l'assistant\n" % rc)
+                self.dernier_code = rc; suite, self.apres = self.apres, None
+                self.ecrire("✓ Terminé\n" if rc == 0 else "Arrêté\n" if rc in (-15, 143) else "✗ Échec (code %d) : demandez à GUSTAVE de corriger\n" % rc)
+                if suite: suite(rc)
             threading.Thread(target=lire, args=(self.proc,), daemon=True).start()
         self.enregistrer(go)
 
@@ -326,34 +315,91 @@ class Atelier:
             GLib.idle_add(lambda: (b.set_active(False), False)[1])
         threading.Thread(target=lire, daemon=True).start()
 
-    # --- assistant
-    def maj_ia(self):
-        r = IC.reglages(); self.IA = IC.prets(r)
-        if r["fournisseur"] in self.IA: self.IA.remove(r["fournisseur"]); self.IA.insert(0, r["fournisseur"])
-        self.dd_ia.set_model(Gtk.StringList.new([IC.NOMS[k] for k in self.IA] or ["Aucun assistant"]))
-        if not self.IA:
-            self.reponse.get_buffer().set_text("Aucun assistant n'est prêt. Ajoutez une clé Claude, ChatGPT ou Gemini dans Paramètres › Claude › Assistants pour le code, "
-                                               "ou installez OpenJarvis pour un assistant local sans Internet.")
+    # --- outils de GUSTAVE (appelés depuis son fil : tout ce qui touche l'écran passe par sur_ecran)
+    def programme(self):
+        c = self.cible(); return "Programme ouvert (%s, pour %s) :\n```\n%s\n```" % (os.path.basename(self.fichier) or "pas encore enregistré", c[1], self.texte(self.vue))
 
-    def demander(self, quoi):
-        self.maj_ia()
-        if not self.IA: S.detacher(["xiii-parametres", "--page", "iacode"]); return
-        k = self.IA[self.dd_ia.get_selected()]; c = self.cible(); code = self.texte(self.vue); dem = self.texte(self.prompt).strip()
-        lang = {"cpp": "Arduino (C++)", "python": "MicroPython" if c[2] == "mpy" else "Python 3"}[c[4]]
-        sys_ = CONSIGNE.format(cible=c[1], langage=lang, plus=PLUS.get(c[0], ""))
-        if quoi == "ecrire": q = (dem or "Écris un programme de démonstration.") + "\n\nCode actuel (à modifier si utile) :\n```\n%s\n```" % code
-        elif quoi == "corriger": q = "Corrige ce programme.%s\n\n```\n%s\n```\n\nSortie de la console :\n```\n%s\n```" % ((" " + dem) if dem else "", code, self.texte(self.console)[-4000:])
-        else: q = "Explique simplement ce programme, partie par partie.%s\n\n```\n%s\n```" % ((" " + dem) if dem else "", code)
-        self.reponse.get_buffer().set_text("%s réfléchit…" % IC.NOMS[k]); self.b_remplacer.set_sensitive(False)
-        def fini(x):
-            if isinstance(x, Exception):
-                self.reponse.get_buffer().set_text("%s : %s" % (IC.NOMS[k], x) + ("\n\nOpenJarvis doit tourner : Paramètres › Assistants pour le code › Démarrer le serveur." if k == "openjarvis" else "")); return
-            self.reponse.get_buffer().set_text(x.strip()); self.b_remplacer.set_sensitive("```" in x and quoi != "expliquer")
-        S.en_fond(IC.demander, fini, k, sys_, q)
+    def proposer(self, neuf):
+        """Montre les différences, applique si l'utilisateur accepte (Ctrl+Z revient en arrière)."""
+        ancien = sur_ecran(lambda: self.texte(self.vue)); neuf = neuf.rstrip() + "\n"
+        if neuf == ancien: return "Le programme est déjà comme ça."
+        if not self.chat.d.toujours and not self.chat.autoriser("Modifier le programme\n" + apercu(ancien, neuf), "Accepter"): return "L'utilisateur a refusé ce changement. Demande-lui ce qu'il préfère."
+        def poser(): self.buf.begin_user_action(); self.buf.delete(self.buf.get_start_iter(), self.buf.get_end_iter()); self.buf.insert(self.buf.get_start_iter(), neuf); self.buf.end_user_action(); self.l_etat.set_text("Modifié par GUSTAVE : Ctrl+Z pour revenir en arrière")
+        sur_ecran(poser); return "Programme modifié. Appelle maintenant verifier."
 
-    def remplacer(self):
-        self.buf.begin_user_action(); self.buf.set_text(IC.extraire_code(self.texte(self.reponse))); self.buf.end_user_action()
-        self.l_etat.set_text("Code de l'assistant inséré : Ctrl+Z pour revenir en arrière")
+    def o_modifier(self, cherche, remplace):
+        code = sur_ecran(lambda: self.texte(self.vue)); n = code.count(cherche)
+        if n == 1: return self.proposer(code.replace(cherche, remplace))
+        if n > 1: return "Erreur : ce passage existe %d fois. Donne-en un plus long, unique." % n
+        m = list(re.finditer(r"\s+".join(re.escape(x) for x in cherche.split()), code)) if cherche.split() else []      # même passage, espaces différents
+        if len(m) == 1: return self.proposer(code[:m[0].start()] + remplace.strip() + code[m[0].end():])
+        return "Erreur : passage introuvable. Recopie-le exactement depuis le programme, ou utilise ecrire_programme."
+
+    def o_lancer(self, envoi=False):
+        ev = threading.Event(); R = {}
+        def go():
+            if self.proc: R["t"] = "Une commande tourne déjà."; ev.set(); return
+            if not self.fichier:
+                n = 1; ext = ".ino" if self.cible()[4] == "cpp" else ".py"
+                while os.path.exists(os.path.join(DOSSIER, "programme-%d%s" % (n, ext))): n += 1
+                self.fichier = os.path.join(DOSSIER, "programme-%d%s" % (n, ext)); self.l_fic.set_text(os.path.basename(self.fichier))
+            debut = self.console.get_buffer().get_char_count()
+            self.apres = lambda rc: (R.update(rc=rc, t=self.texte(self.console)[debut:]), ev.set())
+            self.lancer(envoi)
+            if not self.proc:                                        # rien n'a démarré : outil absent, aucune carte…
+                self.apres = None; a_ = {"arduino": "arduino-cli", "pio": "PlatformIO", "mpy": "mpremote", "ssh": "ssh"}[self.cible()[2]]
+                R["t"] = self.texte(self.console)[debut:].strip() or "Impossible : %s n'est pas installé. L'utilisateur doit cliquer sur Installer, au-dessus du code." % a_; ev.set()
+        GLib.idle_add(go)
+        while not ev.wait(0.3):
+            if self.chat.d.arret.is_set() and self.proc: GLib.idle_add(lambda: (self.lancer(envoi), False)[1]); ev.wait(5); break
+        if "rc" not in R: return R.get("t", "Arrêté.")
+        return ("Envoyé à la carte." if envoi else "Aucune erreur.") if R["rc"] == 0 else "Échec :\n" + R["t"][-3000:]
+
+    def outils(self):
+        P_ = C.P_
+        return [("modifier_code", "Remplace un passage du programme ouvert. « cherche » : le passage exact, sur quelques lignes.", P_("cherche remplace", cherche="string", remplace="string"), False, self.o_modifier),
+                ("ecrire_programme", "Écrit un programme entier à la place du programme ouvert.", P_("code", code="string"), False, self.proposer),
+                ("verifier", "Compile ou vérifie le programme, sans l'envoyer.", P_(), False, self.o_lancer),
+                ("envoyer_a_la_carte", "Envoie le programme à la carte branchée.", P_(), "chaque", lambda: self.o_lancer(True)),
+                ("lire_console", "Dernières lignes de la console et du moniteur série.", P_(), False, lambda: sur_ecran(lambda: self.texte(self.console))[-3000:] or "(console vide)")]
+
+    def consignes(self):
+        c = self.cible(); return CONSIGNE.format(cible=c[1], langage={"cpp": "Arduino (C++)", "python": "MicroPython" if c[2] == "mpy" else "Python 3"}[c[4]], plus=PLUS.get(c[0], ""))
+
+
+class ChatAtelier(agent.Chat):
+    """La conversation de GUSTAVE, avec les outils de l'atelier à la place de ceux de l'ordinateur."""
+    USAGE = "code"
+    ACCUEIL = "Dites ce que le programme doit faire. Chaque changement s'affiche avant d'être appliqué."
+    IDEES = ("Vérifie ce programme et corrige les erreurs", "Explique ce programme simplement", "Ajoute une LED qui clignote chaque seconde")
+
+    def __init__(self, atelier):
+        self.atelier = atelier
+        super().__init__("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat, outils=atelier.outils(), consignes=atelier.consignes, resume=lambda n, a: RESUMES.get(n, n))
+
+    def contexte(self): return self.atelier.programme()
+
+
+RESUMES = {"modifier_code": "Modifier le programme", "ecrire_programme": "Écrire le programme", "verifier": "Vérifier le programme", "envoyer_a_la_carte": "Envoyer le programme à la carte", "lire_console": "Lire la console"}
+
+
+def sur_ecran(fn):
+    """Exécute fn dans la boucle de l'interface et rend son résultat (à appeler depuis un autre fil)."""
+    ev = threading.Event(); R = []
+    def run():
+        try: R.append(fn())
+        except Exception as e: R.append(e)
+        ev.set(); return False
+    GLib.idle_add(run); ev.wait()
+    if isinstance(R[0], Exception): raise R[0]
+    return R[0]
+
+
+def apercu(ancien, neuf, maxi=60):
+    """Différences lisibles : « - » retiré, « + » ajouté, deux lignes de contexte."""
+    L = [l[0] + " " + l[1:] if l[0] in "+-" else "…" if l.startswith("@@") else "  " + l[1:] for l in list(difflib.unified_diff(ancien.splitlines(), neuf.splitlines(), lineterm="", n=2))[2:]]
+    if L and L[0] == "…": L = L[1:]
+    return "\n".join(L[:maxi] + (["… et %d lignes de plus" % (len(L) - maxi)] if len(L) > maxi else []))
 
 
 def sq(s):

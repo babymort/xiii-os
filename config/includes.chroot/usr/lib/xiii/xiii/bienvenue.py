@@ -13,11 +13,11 @@ class Bienvenue(Gtk.Application):
     def do_activate(self):
         cfg = config.charger(); couleurs(cfg)
         css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
-button.choix { background: #2a2928; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px; box-shadow: none; }
-button.choix:hover { border-color: #f0b378; background: alpha(#f0b378,0.08); }
-button.choix.principal { border-color: alpha(#f0b378,0.6); }
-.grand-titre { font-family: "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 40px; color: #f0b378; }
-""")
+button.choix { background: %(carte)s; border: 1px solid %(bord)s; border-radius: 16px; padding: 22px; box-shadow: none; }
+button.choix:hover { background: %(survol)s; }
+button.choix.principal { border: 2px solid %(texte)s; }
+.grand-titre { font-family: "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 40px; color: %(texte)s; }
+""" % theme.palette(cfg))
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
         w = Gtk.ApplicationWindow(application=self, title="Bienvenue dans OS XIII", default_width=820, default_height=520)
         w.add_css_class("parametres"); self.w = w

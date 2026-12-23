@@ -2533,8 +2533,8 @@ class Parametres(Gtk.Application):
         v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Assistants pour le code", "hero-grand"))
         pr = IC.prets(r)
         v.append(label(("Prêts : " + ", ".join(IC.NOMS[k] for k in pr)) if pr else "Aucun assistant prêt : ajoutez une clé ou installez OpenJarvis", "attenue")); h.append(v); c.append(h)
-        c.append(info("L'atelier de code du mode Création écrit, corrige et explique le code de vos cartes (Kode Dot, Arduino, Raspberry Pi) avec l'assistant choisi. "
-                      "Les clés restent sur ce PC, lisibles par vous seul. Sans clé, OpenJarvis répond en local, sans Internet."))
+        c.append(info("Une clé donne à GUSTAVE un modèle en ligne bien plus capable que ceux qui tiennent sur ce PC, dans le chat et dans l'atelier de code. Vous le choisissez en bas de la conversation. "
+                      "Les clés restent sur ce PC, lisibles par vous seul. Sans clé, GUSTAVE répond en local, sans Internet."))
         c.append(reglage("sparkles", "Assistant par défaut", None, droite=deroulant([(k, n) for k, n, _m in IC.FOURNISSEURS], r["fournisseur"],
                                                                                      lambda k: (r.update(fournisseur=k), IC.sauver(r), self.toast("Assistant par défaut : " + IC.NOMS[k])), 220)))
         liens = {"claude": "https://console.anthropic.com/settings/keys", "chatgpt": "https://platform.openai.com/api-keys", "gemini": "https://aistudio.google.com/apikey"}
@@ -2551,7 +2551,7 @@ class Parametres(Gtk.Application):
             def tester(k=k):
                 self.toast("Test de %s…" % IC.NOMS[k])
                 S.en_fond(lambda: IC.demander(k, "Réponds en un mot.", "Dis « prêt »."), lambda x: self.toast(("%s répond : %s" % (IC.NOMS[k], x.strip()[:40])) if isinstance(x, str) else "%s : %s" % (IC.NOMS[k], x)))
-            c.append(reglage("key-round", "Obtenir une clé", "Sur le site de %s (facturation à l'usage, séparée de l'abonnement)" % n,
+            c.append(reglage("key-round", "Obtenir une clé", "Gratuite avec des limites, sans carte bancaire ; à éviter pour des données sensibles" if k == "gemini" else "Sur le site de %s (facturation à l'usage, séparée de l'abonnement)" % n,
                              droite=self._deux(bouton("Tester", None, "fantome", rappel=tester), bouton("Ouvrir le site", None, "fantome", rappel=lambda u=liens[k]: S.detacher(["xdg-open", u])))))
         c.append(groupe_titre("OpenJarvis (sur ce PC)"))
         if IC.openjarvis_installe():

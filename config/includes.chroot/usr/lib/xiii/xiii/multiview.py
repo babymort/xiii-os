@@ -79,7 +79,7 @@ class Multiview(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         self.cfg = preparer(".mv { background: #000; } .mv-case { border: 1px solid #333; background: #050505; } .mv-nom { background: alpha(black, .65); color: white; font-weight: 700; margin: 6px; border-radius: 6px; }"
                             " .mv-heure { font-family: 'IBM Plex Mono'; font-size: 22px; color: #f0b378; }"
-                            " .mv-prog { border: 4px solid #e5484d; } .mv-prev { border: 4px solid #30a46c; }")
+                            " .mv-prog { border: 4px solid #e5484d; } .mv-prev { border: 4px solid #30a46c; }", noir=True)
         self.win = Gtk.ApplicationWindow(application=self, title="Multiview NDI XIII", default_width=1400, default_height=860); self.win.add_css_class("mv")
         v = boite(True, 0)
         h = boite(False, 8, margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)

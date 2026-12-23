@@ -1,0 +1,53 @@
+# OS XIII — contrôle de lisibilité, pour la vérification ZZ (XIII_LISIBLE=1) : compare la couleur de chaque texte et de chaque icône
+# à ce qui est vraiment dessiné derrière. Un test qui ouvre une fenêtre ne voit pas un texte noir sur noir ; celui-ci, si.
+# Application développée par Matthieu Lamotte.
+from collections import Counter
+from gi.repository import Gtk, GLib, Gdk
+
+def _lum(c):
+    f = lambda x: x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4
+    return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2])
+
+def contraste(a, b):
+    a, b = _lum(a), _lum(b); return (max(a, b) + .05) / (min(a, b) + .05)
+
+def _parcourir(w):
+    if not w.get_mapped() or w.get_opacity() < .5: return
+    yield w
+    c = w.get_first_child()
+    while c: yield from _parcourir(c); c = c.get_next_sibling()
+
+def _pixels(win):
+    pa = Gtk.WidgetPaintable.new(win); l, h = win.get_width(), win.get_height(); s = Gtk.Snapshot(); pa.snapshot(s, l, h); n = s.to_node()
+    if not n: return None
+    t = win.get_native().get_renderer().render_texture(n, None); l, h = t.get_width(), t.get_height()
+    d = Gdk.TextureDownloader.new(t); d.set_format(Gdk.MemoryFormat.R8G8B8A8); b, pas = d.download_bytes(); return b.get_data(), pas, l, h
+
+def defauts(win, seuil=2.2):
+    """[(texte, contraste)] des textes et icônes qui se confondent avec leur fond (seuil bas : on cherche l'illisible, pas le gris clair)."""
+    P = _pixels(win); R = []
+    if not P: return R
+    data, pas, L, H = P
+    for w in _parcourir(win):
+        texte = w.get_text().strip() if isinstance(w, Gtk.Label) else "[icône]" if isinstance(w, (Gtk.Image, Gtk.Picture)) and w.get_width() <= 48 else ""
+        ok, r = w.compute_bounds(win)
+        if not texte or not ok or not w.is_sensitive(): continue
+        v = w.get_ancestor(Gtk.ScrolledWindow)                         # sorti de la partie visible d'une liste : rien à juger
+        if v:
+            _o, z = v.compute_bounds(win)
+            if not z.contains_rect(r): continue
+        x0, y0, x1, y1 = max(0, int(r.get_x())), max(0, int(r.get_y())), min(L, int(r.get_x() + r.get_width())), min(H, int(r.get_y() + r.get_height()))
+        if x1 - x0 < 4 or y1 - y0 < 4: continue
+        px = Counter(tuple(c >> 3 for c in data[y * pas + x * 4:y * pas + x * 4 + 3]) for y in range(y0, y1) for x in range(x0, x1, 1 if x1 - x0 < 200 else 2))
+        fond = [c / 31 for c in px.most_common(1)[0][0]]                    # la couleur la plus fréquente : le fond ; la plus éloignée : le trait
+        mieux = max(contraste([c / 31 for c in k], fond) for k in px)
+        if mieux < seuil: R.append((texte[:60].replace("\n", " "), round(mieux, 1)))
+    return R
+
+def surveiller(delai=3000):
+    def go():
+        for win in Gtk.Window.list_toplevels():
+            if win.get_mapped():
+                for t, c in defauts(win): print("ILLISIBLE %s : « %s » (contraste %.1f)" % (win.get_title() or "fenêtre", t, c), flush=True)
+        return False
+    GLib.timeout_add(delai, go)

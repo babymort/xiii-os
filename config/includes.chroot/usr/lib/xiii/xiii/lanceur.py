@@ -109,12 +109,8 @@ class Lanceur:
         if not q: self._afficher(self._commandes("") if self.style == "commandes" else []); return
         if brut.startswith(">"): self._afficher(self._commandes(sans_accents(brut[1:].strip()))); return
         R = []
-        expr = brut.lstrip("=").replace(",", ".").replace("x", "*").replace("÷", "/")
-        if expr and all(c in "0123456789.+-*/() %" for c in expr) and any(c in expr for c in "+-*/%") and any(c.isdigit() for c in expr):
-            try:
-                r = ("%.10g" % eval(expr, {"__builtins__": {}}, {})).replace(".", ",")
-                R.append(("calculator", None, "= " + r, "Calcul · Entrée pour copier", lambda r=r: Gdk.Display.get_default().get_clipboard().set_text(r)))
-            except Exception: pass
+        r = calculer(brut)
+        if r: R.append(("calculator", None, "= " + r, "Calcul · Entrée pour copier", lambda r=r: Gdk.Display.get_default().get_clipboard().set_text(r)))
         A = [(not n.startswith(q), n, a) for n, d, a in self._apps() if q in n or (len(q) > 2 and q in d)]
         for _p, _n, a in sorted(A, key=lambda x: (x[0], x[1]))[:6]:
             R.append((None, a.get_icon(), a.get_display_name(), "Application", lambda a=a: apps.lancer(a)))

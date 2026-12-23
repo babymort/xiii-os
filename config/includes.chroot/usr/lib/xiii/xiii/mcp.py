@@ -150,7 +150,7 @@ def suite_xiii(a):
 def capture(a):
     if not shutil.which("grim"):
         raise RuntimeError("grim est absent")
-    f = tempfile.mktemp(suffix=".png", prefix="xiii-claude-")
+    fd, f = tempfile.mkstemp(suffix=".png", prefix="xiii-claude-"); os.close(fd)
     echelle = "0.5" if a.get("reduite", True) else "1"
     subprocess.run(["grim", "-s", echelle, f], check=True, timeout=10)
     data = base64.b64encode(open(f, "rb").read()).decode()

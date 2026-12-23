@@ -42,7 +42,7 @@ COMMANDES = {
     "labwc --reconfigure": ("Recharger la configuration", "Système et bureau"),
     "xiii-parametres": ("Paramètres", "Applications"),
     "xiii-fichiers": ("Explorateur de fichiers", "Applications"),
-    "xiii-taches": ("Moniteur système", "Applications"),
+    "xiii-taches": ("Gestionnaire des tâches", "Applications"),
     "xiii-ia": ("Assistant XIII", "Applications"),
     "xiii-voix": ("Commandes vocales", "Applications"),
     "claude-desktop": ("Claude", "Applications"),

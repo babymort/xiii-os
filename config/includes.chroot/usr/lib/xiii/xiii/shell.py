@@ -1,7 +1,7 @@
 # OS XIII — le bureau : barre des tâches (bas, façon Windows 11), barre du haut (réglages rapides),
 # menu Démarrer avec catégories, panneaux rapides, notifications, fond d'écran, veille, lumière nocturne.
 # Application développée par Matthieu Lamotte.
-import os, re, shutil, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
+import os, re, glob, shutil, sys, time, datetime, subprocess, signal, pwd, unicodedata, threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
@@ -52,6 +52,11 @@ def EST_PIP(t):
     t = (t or "").lower()
     return t in ("picture-in-picture", "picture in picture", "image dans l'image", "incrustation vidéo") or t.startswith("vignette xiii")
 
+
+def capteurs_utilises():
+    if S.out(["sh", "-c", "pactl list short source-outputs 2>/dev/null | grep -v -e cava -e pavucontrol -e xiii | head -1"], 2).strip(): return "micro utilisé (visio ou enregistrement)"
+    if glob.glob("/dev/video*") and S.out(["sh", "-c", "fuser /dev/video* 2>/dev/null | head -c 40"], 2).strip(): return "caméra utilisée"
+    return ""
 
 class Shell(Gtk.Application):
     def __init__(self):
@@ -577,7 +582,7 @@ class Shell(Gtk.Application):
         logo.set_halign(Gtk.Align.CENTER); logo.set_valign(Gtk.Align.CENTER); self.b_start.set_child(logo)
         self.b_start.connect("clicked", lambda *_: self.basculer("demarrer"))
         clic_droit(self.b_start, lambda: popover_menu(self.b_start, [
-            ("app-window", "Applications installées", lambda: self.parametres("apps")),
+            ("list", "Gestionnaire des tâches", lambda: S.detacher("xiii-taches")), ("app-window", "Applications installées", lambda: self.parametres("apps")),
             ("gauge", "Bilan matériel", lambda: S.detacher("xiii-bilan")), ("cpu", "Pilotes", lambda: S.detacher("xiii-bilan --pilotes")),
             ("hard-drive", "Disques", lambda: S.detacher("gnome-disks")), ("wifi", "Réseau", lambda: self.parametres("reseau")),
             None, ("globe", "Épingler un site web…", self.epingler_site),
@@ -789,7 +794,9 @@ class Shell(Gtk.Application):
         v = boite(True, 2, valign=Gtk.Align.CENTER)
         ti = self.taille_icone()
         if a: im = gicon_image(a.get_icon(), ti)
-        else: im = Gtk.Image.new_from_icon_name((fs[0].app_id if fs else "") or "application-x-executable"); im.set_pixel_size(ti)
+        else:
+            i = fs[0].app_id if fs else ""; connu = i and Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).has_icon(i)
+            im = gicon_image(Gio.ThemedIcon.new(i), ti) if connu else ico("app-window", ti)
         if not fs and time.time() < getattr(self, "_lancements", {}).get(cle, 0): b.add_css_class("rebond")     # appli en cours d'ouverture
         nom = a.get_display_name() if a else (fs[0].titre if fs else "")
         if self.cfg.get("barre_style") == "onglets" and fs:     # style « onglets » : icône + titre
@@ -1016,7 +1023,7 @@ class Shell(Gtk.Application):
                                          [("folder-kanban", "DOSSIER du projet", lambda: S.detacher(["xiii-suite", "dossier"])), ("settings", "Réglages de la Suite XIII", lambda: self.parametres("suite"))]))
         # performances (à la place de Fichiers, déjà dans la barre des tâches) : panneau façon Centre de contrôle
         bp = self.bouton_survol("activity", "Performances", lambda: self.basculer("perf"),
-                                [("list", "Moniteur système (Ctrl + Maj + Échap)", lambda: S.detacher("xiii-taches")), ("sparkles", "Libérer de la mémoire", lambda: self.liberer_memoire())])
+                                [("list", "Gestionnaire des tâches (Ctrl + Maj + Échap)", lambda: S.detacher("xiii-taches")), ("sparkles", "Libérer de la mémoire", lambda: self.liberer_memoire())])
         self.boutons_panneaux.setdefault("perf", []).append(bp); outils.append(bp)
         # IA en cours (pastille au trait, comme la suite) : volet IA XIII · assistant de synthèse · téléphone
         self.b_ia = Gtk.Button(); self.b_ia.add_css_class("hb"); self.maj_bouton_ia()
@@ -1681,14 +1688,12 @@ class Shell(Gtk.Application):
             if pleins:
                 t = (pleins[0].app_id or "").lower() + " " + (pleins[0].titre or "").lower()
                 raison = "présentation en cours" if any(x in t for x in ("impress", "présentation", "presentation", "slides", "keynote")) else "plein écran"
-        if not S.DEMO and not raison and c.get("dnd_visio", True):
-            if S.out(["sh", "-c", "pactl list short source-outputs 2>/dev/null | grep -v -e cava -e pavucontrol -e xiii | head -1"], 2).strip():
-                raison = "micro utilisé (visio ou enregistrement)"
-            elif S.out(["sh", "-c", "fuser /dev/video* 2>/dev/null | head -c 40"], 2).strip():
-                raison = "caméra utilisée"
-        if raison != getattr(self, "dnd_auto", None):
-            self.dnd_auto = raison
-            self.maj_icones()
+        def poser(r):
+            r = r if isinstance(r, str) and r else None
+            if r != getattr(self, "dnd_auto", None): self.dnd_auto = r; self.maj_icones()
+        # micro et caméra : hors du fil de l'interface (parcourir tous les programmes prend du temps, la barre saccadait toutes les 5 s)
+        if not S.DEMO and not raison and c.get("dnd_visio", True): S.en_fond(capteurs_utilises, poser)
+        else: poser(raison)
         return True
 
     # ============================================================== horloge & météo
@@ -2366,17 +2371,12 @@ class MenuDemarrer:
                    or q in sans_accents(" ".join(a.get_keywords() or []) if hasattr(a, "get_keywords") else "")]
         trouves.sort(key=lambda a: (not sans_accents(a.get_display_name()).startswith(q), a.get_display_name()))
         # calcul
-        expr = self.recherche.get_text().strip().lstrip("=").replace(",", ".").replace("x", "*").replace("÷", "/")
-        if expr and all(c in "0123456789.+-*/() %" for c in expr) and any(c in expr for c in "+-*/%") and any(c.isdigit() for c in expr):
-            try:
-                r = eval(expr, {"__builtins__": {}}, {})
-                r = ("%.10g" % r).replace(".", ",")
-                self.res.append(label("Calculatrice", "section"))
-                b = bouton("%s = %s" % (self.recherche.get_text().strip(), r), "calculator", "ligne", "plat", taille=18,
-                           rappel=lambda r=r: (Gdk.Display.get_default().get_clipboard().set_text(r), self.shell.fermer()))
-                b.set_tooltip_text("Copier le résultat"); self.res.append(b)
-            except Exception:
-                pass
+        r = calculer(self.recherche.get_text())
+        if r:
+            self.res.append(label("Calculatrice", "section"))
+            b = bouton("%s = %s" % (self.recherche.get_text().strip(), r), "calculator", "ligne", "plat", taille=18,
+                       rappel=lambda r=r: (Gdk.Display.get_default().get_clipboard().set_text(r), self.shell.fermer()))
+            b.set_tooltip_text("Copier le résultat"); self.res.append(b)
         # conversions d'unités (« 12 pouces en cm », « 50 Mb/s », « 100 °F »…)
         from . import conversions
         cv = conversions.convertir(self.recherche.get_text()) if mode in ("tout", "apps") else []

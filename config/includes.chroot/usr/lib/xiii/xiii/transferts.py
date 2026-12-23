@@ -3,7 +3,7 @@
 # • Réseau local : partage d'un dossier par lien + QR code (téléchargement et dépôt depuis un téléphone ou un PC)
 # • D'appareil à appareil (open source) : croc et Magic Wormhole (code à dicter), PairDrop / LocalSend
 # Application développée par Matthieu Lamotte.
-import os, sys, json, re, socket, secrets, shutil, subprocess, threading, mimetypes, http.client, urllib.parse, html, zipfile, io, time
+import os, sys, json, re, socket, secrets, shutil, subprocess, threading, mimetypes, http.client, urllib.parse, html, zipfile, time
 # icône de dossier au trait (comme les icônes Lucide de l'OS) pour la page de partage ouverte sur les téléphones
 DOSSIER_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0b378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
                'style="vertical-align:-3px;margin-right:8px"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>')
@@ -62,6 +62,17 @@ def envoyer_gofile(fichiers, progres):
         d = r["data"]; dossier = dossier or d.get("parentFolder"); jeton = jeton or d.get("guestToken"); page_ = page_ or d.get("downloadPage")
     return page_
 
+class Sortie:
+    """Le zip s'écrit dans la connexion, sans retour en arrière possible."""
+    def __init__(self, f): self.f, self.n = f, 0
+    def write(self, b): self.f.write(b); self.n += len(b); return len(b)
+    def tell(self): return self.n
+    def flush(self): self.f.flush()
+
+DEPOT_JS = """<script>d.onsubmit=async v=>{v.preventDefault();const L=[...d.querySelector('input').files];let k=0;
+for(const f of L){e.textContent='Envoi '+(++k)+' / '+L.length+' : '+f.name;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(f.name),{method:'PUT',body:f});
+if(!r.ok){e.textContent='Échec : '+f.name+' ('+r.status+')';return}}e.textContent=L.length+' fichier(s) déposé(s)';}</script>"""
+
 # ---------------------------------------------------------------------------- partage local
 class Partage:
     """Serveur HTTP de partage d'un dossier sur le réseau local (téléchargement + dépôt)."""
@@ -76,20 +87,24 @@ class Partage:
                 if not self.ok(): self.send_error(404); return
                 rel = urllib.parse.unquote(self.path.split("?")[0][len(moi.cle) + 2:])
                 p = os.path.realpath(os.path.join(moi.dossier, rel))
-                if not p.startswith(os.path.realpath(moi.dossier)): self.send_error(403); return
+                racine = os.path.realpath(moi.dossier)
+                if p != racine and not p.startswith(racine.rstrip("/") + "/"): self.send_error(403); return       # « Partage-privé » n'est pas dans « Partage »
                 if "?zip" in self.path and os.path.isdir(p):
-                    buf = io.BytesIO()
-                    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+                    # envoyé au fur et à mesure : un dossier de rushes ne tient pas en mémoire
+                    self.send_response(200); self.send_header("Content-Type", "application/zip"); self.send_header("Connection", "close")
+                    self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%s.zip" % urllib.parse.quote(os.path.basename(p) or "Partage")); self.end_headers()
+                    with zipfile.ZipFile(Sortie(self.wfile), "w", zipfile.ZIP_STORED) as z:
                         for r, _, fs in os.walk(p):
-                            for f in fs: z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), p))
-                    d = buf.getvalue(); self.send_response(200); self.send_header("Content-Type", "application/zip")
-                    self.send_header("Content-Disposition", 'attachment; filename="%s.zip"' % os.path.basename(p)); self.send_header("Content-Length", len(d)); self.end_headers(); self.wfile.write(d); return
+                            for f in fs:
+                                f = os.path.join(r, f)
+                                if os.path.isfile(f) and os.path.realpath(f).startswith(racine.rstrip("/") + "/"): z.write(f, os.path.relpath(f, p))
+                    return
                 if os.path.isdir(p):
                     L = sorted(os.listdir(p), key=lambda x: (not os.path.isdir(os.path.join(p, x)), x.lower()))
                     lignes = "".join('<a class="f" href="%s%s">%s<span>%s</span></a>' % (urllib.parse.quote(x), "/" if os.path.isdir(os.path.join(p, x)) else "",
                                      (DOSSIER_SVG if os.path.isdir(os.path.join(p, x)) else "") + html.escape(x), "" if os.path.isdir(os.path.join(p, x)) else S.humain(os.path.getsize(os.path.join(p, x))))
                                      for x in L if not x.startswith("."))
-                    depot = ('<form method="post" enctype="multipart/form-data"><input type="file" name="f" multiple required><button>Déposer</button></form>' if moi.depot else "")
+                    depot = ('<form id=d><input type="file" multiple required><button>Déposer</button><p id=e></p></form>' + DEPOT_JS if moi.depot else "")
                     page_ = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Partage XIII</title>"
                              "<style>body{font:16px system-ui;background:#141210;color:#eee9e3;margin:0;padding:18px}h1{color:#f0b378;font-weight:400;letter-spacing:.1em}"
                              "a.f{display:flex;justify-content:space-between;padding:12px 14px;border-radius: 12px;background:#201d1a;margin:6px 0;color:#eee9e3;text-decoration:none}"
@@ -99,22 +114,25 @@ class Partage:
                     d = page_.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", len(d)); self.end_headers(); self.wfile.write(d); return
                 if not os.path.isfile(p): self.send_error(404); return
                 self.send_response(200); self.send_header("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream")
-                self.send_header("Content-Length", os.path.getsize(p)); self.send_header("Content-Disposition", 'attachment; filename="%s"' % os.path.basename(p).replace('"', "'")); self.end_headers()
+                self.send_header("Content-Length", os.path.getsize(p)); self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(p))); self.end_headers()
                 with open(p, "rb") as f: shutil.copyfileobj(f, self.wfile, 1 << 20)
-            def do_POST(self):
+            def do_PUT(self):
+                """Dépôt d'un fichier : écrit directement sur le disque, quelle que soit sa taille."""
                 if not self.ok() or not moi.depot: self.send_error(403); return
-                import email.parser, email.policy
-                n = int(self.headers.get("Content-Length", 0))
-                if n > 2 * 1024 ** 3: self.send_error(413); return
-                corps = self.rfile.read(n)
-                msg = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + corps)
-                dest = os.path.join(moi.dossier, "Reçus"); os.makedirs(dest, exist_ok=True); k = 0
-                for part in msg.iter_parts():
-                    fn = part.get_filename()
-                    if fn:
-                        fn = os.path.basename(fn); open(os.path.join(dest, fn), "wb").write(part.get_payload(decode=True)); k += 1
-                S.detacher(["notify-send", "-a", "Transferts", "-i", "folder-download", "%d fichier(s) reçu(s)" % k, dest])
-                self.send_response(303); self.send_header("Location", self.path); self.end_headers()
+                n = int(self.headers.get("Content-Length") or 0); dest = os.path.join(moi.dossier, "Reçus"); os.makedirs(dest, exist_ok=True)
+                nom = os.path.basename(urllib.parse.unquote(self.path.split("?")[0])).lstrip(".") or "fichier"; base, ext = os.path.splitext(nom); f = os.path.join(dest, nom); k = 2
+                while os.path.exists(f): f = os.path.join(dest, "%s (%d)%s" % (base, k, ext)); k += 1
+                if n > shutil.disk_usage(dest).free - (1 << 30): self.send_error(507, "Place insuffisante"); return
+                try:
+                    with open(f + ".part", "wb") as s:
+                        while n > 0:
+                            b = self.rfile.read(min(n, 1 << 20))
+                            if not b: raise OSError("transfert interrompu")
+                            s.write(b); n -= len(b)
+                    os.replace(f + ".part", f)
+                except OSError as e: os.path.exists(f + ".part") and os.remove(f + ".part"); self.send_error(500, str(e)[:80]); return
+                S.detacher(["notify-send", "-a", "Transferts", "-i", "folder-download", "Fichier reçu : " + os.path.basename(f), dest])
+                self.send_response(204); self.end_headers()
         class Srv(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
         self.srv = None
         for port in range(8800, 8820):
