@@ -1,11 +1,11 @@
-# OS XIII — GUSTAVE, l'IA locale de l'OS : moteur llama.cpp (llama-server, licence MIT) et modèle Qwen choisis selon la machine.
+# OS XIII — GUSTAVE, l'IA locale de l'OS : moteur llama.cpp (llama-server, licence MIT) et modèle choisis selon la machine.
 # Rien à installer à la main : à l'ouverture de session, `xiii-gustave serveur` télécharge ce qui manque (moteur puis modèle, reprise
 # si la connexion coupe), puis sert une API compatible OpenAI sur 127.0.0.1:8013. L'Atelier de code, la Boîte et le chat s'y branchent.
 #   xiii-gustave serveur            prépare puis lance le moteur (appelé par le bureau ; une seule instance)
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
-import os, re, sys, json, time, glob, shutil, fcntl, zipfile, tarfile, subprocess, urllib.request
+import os, re, sys, json, time, glob, shutil, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
 
 PORT = 8013
 API = "http://127.0.0.1:%d/v1" % PORT
@@ -13,22 +13,26 @@ DOSSIER = os.path.expanduser("~/.local/share/xiii/gustave")
 ETAT = os.path.join(DOSSIER, "etat.json")
 REGLAGE = os.path.expanduser("~/.config/xiii/gustave.json")
 MOTEUR_SYSTEME = "/opt/gustave"           # moteur posé dans l'image à la construction, quand le réseau le permet
-HF = "https://huggingface.co/unsloth/%s/resolve/main/%s"
+HF = "https://huggingface.co/%s/resolve/main/%s"
 
-# paliers du plus léger au plus puissant : (clé, nom, dépôt, fichier, taille en Go, mémoire conseillée en Go)
-PALIERS = [("essai", "Essai (0,6 B)", "Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_K_M.gguf", 0.4, 2),
-           ("mini", "Rapide (Qwen3 1,7 B)", "Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q4_K_M.gguf", 1.1, 4),
-           ("leger", "Équilibré (Qwen3 4 B)", "Qwen3-4B-Instruct-2507-GGUF", "Qwen3-4B-Instruct-2507-Q4_K_M.gguf", 2.5, 8),
-           ("standard", "Capable (Qwen3 8 B)", "Qwen3-8B-GGUF", "Qwen3-8B-Q4_K_M.gguf", 5.0, 12),
-           ("puissant", "Code et agents (Qwen3 Coder 30 B)", "Qwen3-Coder-30B-A3B-Instruct-GGUF", "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf", 18.6, 32)]
+# modèles du plus léger au plus puissant : (clé, nom, dépôt Hugging Face, fichier, taille en Go, mémoire du PC conseillée en Go, réglages de réponse)
+QWEN = {"temperature": 0.6, "top_k": 20, "top_p": 0.9, "presence_penalty": 0.5}
+PALIERS = [("essai", "Essai (0,6 B)", "unsloth/Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_K_M.gguf", 0.4, 2, QWEN),
+           ("mini", "Rapide", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1.3, 3, QWEN),
+           ("leger", "Équilibré", "unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", 2.7, 6, QWEN),
+           ("standard", "Capable (code)", "unsloth/Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M.gguf", 5.7, 12, QWEN),
+           ("puissant", "Expert (code et agents)", "unsloth/Qwen3.6-35B-A3B-GGUF", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", 22.1, 32, QWEN)]
 PAR_CLE = {p[0]: p for p in PALIERS}
 
 # --- matériel ---
+@functools.lru_cache(1)
 def materiel():
-    m = {"ram": 0.0, "avx2": False, "vram": 0.0, "gpu": ""}
+    m = {"ram": 0.0, "avx2": False, "vram": 0.0, "gpu": "", "coeurs": os.cpu_count() or 2}
     try: m["ram"] = round(int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) / 1048576, 1)
     except Exception: pass
-    try: m["avx2"] = " avx2" in open("/proc/cpuinfo").read()
+    try:
+        c = open("/proc/cpuinfo").read(); m["avx2"] = " avx2" in c
+        m["coeurs"] = len(set(re.findall(r"physical id\s*: (\d+).*?core id\s*: (\d+)", c, re.S))) or m["coeurs"]
     except Exception: pass
     if shutil.which("nvidia-smi"):
         try:
@@ -42,22 +46,38 @@ def materiel():
         except Exception: pass
     return m
 
+@functools.lru_cache(1)
 def vulkan():
     """Vrai si une carte graphique répond en Vulkan (pas llvmpipe) : sinon le moteur processeur est plus sûr (ex. T420, HD 3000)."""
     try: o = subprocess.run(["vulkaninfo", "--summary"], capture_output=True, text=True, timeout=10).stdout
     except Exception: return False
     return bool(re.search(r"deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(DISCRETE|INTEGRATED)_GPU", o))
 
+def tient(p, m=None):
+    """Vrai si le modèle tient dans la mémoire du PC (ou de sa carte graphique) sans l'étouffer."""
+    m = m or materiel(); return m["ram"] >= p[5] - 0.9 or m["vram"] >= p[4] + 1.5          # 8 Go vendus = 7,6 Go vus par Linux
+
 def choisir(m=None):
-    """Palier automatique : la mémoire décide, une carte graphique d'au moins 6 Go fait monter, un processeur sans AVX2 (T420) fait descendre."""
+    """Palier automatique : le meilleur modèle qui répond encore vite ici."""
     m = m or materiel(); r, v = m["ram"], m["vram"]
-    i = 4 if (r >= 32 or v >= 16) else 3 if (r >= 12 or v >= 6) else 2 if r >= 7 else 1
-    if not m["avx2"] and v < 6: i = max(1, i - 1)
-    return PALIERS[i][0]
+    if v >= 20 or (r >= 31 and v >= 8): return "puissant"
+    if v >= 7: return "standard"
+    return "leger" if (r >= 11 and m["avx2"]) or v >= 4 else "mini"
+
+def go(n):
+    return ("%.1f Go" % n).replace(".", ",")
+
+def lent(p, m=None):
+    """Vrai si le modèle tient mais répondra au compte-gouttes : sans carte graphique, tout passe par le processeur."""
+    m = m or materiel(); return m["vram"] < p[4] and p[4] < 20 and p[4] > (3 if m["avx2"] else 1.5)
 
 def reglage():
     try: return json.load(open(REGLAGE))
     except Exception: return {}
+
+def regler(**kv):
+    r = reglage(); r.update(kv); os.makedirs(os.path.dirname(REGLAGE), exist_ok=True)
+    json.dump(r, open(REGLAGE + ".tmp", "w")); os.replace(REGLAGE + ".tmp", REGLAGE)
 
 def palier():
     k = reglage().get("palier", "auto")
@@ -78,15 +98,20 @@ def pret():
     except Exception: return False
 
 # --- téléchargements ---
-def telecharger(url, dest, etape, taille_go=0):
-    """Téléchargement avec reprise (en-tête Range) et avancement dans l'état."""
+def telecharger(url, dest, etape, taille_go=0, suivre=None):
+    """Téléchargement avec reprise (en-tête Range) ; l'avancement va dans l'état, ou à suivre(fait, total)."""
+    suivre = suivre or (lambda f, t: ecrire_etat(etape=etape, fait=f, total=t))
     part = dest + ".part"; os.makedirs(os.path.dirname(dest), exist_ok=True)
     libre = shutil.disk_usage(os.path.dirname(dest)).free / 1073741824
     if taille_go and libre < taille_go * 1.1 + 1:
         raise OSError("Place insuffisante : %.1f Go libres, %.1f Go nécessaires" % (libre, taille_go * 1.1 + 1))
     deja = os.path.getsize(part) if os.path.exists(part) else 0
     q = urllib.request.Request(url, headers={"User-Agent": "OS-XIII-GUSTAVE", **({"Range": "bytes=%d-" % deja} if deja else {})})
-    with urllib.request.urlopen(q, timeout=60) as r:
+    try: r = urllib.request.urlopen(q, timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code != 416: raise
+        os.remove(part); return telecharger(url, dest, etape, taille_go, suivre)          # reprise refusée : on recommence proprement
+    with r:
         if deja and r.status != 206: deja = 0                        # le serveur ne reprend pas : on repart de zéro
         total = deja + int(r.headers.get("Content-Length") or 0)
         with open(part, "ab" if deja else "wb") as f:
@@ -95,8 +120,15 @@ def telecharger(url, dest, etape, taille_go=0):
                 b = r.read(1 << 20)
                 if not b: break
                 f.write(b); fait += len(b)
-                if time.time() - t0 > 1: ecrire_etat(etape=etape, fait=fait, total=total); t0 = time.time()
-    os.replace(part, dest); ecrire_etat(etape=etape, fait=total, total=total)
+                if time.time() - t0 > 1: suivre(fait, total); t0 = time.time()
+    if total and fait < total: raise OSError("Téléchargement interrompu à %d %%, il reprendra" % (100 * fait / total))
+    os.replace(part, dest); suivre(total, total)
+
+def verifier(f, empreinte):
+    """Un programme téléchargé dont l'empreinte (« sha256:… » donnée par GitHub) ne correspond pas n'est jamais lancé."""
+    if not (empreinte or "").startswith("sha256:"): return
+    with open(f, "rb") as s: vu = hashlib.file_digest(s, "sha256").hexdigest()
+    if vu != empreinte[7:]: os.remove(f); raise OSError("Téléchargement abîmé (%s) : il sera refait" % os.path.basename(f))
 
 def serveur_llama():
     for base in (os.path.join(DOSSIER, "moteur"), MOTEUR_SYSTEME):            # celui de l'utilisateur (Vulkan) passe avant celui de l'image
@@ -119,7 +151,7 @@ def installer_moteur(dest=None):
         a = ((vk if veut_vk else []) + cpu + vk or [None])[0]
         if a: break
     if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 dans les dix dernières versions")
-    z = os.path.join(DOSSIER, a["name"]); telecharger(a["browser_download_url"], z, "moteur", a.get("size", 0) / 1073741824)
+    z = os.path.join(DOSSIER, a["name"]); telecharger(a["browser_download_url"], z, "moteur", a.get("size", 0) / 1073741824); verifier(z, a.get("digest"))
     shutil.rmtree(dest, ignore_errors=True); os.makedirs(dest, exist_ok=True)
     if z.endswith(".zip"):
         with zipfile.ZipFile(z) as zf: zf.extractall(dest)
@@ -138,48 +170,118 @@ def modele_local(p):
 def installer(cle=None):
     p = PAR_CLE.get(cle) or palier(); ecrire_etat(palier=p[0], nom=p[1], erreur="")
     exe = serveur_llama()
-    if not exe or (not moteur_vulkan(exe) and vulkan()): installer_moteur()      # carte graphique Vulkan : moteur Vulkan, bien plus rapide
+    if not exe or (not moteur_vulkan(exe) and vulkan() and not lire_etat().get("vulkan_essaye")):      # carte graphique : moteur Vulkan, bien plus rapide
+        ecrire_etat(vulkan_essaye=True); installer_moteur()
     if not os.path.exists(modele_local(p)): telecharger(HF % (p[2], p[3]), modele_local(p), "modele", p[4])
     return p
+
+def menage():
+    """Efface les modèles des versions précédentes (ils ne servent plus et pèsent plusieurs Go)."""
+    garde = {p[3] for p in PALIERS}
+    for f in glob.glob(os.path.join(DOSSIER, "modeles", "*.gguf*")):
+        if os.path.basename(f).replace(".part", "") not in garde: os.remove(f)
 
 # --- service ---
 def notifier(titre, texte):
     try: subprocess.Popen(["notify-send", "-a", "GUSTAVE", "-i", "xiii-gustave", titre, texte])
     except OSError: pass
 
+def avec_parent():
+    """Le moteur s'arrête avec nous : sinon il garde le port et la mémoire, et le suivant ne démarre plus."""
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)
+
+def commande(p, exe):
+    m = materiel(); aide = ""
+    env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
+    try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
+    except Exception: pass
+    ctx = 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 8192
+    cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx),
+           "--threads", str(max(1, m["coeurs"])), "--threads-batch", str(max(m["coeurs"], (os.cpu_count() or 2) - 1))]
+    # une seule conversation à la fois, et de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
+    for o, v in (("--parallel", "1"), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "8"), ("--checkpoint-min-step", "0"), ("--reasoning", "off")):
+        if o in aide: cmd += [o, v]
+    if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
+    return cmd, env, ctx
+
+def demarrer(p):
+    """Lance le modèle p et attend qu'il réponde : le processus, ou None s'il n'a pas démarré."""
+    exe = serveur_llama(); cmd, env, ctx = commande(p, exe)
+    ecrire_etat(palier=p[0], nom=p[1], etape="demarrage")
+    pr = subprocess.Popen(cmd, env=env, stdout=open(os.path.join(DOSSIER, "moteur.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=avec_parent)
+    fin = time.time() + 300
+    while pr.poll() is None and time.time() < fin:
+        if pret(): ecrire_etat(etape="pret", actif=p[0], ctx=ctx, pid=pr.pid); return pr
+        time.sleep(0.5)
+    arreter(pr); return None
+
+def arreter(pr):
+    if pr and pr.poll() is None:
+        pr.terminate()
+        try: pr.wait(15)
+        except subprocess.TimeoutExpired: pr.kill(); pr.wait()
+
+def chauffer():
+    """Fait lire d'avance les consignes et les outils du chat : la première question n'attend plus que sa propre lecture."""
+    from . import cerveau as C
+    t0 = time.time()
+    try: C.appel(API, [{"role": "system", "content": C.systeme()}, {"role": "user", "content": "Bonjour"}], "gustave", max_tokens=1)
+    except Exception: return
+    ecrire_etat(chauffe=round(time.time() - t0, 1))
+
 def servir():
     os.makedirs(DOSSIER, exist_ok=True)
     verrou = open(os.path.join(DOSSIER, ".verrou"), "w")
     try: fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: return                                            # déjà lancé
-    annonce = False
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
+    pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""
     while True:
         try:
             p = palier()
-            exe = serveur_llama()
-            if not (exe and os.path.exists(modele_local(p))) or (not moteur_vulkan(exe) and vulkan() and not lire_etat().get("vulkan_essaye")):
-                ecrire_etat(vulkan_essaye=True)
-                if not annonce: notifier("GUSTAVE se prépare", "Téléchargement de l'IA locale (%s, %.1f Go), une seule fois." % (p[1], p[4])); annonce = True
-                p = installer()
-                notifier("GUSTAVE est prêt", "L'IA locale répond maintenant dans l'Atelier de code et le chat.")
-            m = materiel(); exe = serveur_llama()
-            cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja",
-                   "-c", "16384" if m["ram"] >= 12 or m["vram"] >= 6 else "8192", "--threads", str(max(1, (os.cpu_count() or 2) - 1))]
-            if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
-            env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
-            ecrire_etat(palier=p[0], nom=p[1], etape="demarrage", erreur="")
-            pr = subprocess.Popen(cmd, env=env, stdout=open(os.path.join(DOSSIER, "moteur.log"), "w"), stderr=subprocess.STDOUT)
-            ecrire_etat(etape="pret", pid=pr.pid); pr.wait()
-            ecrire_etat(etape="arrete", erreur="Le moteur s'est arrêté (code %d), relance dans 30 s" % pr.returncode); time.sleep(30)
-        except Exception as e:
-            ecrire_etat(etape="attente", erreur=str(e)[:300]); time.sleep(300)        # hors ligne, place manquante : on réessaie dans 5 min
+            if not tient(p) or p[0] in rates:                         # trop gros, ou n'a pas démarré ici : on le dit, et on garde un modèle qui marche
+                raison = "%s n'a pas démarré sur ce PC" % p[1] if p[0] in rates else "%s demande %d Go de mémoire" % (p[1], p[5])
+                p = next(PAR_CLE[k] for k in (actif, choisir(), "mini", "essai") if k and k not in rates)
+                if raison != refus: refus = raison; notifier("GUSTAVE", "%s. %s répond à la place." % (raison, p[1]))
+            else: refus = ""
+            if lire_etat().get("refus", "") != refus: ecrire_etat(refus=refus)
+            if pr and pr.poll() is None and actif == p[0]: time.sleep(2); continue
+            if pr and pr.poll() is not None and actif == p[0]:        # arrêté tout seul en cours de route
+                ecrire_etat(etape="arrete", erreur="Le moteur s'est arrêté (code %d), relance" % pr.returncode)
+                pannes = [x for x in pannes if x > time.time() - 600] + [time.time()]
+                if len(pannes) > 2: rates.add(actif); actif = None; pannes = []; continue                      # il retombe sans cesse : modèle plus léger
+                time.sleep(5)
+            if not (serveur_llama() and os.path.exists(modele_local(p))) or (vulkan() and not moteur_vulkan(serveur_llama()) and not lire_etat().get("vulkan_essaye")):
+                if not annonce: notifier("GUSTAVE se prépare", "Téléchargement de l'IA locale (%s, %s), une seule fois." % (p[1], go(p[4]))); annonce = True
+                installer(p[0])                                       # l'ancien modèle continue de répondre pendant ce temps
+                if palier()[0] != p[0] and palier()[0] not in rates and tient(palier()): continue           # le choix a encore changé entre-temps
+            arreter(pr); pr = demarrer(p)
+            if not pr and time.time() - os.path.getmtime(serveur_llama()) > 7 * 86400: installer_moteur(); pr = demarrer(p)       # moteur trop vieux pour ce modèle
+            if not pr: rates.add(p[0]); actif = None; continue
+            changement = actif not in (None, p[0]); actif = p[0]; menage(); chauffer()
+            if annonce or changement: notifier("GUSTAVE est prêt", "%s répond maintenant." % p[1]); annonce = False
+        except StopIteration: ecrire_etat(etape="attente", erreur="Aucun modèle ne démarre sur ce PC (journal : ~/.local/share/xiii/gustave/moteur.log)"); time.sleep(300); rates.clear()
+        except Exception as e:                                        # hors ligne, place manquante : on réessaie, plus tôt si le choix change
+            la = pr and pr.poll() is None; k = reglage().get("palier")
+            ecrire_etat(etape="pret" if la else "attente", erreur=str(e)[:300], **({"palier": actif, "nom": PAR_CLE[actif][1]} if la else {}))
+            if la: notifier("GUSTAVE", "Changement de modèle impossible : %s" % e)
+            for _ in range(60):
+                time.sleep(5)
+                if reglage().get("palier") != k: break
 
-def demander(question, systeme="Tu es GUSTAVE, l'assistant de l'OS XIII. Réponds en français, simplement.", delai=300):
-    corps = {"model": "gustave", "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": question}],
-             "chat_template_kwargs": {"enable_thinking": False}}
+def demander(question, systeme="Tu es GUSTAVE, l'assistant de l'OS XIII. Réponds en français, simplement.", delai=600):
+    corps = dict(palier()[6], model="gustave", messages=[{"role": "system", "content": systeme}, {"role": "user", "content": question}], chat_template_kwargs={"enable_thinking": False})
     q = urllib.request.Request(API + "/chat/completions", json.dumps(corps).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(q, timeout=delai) as r: d = json.load(r)
     return ((d.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+
+def message_etat():
+    """Où en est GUSTAVE, en une phrase (chat et Paramètres)."""
+    e = lire_etat(); et = e.get("etape", ""); pc = " : %d %%" % (100 * e["fait"] / e["total"]) if e.get("total") and et in ("moteur", "modele") else ""
+    t = {"moteur": "Téléchargement du moteur" + pc, "modele": "Téléchargement de %s" % e.get("nom", "") + pc, "demarrage": "Démarrage de %s…" % e.get("nom", ""),
+         "pret": "Prêt : %s" % e.get("nom", ""), "attente": "En attente : %s" % e.get("erreur", ""), "arrete": e.get("erreur", "")}.get(et, "GUSTAVE démarre avec le bureau…")
+    if et in ("moteur", "modele") and e.get("actif") and pret(): t += " (%s répond en attendant)" % PAR_CLE.get(e["actif"], ("", "l'ancien"))[1]
+    return t + (" · " + e["refus"] if e.get("refus") else "")
 
 def main():
     a = sys.argv[1:] or ["etat"]
@@ -200,9 +302,7 @@ def fenetre(question=None):
     def act(_a):
         appli.preparer(agent.CSS + " .gu-conv { padding: 8px 10px; border-radius: 10px; }")
         w = Gtk.ApplicationWindow(application=app, title="GUSTAVE", default_width=1100, default_height=760)
-        def attente():
-            e = lire_etat(); return ("GUSTAVE se prépare : %d %%" % (100 * e["fait"] / e["total"])) if e.get("etape") in ("moteur", "modele") and e.get("total") else (e.get("erreur") or "GUSTAVE démarre…")
-        ch = agent.Chat("gustave", "GUSTAVE", API, "gustave", pret, attente); ch.set_hexpand(True)
+        ch = agent.Chat("gustave", "GUSTAVE", API, "gustave", pret, message_etat); ch.set_hexpand(True)
         g = boite(True, 6, margin_top=12, margin_start=10, margin_end=10); g.set_size_request(260, -1)
         g.append(bouton("Nouvelle conversation", "plus", "fantome", rappel=lambda: ch.nouvelle()))
         lst = boite(True, 2); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(lst); g.append(label("Historique", "petit", "attenue")); g.append(sc)

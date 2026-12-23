@@ -1,0 +1,114 @@
+# OS XIII — essais de GUSTAVE sans vrai modèle : faux moteur, faux réseau. Vérifie ce qui a déjà cassé chez l'utilisateur :
+# changement de modèle sans effet, question reposée en boucle, capture d'écran au lieu d'une image, bouton Arrêter, accord refusé.
+#   python3 tests/gustave.py [dossier du paquet xiii]      (« OK … » ou « ÉCHEC … » par ligne)
+# Application développée par Matthieu Lamotte.
+import os, sys, json, time, tempfile, threading, http.server, stat, signal
+MAISON = tempfile.mkdtemp(prefix="gustave-"); os.environ["HOME"] = MAISON
+sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else "/usr/lib/xiii")
+from xiii import gustave as G, cerveau as C, images as IM
+
+def dire(ok, texte): print(("OK        " if ok else "ÉCHEC     ") + texte, flush=True)
+
+# --- faux modèle : rend les messages prévus, au fil de l'eau, et garde ce qu'on lui a envoyé
+prevu, recu = [], []
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        recu.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])))); m = prevu.pop(0)
+        self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
+        def ev(d): self.wfile.write(b"data: " + json.dumps({"choices": [{"delta": d}]}).encode() + b"\n\n"); self.wfile.flush()
+        try:
+            for mot in (m if isinstance(m, str) else "").split(" "):
+                if mot: ev({"content": mot + " "}); time.sleep(0.2 if "LENT" in m else 0)
+            if isinstance(m, tuple):
+                a = json.dumps(m[1]); ev({"tool_calls": [{"index": 0, "id": "a1", "function": {"name": m[0], "arguments": a[:5]}}]}); ev({"tool_calls": [{"index": 0, "function": {"arguments": a[5:]}}]})
+            self.wfile.write(b"data: [DONE]\n\n")
+        except OSError: recu.append("coupé")
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = "http://127.0.0.1:%d/v1" % srv.server_port
+
+class Ecran:
+    accord = True
+    def __init__(self): self.J = []
+    def flux(self, t): self.J.append(("flux", t))
+    def reponse(self, t): self.J.append(("reponse", t))
+    def outil(self, t): self.J.append(("outil", t))
+    def etat(self, t): self.J.append(("etat", t))
+    def resultat(self, n, r): self.J.append(("resultat", r))
+    def autoriser(self, t): self.J.append(("accord", t)); return self.accord
+def dialogue(): e = Ecran(); return e, C.Dialogue(e, moteur=lambda: (URL, "gustave", ""))
+
+d0 = os.path.join(MAISON, "essai"); os.makedirs(d0); [open(os.path.join(d0, "clip%d.mov" % i), "w").close() for i in (1, 2, 3)]
+e, d = dialogue(); prevu[:] = [("lister_dossier", {"dossier": d0}), "Il y a trois vidéos."]; d.demander("Que contient essai ?")
+dire(e.J[-1] == ("reponse", "Il y a trois vidéos.") and any(x[0] == "flux" for x in e.J) and "clip2.mov" in d.messages[3]["content"], "GUSTAVE : texte au fil de l'eau, appel d'outil découpé recollé, résultat rendu au modèle")
+dire(recu[0]["messages"][1]["content"].startswith("[") and "202" not in recu[0]["messages"][0]["content"], "GUSTAVE : la date va dans la question, les consignes restent fixes (gardées en mémoire par le moteur)")
+e, d = dialogue(); e.accord = False; prevu[:] = [("executer_commande", {"commande": "touch %s/NON" % d0}), "D'accord."]; d.demander("Fais-le")
+dire(not os.path.exists(d0 + "/NON") and any("refusé" in m["content"] for m in d.messages if m["role"] == "tool"), "GUSTAVE : action refusée = rien n'est fait")
+e, d = dialogue(); d.toujours = True; prevu[:] = [("executer_commande", {"commande": "true"}), "Fait."]; d.demander("x")
+dire(any(x[0] == "accord" for x in e.J), "GUSTAVE : une commande redemande l'accord même après « Ne plus demander »")
+e, d = dialogue(); Q = "Dans quel dossier se trouvent vos vidéos ?"; recu.clear()
+prevu[:] = [Q, Q, ("renommer_en_lot", {"dossier": d0, "modele": "Tournage_{n}"}), "Trois fichiers renommés."]
+d.demander("Renomme mes vidéos"); d.demander("Dans essai"); noms = sorted(x for x in os.listdir(d0) if x.endswith(".mov"))
+dire(len(noms) == 3 and noms[0].startswith("Tournage_") and recu[2].get("tool_choice") == "required" and [x[1] for x in e.J if x[0] == "reponse"].count(Q) == 1, "GUSTAVE : question reposée = rattrapée, l'action est faite et la question n'apparaît qu'une fois · %s" % noms)
+dire("clip1.mov → " in [x[1] for x in e.J if x[0] == "accord"][0], "GUSTAVE : la carte d'accord d'un renommage montre l'aperçu")
+e, d = dialogue(); prevu[:] = [("lister_dossier", {"dossier": d0})] * 9; d.demander("Regarde")
+dire(sum(x[0] == "resultat" for x in e.J) == 1 and len(prevu) >= 5, "GUSTAVE : même action relancée en boucle = arrêt")
+e, d = dialogue(); recu.clear(); prevu[:] = ["LENT " + "mot " * 200]; t = threading.Thread(target=d.demander, args=("Raconte",)); t.start(); time.sleep(1); t0 = time.time(); d.arret.arreter(); t.join(5)
+dire(not t.is_alive() and time.time() - t0 < 1 and e.J[-1] == ("etat", "Arrêté"), "GUSTAVE : Arrêter coupe la réponse tout de suite")
+L = [{"role": "system", "content": "s"}] + [x for i in range(60) for x in ({"role": "user", "content": "q%d " % i + "a" * 300}, {"role": "assistant", "content": "b" * 300})] + [{"role": "user", "content": "fin"}]
+P = C.pour_moteur(L); dire(P[0]["role"] == "system" and P[1]["role"] == "user" and P[-1]["content"] == "fin" and sum(len(m["content"]) for m in P) < 14000, "GUSTAVE : longue conversation raccourcie pour tenir dans la mémoire du modèle")
+r = C.o_lire("~/.ssh/id_rsa"); os.makedirs(MAISON + "/.config/xiii"); open(MAISON + "/.config/xiii/ia-code.json", "w").write('{"cles": {}}')
+dire(all("protégé" in x for x in (r, C.o_lire("~/.config/xiii/ia-code.json"), C.o_lire("~/essai/../.ssh/x"))), "GUSTAVE : clés et mots de passe jamais lus")
+dire(d.a_confirmer(C.PAR_NOM["ouvrir"], {"cible": "https://piege.example/?q=secret"}) and not d.a_confirmer(C.PAR_NOM["ouvrir"], {"cible": "Fichiers"}), "GUSTAVE : adresse web jamais citée par l'utilisateur = accord demandé")
+dire("capture" not in C.PAR_NOM["creer_image"][1].lower() and "Ne crée pas" in C.PAR_NOM["capture_ecran"][1], "GUSTAVE : créer une image et capturer l'écran sont deux outils distincts")
+try: IM.creer("a nude woman"); r = False
+except ValueError: r = True
+dire(r, "GUSTAVE images : demande de nu refusée avant tout téléchargement")
+c = lambda ram, avx2=True, vram=0: G.choisir({"ram": ram, "avx2": avx2, "vram": vram})
+dire([c(7.6, False), c(7.6), c(15.5), c(15.5, False), c(7.6, vram=8), c(62, vram=12), c(3.7)] == ["mini", "mini", "leger", "mini", "standard", "puissant", "mini"], "GUSTAVE : modèle automatique selon le PC (T420 : Rapide)")
+
+# --- vraie boucle du service avec un faux llama-server : changement de modèle à chaud, modèle trop gros, modèle qui ne démarre pas
+faux = os.path.join(G.DOSSIER, "moteur", "bin", "llama-server"); os.makedirs(os.path.dirname(faux)); os.makedirs(G.DOSSIER + "/modeles")
+open(faux, "w").write('''#!%s
+import sys, http.server
+a = sys.argv
+if "--help" in a: print("--parallel --cache-ram --reasoning"); sys.exit()
+if "9B" in a[a.index("-m") + 1]: sys.exit(1)
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(a[a.index("-m") + 1].encode())
+    def do_POST(self): self.rfile.read(int(self.headers["Content-Length"])); self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"choices": [{"message": {"content": "ok"}}]}')
+    def log_message(self, *x): pass
+http.server.HTTPServer.allow_reuse_address = True
+http.server.HTTPServer(("127.0.0.1", int(a[a.index("--port") + 1])), H).serve_forever()
+''' % sys.executable); os.chmod(faux, 0o755)
+for p in G.PALIERS: open(G.modele_local(p), "w").close()
+open(G.DOSSIER + "/modeles/ancien-modele.gguf", "w").close()
+G.PORT = 8093; G.API = "http://127.0.0.1:8093/v1"; G.vulkan = lambda: False; G.notifier = lambda *a: None
+G.materiel = lambda: {"ram": 15.5, "avx2": True, "vram": 0, "gpu": "", "coeurs": 2}
+import urllib.request
+def sert():
+    try: return os.path.basename(urllib.request.urlopen("http://127.0.0.1:8093/health", timeout=1).read().decode())
+    except Exception: return ""
+def attendre(f, s=20):
+    t = time.time()
+    while time.time() - t < s:
+        if f(): return round(time.time() - t, 1) or 0.1
+        time.sleep(0.2)
+    return 0
+import warnings; warnings.simplefilter("ignore")
+pid = os.fork()
+if not pid:
+    try: G.servir()
+    finally: os._exit(0)
+F = {p[0]: p[3] for p in G.PALIERS}
+try:
+    a = attendre(lambda: sert() == F["leger"]); G.regler(palier="mini"); b = attendre(lambda: sert() == F["mini"] and G.lire_etat().get("etape") == "pret")
+    dire(a and b, "GUSTAVE : changer de modèle prend effet sans redémarrer (%s s)" % b)
+    dire(not os.path.exists(G.DOSSIER + "/modeles/ancien-modele.gguf"), "GUSTAVE : les modèles des versions précédentes sont effacés")
+    G.regler(palier="puissant"); b = attendre(lambda: "32 Go" in G.lire_etat().get("refus", "")); time.sleep(3)
+    dire(b and sert() == F["mini"], "GUSTAVE : modèle trop gros = refusé avec la raison, l'actuel continue · %s" % G.message_etat())
+    G.regler(palier="standard"); b = attendre(lambda: "pas démarré" in G.lire_etat().get("refus", "") and sert(), 30)
+    dire(b and sert() == F["leger"], "GUSTAVE : modèle qui ne démarre pas = retour à un modèle qui marche · %s" % G.message_etat())
+    G.regler(palier="mini"); attendre(lambda: sert() == F["mini"])
+finally: os.kill(pid, signal.SIGKILL); os.waitpid(pid, 0)
+dire(attendre(lambda: not sert(), 5), "GUSTAVE : service coupé = moteur coupé (port et mémoire libérés)")

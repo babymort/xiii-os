@@ -275,13 +275,7 @@ for k in whatsapp gmail; do
 done
 rm -f /root/.config/xiii/boite-comptes.json
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
-python3 - >> $R 2>&1 <<'PY'
-import sys; sys.path.insert(0, "/usr/lib/xiii")
-from xiii import gustave as G
-c = lambda ram, avx2=True, vram=0: G.choisir({"ram": ram, "avx2": avx2, "vram": vram, "gpu": ""})
-ok = c(8, avx2=False) == "mini" and c(8) == "leger" and c(16) == "standard" and c(8, vram=8) == "standard" and c(64) == "puissant" and c(4) == "mini"
-print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE : palier selon la machine (T420 8 Go sans AVX2 → Rapide 1,7 B ; 16 Go → 8 B ; 64 Go → Coder 30 B) ; ici : %s" % G.choisir())
-PY
+python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
 T0=$(date +%s)
 timeout 900 xiii-gustave installer essai > /out/gustave-installer.log 2>&1 && echo "OK        GUSTAVE : moteur et modèle d'essai téléchargés en $(( $(date +%s) - T0 )) s ($(python3 -c 'import sys,json; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; print(G.lire_etat().get("moteur","?"))'))" >> $R || { echo "ÉCHEC     GUSTAVE : téléchargement"; tail -5 /out/gustave-installer.log; } >> $R
 mkdir -p /root/.config/xiii; echo '{"palier": "essai"}' > /root/.config/xiii/gustave.json
@@ -297,31 +291,13 @@ echo "== GUSTAVE agent (outils de l'OS, accord avant d'agir)" >> $R
 rm -rf /tmp/zz-agent; mkdir -p /tmp/zz-agent; for i in 1 2 3; do echo x > /tmp/zz-agent/clip$i.mov; done
 python3 - >> $R 2>&1 <<'PY'
 import sys, json, threading, http.server; sys.path.insert(0, "/usr/lib/xiii")
-from xiii import agent as A
+import os
+from xiii import cerveau as A
 ap = A.o_renommer("/tmp/zz-agent", "Tournage_{n}")
 fait = A.o_renommer("/tmp/zz-agent", "Tournage_{n}", appliquer=True)
-import os; noms = sorted(os.listdir("/tmp/zz-agent"))
-ok = "Aperçu (3 fichiers" in ap and "Tournage_001.mov" in noms and A.a_confirmer(A.PAR_NOM["executer_commande"], {}) and not A.a_confirmer(A.PAR_NOM["lister_dossier"], {}) \
-     and not A.a_confirmer(A.PAR_NOM["renommer_en_lot"], {}) and A.a_confirmer(A.PAR_NOM["renommer_en_lot"], {"appliquer": True})
+noms = sorted(os.listdir("/tmp/zz-agent"))
+ok = "Aperçu (3 fichiers" in ap and "Tournage_001.mov" in noms and A.PAR_NOM["executer_commande"][3] == "chaque" and not A.PAR_NOM["lister_dossier"][3] and A.PAR_NOM["renommer_en_lot"][3]
 print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE outils : renommer en lot (aperçu puis 3 fichiers renommés), accord demandé pour commandes et renommage, pas pour lire · %s" % noms)
-# faux serveur OpenAI : 1) demande une commande, 2) répond ; l'accord est refusé -> l'outil ne doit pas tourner
-etapes = [{"role": "assistant", "content": "", "tool_calls": [{"id": "1", "type": "function", "function": {"name": "executer_commande", "arguments": json.dumps({"commande": "touch /tmp/zz-agent/NE-DOIT-PAS-EXISTER"})}}]},
-          {"role": "assistant", "content": "D'accord, je n'ai rien fait."}]
-class H(http.server.BaseHTTPRequestHandler):
-    def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"])); b = json.dumps({"choices": [{"message": etapes.pop(0)}]}).encode()
-        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b)
-    def log_message(self, *a): pass
-srv = http.server.HTTPServer(("127.0.0.1", 8099 + 7), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-class Faux: pass
-c = Faux(); c.url = "http://127.0.0.1:8106/v1"; c.modele = "x"; c.messages = [{"role": "user", "content": "x"}]; c.toujours = False; c.nom = "GUSTAVE"
-c.autoriser = lambda t: False; rep = []
-import xiii.agent
-A.GLib.idle_add = lambda f, *a: rep.append((f.__name__ if hasattr(f, "__name__") else str(f), a))
-c.reponse = c.fin = c.ligne_outil = lambda *a: None
-A.Chat.boucle(c)
-ok = not os.path.exists("/tmp/zz-agent/NE-DOIT-PAS-EXISTER") and any(m.get("role") == "tool" and "refusé" in m["content"] for m in c.messages)
-print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE agent : action refusée par l'utilisateur = rien n'est fait")
 import datetime as dt
 from xiii import config
 r = []
@@ -332,22 +308,45 @@ try:
     r.append("non lu" in A.o_boite() or "Aucun message" in A.o_boite())
     A.o_reglage("ne_pas_deranger", "oui"); r.append(config.charger()["ne_pas_deranger"] is True); A.o_reglage("ne_pas_deranger", "non")
     r.append(A.o_capture().startswith("Capture enregistrée"))
-    r.append(A.a_confirmer(A.PAR_NOM["ajouter_tache"], {}) and not A.a_confirmer(A.PAR_NOM["agenda"], {}))
+    r.append(A.PAR_NOM["ajouter_tache"][3] is True and "Repérage ZZ" in A.o_consulter("agenda") and "Boîte XIII" in A.o_consulter("applis"))
 except Exception as e: r.append(repr(e))
 print(("OK        " if all(x is True for x in r) else "ÉCHEC     ") + "GUSTAVE outils de l'OS : tâche Organiser, rendez-vous agenda, Boîte, Ne pas déranger, capture d'écran · %s" % r)
 PY
-REP=$(timeout 240 python3 -c '
-import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import agent as A, gustave as G
-m=[{"role":"system","content":A.systeme()},{"role":"user","content":"Liste le dossier /tmp/zz-agent avec ton outil."}]
-r=A.appel(G.API, m, "gustave"); print("outil" if r.get("tool_calls") else "texte", (r.get("tool_calls") or [{}])[0].get("function",{}).get("name","") if r.get("tool_calls") else (r.get("content") or "")[:60])' 2>&1 | tail -1)
-echo "INFO      GUSTAVE (modèle d'essai 0,6 B) face à « liste ce dossier » : $REP" >> $R
 xiii-gustave fenetre --demander "Réponds juste : bonjour" > /out/gustave-fenetre.log 2>&1 & sleep 20; grim -s 0.5 /out/gustave-fenetre.png; pkill -f "xiii.gustave import main; main() fenetre" ; pkill -f "gustave.*fenetre"; sleep 0.5
 ls /root/.local/share/xiii/gustave/conversations/*.json >/dev/null 2>&1 && ! grep -q Traceback /out/gustave-fenetre.log && echo "OK        GUSTAVE fenêtre complète : question posée, conversation gardée dans l'historique" >> $R || { echo "ÉCHEC     GUSTAVE fenêtre / historique"; grep -A5 Traceback /out/gustave-fenetre.log | tail -6; } >> $R
+# conversation avec image, carte d'accord et menu des modèles ouverts
+ffmpeg -v error -y -f lavfi -i testsrc=s=512x512 -frames:v 1 /usr/share/xiii/zz-image.png
+python3 - > /out/gustave-ecran.log 2>&1 <<'PY' &
+import sys, threading; sys.path.insert(0, "/usr/lib/xiii")
+import gi; gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, GLib
+from xiii import agent, appli, gustave as G
+app = Gtk.Application(application_id="fr.xiii.zzgustave")
+def act(_a):
+    appli.preparer(agent.CSS); w = Gtk.ApplicationWindow(application=app, title="GUSTAVE", default_width=900, default_height=820)
+    c = agent.Chat("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat); w.set_child(c); w.present()
+    c.bulle_moi("Dessine un phare la nuit"); c.outil("Créer une image : a lighthouse at night"); c.resultat("creer_image", "Image créée : /usr/share/xiii/zz-image.png"); c.reponse("Voilà. L'image est dans Images › GUSTAVE.")
+    c.bulle_moi("Renomme les vidéos de ~/Vidéos en Tournage_{n}")
+    threading.Thread(target=lambda: c.autoriser("Renommer les fichiers de ~/Vidéos\nGH010012.MP4 → Tournage_001.MP4\nGH010013.MP4 → Tournage_002.MP4"), daemon=True).start()
+    GLib.timeout_add(9000, lambda: (c.menu_modeles(), False)[1])
+app.connect("activate", act); app.run(None)
+PY
+PID_ECRAN=$!; sleep 8; grim -s 0.6 /out/gustave-conversation.png; sleep 5; grim -s 0.6 /out/gustave-modeles.png; kill $PID_ECRAN; sleep 0.5
+grep -q Traceback /out/gustave-ecran.log && { echo "PLANTAGE  GUSTAVE conversation / menu des modèles"; grep -A8 Traceback /out/gustave-ecran.log | tail -9; } >> $R || echo "OK        GUSTAVE : image dans le fil, carte d'accord, menu des modèles" >> $R
 python3 -c "$CFG"'config.modifier(ia="gustave")'
 xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png
 grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"; grep -A6 Traceback /out/ia-gustave.log | tail -7; } >> $R || echo "OK        volet IA › GUSTAVE : conversation intégrée, sans terminal" >> $R
 pkill -f "xiii.ia import"; sleep 0.5
-pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json
+pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json; sleep 1
+# vrai modèle et vraie image, avec le code d'un processeur sans AVX2 (T420)
+timeout 700 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" unsloth/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf LiquidAI/LFM3-1.7B-GGUF/LFM3-1.7B-Q4_K_M.gguf unsloth/Qwen3-1.7B-GGUF/Qwen3-1.7B-Q4_K_M.gguf >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
+timeout 400 python3 - >> $R 2>/out/gustave-image.log <<'PY' || { echo "ÉCHEC     GUSTAVE image"; tail -5 /out/gustave-image.log; tail -5 /root/.local/share/xiii/gustave/images/moteur.log; } >> $R
+import sys, os, time, shutil; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import images as IM, gustave as G
+m = dict(G.materiel(), avx2=False, ram=7.6, coeurs=2); G.materiel = lambda: m; IM.preparer("rapide"); t0 = time.time()
+f = IM.creer("a cat astronaut floating in space, detailed illustration", "carre", dossier="/tmp/zz-images"); shutil.copy(f, "/out/gustave-image.png")
+print(("OK        " if os.path.getsize(f) > 50000 else "ÉCHEC     ") + "GUSTAVE : image dessinée sur ce PC en %.0f s sans AVX2 ni carte graphique (%d Ko)" % (time.time() - t0, os.path.getsize(f) // 1024))
+PY
 echo "== Tableau de bord personnalisable" >> $R
 D=/root/XIII/Test/.studio/disposition.json
 echo '{"production": {"ordre": ["projet", "jour"], "masquees": ["semaine", "orbite"], "tailles": {"vider": [3, 1]}}}' > $D

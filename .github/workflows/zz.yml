@@ -3,7 +3,7 @@ name: Vérification ZZ (fin de saison)
 on:
   push:
     branches: [beta]
-    paths: ['tests/zz.sh', 'tests/zz-ecrans.sh', '.github/workflows/zz.yml', 'config/includes.chroot/usr/lib/xiii/**']
+    paths: ['tests/zz.sh', 'tests/zz-ecrans.sh', 'tests/gustave.py', 'tests/banc_gustave.py', '.github/workflows/zz.yml', 'config/includes.chroot/usr/lib/xiii/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,7 +13,7 @@ jobs:
     container:
       image: debian:trixie
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
-    timeout-minutes: 65
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - name: Paquets
@@ -55,7 +55,7 @@ jobs:
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 HOME=/root XIII_DEMO=1 LANG=C.UTF-8
           export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
           chmod +x tests/zz.sh
-          timeout 3000 dbus-run-session -- labwc -s tests/zz.sh > /out/labwc.log 2>&1 || true
+          timeout 4200 dbus-run-session -- labwc -s tests/zz.sh > /out/labwc.log 2>&1 || true
           chmod +x tests/zz-ecrans.sh; WLR_HEADLESS_OUTPUTS=2 timeout 300 dbus-run-session -- labwc -s tests/zz-ecrans.sh > /out/labwc-ecrans.log 2>&1 || true
           ls -la /out
       - name: Tests visuels (comparaison avec la vérification précédente)

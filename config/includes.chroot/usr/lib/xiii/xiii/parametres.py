@@ -2491,7 +2491,7 @@ class Parametres(Gtk.Application):
         v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("GUSTAVE", "hero-grand"))
         l_etat = label("", "attenue", wrap=True); v.append(l_etat); h.append(v); c.append(h)
         pb = Gtk.ProgressBar(show_text=True, visible=False, margin_top=4); c.append(pb)
-        c.append(info("GUSTAVE tourne sur ce PC : rien ne part sur Internet. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
+        c.append(info("GUSTAVE tourne sur ce PC : rien ne part sur Internet, sauf si vous choisissez un modèle en ligne dans le chat. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
                       "adapté à la machine, une seule fois, puis le branche à l'Atelier de code et au chat. Rien à installer."))
         m = G.materiel(); auto = G.PAR_CLE[G.choisir(m)]
         vu = "%.0f Go de mémoire%s%s" % (m["ram"], ", carte graphique %s (%.0f Go)" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée",
@@ -2499,10 +2499,17 @@ class Parametres(Gtk.Application):
         c.append(reglage("cpu", "Ce PC", vu))
         r = G.reglage()
         def choisir(k):
-            r["palier"] = k; os.makedirs(os.path.dirname(G.REGLAGE), exist_ok=True); json.dump(r, open(G.REGLAGE, "w"))
-            self.toast("Modèle : " + ("automatique" if k == "auto" else G.PAR_CLE[k][1]) + ". Il sera téléchargé si besoin au prochain démarrage de GUSTAVE.")
-        c.append(reglage("brain", "Modèle", "Automatique ici : %s (%.1f Go)" % (auto[1], auto[4]),
-                         droite=deroulant([("auto", "Automatique")] + [(p[0], "%s · %.1f Go" % (p[1], p[4])) for p in G.PALIERS[1:]], r.get("palier", "auto"), choisir, 280)))
+            G.regler(palier=k, cerveau="local"); p = G.PAR_CLE.get(k)
+            self.toast("%s demande %d Go de mémoire : ce PC en a %.0f, GUSTAVE garde un modèle plus léger" % (p[1], p[5], m["ram"]) if p and not G.tient(p, m)
+                       else "%s : GUSTAVE change de modèle%s" % (p[1] if p else "Automatique", " après le téléchargement, l'actuel répond en attendant" if p and not os.path.exists(G.modele_local(p)) else ""))
+        def nom_palier(p):
+            return "%s · %s%s" % (p[1], G.go(p[4]), " (demande %d Go de mémoire)" % p[5] if not G.tient(p, m) else " (lent ici)" if G.lent(p, m) else "")
+        c.append(reglage("brain", "Modèle", "Automatique ici : %s (%s). Le changement se fait tout de suite, sans redémarrer." % (auto[1], G.go(auto[4])),
+                         droite=deroulant([("auto", "Automatique")] + [(p[0], nom_palier(p)) for p in G.PALIERS[1:]], r.get("palier", "auto"), choisir, 280)))
+        from . import images as IM
+        c.append(reglage("image", "Images", "« Dessine-moi… » dans le chat. Automatique ici : %s. Téléchargé à la première image." % IM.MODELES[IM.choisir()][0],
+                         droite=deroulant([("auto", "Automatique")] + [(k, "%s · %s" % (v[0], G.go(v[2]))) for k, v in IM.MODELES.items()], r.get("images", "auto"),
+                                          lambda k: (G.regler(images=k), self.toast("Images : " + (IM.MODELES[k][0] if k in IM.MODELES else "automatique"))), 280)))
         def tester():
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
@@ -2510,10 +2517,7 @@ class Parametres(Gtk.Application):
         c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s (modèle « gustave », sans clé)" % G.API))
         def maj():
             if not l_etat.get_mapped() and l_etat.get_root() is None: return False
-            e = G.lire_etat(); et = e.get("etape", "")
-            txt = {"moteur": "Téléchargement du moteur…", "modele": "Téléchargement du modèle %s…" % e.get("nom", ""), "demarrage": "Démarrage…",
-                   "pret": "Prêt : %s" % e.get("nom", ""), "attente": "En attente : %s" % e.get("erreur", ""), "arrete": e.get("erreur", "")}.get(et, "Pas encore lancé (il démarre avec le bureau)")
-            if et == "pret" and not G.pret(): txt = "Démarrage du modèle %s…" % e.get("nom", "")
+            e = G.lire_etat(); et = e.get("etape", ""); txt = G.message_etat()
             l_etat.set_text(txt)
             enc = et in ("moteur", "modele") and e.get("total")
             pb.set_visible(bool(enc))

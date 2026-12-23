@@ -110,11 +110,7 @@ class IA(Gtk.Application):
         """GUSTAVE ou OpenJarvis : conversation dans le volet, avec les outils de l'OS (pas de terminal)."""
         from . import agent, gustave as G, ia_code as IC
         if k == "gustave":
-            def attente():
-                e = G.lire_etat(); et = e.get("etape")
-                if et in ("moteur", "modele") and e.get("total"): return "GUSTAVE se prépare : %d %%" % (100 * e["fait"] / e["total"])
-                return e.get("erreur") or "GUSTAVE démarre…"
-            return agent.Chat("gustave", "GUSTAVE", G.API, "gustave", G.pret, attente)
+            return agent.Chat("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat)
         if not IC.openjarvis_installe(): return self.page_openjarvis()
         url = IC.reglages()["openjarvis_url"]
         def pret():
