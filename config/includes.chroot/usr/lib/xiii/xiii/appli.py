@@ -15,6 +15,7 @@ def preparer(css_en_plus="", noir=False):
         .volet .onglet.actif { background: alpha(@accent_bg_color, .2); }
         .volet .onglet.actif label { font-weight: 700; }
         .chiffre { font-family: "IBM Plex Mono", monospace; }
+        .carte { padding: 12px 16px; }
         .ligne-tab { padding: 6px 10px; border-radius: 12px; }
         .ligne-tab:hover { background: alpha(currentColor, .05); }
         .ligne-tab.choisi { background: alpha(@accent_bg_color, .22); }

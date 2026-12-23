@@ -52,10 +52,12 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `gustave.py` : moteur llama.cpp. `servir()` suit le réglage toutes les 2 s : télécharge pendant que l'ancien modèle répond, bascule, revient en arrière si le nouveau ne démarre pas.
 - `images.py` : KoboldCpp, lancé seulement le temps d'une image.
 - Consignes fixes (`systeme()`) : ne jamais y mettre une date ou une donnée qui change, le modèle devrait tout relire à chaque question.
+- Consignes lues une seule fois par PC et par modèle : `gustave.chauffer()` les fait lire puis enregistre l'état du moteur (`~/.local/share/xiii/gustave/lus/`), `reprendre()` le remet à chaque nouvelle conversation.
 - Outil « chaque » : l'accord est redemandé même après « Ne plus demander » (commandes, corbeille, envoi à la carte).
 
 ## Essais (tests/)
 - `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `banc_gustave.py` (vrai modèle, processeur de T420 imité).
+- `noms.py` : noms employés mais jamais définis (cachés par `from .ui import *`) et messages d'erreur perdus. À lancer après chaque modification, il prend 2 secondes.
 - `XIII_LISIBLE=1` : chaque fenêtre signale ses textes confondus avec leur fond (`lisible.py`). ZZ échoue s'il en reste.
 - Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.

@@ -284,7 +284,7 @@ class Taches(Gtk.Application):
             self.G = {g["cle"]: g for g in groupes(self.procs, self.noms)}; c = self.tri["applis"]
             L = sorted((g for g in self.G.values() if self.filtre in g["nom"].lower()), key=lambda g: (not g["appli"], g["nom"].lower() if c == "nom" else -round(g[c], 1), g["nom"].lower()))
             self.l_applis.maj([(g["cle"], "Applications" if g["appli"] else "En arrière-plan", g["nom"], g["icone"] or "settings-2", (pc(g["cpu"]), S.humain(g["rss"]))) for g in L])
-            self.resume.set_text(self.bilan("%d applications ouvertes" % sum(g["appli"] for g in self.G.values())))
+            n = sum(g["appli"] for g in self.G.values()); self.resume.set_text(self.bilan("%d application%s ouverte%s" % (n, "s"[:n > 1], "s"[:n > 1])))
         elif self.page == "details":
             c = self.tri["details"]; L = [p for p in self.procs if (self.tous or (p["uid"] == MOI and p["ppid"] != 2)) and self.filtre in p["nom"].lower()]
             L.sort(key={"nom": lambda p: p["nom"].lower(), "pid": lambda p: p["pid"]}.get(c, lambda p: (-round(p.get(c, 0), 1), p["pid"])))

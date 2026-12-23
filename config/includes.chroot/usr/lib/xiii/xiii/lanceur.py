@@ -6,7 +6,7 @@ import os, threading, subprocess
 from gi.repository import Gtk, Gdk, GLib
 from gi.repository import Gtk4LayerShell as LS
 from . import apps, systeme as S
-from .ui import boite, label, ico, gicon_image, sans_accents
+from .ui import boite, label, ico, gicon_image, sans_accents, calculer
 
 MAX = 9
 STYLES = [("centre", "Barre centrée", "Une ligne qui s'élargit avec les résultats (façon PowerToys)"),

@@ -340,7 +340,7 @@ grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"
 pkill -f "xiii.ia import"; sleep 0.5
 pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json; sleep 1
 # vrai modèle et vraie image, avec le code d'un processeur sans AVX2 (T420)
-timeout 700 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" unsloth/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf LiquidAI/LFM3-1.7B-GGUF/LFM3-1.7B-Q4_K_M.gguf unsloth/Qwen3-1.7B-GGUF/Qwen3-1.7B-Q4_K_M.gguf >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
+timeout 700 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
 timeout 400 python3 - >> $R 2>/out/gustave-image.log <<'PY' || { echo "ÉCHEC     GUSTAVE image"; tail -5 /out/gustave-image.log; tail -5 /root/.local/share/xiii/gustave/images/moteur.log; } >> $R
 import sys, os, time, shutil; sys.path.insert(0, "/usr/lib/xiii")
 from xiii import images as IM, gustave as G
@@ -1626,10 +1626,12 @@ else
 fi
 echo "== Lisibilité et défauts de l'audit" >> $R
 timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/audit.py" >> $R 2>/out/audit.log || { echo "PLANTAGE  tests/audit.py"; tail -6 /out/audit.log; } >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/noms.py" >> $R 2>/out/noms.log || { echo "PLANTAGE  tests/noms.py"; tail -6 /out/noms.log; } >> $R
 grep -h "^ILLISIBLE" /out/*.log | grep -v "\[icône\]" | sort -u > /tmp/illisible; N=$(wc -l < /tmp/illisible)
 [ "$N" = 0 ] && echo "OK        lisibilité : aucun texte confondu avec son fond, toutes fenêtres" >> $R || { echo "ÉCHEC     lisibilité : $N textes confondus avec leur fond"; head -40 /tmp/illisible; } >> $R
 grep -h "^ILLISIBLE.*\[icône\]" /out/*.log | sort | uniq -c | sort -rn | head -12 | sed 's/^/INFO      /' >> $R
 # un programme tué pendant que son menu est ouvert ne doit pas fermer la session (défaut de labwc 0.8.3, corrigé dans labwc-XIII xiii11)
+LAB=$(pgrep -x labwc | head -1)
 python3 - > /out/menu-tue.log 2>&1 <<'PY' &
 import gi; gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib
@@ -1640,6 +1642,6 @@ def act(_a):
 app.connect("activate", act); app.run(None)
 PY
 P=$!; sleep 4; kill -9 $P; sleep 2
-pgrep -x labwc >/dev/null && timeout 5 wlr-randr >/dev/null 2>&1 && echo "OK        programme tué avec un menu ouvert : la session continue" >> $R || echo "ÉCHEC     programme tué avec un menu ouvert : labwc s'arrête, toute la session se ferme" >> $R
+kill -0 $LAB 2>/dev/null && timeout 5 wlr-randr >/dev/null 2>&1 && echo "OK        programme tué avec un menu ouvert : la session continue" >> $R || echo "ÉCHEC     programme tué avec un menu ouvert : labwc s'arrête, toute la session se ferme" >> $R
 echo "== Fin" >> $R
 labwc --exit

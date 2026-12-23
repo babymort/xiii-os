@@ -414,7 +414,7 @@ class VueMode:
 
     def colonne(self, titre, couleur, cartes, mode, ajout=False):
         c = boite(True, 10, "colonne-kanban", valign=Gtk.Align.START); c.set_size_request(250, -1)
-        h = boite(False, 8); h.append(ico("circle", 12, couleur)); h.append(label(titre, "gras", hexpand=True)); h.append(label(str(len(cartes)), "badge-nb")); c.append(h)
+        h = boite(False, 8); h.append(ico("circle", 12, couleur)); h.append(label(titre, "gras", hexpand=True)); h.append(label(str(len(cartes)), "badge-nb", xalign=.5, valign=Gtk.Align.CENTER)); c.append(h)
         for t, i, nom, ic in cartes:
             b = Gtk.Button(); b.add_css_class("carte-kanban")
             col = boite(True, 0)

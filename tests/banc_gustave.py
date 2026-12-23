@@ -47,8 +47,9 @@ def banc_modele(depot, fichier):
     pr = G.demarrer(p)
     if not pr: print("ÉCHEC     GUSTAVE banc : %s ne démarre pas" % fichier); print("\n".join(open(G.DOSSIER + "/moteur.log").read().splitlines()[-6:])); return
     try:
-        t0 = time.time(); m = C.appel(G.API, [{"role": "system", "content": C.systeme()}, {"role": "user", "content": "Bonjour"}], "gustave", max_tokens=1); ti = m["timings"]
-        print("INFO      GUSTAVE banc %s : consignes et outils %d mots-machine, lus en %.1f s (%.0f/s), une fois par session" % (fichier, ti.get("prompt_n", 0), time.time() - t0, ti.get("prompt_per_second", 0)))
+        G.chauffer(); t1 = G.lire_etat().get("chauffe"); G.arreter(pr); pr = G.demarrer(p); G.chauffer(); t2 = G.lire_etat().get("chauffe")
+        print("INFO      GUSTAVE banc %s : consignes et outils lus en %s s la toute première fois, %s s aux démarrages suivants (fichier de %d Mo)" % (
+            fichier, t1, t2, sum(os.path.getsize(x) for x in glob.glob(G.LUS + "/lu-*.bin")) / 1048576))
         bons, attentes, details = 0, [], []
         for nom, phrases, juge in ESSAIS:
             e = Ecran(); d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", ""), outils=outils(e)); err = ""
@@ -63,10 +64,10 @@ def banc_modele(depot, fichier):
             details.append("   %s %-9s %5.1f s  %s%s | %s%s" % ("✓" if ok else "✗", nom, time.time() - t0, [o[0] for o in e.outils], " REDITE" if redit else "", " / ".join(e.dits)[:230].replace("\n", " "), err))
         attentes.sort(); m = C.appel(G.API, [{"role": "user", "content": "Raconte une histoire courte."}], "gustave", outils=None, max_tokens=60)
         print("INFO      GUSTAVE banc %s : %d/%d demandes réussies, premier signe en %.1f s (médiane), %.1f s au pire, écrit %.1f mots-machine/s" % (fichier, bons, len(ESSAIS), attentes[len(attentes) // 2], attentes[-1], m["timings"].get("predicted_per_second", 0)))
-        print("\n".join(details)); return bons
+        print("\n".join(details)); return bons if t2 and t2 < 10 else -1
     finally: G.arreter(pr)
 
 mini = G.PAR_CLE["mini"]
 for a in sys.argv[1:] or ["%s/%s" % (mini[2], mini[3])]:
     depot, _, f = a.rpartition("/"); n = banc_modele(depot, f)
-    if f == mini[3]: print(("OK        " if n and n >= 8 else "ÉCHEC     ") + "GUSTAVE sur un processeur de T420 : %s demandes réussies sur %d" % (n, len(ESSAIS)))
+    if f == mini[3]: print(("OK        " if n and n >= 8 else "ÉCHEC     ") + ("GUSTAVE sur un processeur de T420 : %s demandes réussies sur %d" % (n, len(ESSAIS)) if n != -1 else "GUSTAVE relit ses consignes à chaque démarrage"))

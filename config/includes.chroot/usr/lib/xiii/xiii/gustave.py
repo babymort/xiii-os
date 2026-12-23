@@ -11,6 +11,7 @@ PORT = 8013
 API = "http://127.0.0.1:%d/v1" % PORT
 DOSSIER = os.path.expanduser("~/.local/share/xiii/gustave")
 ETAT = os.path.join(DOSSIER, "etat.json")
+LUS = os.path.join(DOSSIER, "lus")            # consignes déjà lues par le modèle, enregistrées pour ne plus jamais attendre leur lecture
 REGLAGE = os.path.expanduser("~/.config/xiii/gustave.json")
 MOTEUR_SYSTEME = "/opt/gustave"           # moteur posé dans l'image à la construction, quand le réseau le permet
 HF = "https://huggingface.co/%s/resolve/main/%s"
@@ -199,7 +200,7 @@ def commande(p, exe):
     cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx),
            "--threads", str(max(1, m["coeurs"])), "--threads-batch", str(max(m["coeurs"], (os.cpu_count() or 2) - 1))]
     # une seule conversation à la fois, et de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
-    for o, v in (("--parallel", "1"), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "8"), ("--checkpoint-min-step", "0"), ("--reasoning", "off")):
+    for o, v in (("--parallel", "1"), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
         if o in aide: cmd += [o, v]
     if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
     return cmd, env, ctx
@@ -207,7 +208,7 @@ def commande(p, exe):
 def demarrer(p):
     """Lance le modèle p et attend qu'il réponde : le processus, ou None s'il n'a pas démarré."""
     exe = serveur_llama(); cmd, env, ctx = commande(p, exe)
-    ecrire_etat(palier=p[0], nom=p[1], etape="demarrage")
+    ecrire_etat(palier=p[0], nom=p[1], etape="demarrage"); os.makedirs(LUS, exist_ok=True)
     pr = subprocess.Popen(cmd, env=env, stdout=open(os.path.join(DOSSIER, "moteur.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=avec_parent)
     fin = time.time() + 300
     while pr.poll() is None and time.time() < fin:
@@ -221,13 +222,42 @@ def arreter(pr):
         try: pr.wait(15)
         except subprocess.TimeoutExpired: pr.kill(); pr.wait()
 
-def chauffer():
-    """Fait lire d'avance les consignes et les outils du chat : la première question n'attend plus que sa propre lecture."""
+def version_moteur():
+    return int(os.path.getmtime(serveur_llama() or __file__))
+
+def fichier_lu(consignes, outils):
+    """Un fichier par modèle, moteur et texte : si l'un change, il faut relire."""
     from . import cerveau as C
-    t0 = time.time()
-    try: C.appel(API, [{"role": "system", "content": C.systeme()}, {"role": "user", "content": "Bonjour"}], "gustave", max_tokens=1)
+    e = lire_etat(); return "lu-%s.bin" % hashlib.sha256(json.dumps([consignes, C.schemas(outils), e.get("actif"), e.get("ctx"), version_moteur()]).encode()).hexdigest()[:16]
+
+def memoire(action, fichier):
+    """action : save (enregistre ce que le modèle vient de lire) ou restore (le lui remet en tête, en moins d'une seconde)."""
+    q = urllib.request.Request("http://127.0.0.1:%d/slots/0?action=%s" % (PORT, action), json.dumps({"filename": fichier}).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(q, timeout=120): pass
+
+def reprendre(consignes, outils):
+    """Nouvelle conversation : repart des consignes déjà lues. Une longue conversation les chasse de la mémoire du moteur (45 s de relecture sur un T420)."""
+    f = fichier_lu(consignes, outils)
+    if lire_etat().get("reprise") != version_moteur() or not os.path.exists(os.path.join(LUS, f)): return False
+    try: memoire("restore", f); return True
+    except OSError: return False
+
+def chauffer(consignes=None, outils=None):
+    """Fait lire d'avance les consignes et les outils : la première question n'attend plus que sa propre lecture. Une seule vraie lecture par
+    PC et par modèle : la suivante repart du fichier. Un moteur trop ancien ne sait pas le faire (« reprise » reste vide) : il relit à chaque session."""
+    from . import cerveau as C
+    consignes, outils = consignes or C.systeme(), outils or C.OUTILS; t0 = time.time(); v = version_moteur(); f = fichier_lu(consignes, outils)
+    def lire(): return C.appel(API, [{"role": "system", "content": consignes}, {"role": "user", "content": "Bonjour"}], "gustave", outils=outils, max_tokens=1).get("timings", {}).get("prompt_n", 9999)
+    try:
+        reprendre(consignes, outils); n = lire(); e = lire_etat(); duree = round(time.time() - t0, 1)
+        if n > 300 and e.get("sans_reprise") != v:
+            try: memoire("save", f); memoire("restore", f); ok = lire() < 300
+            except OSError: ok = False
+            ecrire_etat(**({"reprise": v} if ok else {"sans_reprise": v}))
+            vieux = sorted(glob.glob(LUS + "/lu-*.bin"), key=os.path.getmtime)[:-6]
+            for x in vieux + ([] if ok else [os.path.join(LUS, f)]): os.path.exists(x) and os.remove(x)
     except Exception: return
-    ecrire_etat(chauffe=round(time.time() - t0, 1))
+    ecrire_etat(chauffe=duree)
 
 def servir():
     os.makedirs(DOSSIER, exist_ok=True)

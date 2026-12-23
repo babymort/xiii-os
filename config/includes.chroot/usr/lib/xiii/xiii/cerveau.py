@@ -193,12 +193,12 @@ def schemas(outils):
 
 def systeme():
     """Consignes fixes : aucune date ni donnée changeante ici, sinon le modèle doit tout relire à chaque question."""
-    return ("Tu es GUSTAVE, l'assistant d'OS XIII (Linux), sur le PC de l'utilisateur. Tu réponds en français.\n"
+    return ("Tu es GUSTAVE, l'assistant d'OS XIII (Linux). Tu parles en français à la personne devant l'écran, et tu agis sur son ordinateur.\n"
             "- Va droit au but : fais ce qui est demandé avec tes outils, puis donne le résultat en une ou deux phrases. Pas d'introduction, pas de liste de propositions.\n"
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
             "- Ce que l'utilisateur a déjà dit est acquis : ne le redemande pas.\n"
-            "- Question de culture ou de conseil : réponds directement. Si tu n'es pas sûr d'un fait, dis-le.\n"
+            "- Question de culture ou de conseil : réponds directement, sans outil et sans parler de tes outils. Si tu n'es pas sûr d'un fait, dis-le.\n"
             "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % MAISON)
 
 def date_du_jour():
@@ -318,7 +318,10 @@ class Dialogue:
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None
+        self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
+        if len(self.messages) == 2 and self.moteur()[1] == "gustave":
+            from . import gustave as G
+            G.reprendre(self.messages[0]["content"], self.outils)
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
             m = self.tour()
             if self.arret.is_set(): break
@@ -368,7 +371,9 @@ class Dialogue:
         self.ecran.outil(phrase)
         try: res = str(o[4](**args))
         except Exception as e: res = "Erreur : %s" % e
-        self.ecran.resultat(f["name"], res); return res
+        self.ecran.resultat(f["name"], res)
+        if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
+        self.vus.add((f["name"], res)); return res
 
 def apercu_renommage(a):
     try: ap = o_renommer(**a).split("\n")

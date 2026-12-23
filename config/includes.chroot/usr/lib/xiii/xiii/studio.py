@@ -20,6 +20,10 @@ JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 ETIQUETTES = [("rouge", "#e5534b"), ("orange", "#f0883e"), ("jaune", "#d4a72c"), ("vert", "#57ab5a"), ("bleu", "#539bf5"), ("violet", "#b083f0")]
 COUL_MEMOS = [("defaut", None), ("ambre", "#5a4325"), ("rouge", "#5c2b29"), ("vert", "#2d4a33"), ("bleu", "#25405c"), ("violet", "#43315c"), ("gris", "#3a3a3a"), ("sable", "#4d4637")]
+PASTEL = {"ambre": "#f8e6c4", "rouge": "#f8d9d6", "vert": "#d6ecdb", "bleu": "#d6e6f5", "violet": "#e6dbf4", "gris": "#e5e5e5", "sable": "#ece5d4"}
+def couleur_memo(n):
+    """Couleur d'un mémo : foncée sous un texte clair, pastel sous un texte foncé."""
+    return PASTEL.get(n) if theme.lum(ACC["t"]) < .5 else dict(COUL_MEMOS).get(n)
 PRIOS = [("haute", "Haute", "#e5534b"), ("moyenne", "Moyenne", "#d4a72c"), ("basse", "Basse", "#57ab5a")]
 STATUTS = [("a_faire", "À faire", "#8b949e"), ("en_cours", "En cours", "#539bf5"), ("fait", "Fait", "#57ab5a")]
 TYPES_CARTE = [("simple", "Carte", "square"), ("plan", "Plan / rush", "clapperboard"), ("livrable", "Livrable", "package"), ("validation", "Validation client", "badge-check")]
@@ -133,18 +137,19 @@ def articles_packing(o):
 
 CSS = """
 .studio-banniere { border-radius: 12px; }
+.studio-sur-image label { color: #fff; text-shadow: 0 1px 6px alpha(#000, .55); }
 .studio-bloc { border-radius: 12px; padding: 14px; background: alpha(currentColor, .045); border: 1px solid alpha(currentColor, .08); }
-.studio-titre-bloc { padding: 6px 12px; border-radius: 12px; background: alpha(#8a5a2b, .55); font-weight: 700; }
+.studio-titre-bloc { padding: 2px 4px; font-weight: 700; }
 .studio-colonne { border-radius: 12px; padding: 10px; background: alpha(currentColor, .05); min-width: 272px; }
 .studio-carte { border-radius: 12px; padding: 10px; background: alpha(currentColor, .07); border: 1px solid alpha(currentColor, .10); }
-.studio-carte:hover { border-color: alpha(#f0b378, .6); }
+.studio-carte:hover { border-color: alpha(@accent_bg_color, .8); }
 .studio-etiq { min-height: 6px; min-width: 34px; border-radius: 6px; }
 .studio-pastille { border-radius: 6px; padding: 1px 7px; font-size: 13px; font-weight: 600; }
 .studio-memo { border-radius: 12px; padding: 12px; border: 1px solid alpha(currentColor, .12); min-width: 220px; }
 .studio-fait { opacity: .55; }
 .studio-jour { border-radius: 12px; padding: 8px; background: alpha(currentColor, .04); min-height: 160px; }
-.studio-jour.aujourdhui { border: 1px solid #f0b378; }
-.studio-depot { background: alpha(#f0b378, .12); }
+.studio-jour.aujourdhui { border: 2px solid @accent_bg_color; }
+.studio-depot { background: alpha(@accent_bg_color, .15); }
 .studio-progres trough { min-height: 6px; border-radius: 6px; } .studio-progres progress { min-height: 6px; border-radius: 6px; }
 """
 _css_ok = False
@@ -258,8 +263,9 @@ class Donnees:
 
 # ====================================================================================== petits composants
 def pastille(txt, couleur):
+    """Étiquette teintée, dont le texte reste lisible en clair comme en nuit."""
     l = label(txt, "studio-pastille"); p = Gtk.CssProvider()
-    p.load_from_string("label { background: alpha(%s, .22); color: %s; }" % (couleur, couleur)); l.get_style_context().add_provider(p, 900)
+    p.load_from_string("label { background: alpha(%s, .22); color: %s; }" % (couleur, theme.melange(couleur, ACC["t"], .55))); l.get_style_context().add_provider(p, 900)
     return l
 
 def colorer(w, couleur, alpha=1.0):
@@ -295,18 +301,18 @@ class Horloge(Gtk.DrawingArea):
 
     def dessin(self, _a, cr, w, h):
         r = min(w, h - 34) / 2 - 4; cx, cy = w / 2, r + 4
-        cr.set_source_rgba(1, 1, 1, .06); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.fill()
-        cr.set_source_rgba(1, 1, 1, .35)
+        c = _a.get_color(); T = (c.red, c.green, c.blue); cr.set_source_rgba(*T, .05); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.fill()
+        cr.set_source_rgba(*T, .45)
         for i in range(12):
             a = i * math.pi / 6; cr.set_line_width(2 if i % 3 == 0 else 1)
             cr.move_to(cx + math.sin(a) * r * .84, cy - math.cos(a) * r * .84); cr.line_to(cx + math.sin(a) * r * .95, cy - math.cos(a) * r * .95); cr.stroke()
         n = datetime.datetime.now()
-        for val, lon, ep, col in ((n.hour % 12 + n.minute / 60, .5, 3.5, (.93, .91, .89)), (n.minute + n.second / 60, .75, 2.5, (.93, .91, .89)), (n.second, .85, 1.2, (.94, .70, .47))):
+        for val, lon, ep, col in ((n.hour % 12 + n.minute / 60, .5, 3.5, T), (n.minute + n.second / 60, .75, 2.5, T), (n.second, .85, 1.2, (.92, .52, .16))):
             a = val * math.pi / (6 if lon == .5 else 30)
             cr.set_source_rgb(*col); cr.set_line_width(ep); cr.move_to(cx, cy); cr.line_to(cx + math.sin(a) * r * lon, cy - math.cos(a) * r * lon); cr.stroke()
-        cr.set_source_rgba(.93, .91, .89, .9); cr.select_font_face("IBM Plex Sans"); cr.set_font_size(13)
+        cr.set_source_rgba(*T, .9); cr.select_font_face("IBM Plex Sans"); cr.set_font_size(13)
         t = n.strftime("%H:%M:%S"); e = cr.text_extents(t); cr.move_to(cx - e.width / 2, h - 18); cr.show_text(t)
-        cr.set_source_rgba(.6, .58, .55, 1); cr.set_font_size(11)
+        cr.set_source_rgba(*T, .65); cr.set_font_size(11)
         t = "%s %d %s" % (JOURS[n.weekday()], n.day, MOIS[n.month - 1]); e = cr.text_extents(t); cr.move_to(cx - e.width / 2, h - 3); cr.show_text(t)
 
 
@@ -350,7 +356,7 @@ class Studio:
         else:
             ov = Gtk.Overlay(); ban = couverture(self.d.projet or "studio", 600, 150); ban.set_hexpand(True); ban.add_css_class("studio-banniere")
             ov.set_child(ban)
-            t = boite(True, 2, valign=Gtk.Align.END, halign=Gtk.Align.START, margin_start=24, margin_bottom=16)
+            t = boite(True, 2, "studio-sur-image", valign=Gtk.Align.END, halign=Gtk.Align.START, margin_start=24, margin_bottom=16)
             t.append(label(self.d.projet or "Studio XIII", "grand-titre")); t.append(label("Votre espace de production", "attenue"))
             ov.add_overlay(t); v.append(ov)
         # raccourcis vers les pages
@@ -487,7 +493,7 @@ class Studio:
         col = boite(True, 8, "studio-colonne", valign=Gtk.Align.START); col.set_size_request(272, -1)
         h = boite(False, 8); h.append(ico("circle", 12, c.get("couleur") or "#8b949e")); h.append(label(c["nom"], "gras", hexpand=True, ellipsize=True))
         vis = [k for k in c["cartes"] if not k.get("archive")]
-        h.append(label(str(len(vis)), "badge-nb"))
+        h.append(label(str(len(vis)), "badge-nb", xalign=.5, valign=Gtk.Align.CENTER))
         m = bouton(None, "ellipsis", "plat", tip="Plus d'actions", taille=14)
         def menu(b, c=c):
             popover_menu(b, [("pencil", "Renommer", lambda: self.renommer(b, c["nom"], lambda n: (c.__setitem__("nom", n), self.d.ecrire("organiser"), self.remplir("organiser")))),
@@ -735,7 +741,7 @@ class Studio:
         s.connect("search-changed", lambda *_: remplir_z()); remplir_z()
 
     def carte_memo(self, m, petite=False):
-        b = boite(True, 6, "studio-memo"); colorer(b, dict(COUL_MEMOS).get(m.get("couleur", "defaut")), .95)
+        b = boite(True, 6, "studio-memo"); colorer(b, couleur_memo(m.get("couleur", "defaut")), .95)
         if not petite: b.set_size_request(220, -1)
         h = boite(False, 6)
         if m.get("titre"): h.append(label(m["titre"], "gras", hexpand=True, wrap=True, xalign=0))
@@ -763,7 +769,7 @@ class Studio:
         nouveau = m is None
         if nouveau: m = {"id": nid(), "titre": "", "texte": "", "liste": [{"t": "", "ok": False}] if liste else [], "couleur": "defaut", "epingle": False, "etiquettes": []}
         w = fenetre(ancre, "Mémo", 460, 520)
-        v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); colorer(v, dict(COUL_MEMOS).get(m.get("couleur", "defaut")), .5)
+        v = boite(True, 8, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); colorer(v, couleur_memo(m.get("couleur", "defaut")), .5)
         e_t = entree(m.get("titre", ""), "Titre"); v.append(e_t)
         tv = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=6, left_margin=6, right_margin=6); tv.get_buffer().set_text(m.get("texte", ""))
         sc = Gtk.ScrolledWindow(vexpand=True, min_content_height=120); sc.set_child(tv); v.append(sc)
@@ -778,9 +784,9 @@ class Studio:
         remplir_lc()
         e_e = entree(" ".join("#" + x for x in m.get("etiquettes", [])), "#étiquettes (ex. #devis #tournage)"); v.append(e_e)
         cr = boite(False, 6)
-        for n, col in COUL_MEMOS:
-            tb = Gtk.ToggleButton(active=m.get("couleur", "defaut") == n); x = Gtk.Box(); x.set_size_request(22, 22); colorer(x, col or "#2a2622"); tb.set_child(x); tb.set_tooltip_text(n)
-            tb.connect("toggled", lambda b, n=n: b.get_active() and (m.__setitem__("couleur", n), colorer(v, dict(COUL_MEMOS).get(n), .5))); cr.append(tb)
+        for n, _c in COUL_MEMOS:
+            tb = Gtk.ToggleButton(active=m.get("couleur", "defaut") == n); x = Gtk.Box(); x.set_size_request(22, 22); colorer(x, couleur_memo(n) or "alpha(currentColor, .08)"); tb.set_child(x); tb.set_tooltip_text(n)
+            tb.connect("toggled", lambda b, n=n: b.get_active() and (m.__setitem__("couleur", n), colorer(v, couleur_memo(n), .5))); cr.append(tb)
         v.append(cr)
         bas = boite(False, 8)
         if not nouveau: bas.append(bouton("Supprimer", "trash-2", "plat", rappel=lambda: (self.d.memos().remove(m), self.d.ecrire("memos"), setattr(w, "_suppr", True), w.close())))

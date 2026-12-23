@@ -8,6 +8,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf
 from .ui import *
+from . import config
 from .appli import preparer
 
 
@@ -129,7 +130,7 @@ class Photos(Gtk.Application):
         preparer(".ph-fond { background: #0c0b0a; } .ph-etoiles { font-size: 26px; color: #f0b378; text-shadow: 0 1px 4px black; }"
                  " .ph-nom { background: alpha(black, .55); color: white; border-radius: 6px; padding: 3px 8px; font-weight: 600; }"
                  " .ph-bande { background: #141210; padding: 6px; } .ph-mini { padding: 2px; border-radius: 6px; border: 2px solid transparent; background: transparent; }"
-                 " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; color: #eee9e3; } .ph-panneau-texte { background: #1d1b19; } .ph-infos { background: alpha(#1d1b19, .92); padding: 14px; border-radius: 12px; }")
+                 " .ph-mini.actif { border-color: #f0b378; } .ph-texte, .ph-texte text { background: transparent; } .ph-infos { background: " + theme.palette(config.charger())["panneau_plein"] + "; box-shadow: 0 2px 14px alpha(black, .35); padding: 14px; border-radius: 12px; }")
         w = Gtk.ApplicationWindow(application=self, title="Photos XIII", default_width=1400, default_height=900); self.win = w
         v = boite(True, 0)
         barre = boite(False, 6, margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)

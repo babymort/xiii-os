@@ -287,7 +287,7 @@ class App(Gtk.Application):
             btn.set_sensitive(False); btn.set_label("Rapport en cours…")
             def run():
                 try: p = rapport(); GLib.idle_add(lambda: (btn.set_label("Rapport enregistré dans Documents ✓"), btn.set_sensitive(True), subprocess.Popen(["xdg-open", p]), False)[-1])
-                except Exception as ex: GLib.idle_add(lambda: (btn.set_label("Erreur : %s" % ex), btn.set_sensitive(True), False)[-1])
+                except Exception as ex: GLib.idle_add(lambda ex=ex: (btn.set_label("Erreur : %s" % ex), btn.set_sensitive(True), False)[-1])
             threading.Thread(target=run, daemon=True).start()
         br.connect("clicked", gen); root.append(br)
         root.append(Gtk.Label(label="Application développée par Matthieu Lamotte", css_classes=["credit"], xalign=1))

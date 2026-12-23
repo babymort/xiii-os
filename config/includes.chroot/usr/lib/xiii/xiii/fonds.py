@@ -21,7 +21,6 @@ window.fonds-anneau { background: #000; }
 .fa-titre { color: #fff; font-size: 22px; font-weight: 700; }
 .fa-nom { color: alpha(#fff, .85); font-size: 13px; }
 .fa-aide { color: alpha(#fff, .6); font-size: 13px; }
-.fa-bas button.fantome label { color: #fff; }
 """
 
 
@@ -76,7 +75,7 @@ class Anneau(Gtk.Application):
         super().__init__(application_id="fr.xiii.fonds", flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def do_activate(self):
-        self.cfg = preparer(CSS)
+        preparer(CSS, noir=True); self.cfg = config.charger()
         self.L = images() or [self.cfg.get("fond")]
         cur = self.cfg.get("fond")
         self.i = self.L.index(cur) if cur in self.L else 0

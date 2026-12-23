@@ -175,15 +175,16 @@ class Mesure(Gtk.Application):
         self.graph.queue_draw(); return False
 
     def dessin(self, a, cr, W, H):
-        cr.set_source_rgba(1, 1, 1, .04); cr.paint()
+        c = a.get_color(); T = (c.red, c.green, c.blue)              # couleur du texte : lisible en clair comme en nuit
+        cr.set_source_rgba(*T, .04); cr.paint()
         bas, haut = -50.0, -5.0; y = lambda v: H - (max(bas, min(haut, v)) - bas) / (haut - bas) * H
         cib = self.cible()[2]
         cr.set_source_rgba(.32, .81, .40, .15); cr.rectangle(0, y(cib + 1), W, y(cib - 1) - y(cib + 1)); cr.fill()
-        cr.set_source_rgba(1, 1, 1, .25); cr.select_font_face("IBM Plex Mono"); cr.set_font_size(10)
+        cr.set_source_rgba(*T, .5); cr.select_font_face("IBM Plex Mono"); cr.set_font_size(10)
         for v in range(-50, 0, 5):
             cr.move_to(4, y(v) - 2); cr.show_text("%d" % v); cr.rectangle(34, y(v), W - 34, .5); cr.fill()
         H_ = self.hist[-int(W):]
-        for cle, coul in (("S", (.94, .70, .47)), ("M", (1, 1, 1))):
+        for cle, coul in (("S", (.92, .52, .16)), ("M", T)):
             cr.set_source_rgba(*coul, .9 if cle == "S" else .35); cr.set_line_width(2 if cle == "S" else 1)
             for i, d in enumerate(H_):
                 (cr.move_to if i == 0 else cr.line_to)(34 + i * (W - 34) / max(1, len(H_)), y(d[cle]))
@@ -191,8 +192,8 @@ class Mesure(Gtk.Application):
 
     def dessin_spectre(self, a, cr, W, H):
         """Spectre en tiers d'octave (25 Hz – 20 kHz), en direct."""
-        cr.set_source_rgba(1, 1, 1, .04); cr.paint()
-        cr.set_source_rgba(1, 1, 1, .3); cr.select_font_face("IBM Plex Mono"); cr.set_font_size(9)
+        c = a.get_color(); T = (c.red, c.green, c.blue); cr.set_source_rgba(*T, .04); cr.paint()
+        cr.set_source_rgba(*T, .6); cr.select_font_face("IBM Plex Mono"); cr.set_font_size(9)
         for k, fc in enumerate(BANDES):
             if fc in (31.5, 125, 500, 2000, 8000):
                 cr.move_to(k * W / len(BANDES) + 1, H - 2); cr.show_text("%g" % fc if fc < 1000 else "%dk" % (fc // 1000))
@@ -201,7 +202,7 @@ class Mesure(Gtk.Application):
         bw = W / len(BANDES)
         for k, db in enumerate(self.spectre):
             h = max(0, min(1, (db + 80) / 80)) * (H - 14)
-            cr.set_source_rgba(.94, .70, .47, .85) if db < -12 else cr.set_source_rgba(1, .42, .42, .9)
+            cr.set_source_rgba(.92, .52, .16, .9) if db < -12 else cr.set_source_rgba(1, .42, .42, .9)
             cr.rectangle(k * bw + 1, H - 14 - h, bw - 2, h); cr.fill()
 
     def choisir_fichier(self):

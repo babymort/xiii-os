@@ -376,6 +376,7 @@ class ChatAtelier(agent.Chat):
     def __init__(self, atelier):
         self.atelier = atelier
         super().__init__("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat, outils=atelier.outils(), consignes=atelier.consignes, resume=lambda n, a: RESUMES.get(n, n))
+        if C.choix("code") == "local" and G.pret(): threading.Thread(target=G.chauffer, args=(atelier.consignes(), self.d.outils), daemon=True).start()
 
     def contexte(self): return self.atelier.programme()
 
