@@ -691,6 +691,20 @@ def nuit(cfg):
     """Réglages d'une fenêtre sur fond noir (régie, retour plateau, timecode…) : Studio nuit quand le bureau est clair, sinon le texte est noir sur noir."""
     return dict(cfg, theme="studionuit") if palette(cfg)["clair"] else cfg
 
+def limiter(css, portee):
+    """Le même CSS, mais valable seulement sous « portee » (une classe) : un outil hébergé dans une autre fenêtre ne la recolore plus."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S); R = []; i = 0
+    while True:
+        j = css.find("{", i)
+        if j < 0: R.append(css[i:]); return "".join(R)
+        tete = css[i:j]
+        while ";" in tete: k = tete.index(";") + 1; R.append(tete[:k]); tete = tete[k:]             # @define-color…;
+        n, k = 1, j + 1
+        while n and k < len(css): n += {"{": 1, "}": -1}.get(css[k], 0); k += 1
+        S_ = [s.strip() for s in tete.split(",") if s.strip()]
+        if not tete.strip().startswith("@"): tete = ", ".join(x for s in S_ for x in ([portee + s] if s[0] in ".:" else []) + [portee + " " + s])
+        R.append("\n" + tete + " " + css[j:k]); i = k
+
 def css_parametres(cfg):
     p = palette(cfg)
     return css_commun(p) + f""".avatar-rond {{ border-radius: 999px; }}

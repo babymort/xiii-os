@@ -94,4 +94,13 @@ modifier("src/action.c", "\t\t\t\tstruct workspace *target = workspaces_find(\n\
          "\t\t\t\tif (xiii_bureau_action(server, view, target,\n\t\t\t\t\t\taction->type == ACTION_TYPE_SEND_TO_DESKTOP)) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n")
 modifier("src/view.c", "\tif (view_wants_focus(view) != VIEW_WANTS_FOCUS_ALWAYS) {\n\t\treturn false;\n\t}\n\treturn (view->mapped || view->minimized);",
          "\tif (view_wants_focus(view) != VIEW_WANTS_FOCUS_ALWAYS) {\n\t\treturn false;\n\t}\n\tif (xiii_vue_cachee(view)) {\n\t\treturn false;\n\t}\n\treturn (view->mapped || view->minimized);")
+# Correction reprise de labwc 0.9.0 (#2846) : un programme tué pendant qu'un de ses menus est ouvert fermait TOUTE la session
+# (le menu survivait à sa fenêtre et labwc relisait une mémoire déjà rendue). On ferme les menus avant leur fenêtre.
+BOUCLE = "\tstruct wlr_xdg_popup *%s, *tmp;\n\twl_list_for_each_safe(%s, tmp, &%s->popups, link) {\n\t\twlr_xdg_popup_destroy(%s);\n\t}\n\n"
+modifier("src/xdg.c", "\txdg_toplevel_view->xdg_surface->data = NULL;\n\txdg_toplevel_view->xdg_surface = NULL;\n",
+         BOUCLE % ("popup", "popup", "xdg_toplevel_view->xdg_surface", "popup") + "\txdg_toplevel_view->xdg_surface->data = NULL;\n\txdg_toplevel_view->xdg_surface = NULL;\n")
+modifier("src/xdg-popup.c", "\tstruct xdg_popup *popup = wl_container_of(listener, popup, destroy);\n",
+         "\tstruct xdg_popup *popup = wl_container_of(listener, popup, destroy);\n\n" + BOUCLE % ("enfant", "enfant", "popup->wlr_popup->base", "enfant"))
+modifier("src/layers.c", "\tstruct lab_layer_popup *popup =\n\t\twl_container_of(listener, popup, destroy);\n",
+         "\tstruct lab_layer_popup *popup =\n\t\twl_container_of(listener, popup, destroy);\n\n" + BOUCLE % ("enfant", "enfant", "popup->wlr_popup->base", "enfant"))
 print("labwc-xiii : ajouts appliqués")

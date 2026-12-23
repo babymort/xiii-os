@@ -84,8 +84,10 @@ def _activer_sans_enregistrer(app, *a, **kw):
 
 def embarquer(module, argv=None):
     """Construit l'outil xiii.<module> dans une boîte. Renvoie (widget, appli) ; widget None en cas d'échec."""
-    vieux = (Gtk.ApplicationWindow, Gtk.Application.run, sys.argv)
+    from . import config, theme, ui
+    vieux = (Gtk.ApplicationWindow, Gtk.Application.run, sys.argv); charger_css = Gtk.CssProvider.load_from_string; portee = "hote-" + module.replace("_", "-")
     Gtk.ApplicationWindow = FenetreHote; Gtk.Application.run = _activer_sans_enregistrer
+    Gtk.CssProvider.load_from_string = lambda p, css: charger_css(p, theme.limiter(css, "." + portee))      # son thème (nuit en régie…) reste chez lui
     sys.argv = ["xiii-" + module] + list(argv or []); FenetreHote.derniere = None
     app = None
     try:
@@ -97,8 +99,9 @@ def embarquer(module, argv=None):
     except Exception:
         traceback.print_exc()
     finally:
-        Gtk.ApplicationWindow, Gtk.Application.run, sys.argv = vieux
+        Gtk.ApplicationWindow, Gtk.Application.run, sys.argv = vieux; Gtk.CssProvider.load_from_string = charger_css; ui.couleurs(config.charger())
     w = FenetreHote.derniere
+    if w is not None: w.add_css_class(portee)
     if w is not None: w._app = w._app or app
     return w, (w._app if w is not None else app)
 

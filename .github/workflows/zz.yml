@@ -56,6 +56,7 @@ jobs:
           export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
           chmod +x tests/zz.sh
           timeout 4200 dbus-run-session -- labwc -s tests/zz.sh > /out/labwc.log 2>&1 || true
+          grep -q "^== Fin" /out/zz.txt || echo "ÉCHEC     ZZ interrompue avant la fin : labwc s'est arrêté ou le temps est écoulé" >> /out/zz.txt
           chmod +x tests/zz-ecrans.sh; WLR_HEADLESS_OUTPUTS=2 timeout 300 dbus-run-session -- labwc -s tests/zz-ecrans.sh > /out/labwc-ecrans.log 2>&1 || true
           ls -la /out
       - name: Tests visuels (comparaison avec la vérification précédente)

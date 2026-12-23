@@ -168,7 +168,7 @@ class Calendrier(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".case-jour { border-radius: 12px; padding: 4px; min-height: 92px; background: alpha(currentColor, .035); }"
                  " .case-jour:hover { background: alpha(currentColor, .07); } .case-jour.choisi { background: alpha(@accent_bg_color, .2); }"
-                 " .case-jour.hors { opacity: .45; } .num-jour { font-weight: 700; } .num-jour.auj { color: #f0b378; }"
+                 " .case-jour.hors { opacity: .45; } .num-jour { font-weight: 700; } .num-jour.auj { color: @accent_bg_color; text-decoration: underline; }"
                  " .pastille-ev { border-radius: 5px; padding: 0 5px; font-size: 13px; color: #111; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Calendrier XIII", default_width=1240, default_height=780)
         r = boite(False, 0); self.win.set_child(r)

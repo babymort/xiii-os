@@ -329,10 +329,10 @@ def act(_a):
     c.bulle_moi("Dessine un phare la nuit"); c.outil("Créer une image : a lighthouse at night"); c.resultat("creer_image", "Image créée : /usr/share/xiii/zz-image.png"); c.reponse("Voilà. L'image est dans Images › GUSTAVE.")
     c.bulle_moi("Renomme les vidéos de ~/Vidéos en Tournage_{n}")
     threading.Thread(target=lambda: c.autoriser("Renommer les fichiers de ~/Vidéos\nGH010012.MP4 → Tournage_001.MP4\nGH010013.MP4 → Tournage_002.MP4"), daemon=True).start()
-    GLib.timeout_add(9000, lambda: (c.menu_modeles(), False)[1])
+    GLib.timeout_add(9000, lambda: (setattr(c, "pop", c.menu_modeles()), False)[1]); GLib.timeout_add(14000, lambda: (c.pop.popdown(), False)[1]); GLib.timeout_add(15000, app.quit)
 app.connect("activate", act); app.run(None)
 PY
-PID_ECRAN=$!; sleep 8; grim -s 0.6 /out/gustave-conversation.png; sleep 5; grim -s 0.6 /out/gustave-modeles.png; kill $PID_ECRAN; sleep 0.5
+PID_ECRAN=$!; sleep 8; grim -s 0.6 /out/gustave-conversation.png; sleep 4; grim -s 0.6 /out/gustave-modeles.png; wait $PID_ECRAN
 grep -q Traceback /out/gustave-ecran.log && { echo "PLANTAGE  GUSTAVE conversation / menu des modèles"; grep -A8 Traceback /out/gustave-ecran.log | tail -9; } >> $R || echo "OK        GUSTAVE : image dans le fil, carte d'accord, menu des modèles" >> $R
 python3 -c "$CFG"'config.modifier(ia="gustave")'
 xiii-ia --montrer > /out/ia-gustave.log 2>&1 & sleep 5; grim -s 0.5 /out/ia-gustave.png
@@ -1629,5 +1629,17 @@ timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/audit.py" >> $R 2>/out/audit.lo
 grep -h "^ILLISIBLE" /out/*.log | grep -v "\[icône\]" | sort -u > /tmp/illisible; N=$(wc -l < /tmp/illisible)
 [ "$N" = 0 ] && echo "OK        lisibilité : aucun texte confondu avec son fond, toutes fenêtres" >> $R || { echo "ÉCHEC     lisibilité : $N textes confondus avec leur fond"; head -40 /tmp/illisible; } >> $R
 grep -h "^ILLISIBLE.*\[icône\]" /out/*.log | sort | uniq -c | sort -rn | head -12 | sed 's/^/INFO      /' >> $R
+# un programme tué pendant que son menu est ouvert ne doit pas fermer la session (défaut de labwc 0.8.3, corrigé dans labwc-XIII xiii11)
+python3 - > /out/menu-tue.log 2>&1 <<'PY' &
+import gi; gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, GLib
+app = Gtk.Application(application_id="fr.xiii.zzmenu")
+def act(_a):
+    w = Gtk.ApplicationWindow(application=app, default_width=500, default_height=400); b = Gtk.Button(label="Menu"); w.set_child(b); w.present()
+    p = Gtk.Popover(); p.set_parent(b); p.set_child(Gtk.Label(label="menu ouvert")); GLib.timeout_add(1500, lambda: (p.popup(), False)[1])
+app.connect("activate", act); app.run(None)
+PY
+P=$!; sleep 4; kill -9 $P; sleep 2
+pgrep -x labwc >/dev/null && timeout 5 wlr-randr >/dev/null 2>&1 && echo "OK        programme tué avec un menu ouvert : la session continue" >> $R || echo "ÉCHEC     programme tué avec un menu ouvert : labwc s'arrête, toute la session se ferme" >> $R
 echo "== Fin" >> $R
 labwc --exit

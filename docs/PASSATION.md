@@ -45,3 +45,17 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Fiction, Multicam, Backup : `bords.py` (classes `Fiction`, `Multicam`, `Backup` héritées de `prod.Production`) ; page gardée par mode dans `mode_pages`.
 - Création, Gaming : `bords.Creation`, `bords.Gaming`. Mélangeur réseau : `melangeur.py` (xiii-melangeur, état et commandes dans $XDG_RUNTIME_DIR). Renommer en lot : `renommage.py` (logique) + `renommer.py` (fenêtre).
 - Suite prévue : tableau de bord personnalisable (lot 4), puis lot 5. Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.
+
+## GUSTAVE (19-23/12)
+- `cerveau.py` : consignes, outils, échanges avec le modèle (au fil de l'eau), garde-fous, classe `Dialogue`. Aucune interface : une interface fournit un « écran »
+  (`flux`, `reponse`, `outil`, `autoriser`, `resultat`, `etat`). `agent.Chat` en est un ; `atelier.ChatAtelier` y met les outils de l'atelier. À reprendre tel quel pour GUSTAVE à distance (GD).
+- `gustave.py` : moteur llama.cpp. `servir()` suit le réglage toutes les 2 s : télécharge pendant que l'ancien modèle répond, bascule, revient en arrière si le nouveau ne démarre pas.
+- `images.py` : KoboldCpp, lancé seulement le temps d'une image.
+- Consignes fixes (`systeme()`) : ne jamais y mettre une date ou une donnée qui change, le modèle devrait tout relire à chaque question.
+- Outil « chaque » : l'accord est redemandé même après « Ne plus demander » (commandes, corbeille, envoi à la carte).
+
+## Essais (tests/)
+- `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `banc_gustave.py` (vrai modèle, processeur de T420 imité).
+- `XIII_LISIBLE=1` : chaque fenêtre signale ses textes confondus avec leur fond (`lisible.py`). ZZ échoue s'il en reste.
+- Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
+- GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.
