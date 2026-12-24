@@ -26,7 +26,7 @@ def blocs(t):
         neuf = True
         if not s or re.fullmatch(r"[-*_]{3,}|```\w*", s): R.append(("", "")); continue
         n = re.match(r"(\d+)[.)]\s+(.+)", s); p = re.match(r"[-*•]\s+(.+)", s)
-        if m: R.append(("titre", len(m.group(1)), m.group(2).strip("* ")))
+        if m: R.append(("titre", len(m.group(1)), re.sub(r"^[#*•–\s-]+", "", m.group(2)).strip("* ")))
         elif p: R.append(("li", p.group(1), None))
         elif n: R.append(("li", n.group(2), int(n.group(1))))
         elif R and R[-1][0] == "p": R[-1] = ("p", R[-1][1] + "\n" + s)

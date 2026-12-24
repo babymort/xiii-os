@@ -725,7 +725,7 @@ class Majordome:
         H = [{"role": m["role"], "content": m["content"][:900]} for m in self.d.messages[1:-1] if m["role"] in ("user", "assistant") and m.get("content")][-4:]
         while H and H[0]["role"] != "user": H.pop(0)
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
-        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date = "(Rédige le message lui-même, prêt à envoyer, à la première personne.) " + date if re.match(r"(?:ecri\w*|redige\w*)(?:[- ]moi)? (?:un |une |le |la )?(?:petit |court )?(?:message|mail|sms|mot|lettre|courrier|texto)\b(?!.{0,80}: )", p) else date; date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; q = [{"role": "user", "content": date + texte}]
+        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; q = [{"role": "user", "content": date + texte}]
         o = {"max_tokens": 900 if long else 260, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
@@ -945,7 +945,8 @@ class Majordome:
             x = o[m.start(1):m.end(1)].strip(" -"); vague = re.fullmatch(r"(?:ca|cela|le|la|les|tout ca|(?:ta|la|cette) (?:derniere )?reponse|ce texte|tout)?", plat(x)); fic = self.dernier.get("fichiers") or []
             if vague and not (fic and self.dernier.get("geste") in ("document", "lire", "ecrire", "completer", "chercher")):
                 t = next((m_["content"] for m_ in reversed(self.d.messages[1:-1]) if m_["role"] == "assistant" and len(m_.get("content") or "") > 25), "")
-                return self.doc_ecrire(t if t.lstrip().startswith("#") else "# %s\n%s" % (nu(t.split("\n")[0])[:60].strip(" *:.") or "Note", t), "Réponse de GUSTAVE", ext, o) if t else None
+                q = next((m_["content"] for m_ in reversed(self.d.messages[1:-1]) if m_["role"] == "user"), ""); q = nu(q)[:60].strip(" ?!.:") or "Réponse de GUSTAVE"; q = q[:1].upper() + q[1:]          # le titre, c'est la question posée
+                return self.doc_ecrire(t if t.lstrip().startswith("#") else "# %s\n%s" % (q, t), q, ext, o) if t else None
             L = fic[:1] if vague else self.cibles(x)[0]; L = [f for f in L if os.path.splitext(f)[1].lower() in (".txt", ".md", ".csv", ".docx", ".odt", ".xlsx", ".pptx")]
             if len(L) != 1: return self.lequel(L, "doc_convertir", "quoi", ext=ext) if len(L) > 1 else None
             return self.g_doc_convertir(L, ext)
@@ -968,12 +969,13 @@ class Majordome:
         if len(f) == 1 and re.match(r"\W*(?:avec|de|du|a partir|depuis|pour)?\W*(?:de |du )?(?:le |la |ma |mon |mes )?%s\W*$" % re.escape(plat(x)), p[fm.end():]): return self.g_doc_convertir(f, ext)
         return self.g_document_sur(sujet, ext, o)
     def g_document_sur(self, quoi, ext, ou=""):
+        from . import documents as D
         m = re.search(r"(?i)\bcolonnes?\s*:?\s*(.+)$", quoi); c = [x.strip(" .") for x in re.split(r",|;|\bet\b", m.group(1)) if x.strip(" .")] if m and ext == ".xlsx" else []; titre = nu(re.sub(r"(?i)\s*\b(?:avec )?(?:les |des |\w+ )?colonnes?\b.*$", "", quoi) if c else quoi)[:60].strip(" :,"); titre = (titre[:1].upper() + titre[1:]) or "Tableau"
         if len(c) > 1: return self.doc_ecrire("# %s\n\n| %s |\n" % (titre, " | ".join(x[:1].upper() + x[1:] for x in c)) + ("| " + " | ".join([""] * len(c)) + " |\n") * 3, titre, ext, ou)
         forme = "un titre « # », puis un seul tableau Markdown | … | avec une ligne d'en-tête" if ext == ".xlsx" else "un titre « # », puis une diapositive par « ## » avec trois à cinq points courts « - »" if ext == ".pptx" else "un titre « # », des parties « ## », des phrases courtes, des listes « - » et un tableau | … | si c'est utile"
         t = self.modele("Tu rédiges un document en français. Réponds seulement par le document, en Markdown : %s. N'invente ni nom, ni chiffre, ni date : écris « À compléter »." % forme, [{"role": "user", "content": quoi}], temperature=.3, max_tokens=1100, dry_multiplier=.3)
         if self.d.arret.is_set(): return ""
-        t = re.sub(r"^```\w*\s*|\s*```\s*$", "", t.strip()); t = t if re.search(r"^# ", t, re.M) else "# %s\n\n%s" % (titre, t); vrai = re.search(r"^# (.+)$", t, re.M).group(1)
+        t = re.sub(r"^```\w*\s*|\s*```\s*$", "", t.strip()); t = t if re.search(r"^# ", t, re.M) else "# %s\n\n%s" % (titre, t); vrai = next(b[2] for b in D.blocs(t) if b[0] == "titre")
         return self.doc_ecrire(t, vrai if len(vrai) < 60 else titre, ext, ou, "Relis-le avant de l'envoyer : c'est moi qui l'ai écrit." if ext != ".xlsx" else "")
     def g_devis(self, quoi, client="", ext=".docx", ou=""):
         from . import documents as D

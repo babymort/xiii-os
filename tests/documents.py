@@ -26,3 +26,4 @@ dire(ok, "Documents : un classeur avec graphiques n'est pas abîmé")
 x = D.feuille_de_service(datetime.date(2027, 1, 1), "Parking 24b"); dire("vendredi 1er janvier 2027" in x and "Parking 24b" in x and "À compléter" in x, "Documents : feuille de service, ce qui manque est marqué")
 D.ecrire(o + "long.pdf", "# Long\n" + "\n\n".join("Paragraphe %d. " % i + "Un texte de plusieurs mots. " * 12 for i in range(60)) + "\n| A | B |\n" + "\n".join("| ligne %d | %d |" % (i, i) for i in range(80))); n = subprocess.run(["pdftotext", o + "long.pdf", "-"], capture_output=True, text=True).stdout
 dire("Paragraphe 59" in n and "ligne 79" in n and n.count("\f") > 4, "Documents : un long PDF passe à la page, %d pages" % n.count("\f"))
+dire([b[1:] for b in D.blocs("# # Titre\n## - Partie")] == [(1, "Titre"), (2, "Partie")], "Documents : titres maladroits d'un petit modèle remis au propre")
