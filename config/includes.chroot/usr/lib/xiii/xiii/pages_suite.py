@@ -193,7 +193,7 @@ class PagesSuite:
             code = DI.nouveau_code(); png = LI.qr(url + "/#code=" + code); avant = {x["id"] for x in DI.appareils()}; vider(zone)
             cadre = boite(True, 0, "qr-cadre", halign=Gtk.Align.CENTER)
             if png:
-                p = Gtk.Picture.new_for_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(png))); p.set_can_shrink(False); p.update_property([Gtk.AccessibleProperty.LABEL], ["QR code de " + url]); cadre.append(p)
+                x = Gdk.Texture.new_from_bytes(GLib.Bytes.new(png)); p = Gtk.Image.new_from_paintable(x); p.set_pixel_size(x.get_width()); p.update_property([Gtk.AccessibleProperty.LABEL], ["QR code de " + url]); cadre.append(p)
             zone.append(cadre); zone.append(label(code[:4] + " " + code[4:], "page-titre", xalign=.5, selectable=True))
             zone.append(label("1. Sur le téléphone, installez Tailscale et connectez-vous avec le même compte.\n2. Scannez ce code avec l'appareil photo.\n3. Dans le menu du navigateur, choisissez « Ajouter à l'écran d'accueil ». Sur iPhone, l'appli ajoutée redemande un code : affichez-en un nouveau ici.\n\nAutre ordinateur : ouvrez %s et recopiez le code. Il sert une fois, pendant dix minutes." % url, "attenue", wrap=True, xalign=0, selectable=True))
             b = bouton("Terminé", None, "fantome", rappel=ici); b.set_halign(Gtk.Align.CENTER); zone.append(b)
