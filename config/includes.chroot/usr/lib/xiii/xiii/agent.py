@@ -16,7 +16,7 @@ CSS = """
 .ag-outil { font-size: 12px; opacity: .7; }
 .ag-carte { border: 1px solid alpha(currentColor, .16); border-radius: 14px; padding: 12px; }
 .ag-saisie { border: 1px solid alpha(currentColor, .16); border-radius: 18px; padding: 8px 10px; background: @view_bg_color; }
-.ag-saisie textview, .ag-saisie textview text { background: transparent; }
+.ag-saisie textview, .ag-saisie textview text { background: transparent; outline: none; box-shadow: none; } .ag-saisie:focus-within { border-color: alpha(currentColor, .4); }
 .ag-modele { padding: 2px 8px; border-radius: 999px; font-size: 12.5px; }
 .ag-choix { padding: 8px 10px; border-radius: 10px; }
 .ag-choix:disabled { opacity: .45; }

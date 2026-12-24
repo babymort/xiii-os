@@ -531,7 +531,7 @@ calendar {{ background: transparent; border: none; color: {p['texte']}; }}
 calendar > header {{ border: none; }}
 calendar > grid > label.day-number:selected {{ background: {p['accent']}; color: {p['sur_accent']}; border-radius: 50%; }}
 calendar > grid > label.today {{ box-shadow: inset 0 0 0 2px {p['accent']}; border-radius: 50%; }}
-calendar > grid > label.other-month {{ color: alpha({p['texte']},0.3); }}
+calendar > grid > label.other-month {{ color: alpha({p['texte']},0.5); }}
 tooltip {{ background: {p['panneau_plein']}; border: 1px solid alpha({p['accent']},0.4); border-radius: 6px; color: {p['texte']}; }}
 tooltip label {{ color: {p['texte']}; }}
 """ + ('''

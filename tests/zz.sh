@@ -11,7 +11,7 @@ for n in "ATEM Software Control" "ATEM Setup"; do printf '[Desktop Entry]\nName=
 R=/out/zz.txt; : > $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import config; config.modifier(_histo=False, visite_faite=True)'
 export XIII_LISIBLE=1                                  # chaque fenêtre signale ses textes confondus avec leur fond (lisible.py)
-lisible() { touch "${XDG_RUNTIME_DIR:-/tmp}/xiii-lisible"; sleep 2.5; }      # le bureau contrôle ce qu'il affiche en ce moment
+lisible() { touch "${XDG_RUNTIME_DIR:-/tmp}/xiii-lisible"; sleep 3.2; }      # le bureau contrôle ce qu'il affiche en ce moment
 export GSK_RENDERER=cairo MALLOC_ARENA_MAX=2      # comme une session OS XIII sans carte 3D (VM, xiii-demarrer-bureau)
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii import config; config.modifier(gustave_actif=False)' 2>/dev/null   # GUSTAVE testé à part (modèle d'essai)
 xiii-shell > /out/shell.log 2>&1 &
@@ -279,6 +279,9 @@ rm -f /root/.config/xiii/boite-comptes.json
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
 T0=$(date +%s)
+timeout 120 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G
+A=(G.versions_sans_api("ggml-org/llama.cpp","llama-%s-bin-ubuntu-x64.tar.gz") or [{"assets":[]}])[0]["assets"]
+print(("OK        " if A and A[0]["size"]>1e6 else "ÉCHEC     ")+"GUSTAVE : moteur trouvé même quand GitHub refuse son API · %s" % [a["name"] for a in A])' >> $R 2>/out/gustave-sans-api.log || { echo "PLANTAGE  GUSTAVE sans API"; tail -3 /out/gustave-sans-api.log; } >> $R
 timeout 900 xiii-gustave installer essai > /out/gustave-installer.log 2>&1 && echo "OK        GUSTAVE : moteur et modèle d'essai téléchargés en $(( $(date +%s) - T0 )) s ($(python3 -c 'import sys,json; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; print(G.lire_etat().get("moteur","?"))'))" >> $R || { echo "ÉCHEC     GUSTAVE : téléchargement"; tail -5 /out/gustave-installer.log; } >> $R
 mkdir -p /root/.config/xiii; echo '{"palier": "essai"}' > /root/.config/xiii/gustave.json
 xiii-gustave serveur > /out/gustave-serveur.log 2>&1 &
@@ -487,7 +490,7 @@ python3 - >> $R 2>&1 <<'PY'
 from PIL import Image, ImageChops
 z = (200, 230, 600, 450)          # bas de l'écran, au centre (captures à 50 %)
 a, o, f = [Image.open("/out/ile-%s.png" % n).convert("L").crop(z) for n in ("repliee", "ouverte", "refermee")]
-d = lambda x, y: sum(1 for v in ImageChops.difference(x, y).getdata() if v > 30) / (x.width * x.height)
+d = lambda x, y: sum(1 for v in ImageChops.difference(x, y).getdata() if v > 12) / (x.width * x.height)
 print(("OK        " if d(a, o) > 0.05 and d(a, f) < 0.006 else "ÉCHEC     ") + "île dynamique : repliée après ouverture comme avant (écart %.1f %%, ouverte : %.1f %%)" % (100 * d(a, f), 100 * d(a, o)))
 PY
 xiii-ctl minuteur-5; sleep 2.5; grim -s 0.5 /out/ile-minuteur.png

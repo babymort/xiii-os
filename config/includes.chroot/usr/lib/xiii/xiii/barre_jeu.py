@@ -31,7 +31,7 @@ class BarreJeu(Gtk.Application):
         from .appli import preparer
         from . import config, jeux, taches
         self.T = taches; self.cfg = config.charger()
-        preparer(""".bj { background: alpha(#141210, .9); border-radius: 12px; padding: 14px; border: 1px solid alpha(#f0b378, .25); }
+        preparer("""window.xiii-surface { background: transparent; } .bj { background: alpha(#141210, .9); border-radius: 12px; padding: 14px; border: 1px solid alpha(#f0b378, .25); }
             .bj-carte { background: alpha(white, .05); border-radius: 12px; padding: 10px 12px; } .bj-val { font-family: "IBM Plex Mono", monospace; font-size: 20px; }
             .bj-titre { color: #f0b378; font-weight: 700; letter-spacing: .06em; font-size: 13px; }""", noir=True)
         w = Gtk.Window(application=self); self.w = w

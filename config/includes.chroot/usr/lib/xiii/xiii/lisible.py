@@ -40,6 +40,7 @@ def defauts(win, seuil=2.2):
         x0, y0, x1, y1 = max(0, int(r.get_x())), max(0, int(r.get_y())), min(L, int(r.get_x() + r.get_width())), min(H, int(r.get_y() + r.get_height()))
         if x1 - x0 < 4 or y1 - y0 < 4: continue
         px = Counter(tuple(c >> 3 for c in data[y * pas + x * 4:y * pas + x * 4 + 3]) for y in range(y0, y1) for x in range(x0, x1, 1 if x1 - x0 < 200 else 2))
+        if data[(y0 + y1) // 2 * pas + x0 * 4 + 3] < 200: continue                       # posé sur une surface transparente (bureau, barre) : le vrai fond est ailleurs
         fond = [c / 31 for c in px.most_common(1)[0][0]]                    # la couleur la plus fréquente : le fond ; la plus éloignée : le trait
         mieux = max(contraste([c / 31 for c in k], fond) for k in px)
         if mieux < seuil: R.append((texte[:60].replace("\n", " "), round(mieux, 1)))
@@ -48,12 +49,16 @@ def defauts(win, seuil=2.2):
 def surveiller(delai=3000):
     """Contrôle à l'ouverture, puis chaque fois que ZZ touche $XDG_RUNTIME_DIR/xiii-lisible : le bureau change d'écran sans rouvrir de fenêtre."""
     signal = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-lisible"); vus = set(); date = [0]
+    def fenetres(): return [w for w in Gtk.Window.list_toplevels() if w.get_mapped()]
     def go():
-        for win in Gtk.Window.list_toplevels():
-            if win.get_mapped():
-                for t, c in defauts(win):
-                    m = "ILLISIBLE %s : « %s » (contraste %.1f)" % (win.get_title() or "fenêtre", t, c)
+        avant = {w: defauts(w) for w in fenetres()}
+        def confirmer():                                              # vu deux fois de suite : pas un fondu ou un panneau qui s'ouvre
+            for w in fenetres():
+                for t, c in (d for d in defauts(w) if d in avant.get(w, [])):
+                    m = "ILLISIBLE %s : « %s » (contraste %.1f)" % (w.get_title() or "fenêtre", t, c)
                     if m not in vus or t == "[icône]": vus.add(m); print(m, flush=True)
+            return False
+        if any(avant.values()): GLib.timeout_add(700, confirmer)
         return False
     def attendre():
         d = os.path.getmtime(signal) if os.path.exists(signal) else 0

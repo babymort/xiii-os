@@ -137,12 +137,25 @@ def serveur_llama():
             if os.access(chemin, os.X_OK): return chemin
     return None
 
+def versions_sans_api(depot, modele):
+    """GitHub limite son API à 60 demandes par heure et par connexion (box partagée, école, hôtel…) : la page publique des versions, elle, répond toujours."""
+    q = urllib.request.Request("https://github.com/%s/releases.atom" % depot, headers={"User-Agent": "OS-XIII-GUSTAVE"}); R = []
+    for v in re.findall(r"/releases/tag/([^\"<>]+)", urllib.request.urlopen(q, timeout=30).read().decode()):
+        A = []
+        for nom in (modele % v, modele.replace("ubuntu", "ubuntu-vulkan") % v):
+            u = "https://github.com/%s/releases/download/%s/%s" % (depot, v, nom)
+            try: A.append({"name": nom, "browser_download_url": u, "size": int(urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers=q.headers), timeout=30).headers.get("Content-Length") or 0)})
+            except OSError: pass                                  # version encore en cours de mise en ligne
+        if A: R.append({"assets": A}); break
+    return R
+
 def installer_moteur(dest=None):
     """Dernière version de llama.cpp pour Linux x64 : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
     dest = dest or os.path.join(DOSSIER, "moteur")
     # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
-    rel = json.load(urllib.request.urlopen(q, timeout=30))
+    try: rel = json.load(urllib.request.urlopen(q, timeout=30))
+    except urllib.error.HTTPError: rel = versions_sans_api("ggml-org/llama.cpp", "llama-%s-bin-ubuntu-x64.tar.gz")
     autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
     veut_vk = vulkan(); a = None
     for x in rel:                       # une version en cours de mise en ligne peut n'avoir que quelques archives : on passe à la suivante
