@@ -4,7 +4,7 @@ name: Épreuve de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/epreuve_gustave.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
+    paths: ['tests/epreuve_gustave.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
   workflow_dispatch:
 permissions:
   contents: read
