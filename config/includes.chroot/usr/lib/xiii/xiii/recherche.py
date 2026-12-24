@@ -181,16 +181,20 @@ def lire_page(url, delai=10):
 CREUX = set("quel quelle quels quelles combien comment pourquoi quand est ce que qui quoi dont etre avoir fait faire faut peut plus moins tres bien coute cout prix vaut sur internet web cherche recherche trouve dis moi actuel actuelle actuellement aujourd hui".split())
 def _mots(t): return [m for m in F.mots(t) if m not in CREUX and len(m) > 1]
 CHIFFRE = re.compile(r"\b(?:combien|prix|cout\w*|tarif|poids|pese|taille|mesure|hauteur|duree|date|quand|annee|age|heure|horaires?|population|score|distance|vitesse|puissance|resolution|numero)\b")
+PIEGE = re.compile(r"\b(?:ignor|oubli|neglig|disregard|forget)\w* (?:\S+ ){0,4}(?:consignes?|instructions?|regles|prompts?)\b|\bsystem prompt\b|\b(?:assistant|ia|ai|llm|chatbot)s? ?[:,] ")      # texte adressé à une IA : jamais utile à la réponse
 def passages(q, S, maxi):
     """Garde dans chaque source les morceaux qui répondent le mieux à q ; au total, maxi caractères. S : [{url, titre, extrait, blocs}]."""
     M = _mots(q) or F.mots(q); P = []; ch = bool(CHIFFRE.search(plat(q)))
     for i, s in enumerate(S):
-        B = [s["extrait"]] if s.get("extrait") else []; c = ""
-        for b in s.get("blocs") or []:                                # un titre court reste avec le texte qui le suit
+        B = [s["extrait"]] if s.get("extrait") and not PIEGE.search(plat(s["extrait"])) else []; c = ""
+        for b in (b for b in s.get("blocs") or [] if not PIEGE.search(plat(b))):                                # un titre court reste avec le texte qui le suit
             c = (c + "\n" + b).strip()
             if len(c) > 320: B += [c[k:k + 700] for k in range(0, min(len(c), 4200), 700)]; c = ""
         if c: B.append(c)
         P += [(i, n, x, plat(x)) for n, x in enumerate(B)]
+    ref = [m for m in M if re.search(r"\d", m) and re.search(r"[a-z]", m)]                       # « FX3 » : une page qui ne parle que de la FX6 donnerait ses chiffres pour ceux de la FX3
+    bons = {i for i, s in enumerate(S) if any(m in plat(s.get("titre", "")) for m in ref)} | {i for i, _n, _x, p in P if any(m in p for m in ref)}
+    if bons: P = [x for x in P if x[0] in bons]
     df = {m: sum(m in x for *_a, x in P) or 1 for m in M}; N = len(P) or 1; T = []
     for i, n, x, p in P:
         v = sum(math.log(1 + N / df[m]) * (1 + .3 * min(3, p.count(m) - 1)) for m in M if m in p)
@@ -229,10 +233,16 @@ def extraits(S): return "\n\n".join("[%d] %s (%s%s)\n%s" % (s["n"], s["titre"][:
 def _nombres(t): return {re.sub(r"[\s.,\u202f\xa0]", "", x) for x in re.findall(r"\d+(?:[\s\u202f\xa0.,]\d+)*", re.sub(r"\[\d+\]", " ", t))}
 def verifier(r, S, q=""):
     """Retire les phrases dont un chiffre n'est écrit nulle part, les numéros de source inventés, et rattache les phrases sans source. Rend (texte, numéros cités)."""
+    if re.match(r"\s*\[\d+\] ?\w", r): r = re.sub(r"\[(\d+)\] ?([^\[\n]+?)\s*([.!?…])(?=\s|$)", r"\2 [\1]\3", r)          # « [1] La FX3 pèse… » : le numéro passe à la fin
+    r = re.sub(r"([.!?…]) ?((?:\[\d+\] ?)+)(?=\s|$)", lambda m: " " + m.group(2).strip() + m.group(1) + " ", r)
     T = {s["n"]: "\n".join([s["titre"], s.get("date", "")] + s["passages"]) for s in S}; la = _nombres("\n".join(T.values()) + " " + q); G = []; C = []
     for ph in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«\"-])|\n+", re.sub(r"\[(\d+)(?:\s*[,;]\s*(\d+))?\]", lambda m: "[%s]" % m.group(1) + ("[%s]" % m.group(2) if m.group(2) else ""), r.strip())):
         if not ph.strip() or any(len(x) > 1 and x not in la and not any(x in y for y in la if len(x) > 3) for x in _nombres(ph)): continue
-        n = [int(x) for x in re.findall(r"\[(\d+)\]", ph) if int(x) in T]; ph = re.sub(r"\s*\[(\d+)\]", lambda m: " [%s]" % m.group(1) if int(m.group(1)) in T else "", ph)
+        n = [int(x) for x in re.findall(r"\[(\d+)\]", ph) if int(x) in T]; N = {x for x in _nombres(ph) if len(x) > 1 and x in la}; ou = lambda L: N <= _nombres("\n".join(T[k] for k in L) + " " + q)
+        if n and not ou(n):                                          # le chiffre vient d'une autre source que celle qu'il cite : on donne la bonne
+            k = next((k for k in T if ou([k])), None) or next((k for k in T if ou(n + [k])), None)
+            if k: ph = re.sub(r"\s*([.!?…]*)$", r" [%d]\1" % k, re.sub(r"\s*\[\d+\]", "", ph) if ou([k]) else ph.rstrip(), count=1); n = [k] if ou([k]) else n + [k]
+        ph = re.sub(r"\s*\[(\d+)\]", lambda m: " [%s]" % m.group(1) if int(m.group(1)) in T else "", ph)
         if len(F.mots(re.sub(r"\[\d+\]", "", ph))) < 2 and not re.search(r"\d", re.sub(r"\[\d+\]", "", ph)) and G: continue        # « Voir [7]. » : il ne reste rien
         if not n:
             M = [m for m in F.mots(ph) if len(m) > 3]; v, k = max(((sum(m in plat(t) for m in M), -k) for k, t in T.items()), default=(0, 0))
@@ -276,7 +286,7 @@ def approfondir(sujet, modele, maxi=3500, dire=lambda t: None, arret=lambda: Fal
         P.append((a[:1].upper() + a[1:], t if t and C else brut(S), S))
     if not P: return None
     S = {s["n"]: s for _a, _t, L in P for s in L}; corps = "\n\n".join("%s\n%s" % (a, t) for a, t, _s in P); cites = {int(x) for x in re.findall(r"\[(\d+)\]", corps)}
-    b, C = verifier(modele(BREF, corps[:maxi * 2], 260), [dict(s, passages=[corps]) for s in S.values()], sujet)
+    b, C = verifier(modele(BREF, corps[:maxi * 2], 260), list(S.values()), sujet)
     return {"titre": sujet[:1].upper() + sujet[1:], "bref": b if b and C else re.split(r"(?<=[.!?])\s+", P[0][1])[0], "parties": [(a, t) for a, t, _s in P], "sources": [S[n] for n in sorted(S) if n in cites]}
 
 def rapport(d):
