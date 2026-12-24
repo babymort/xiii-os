@@ -276,10 +276,11 @@ def approfondir(sujet, modele, maxi=3500, dire=lambda t: None, arret=lambda: Fal
     except (AttributeError, ValueError, KeyError, TypeError): A = []
     cle = set(_mots(sujet)); A = [a for a in A if len(a) > 5 and (not cle or cle & set(_mots(a)))]        # une recherche hors sujet ferait un rapport hors sujet
     A = list(dict.fromkeys([sujet] + A + [sujet + x for x in (" avantages et inconvénients", " prix", " avis")]))[:4]
+    ref = [m for m in F.mots(sujet) if re.search(r"\d", m) and re.search(r"[a-z]", m)]; A = [a + "".join(" " + m.upper() for m in ref if m not in plat(a)) for a in A]      # « FX3 » reste dans chaque recherche
     dire("Je cherche : " + F.liste(["« %s »" % a for a in A])); R = chercher_tout([{"q": requete(a), "periode": periode(sujet)} for a in A], dire); vues = {}; P = []
     for a, r in zip(A, R):
         if arret(): break
-        r = [x for x in r if x["url"] not in vues] or r[:2]; S = enquete(a, maxi, 3, dire, r)
+        r = [x for x in r if x["url"] not in vues] or r[:2]; S = [s for s in enquete(a, maxi, 3, dire, r) if not ref or any(m in plat(s["titre"] + " " + " ".join(s["passages"])) for m in ref)]
         for s in S: s["n"] = vues.setdefault(s["url"], len(vues) + 1)
         if not S: continue
         dire("J'écris la partie « %s »" % a); t, C = verifier(modele(SECTION, "Partie : %s\n\nExtraits :\n%s\n\nÉcris la partie « %s »." % (a, extraits(S), a), 500), S, a)

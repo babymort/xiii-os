@@ -5,7 +5,7 @@
 # Un geste peut demander une précision : elle est attendue une seule fois, et la réponse suivante la remplit.
 # Application développée par Matthieu Lamotte.
 import os, re, ast, csv, json, difflib, random, datetime, operator, subprocess, zipfile
-from gi.repository import GLib
+from gi.repository import Gio, GLib
 from . import francais as F, registre as J, souvenirs as MEM, systeme as S
 from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_heure
 
@@ -166,13 +166,16 @@ def contenu(p, maxi=7000):
     e = os.path.splitext(p)[1].lower()
     try:
         if e == ".pdf": t = subprocess.run(["pdftotext", "-layout", p, "-"], capture_output=True, text=True, timeout=30).stdout
-        elif e in (".docx", ".odt"):
-            with zipfile.ZipFile(p) as z: t = re.sub(r"<[^>]+>", "", re.sub(r"</(?:w:p|text:p|text:h)>", "\n", z.read("word/document.xml" if e == ".docx" else "content.xml").decode()))
+        elif e in (".docx", ".xlsx", ".pptx"):
+            from . import documents
+            return documents.lire(p)[:maxi]
+        elif e == ".odt":
+            with zipfile.ZipFile(p) as z: t = re.sub(r"<[^>]+>", "", re.sub(r"</(?:w:p|text:p|text:h)>", "\n", z.read("content.xml").decode()))
         else:
             b = open(p, "rb").read(maxi * 4)
             if b"\0" in b: return None
             t = b.decode("utf-8", "replace")
-    except (OSError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError): return None
+    except (OSError, KeyError, ValueError, ImportError, zipfile.BadZipFile, subprocess.SubprocessError): return None
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
     if e == ".csv":                                                   # les totaux sont calculés ici : un petit modèle additionne mal
         try:
@@ -298,6 +301,9 @@ class Majordome:
 
         from . import recherche as R
         if R.utile(texte) and not s("xiii|gustave|ton|tes|ta|tu"): return self.discuter(texte)
+
+        x = self.g_document(o, p)
+        if x: return x
 
         # conversation
         if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut%s ! Je t'écoute." % (" " + MEM.prenom()).rstrip() if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"
@@ -558,7 +564,8 @@ class Majordome:
         if m and m.group(1): return self.g_creer_dossier(o[m.start(1):], bool(re.search(r"dossiers\s", p[:m.start(1)])))
         m = re.match(r"(?:dans |sur )(?P<f>.+?),?\s+(?:passe[rz]?|mets|change[rz]?|corrige[rz]?|regle)\s+(?:le |la |les |l')?(?P<a>.+?)\s+(?:a|en|sur)\s+(?P<b>\d[\d ]*(?:[.,]\d+)?)(?: ?(?:€|euros?))?$", p) or re.match(r"(?:passe[rz]?|mets|change[rz]?|corrige[rz]?)\s+(?:le |la |les |l')?(?P<a>.+?)\s+(?:a|en)\s+(?P<b>\d[\d ]*(?:[.,]\d+)?)(?: ?(?:€|euros?))?\s+dans\s+(?P<f>.+)$", p)
         if m:
-            L = [x for x in self.cibles(o[m.start("f"):m.end("f")])[0] if x.endswith(".csv")]
+            L = [x for x in self.cibles(o[m.start("f"):m.end("f")])[0] if x.endswith((".csv", ".xlsx"))]
+            if len(L) == 1 and L[0].endswith(".xlsx"): return self.g_doc_modifier(L[0], chercher=nu(m.group("a")), valeur=m.group("b").strip())
             if len(L) == 1:
                 t = open(L[0], errors="replace").read(); X = mots(m.group("a")); T_ = t.split("\n"); k = [i for i, l in enumerate(T_) if X and all(any(F._proche(a, b) for b in mots(l)) for a in X)]
                 if len(k) == 1:
@@ -569,10 +576,10 @@ class Majordome:
         m = re.match(r"(?:ajoute[rz]?|rajoute[rz]?|note[rz]?|inscri[srt]|mets|ecri[srt])(?:[- ]moi)?\s+(?:(?:la|une|cette) (?:ligne|phrase|idee)\s*(?::|qui dit)?\s*)?(?!une? (?:note|fichier|texte|mail)\b)", p)
         if m and not s("tache|agenda|nouvelle note|nouveau fichier"):
             y = re.match(r"\S+\s*(?:-?(?:y|moi)\s+)?(?:dedans|dans (?:ce|le) fichier|a la fin|a la suite)\s*(?::|que|aussi)?\s*(.+)$", p)
-            if y and len(fic) == 1 and os.path.splitext(fic[0])[1].lower() in (".txt", ".md", ".csv"): return self.g_completer_fichier(fic, o[y.start(1):])
+            if y and len(fic) == 1 and os.path.splitext(fic[0])[1].lower() in (".txt", ".md", ".csv", ".docx", ".xlsx"): return self.g_completer_fichier(fic, o[y.start(1):])
             for x in reversed(list(re.finditer(r"\s+(?:a la fin de|a|dans|sur|au)\s+(?=(?:(?:mon|ma|le|la|un|du|de la) )?[\w'. -]+$)", p))):
                 nom = re.sub(r"(?i)\s+(?:sur|dans) (?:le |mon |mes )?(?:bureau|documents|dossier.*)$", "", o[x.end():])
-                L = [y for y in F.trouver(nom) if os.path.splitext(y)[1].lower() in (".txt", ".md", ".csv", "")] if x.start() > m.end() else []
+                L = [y for y in F.trouver(nom) if os.path.splitext(y)[1].lower() in (".txt", ".md", ".csv", ".docx", ".xlsx", "")] if x.start() > m.end() else []
                 if L: return self.g_completer_fichier(L[:1], o[m.end():x.start()])
         m = re.match(r"(?:%s|ecri[srt]|ecrire|redige[rz]?|note[rz]?)(?:[- ]moi)?\s+(?:une? |le |la )?(?:nouvelle? |petite? )?(note|fichier(?: texte)?|document(?: texte)?|memo|liste)\b\s*(.*)" % CREE, p)
         if m and m.group(1) == "liste" and not s("bureau|documents|fichier|note|matos|materiel|courses"): return self.discuter(texte)
@@ -718,7 +725,7 @@ class Majordome:
         H = [{"role": m["role"], "content": m["content"][:900]} for m in self.d.messages[1:-1] if m["role"] in ("user", "assistant") and m.get("content")][-4:]
         while H and H[0]["role"] != "user": H.pop(0)
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
-        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; q = [{"role": "user", "content": date + texte}]
+        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date = "(Rédige le message lui-même, prêt à envoyer, à la première personne.) " + date if re.match(r"(?:ecri\w*|redige\w*)(?:[- ]moi)? (?:un |une |le |la )?(?:petit |court )?(?:message|mail|sms|mot|lettre|courrier|texto)\b(?!.{0,80}: )", p) else date; date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; q = [{"role": "user", "content": date + texte}]
         o = {"max_tokens": 900 if long else 260, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
@@ -926,8 +933,80 @@ class Majordome:
         while os.path.exists(f): f = os.path.join(d, "%s %d%s" % (os.path.splitext(nom)[0], n, os.path.splitext(nom)[1])); n += 1
         r = self.faire("ecrire_fichier", fichier=f, contenu=corps.strip() + "\n"); self.note("ecrire", fichiers=[f]); return self.dire(self.suite(r, ("C'est écrit dans **%s** (%s) :\n%s" % (os.path.basename(f), court(d), corps.strip()[:600])) if corps else "C'est fait : fichier vide **%s** créé %s." % (os.path.basename(f), self.dans(d))))
 
+    # ---------------------------------------------------------------- gestes : Word, Excel, PowerPoint, PDF
+    FORMAT = r"(?:word|docx|excel|xlsx|tableur|power ?point|pptx|diaporama|diapos|pdf)"
+    def g_document(self, o, p, manque="", quoi=""):
+        """« Fais-moi une feuille de service », « un devis pour Hugo : … », « un Word sur… », « mets le budget en Excel ». None si ce n'est pas ça."""
+        from . import documents as D
+        fm = re.search(r"\b%s\b" % self.FORMAT, p); ext = D.EXT[fm.group()] if fm else ""
+        if re.match(r"(?:convert|transform|export|pass|met|sauvegard|enregistr|copi|colle)\w*\b", p) and fm:              # un fichier, ou la dernière réponse, change de format
+            m = re.match(r"\w+(?:[- ]moi)?[- ]?\s*(.*?)\s*\b(?:en|dans|au format|sur|vers)\s+(?:un |une |du )?(?:fichier |document |tableau |format )?(?:%s)\b" % self.FORMAT, p)
+            if not m: return None
+            x = o[m.start(1):m.end(1)].strip(" -"); vague = re.fullmatch(r"(?:ca|cela|le|la|les|tout ca|(?:ta|la|cette) (?:derniere )?reponse|ce texte|tout)?", plat(x)); fic = self.dernier.get("fichiers") or []
+            if vague and not (fic and self.dernier.get("geste") in ("document", "lire", "ecrire", "completer", "chercher")):
+                t = next((m_["content"] for m_ in reversed(self.d.messages[1:-1]) if m_["role"] == "assistant" and len(m_.get("content") or "") > 25), "")
+                return self.doc_ecrire(t if t.lstrip().startswith("#") else "# %s\n%s" % (nu(t.split("\n")[0])[:60].strip(" *:.") or "Note", t), "Réponse de GUSTAVE", ext, o) if t else None
+            L = fic[:1] if vague else self.cibles(x)[0]; L = [f for f in L if os.path.splitext(f)[1].lower() in (".txt", ".md", ".csv", ".docx", ".odt", ".xlsx", ".pptx")]
+            if len(L) != 1: return self.lequel(L, "doc_convertir", "quoi", ext=ext) if len(L) > 1 else None
+            return self.g_doc_convertir(L, ext)
+        v = re.match(r"(?:(?:re)?fai[st]\w*|fait|cree\w*|prepar\w*|ecri\w*|redig\w*|gener\w*|fabriqu\w*|etabli\w*|sor[st]\w*|mont\w*)(?:[- ]moi)?\s+", p)
+        if not v or re.search(r"\b(?:tache|rappel|rdv|rendez-vous|dossier|programme|script|code|mail|sms|copie|double|duplicata)s?\b", p[:v.end() + 25]): return None
+        s = re.search(r"\b(?:feuilles? de service|call ?sheet)\b", p); de = re.compile(r"(?:un |une |le |mon |ce |nouveau |petit |autre )*devis\b").match(p, v.end()); ru = re.search(r"\b(?:rapport|liste|tableau|inventaire|releve)\w* (?:excel |word |pdf )?(?:de |des |du |d')(?:mes |tous (?:les |mes ))?(?:rush\w*|derush\w*)\b", p)
+        if s:
+            j = quand(o[s.end():])[0]; x = self.fichier_dit(o[s.end():]); f = self.cibles(x)[0][:1] if x else []; n = contenu(f[0], 2500) if f else ""
+            return self.doc_ecrire(D.feuille_de_service(j, n or ""), "Feuille de service", ext or ".docx", o, "Ce que je n'ai pas trouvé dans ton projet et ton agenda est marqué « %s »." % D.VIDE)
+        if de and not re.search(r"\bmail|exemple de|modele de", p):
+            r = o[de.end():]; r = re.sub(r"(?i)^\s*(?:en |au format )?\b%s\b" % self.FORMAT, "", r); m = re.match(r"(?i)\s*(?:pour|à|a)\s+(?!un |une |le |la |les |\d)([^:,;]{2,40}?)\s*(?::|,|;|\bavec\b|\bpour\b|\bde\b|$)", r); c = m.group(1).strip() if m else ""; r = re.sub(r"(?i)\s*\ben %s\W*$" % self.FORMAT, "", r[m.end():] if m else re.sub(r"^\s*(?:pour|avec|de|:)\s*", "", r))
+            return self.g_devis(r, client=c, ext=ext or ".docx", ou=o)
+        if ru:
+            d = self.dossier_nomme(o[ru.end():]) or F.connu("Vidéos"); t = D.rushes(d)
+            return self.doc_ecrire(t, "Rapport de rushes " + os.path.basename(d), ext or ".xlsx", o) if t else self.dire("Il n'y a ni vidéo ni son dans **%s**." % court(d))
+        if not fm: return None
+        sujet = o[v.end():]; sujet = re.sub(r"(?i)^(?:un |une |le |la )?(?:nouveau |nouvelle |petit |petite )?(?:fichier |document |tableau |feuille |présentation |presentation )?(?:au format |en |sur )?\b%s\b\s*" % self.FORMAT, "", re.sub(r"(?i)\s*\b(?:en|au format|sous|dans un|sur)\s+(?:fichier |document )?%s\b" % self.FORMAT, "", sujet)); sujet = re.sub(r"(?i)^(?:qui (?:parle|explique|présente) (?:de |du |des |le |la |les )?|sur |avec |pour |de |d'|:)\s*", "", sujet.strip()).strip(" .")
+        if not sujet: return self.demande("Qu'est-ce que je mets dedans ?", "document_sur", "quoi", ext=ext, ou=o)
+        x = self.fichier_dit(o[fm.end():]); f = self.cibles(x)[0] if x else []
+        if len(f) == 1 and re.match(r"\W*(?:avec|de|du|a partir|depuis|pour)?\W*(?:de |du )?(?:le |la |ma |mon |mes )?%s\W*$" % re.escape(plat(x)), p[fm.end():]): return self.g_doc_convertir(f, ext)
+        return self.g_document_sur(sujet, ext, o)
+    def g_document_sur(self, quoi, ext, ou=""):
+        m = re.search(r"(?i)\bcolonnes?\s*:?\s*(.+)$", quoi); c = [x.strip(" .") for x in re.split(r",|;|\bet\b", m.group(1)) if x.strip(" .")] if m and ext == ".xlsx" else []; titre = nu(re.sub(r"(?i)\s*\b(?:avec )?(?:les |des |\w+ )?colonnes?\b.*$", "", quoi) if c else quoi)[:60].strip(" :,"); titre = (titre[:1].upper() + titre[1:]) or "Tableau"
+        if len(c) > 1: return self.doc_ecrire("# %s\n\n| %s |\n" % (titre, " | ".join(x[:1].upper() + x[1:] for x in c)) + ("| " + " | ".join([""] * len(c)) + " |\n") * 3, titre, ext, ou)
+        forme = "un titre « # », puis un seul tableau Markdown | … | avec une ligne d'en-tête" if ext == ".xlsx" else "un titre « # », puis une diapositive par « ## » avec trois à cinq points courts « - »" if ext == ".pptx" else "un titre « # », des parties « ## », des phrases courtes, des listes « - » et un tableau | … | si c'est utile"
+        t = self.modele("Tu rédiges un document en français. Réponds seulement par le document, en Markdown : %s. N'invente ni nom, ni chiffre, ni date : écris « À compléter »." % forme, [{"role": "user", "content": quoi}], temperature=.3, max_tokens=1100, dry_multiplier=.3)
+        if self.d.arret.is_set(): return ""
+        t = re.sub(r"^```\w*\s*|\s*```\s*$", "", t.strip()); t = t if re.search(r"^# ", t, re.M) else "# %s\n\n%s" % (titre, t); vrai = re.search(r"^# (.+)$", t, re.M).group(1)
+        return self.doc_ecrire(t, vrai if len(vrai) < 60 else titre, ext, ou, "Relis-le avant de l'envoyer : c'est moi qui l'ai écrit." if ext != ".xlsx" else "")
+    def g_devis(self, quoi, client="", ext=".docx", ou=""):
+        from . import documents as D
+        L = D.lignes_devis(quoi) if quoi.strip() else []
+        if not L: return self.demande("Quelles lignes et quels prix ? Par exemple « 2 jours de tournage à 450, montage 300 ».", "devis", "quoi", client=client, ext=ext, ou=ou)
+        t = D.devis(L, client[:1].upper() + client[1:]); n = re.search(r"\| (Total TTC|Total HT) .*? (\d[\d ]*,\d\d €) \|\n(?!\| T)", t); r = self.doc_ecrire(t, "Devis " + client[:1].upper() + client[1:], ext, ou, "Complète ton nom et ton SIRET (Facturo XIII les garde pour la suite)." if "SIRET : " in t else "")
+        return r + ("\n%s : **%s**." % n.groups() if n and "**" in r else "")
+    def g_doc_convertir(self, quoi, ext):
+        f = quoi[0]; t = contenu(f, 200000)
+        if t is None: return self.dire("Je ne sais pas lire **%s**." % os.path.basename(f))
+        if f.endswith(".csv"):
+            try: L = list(csv.reader(open(f, newline="", errors="replace"), csv.Sniffer().sniff(open(f, errors="replace").read(2000), ",;\t")))
+            except csv.Error: L = [[x] for x in t.split("\n")]
+            t = "\n".join("| " + " | ".join(x.replace("|", "/") for x in l) + " |" for l in L if l)
+        elif f.endswith(".xlsx"): t = re.sub(r"\nTotal de la colonne .*", "", t)
+        n = os.path.splitext(os.path.basename(f))[0]; return self.doc_ecrire(t if re.match(r"\s*#", t) else "# %s\n\n%s" % (n[:1].upper() + n[1:], t), n, ext, dossier=os.path.dirname(f))
+    def doc_ecrire(self, texte, nom, ext, ou="", mot="", dossier=""):
+        """Écrit le document au bon endroit (dossier nommé, projet ouvert, sinon Documents) sans jamais écraser."""
+        from . import documents as D
+        n, _f = D.fiche_projet(); pr = os.path.expanduser("~/XIII/%s/03_Documents" % n) if n else ""; p = plat(ou); d = dossier or (F.connu("Bureau") if re.search(r"\bsur (?:le |mon )?bureau\b", p) else os.path.isdir(pr) and pr or F.connu("Documents"))
+        nom = re.sub(r"[/\0:*?\"<>|]+", " ", nu(nom)).strip(" .")[:70] or "Document"; f = os.path.join(d, nom + ext); k = 2
+        while os.path.exists(f): f = os.path.join(d, "%s %d%s" % (nom, k, ext)); k += 1
+        r = self.faire("creer_document", fichier=f, contenu=texte); ok = bool(r and r.startswith("Écrit")); self.note("document", fichiers=[f] if ok else [])
+        sait = ok and Gio.AppInfo.get_default_for_type(Gio.content_type_guess(f, None)[0], False); suite = "" if sait else " Pour l'ouvrir ici, installe ONLYOFFICE (Logiciels)." if ext != ".pdf" else ""
+        return self.dire(self.suite(r, ("C'est prêt : **%s**, %s. Dis « ouvre-le » pour le voir. %s" % (os.path.basename(f), self.dans(d), mot)).strip() + suite))
+    def g_doc_modifier(self, f, **a):
+        r = self.faire("modifier_document", fichier=f, **a); self.note("completer", fichiers=[f]); n = os.path.basename(f)
+        return self.dire(self.suite(r, "C'est changé dans **%s** : %s passe à **%s**." % (n, a["chercher"], a["valeur"]) if a.get("valeur") else "C'est changé dans **%s** : « %s » devient « %s »." % (n, a["chercher"], a["remplacer"]) if a.get("chercher") else "Ajouté dans **%s** : « %s »." % (n, a["ajouter"])))
+
     def g_completer_fichier(self, fichier, texte):
-        f = fichier[0]; texte = texte.strip(" «»\"“”"); avant = contenu(f, 10**6) if os.path.splitext(f)[1] != ".csv" else open(f, errors="replace").read()
+        f = fichier[0]; texte = texte.strip(" «»\"“”")
+        if f.endswith((".docx", ".xlsx")): return self.g_doc_modifier(f, ajouter=texte)
+        avant = contenu(f, 10**6) if os.path.splitext(f)[1] != ".csv" else open(f, errors="replace").read()
         if avant is None: return self.dire("Je ne sais pas modifier **%s**." % os.path.basename(f))
         if f.endswith(".csv"):                                        # « transport 180 euros » → une vraie ligne du tableau
             m = re.match(r"(?i)(.+?)\s*[:,=]?\s*(\d[\d ]*(?:[.,]\d+)?)\s*(?:€|euros?)?\s*$", texte); sep = ";" if avant.split("\n")[0].count(";") else ","
@@ -938,6 +1017,7 @@ class Majordome:
     def g_remplacer(self, quoi, a, b):
         f, r = self.un(quoi, "lire", "quoi")
         if r: return r
+        if f.endswith((".docx", ".xlsx", ".pptx")): return self.g_doc_modifier(f, chercher=a, remplacer=b)
         try: t = open(f).read()
         except (OSError, UnicodeDecodeError): return self.dire("Je ne sais pas modifier **%s**." % os.path.basename(f))
         n = len(re.findall(re.escape(a), t, re.I))
@@ -1250,7 +1330,7 @@ class Majordome:
 
     def fichier_dit(self, t):
         """La note, le devis, le budget… dont parle la question, si le fichier existe vraiment."""
-        for m in re.finditer(r"\b(?:(?:la|le|ma|mon|mes|les|l'|du|cette|ce)\s*)((?:note|fichier|devis|contrat|document|budget|facture|pdf|planning|feuille|scenario|script)\b[^,?!]*)|\b(\w[\w-]*\.(?:csv|txt|pdf|md|docx|odt))\b", plat(t)):
+        for m in re.finditer(r"\b(?:(?:la|le|ma|mon|mes|les|l'|du|cette|ce)\s*)((?:notes?|fichier|devis|contrat|document|budget|facture|pdf|planning|feuille|scenario|script)\b[^,?!]*)|\b(\w[\w-]*\.(?:csv|txt|pdf|md|docx|odt|xlsx|pptx))\b", plat(t)):
             k = 1 if m.group(1) else 2; x = re.split(r"(?i)\s*(?:,|\bet\b|\by a\b|\bil y\b)\s*", t[m.start(k):m.end(k)])[0]; L = F.trouver(x)
             if L and (len(mots(x)) > 1 or len(L) == 1 or "." in x or re.match("notes?$", plat(x).strip())): return x
         return None

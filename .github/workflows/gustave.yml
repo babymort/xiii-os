@@ -25,7 +25,7 @@ jobs:
         with:
           path: /tmp/modeles
           key: gustave-qwen3.5-${{ contains(matrix.partie, 'leger') && '4b' || '2b' }}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 libglib2.0-bin xvfb poppler-utils python3-dateutil libgomp1 >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 libglib2.0-bin xvfb gir1.2-pango-1.0 python3-pip poppler-utils python3-dateutil libgomp1 >/dev/null && sudo /usr/bin/python3 -m pip install -q --break-system-packages python-docx openpyxl python-pptx
       - run: |
           sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/; sudo cp -a config/includes.chroot/usr/share/xiii /usr/share/ 2>/dev/null || true
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/

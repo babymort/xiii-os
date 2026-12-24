@@ -110,6 +110,13 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Quand il cherche : `demandee` (« sur internet »), `approfondie`, et `utile` (prix, version, actualité, fait précis) si le réglage `web` vaut « auto ». `A_MOI` écarte ce qui parle de la personne.
 - Essais : `tests/recherche.py`, et les conversations « web·… » de l'épreuve, avec un faux Internet.
 
+## Documents de GUSTAVE (GU7)
+- `documents.py` : un texte simple (Markdown) devient un .docx, .xlsx, .pptx ou .pdf selon l'extension (`ecrire`) ; `lire` fait l'inverse ; `remplacer`, `ajouter`, `valeur` modifient sans toucher à la mise en page. python-docx, openpyxl, python-pptx, et Cairo/Pango pour le PDF.
+- Excel : les totaux deviennent de vraies formules seulement si le compte était juste ; un texte qui commence par « = » reste un texte. Un classeur avec graphiques ou images est refusé en modification, openpyxl les perdrait.
+- `feuille_de_service`, `devis`, `rushes` : modèles remplis avec le projet, l'agenda, Facturo et les fichiers. Ce qui manque est marqué « À compléter », jamais inventé.
+- Côté phrases : `majordome.g_document`. Outils des grands modèles : `creer_document`, `modifier_document`, annulables par le journal.
+- Essais : `tests/documents.py` et les conversations « doc·… » de l'épreuve.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.

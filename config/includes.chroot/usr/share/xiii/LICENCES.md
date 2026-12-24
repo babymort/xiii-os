@@ -10,6 +10,7 @@ Application développée par Matthieu Lamotte.
 |---|---|---|
 | Applications XIII (`/usr/lib/xiii`, `/usr/local/bin/xiii-*`) | À choisir avant publication | Code de Matthieu Lamotte. Une licence libre (GPL-3.0 ou MIT) est conseillée pour une distribution. |
 | Suite XIII hors ligne (`/usr/share/xiii/suite`) | À choisir avant publication | Copie du site public de la Suite XIII. |
+| python-docx, openpyxl, python-pptx | MIT | Documents Word, Excel et PowerPoint de GUSTAVE. |
 | SearXNG, appelé par `/usr/share/xiii/recherche-searxng.py` | AGPL-3.0 | Recherche web de GUSTAVE. Téléchargé non modifié depuis github.com/searxng/searxng, dans le dossier de l'utilisateur. |
 
 ## Polices

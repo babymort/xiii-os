@@ -69,6 +69,8 @@ xserver-xorg
 ffmpegthumbnailer
 libimage-exiftool-perl
 poppler-utils
+python3-docx
+python3-openpyxl
 python3-pip
 orca
 at-spi2-core

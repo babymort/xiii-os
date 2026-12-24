@@ -76,7 +76,7 @@ S.regler_volume = lambda v, *a, **k: LANCES.append("volume %s" % v); S.regler_lu
 LANCES = []
 
 # un faux Internet : les recherches et les pages ne dépendent ni du réseau ni du jour
-from xiii import recherche as RW
+from xiii import recherche as RW, documents as DOC
 WEB = {"https://www.sony.fr/fx6": ("Sony FX6, fiche technique", "fx6 poids pese sony", ["Sony FX6 (ILME-FX6)", "Le boîtier pèse environ 890 g sans objectif, ni batterie, ni carte.", "Capteur plein format, 10,2 millions de pixels effectifs.", "Ce modèle enregistre jusqu'en 4K à 120 images par seconde."]),
        "https://www.sony.fr/fx3": ("Sony FX3, fiche technique", "fx3 poids pese sony", ["Sony FX3 (ILME-FX3)", "Le boîtier pèse environ 640 g sans batterie ni carte.", "Capteur plein format."]),
        "https://boutique-image.example/fx3": ("Sony FX3 neuve", "fx3 prix coute cout sony", ["Sony FX3, boîtier nu", "Prix : 4 299 € TTC, en stock.", "Livraison sous 48 heures."]),
@@ -588,6 +588,22 @@ E += [("v·" + n, ph, ju) for n, ph, ju in [
 ("mail client", ["fais moi un mail pour demander un acompte de 30% au client"], et(sans(), tout("30"), tout("acompte"))),
 ("résume mail", ["simplifie : suite à notre entretien téléphonique de ce jour, je vous confirme par la présente notre accord concernant la location"], et(sans(), sobre(150), tout("accord|location"))),
 ("culture film", ["qui a réalisé Le Grand Bleu ?"], et(A("chercher_web"), dit("besson", "Sources :", "wikipedia"))),
+("doc·feuille", ["fais-moi une feuille de service"], et(A("creer_document"), dit(r"Feuille de service\.docx"), monde_ok(lambda: "Pleyel" in DOC.lire(M + "/Documents/Feuille de service.docx")))),
+("doc·feuille note", ["prépare la feuille de service en pdf avec ma note tournage"], monde_ok(lambda: "Hugo, 06 12 34 56 78" in MJ.contenu(M + "/Documents/Feuille de service.pdf"))),
+("doc·devis", ["fais un devis pour Hugo Martin : 2 jours de tournage à 450, montage 300 €"], et(dit(r"1 ?440,00", "Devis Hugo Martin"), monde_ok(lambda: "1 200,00" in DOC.lire(M + "/Documents/Devis Hugo Martin.docx")))),
+("doc·devis vide", ["fais un devis en excel pour Léa", "3 jours de tournage à 500"], et(tout(r"\?"), monde_ok(lambda: "1500" in DOC.lire(M + "/Documents/Devis Léa.xlsx")))),
+("doc·colonnes", ["crée un tableau excel pour les contacts avec les colonnes nom, téléphone et mail"], monde_ok(lambda: any("| Nom | Téléphone | Mail |" in DOC.lire(x) for x in glob.glob(M + "/Documents/*.xlsx")))),
+("doc·convertir", ["mets le budget en excel", "dans budget.xlsx passe la location à 800"], et(dit("800"), monde_ok(lambda: "| Location | 800 |" in DOC.lire(glob.glob(M + "/*/budget.xlsx")[0])))),
+("doc·ajouter", ["convertis budget.csv en excel", "ajoute transport 180 euros dans budget.xlsx"], monde_ok(lambda: "| Transport | 180 |" in DOC.lire(glob.glob(M + "/*/budget.xlsx")[0]))),
+("doc·remplacer", ["convertis note tournage en word", "dans note tournage.docx remplace Hugo par Sarah", "annule"], monde_ok(lambda: "Hugo" in DOC.lire(glob.glob(M + "/*/note tournage.docx")[0]))),
+("doc·word", ["écris un document word sur les étapes d'un tournage de concert"], et(A("creer_document"), dit("Relis"), monde_ok(lambda: any(len(DOC.lire(x)) > 60 for x in glob.glob(M + "/Documents/*.docx"))))),
+("doc·diapos", ["fais une présentation powerpoint sur mon projet de court métrage"], monde_ok(lambda: glob.glob(M + "/Documents/*.pptx"))),
+("doc·réponse", ["quelle caméra pour débuter ?", "mets ta réponse dans un word"], monde_ok(lambda: glob.glob(M + "/Documents/*.docx"))),
+("doc·rushes", ["fais-moi un rapport de rushes"], monde_ok(lambda: "GH010012.MP4" in DOC.lire(glob.glob(M + "/Documents/Rapport de rushes*.xlsx")[0]))),
+("doc·ouvrir", ["fais-moi une feuille de service en pdf", "ouvre-le"], lance("Feuille de service.pdf")),
+("doc·question", ["c'est quoi une feuille de service ?"], sans("creer_document")),
+("doc·tâche", ["ajoute une tâche faire le devis de Hugo"], sans("creer_document")),
+("doc·trouver", ["ouvre le devis"], sans("creer_document")),
 ("web·demande", ["cherche sur internet combien pèse la Sony FX6"], et(A("chercher_web", question="pèse la Sony FX6"), dit("890", r"\[1\]", "sony.fr"))),
 ("web·après", ["combien pèse la FX6 ? regarde sur internet"], et(A("chercher_web", question="FX6"), dit("890"))),
 ("web·prix", ["combien coûte une FX3 ?"], et(A("chercher_web"), dit("4.?299", "boutique-image"))),

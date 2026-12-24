@@ -281,6 +281,7 @@ timeout 280 dbus-run-session -- python3 "${GITHUB_WORKSPACE:-.}/tests/boite.py" 
 apt-cache show gnome-online-accounts-gtk > /dev/null 2>&1 && echo "OK        Boîte XIII : comptes en ligne de Linux disponibles dans Debian" >> $R || echo "ÉCHEC     Boîte XIII : gnome-online-accounts-gtk introuvable dans Debian" >> $R
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/pont.py" >> $R 2>/out/pont.log || { echo "PLANTAGE  tests/pont.py"; tail -8 /out/pont.log; } >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/documents.py" >> $R 2>/out/documents-tests.log || { echo "PLANTAGE  tests/documents.py"; tail -8 /out/documents-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/recherche.py" >> $R 2>/out/recherche-tests.log || { echo "PLANTAGE  tests/recherche.py"; tail -8 /out/recherche-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
 T0=$(date +%s)

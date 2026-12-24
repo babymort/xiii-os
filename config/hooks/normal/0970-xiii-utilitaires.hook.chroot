@@ -5,6 +5,8 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python
 # Boutons XIII : Stream Deck Elgato sans Companion (bibliothèque Python + accès USB HID)
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-elgato-streamdeck libhidapi-libusb0 python3-pil || \
   pip3 install --break-system-packages --no-cache-dir streamdeck || echo "streamdeck indisponible"
+# PowerPoint pour GUSTAVE (documents.py) ; Word et Excel sont dans la liste des paquets
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-pptx || pip3 install --break-system-packages --no-cache-dir python-pptx || echo "python-pptx indisponible"
 # Reconnaissance vocale hors ligne (Vosk) + petit modèle français (~40 Mo)
 pip3 install --break-system-packages --no-cache-dir vosk || echo "vosk indisponible"
 mkdir -p /usr/share/vosk

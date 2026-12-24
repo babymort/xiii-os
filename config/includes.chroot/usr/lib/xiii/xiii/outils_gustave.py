@@ -1,7 +1,7 @@
 # OS XIII — les outils de GUSTAVE : ce qu'il peut faire sur l'ordinateur. Chacun rend une phrase qui dit ce qui s'est vraiment passé.
 # Lire et chercher se font sans demander ; ce qui modifie quelque chose est soumis à l'accord de l'utilisateur (cerveau.Dialogue).
 # Application développée par Matthieu Lamotte.
-import os, re, json, glob, time, shutil, datetime, functools, subprocess
+import os, re, json, glob, time, shutil, datetime, functools, subprocess, zipfile
 from gi.repository import GLib
 from . import systeme as S, francais as F, registre as J
 
@@ -371,6 +371,26 @@ def o_programmes():
 def o_consulter(quoi="taches"):
     return {"programmes": o_programmes, "taches": o_taches, "agenda": o_agenda, "boite": o_boite, "applis": o_outils}[quoi]()
 
+def o_creer_document(fichier, contenu):
+    from . import documents as D
+    p = chemin(fichier); p += "" if os.path.splitext(p)[1] else ".docx"; la = os.path.exists(p); c = J.copie_avant(p)
+    try: D.ecrire(p, contenu)
+    except ValueError as e: return "Erreur : %s" % e
+    J.trace("ecrit", p, c or ("trop gros" if la else ""), J.empreinte(p)); return "Écrit : %s" % p
+def o_modifier_document(fichier, chercher="", remplacer="", ajouter="", valeur=""):
+    from . import documents as D
+    p = existant(fichier)
+    if not os.path.exists(p): return "Erreur : le fichier « %s » n'existe pas" % fichier
+    c = J.copie_avant(p)
+    try:
+        if valeur: v = D.valeur(p, chercher, valeur); r = "Changé : %s, %s devient %s" % v if v else ""
+        elif ajouter: D.ajouter(p, ajouter); r = "Ajouté : %s" % ajouter
+        else: n = D.remplacer(p, chercher, remplacer) if chercher else 0; r = "Remplacé %d fois" % n if n else ""
+    except ImportError: return "Erreur : il manque de quoi modifier ce format sur ce PC (Paramètres › Mises à jour)"
+    except (ValueError, KeyError, zipfile.BadZipFile) as e: return "Erreur : %s" % e
+    if not r: return "Erreur : je ne trouve pas « %s » dans ce document, ou il y est plusieurs fois" % chercher
+    J.trace("ecrit", p, c or "trop gros", J.empreinte(p)); return r
+
 def o_chercher_web(question, maxi=5000):
     from . import recherche as R
     R.derniere = []
@@ -401,6 +421,8 @@ OUTILS = [
     ("lire_fichier", "Lit un fichier texte.", P_("fichier", fichier="string"), False, o_lire),
     ("chercher_fichiers", "Cherche des fichiers dans un dossier et ses sous-dossiers : un nom approximatif ou un motif (*.pdf).", P_("motif", dossier="string", motif="string"), False, o_chercher),
     ("ecrire_fichier", "Crée ou remplace un fichier texte.", P_("fichier contenu", fichier="string", contenu="string"), True, o_ecrire),
+    ("creer_document", "Crée un vrai document Word (.docx), Excel (.xlsx), PowerPoint (.pptx) ou PDF, selon l'extension du fichier. Le contenu s'écrit en Markdown : # titre, ## partie ou diapo, - liste, | tableau |. Un devis, une feuille de service, un tableau, une présentation.", P_("fichier contenu", fichier="string", contenu="string"), True, o_creer_document),
+    ("modifier_document", "Modifie un document Word, Excel ou PowerPoint sans toucher à sa mise en page : remplace « chercher » par « remplacer », ajoute une ligne ou un paragraphe, ou change la valeur chiffrée de la ligne « chercher ».", P_("fichier", fichier="string", chercher="string", remplacer="string", ajouter="string", valeur="string"), True, o_modifier_document),
     ("creer_dossier", "Crée un dossier.", P_("dossier", dossier="string"), True, o_creer_dossier),
     ("deplacer", "Déplace ou renomme un fichier, un dossier, ou plusieurs avec un motif (Téléchargements/*.pdf).", P_("source destination", source="string", destination="string"), True, o_deplacer),
     ("copier", "Copie un fichier, un dossier ou un motif.", P_("source destination", source="string", destination="string"), True, lambda source, destination: o_deplacer(source, destination, True)),
@@ -455,7 +477,7 @@ def resume(nom, args):
     if nom == "programmer":
         from . import programmes as P
         m = a.get("quand") if isinstance(a.get("quand"), dict) else (P.moment(str(a.get("quand"))) or [None])[0]; return P.annonce(a.get("texte"), m) if m else "Programmer : %s" % a.get("texte")
-    return {"chercher_web": "Recherche sur Internet : %s" % a.get("question"), "lire_page": "Lire la page %s" % a.get("adresse"), "ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
+    return {"creer_document": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le document %s") % _ou(a.get("fichier")), "modifier_document": "Modifier %s : %s" % (_ou(a.get("fichier")), "%s passe à %s" % (a.get("chercher"), a["valeur"]) if a.get("valeur") else "ajouter « %s »" % str(a["ajouter"])[:80] if a.get("ajouter") else "« %s » devient « %s »" % (a.get("chercher"), a.get("remplacer", ""))), "chercher_web": "Recherche sur Internet : %s" % a.get("question"), "lire_page": "Lire la page %s" % a.get("adresse"), "ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
             "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
             "annuler_action": "Annuler la dernière action", "arreter_programme": "Arrêter une tâche programmée", "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
