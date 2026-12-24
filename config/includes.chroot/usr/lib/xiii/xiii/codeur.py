@@ -8,11 +8,19 @@ ECRIRE = """Tu es programmeur. {fiche}
 Tu réponds par le programme complet dans un seul bloc ```, sans rien avant ni après. Garde tout ce qui marche déjà et change seulement ce qui est demandé. Commentaires courts, en français.
 {aide}"""
 # les gestes de base, justes : un petit modèle les confond (lire un bouton avec pinMode, oublier de régler la broche)
-AIDE = {"cpp": """Rappels Arduino :
-- Dans setup() : pinMode(9, OUTPUT) pour une LED, pinMode(2, INPUT_PULLUP) pour un bouton. Jamais pinMode dans loop().
-- LED : digitalWrite(9, HIGH) l'allume, digitalWrite(9, LOW) l'éteint. LED de la carte : LED_BUILTIN. Clignoter : allumer, delay(500), éteindre, delay(500).
-- Bouton avec INPUT_PULLUP : if (digitalRead(2) == LOW) veut dire « appuyé ».
-- Capteur analogique : int valeur = analogRead(A0); de 0 à 1023. Afficher : Serial.println(valeur);""",
+AIDE = {"cpp": """Exemple juste (un bouton sur la broche 4 allume une LED sur la broche 7) :
+const int BOUTON = 4;
+const int LED = 7;
+void setup() {
+  pinMode(BOUTON, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+}
+void loop() {
+  if (digitalRead(BOUTON) == LOW) digitalWrite(LED, HIGH);   // appuyé
+  else digitalWrite(LED, LOW);
+}
+LED de la carte : LED_BUILTIN. Clignoter : allumer, delay(500), éteindre, delay(500). Capteur : int valeur = analogRead(A0); puis Serial.println(valeur);
+N'ajoute aucune bibliothèque inutile.""",
         "python": """Rappels Raspberry Pi avec gpiozero :
 - from gpiozero import LED, Button ; from signal import pause
 - led = LED(17) ; led.on() ; led.off() ; led.blink(0.5, 0.5) clignote toute seule, puis pause() garde le programme en vie.
@@ -26,6 +34,21 @@ VERIF = re.compile(r"\W*(?:verifie|teste|compile|corrige|repare|debugge?|y a.* e
 def bloc(t):
     """Le programme contenu dans la réponse : le plus long bloc, fermé ou non."""
     B = re.findall(r"```[^\n]*\n(.*?)(?:```|$)", t, re.S); return max(B, key=len).strip("\n") if B else ""
+
+def relire(code, demande):
+    """Oublis habituels d'un petit modèle, réparés sans lui : bibliothèque inutile, broche jamais réglée, « when_pressed » pris pour un test.
+    Rend (programme, ce qui manque encore pour répondre à la demande)."""
+    if "void setup" in code:
+        for inc, nom in re.findall(r"(#include\s*<(\w+)\.h>[^\n]*\n)", code):
+            if nom == "Arduino" or not re.search(r"\b%s\b" % nom, code.replace(inc, "")) and nom in ("Wire", "SPI", "Servo", "EEPROM", "SoftwareSerial", "LiquidCrystal"): code = code.replace(inc, "")
+        regle = set(re.findall(r"pinMode\(\s*(\w+)", code)); manque = []
+        for f, mode in (("digitalWrite", "OUTPUT"), ("digitalRead", "INPUT_PULLUP" if re.search(r"==\s*LOW|!\s*digitalRead", code) else "INPUT")):
+            for x in dict.fromkeys(re.findall(r"%s\(\s*(\w+)" % f, code)):
+                if x not in regle: regle.add(x); manque.append("  pinMode(%s, %s);\n" % (x, mode))
+        if manque: code = re.sub(r"(void setup\s*\([^)]*\)\s*\{[^\n]*\n?)", lambda m: m.group(1).rstrip("\n") + "\n" + "".join(manque), code, count=1)
+        if re.search(r"\bbouton|\bpoussoir|\binterrupteur", plat(demande)) and "digitalRead" not in code: return code, "Le programme ne lit pas le bouton : utilise digitalRead dans loop(), comme dans l'exemple."
+    code = re.sub(r"\b(if|while|elif)(\s+(?:not\s+)?\w+)\.when_pressed\b(?!\s*=[^=])", r"\1\2.is_pressed", code)
+    return code.lstrip("\n"), ""
 
 class Codeur:
     def __init__(self, d): self.d = d
@@ -57,6 +80,8 @@ class Codeur:
             q = ("Programme actuel :\n```\n%s\n```\n\n" % code if code.strip() else "") + ("La vérification donne cette erreur :\n%s\n\n" % erreur[-900:] if erreur.startswith("Échec") else "") + "Demande : " + demande
             neuf = bloc(self.modele(ECRIRE, q, False, 2400))
             if arret(): return ""
+            neuf, oubli = relire(neuf, texte)
+            if oubli and essai < 2: demande = "%s\n(%s)" % (texte, oubli); code = neuf; continue
             if not neuf: return "Je n'ai pas réussi à écrire ce programme. Décris-le en une phrase plus simple, ou choisis un modèle plus capable en bas du chat."
             if neuf.strip() == code.strip() and not insiste and not erreur.startswith("Échec"): insiste = True; demande = texte + "\n(Le programme actuel ne fait pas encore ça : ajoute ce qu'il faut.)"; continue
             if neuf.strip() == code.strip(): return "Le programme fait déjà ça, je n'ai rien changé." if not erreur.startswith("Échec") else "Je n'arrive pas à corriger cette erreur (Ctrl + Z revient au programme d'avant) :\n" + erreur[-500:]
