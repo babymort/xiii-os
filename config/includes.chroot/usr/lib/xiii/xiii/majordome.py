@@ -282,7 +282,7 @@ class Majordome:
 
         if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:\s*\S", p): return self.discuter(texte)
 
-        if re.match(r"(?:repond\w*|dis) (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b", p0): return self.discuter(texte)
+        if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
         # conversation
         if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut ! Je t'écoute." if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"
