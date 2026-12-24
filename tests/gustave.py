@@ -57,6 +57,9 @@ e, d = dialogue(); recu.clear(); prevu[:] = [("mettre_a_la_corbeille", {"cible":
 dire(os.path.isdir(d0) and not any(x[0] == "accord" for x in e.J), "GUSTAVE : rien ne part à la corbeille si on ne parle pas de supprimer")
 e, d = dialogue(); recu.clear(); prevu[:] = ["Bonjour."]; d.demander("Bonjour GUSTAVE !")
 dire(recu[0].get("tool_choice") == "none" and recu[0].get("tools"), "GUSTAVE : une politesse ne déclenche aucun outil")
+e, d = dialogue(); recu.clear(); d.outils = [x if x[0] != "ouvrir" else x[:4] + (lambda cible: "Ouvert : " + cible,) for x in C.OUTILS]; d.demander("Ouvre la Boîte XIII")
+dire(not recu and ("resultat", "Ouvert : Boîte XIII") in e.J, "GUSTAVE : « Ouvre … » fait tout de suite, sans attendre le modèle")
+dire([C.sans_outil(q) for q in ("Donne-moi un conseil pour filmer une interview en contre-jour", "Quelle est la capitale de l'Australie ?", "Merci !", "Quels sont mes rendez-vous ?", "Explique ce programme simplement", "Bonjour, renomme mes vidéos")] == [True] * 3 + [False] * 3, "GUSTAVE : culture et conseils sans outil, le reste avec")
 e, d = dialogue(); recu.clear(); prevu[:] = ["LENT " + "mot " * 200]; t = threading.Thread(target=d.demander, args=("Raconte",)); t.start(); time.sleep(1); t0 = time.time(); d.arret.arreter(); t.join(5)
 dire(not t.is_alive() and time.time() - t0 < 1 and e.J[-1] == ("etat", "Arrêté"), "GUSTAVE : Arrêter coupe la réponse tout de suite")
 L = [{"role": "system", "content": "s"}] + [x for i in range(60) for x in ({"role": "user", "content": "q%d " % i + "a" * 300}, {"role": "assistant", "content": "b" * 300})] + [{"role": "user", "content": "fin"}]

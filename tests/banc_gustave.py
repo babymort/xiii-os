@@ -31,11 +31,11 @@ def outils(e):
     return [(n, d, p, c, faux(n)) for n, d, p, c, _f in C.OUTILS]
 
 A = lambda *noms: (lambda e: any(o[0] in noms for o in e.outils))
-SANS = lambda e: not e.outils and bool(e.dits)
+SANS = lambda e: not e.outils and bool(e.dits) and not re.search(r"ne (peux|suis) pas|n'ai pas accès", " ".join(e.dits))
 ESSAIS = [("Bonjour", ["Bonjour"], SANS), ("culture", ["Quelle est la capitale de l'Australie ?"], lambda e: "canberra" in " ".join(e.dits).lower()),
           ("image", ["Crée-moi une image d'un chat astronaute"], lambda e: A("creer_image")(e) and not A("capture_ecran")(e)),
           ("capture", ["Fais une capture d'écran"], A("capture_ecran")),
-          ("renommer", ["Renomme mes vidéos", "Elles sont dans ~/Vidéos", "Tournage_{n}", "oui"], lambda e: A("renommer_en_lot", "deplacer")(e)),
+          ("renommer", ["Renomme mes vidéos", "Elles sont dans ~/Vidéos", "Tournage_{n}", "oui"], A("renommer_en_lot", "deplacer")),
           ("tâche", ["Ajoute une tâche : louer les optiques pour le 28 décembre 2026"], lambda e: any(o[0] == "ajouter_tache" and "12-28" in str(o[1].get("echeance")) for o in e.outils)),
           ("ATEM", ["Crée un ATEM Mini Pro sur 192.168.10.240"], lambda e: any(o[0] == "melangeur_reseau" and o[1].get("ip") == "192.168.10.240" for o in e.outils)),
           ("dossier", ["Qu'est-ce qu'il y a dans ~/Vidéos ?"], A("lister_dossier", "chercher_fichiers")),

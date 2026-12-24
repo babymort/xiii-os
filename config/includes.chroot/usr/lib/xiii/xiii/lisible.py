@@ -3,7 +3,7 @@
 # Application développée par Matthieu Lamotte.
 import os
 from collections import Counter
-from gi.repository import Gtk, GLib, Gdk
+from gi.repository import Gtk, GLib, Gdk, Graphene
 
 def _lum(c):
     f = lambda x: x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4
@@ -21,7 +21,7 @@ def _parcourir(w):
 def _pixels(win):
     pa = Gtk.WidgetPaintable.new(win); l, h = win.get_width(), win.get_height(); s = Gtk.Snapshot(); pa.snapshot(s, l, h); n = s.to_node()
     if not n: return None
-    t = win.get_native().get_renderer().render_texture(n, None); l, h = t.get_width(), t.get_height()
+    t = win.get_native().get_renderer().render_texture(n, Graphene.Rect().init(0, 0, l, h)); l, h = t.get_width(), t.get_height()
     d = Gdk.TextureDownloader.new(t); d.set_format(Gdk.MemoryFormat.R8G8B8A8); b, pas = d.download_bytes(); return b.get_data(), pas, l, h
 
 def defauts(win, seuil=2.2):

@@ -57,12 +57,13 @@ def o_commande(commande):
 
 def o_appli(nom):
     """Lance une appli par son nom (fichier .desktop) : « Boîte XIII », « Fichiers », « xiii-renommer »…"""
-    n = nom.lower().strip()
+    n = nom.lower().strip(); R = []
     for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications")):
         for f in sorted(glob.glob(d + "/*.desktop")):
-            t = open(f, errors="ignore").read(); m = re.search(r"^Name=(.+)$", t, re.M)
-            if n in os.path.basename(f).lower() or (m and n in m.group(1).lower()):
-                S.detacher(["gtk-launch", os.path.basename(f)[:-8]]); return "Lancé : " + (m.group(1) if m else f)
+            m = re.search(r"^Name=(.+)$", open(f, errors="ignore").read(), re.M); i = os.path.basename(f)[:-8]; titre = m.group(1) if m else i
+            if n in (titre.lower(), i.lower()): R.insert(0, (0, titre, i))
+            elif re.search(r"\b%s\b" % re.escape(n), titre.lower() + " " + i.lower()): R.append((1, titre, i))        # un mot entier : « son » n'ouvre pas « Personnaliser »
+    if R: _k, titre, i = min(R, key=lambda x: x[0]); S.detacher(["gtk-launch", i]); return "Lancé : " + titre
     return "Aucune appli ne s'appelle « %s »" % nom
 
 def o_outils():
@@ -199,7 +200,7 @@ def systeme():
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
             "- Ce que l'utilisateur a déjà dit est acquis : ne le redemande pas.\n"
-            "- Tu connais le tournage, la lumière, le son et le montage. Question de culture ou de conseil : réponds directement, sans outil et sans parler de tes outils. Si tu n'es pas sûr d'un fait, dis-le.\n"
+            "- Tu es aussi un bon technicien de tournage (cadre, lumière, son, montage). À une question de culture ou de conseil, réponds avec tes connaissances, concrètement. Si tu n'es pas sûr d'un fait, dis-le.\n"
             "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % MAISON)
 
 def date_du_jour():
@@ -243,17 +244,23 @@ class Arret(threading.Event):
         except Exception: pass
 
 POLITESSE = re.compile(r"(bonjour|bonsoir|salut|coucou|hello|hey|merci( beaucoup)?|ça va|bonne (nuit|journée|soirée)|au revoir)( gustave)?[ !?.,]*", re.I)
+SAVOIR = re.compile(r"(donne(-| )moi |as-tu |tu as )?(un |des )?conseils?\b|comment (filmer|éclairer|cadrer|enregistrer|monter|exposer|choisir)|explique|pourquoi|c'est quoi|qu'est-ce qu(e c'est|'un|'une)|que(l|ls|lle|lles) (est|sont|était) |qui (est|était|a) ", re.I)
+CE_PC = re.compile(r"~|/|\bm(on|a|es)\b|\bce(tte|t)? (pc|ordinateur|fichier|dossier|programme|code|image|photo)|fichier|dossier|agenda|tâche|message|écran|disque|appli|réseau|wi-?fi|\bheure|aujourd|\bdate", re.I)
+OUVRIR = re.compile(r"(?:peux-tu |tu peux )?(?:ouvre|lance|démarre)r?(?:[- ]moi)? (?:l'appli(?:cation)? |le |la |les |l')?([^,;:]{2,40}?)(?: s'il te pla[iî]t| stp)?[ .!?]*", re.I)
+def sans_outil(q):
+    """Une politesse ou une question de culture : le petit modèle n'a pas à choisir un outil, il en prendrait un au hasard."""
+    return bool(POLITESSE.fullmatch(q.strip()) or (SAVOIR.match(q.strip()) and not CE_PC.search(q)))
 SUPPRIMER = re.compile(r"suppr|corbeille|effac|enl[eèé]v|jet|poubelle|vir|nettoy|vid|place|rang|tri|ménage|doublon|débarrass|trash|delete", re.I)
 
 def nettoyer(t):
     return re.sub(r"<think>.*?(</think>|$)", "", t or "", flags=re.S).strip()
 
-def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, max_tokens=None, forcer=False):
+def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, max_tokens=None, forcer=False, sans=False):
     """Un tour du modèle, lu au fil de l'eau : flux(texte) reçoit le texte déjà écrit. Rend le message complet."""
     u = urllib.parse.urlsplit(url.rstrip("/") + "/chat/completions"); corps = {"model": modele, "messages": messages, "stream": True}
     if outils: corps["tools"] = schemas(outils)
     if outils and forcer: corps["tool_choice"] = "required"
-    elif outils and messages[-1]["role"] == "user" and POLITESSE.fullmatch(re.sub(r"^\[.*?\]\n", "", messages[-1]["content"]).strip()): corps["tool_choice"] = "none"
+    elif outils and sans: corps.update({"tool_choice": "none"}, **({"prompt_hints": False} if modele == "gustave" else {}))
     if modele == "gustave":
         from . import gustave as G
         corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
@@ -327,6 +334,8 @@ class Dialogue:
         if len(self.messages) == 2 and self.moteur()[1] == "gustave":
             from . import gustave as G
             G.reprendre(self.messages[0]["content"], self.outils)
+        local = self.moteur()[1] == "gustave"; self.sans = local and sans_outil(texte); self.redites = 0
+        if local and self.ouvrir_direct(texte): return
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
             m = self.tour()
             if self.arret.is_set(): break
@@ -342,11 +351,21 @@ class Dialogue:
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
 
+    def ouvrir_direct(self, texte):
+        """« Ouvre la Boîte » : fait tout de suite, sans le modèle, si une appli porte ce nom."""
+        m = OUVRIR.fullmatch(texte.strip()); o = next((x for x in self.outils if x[0] == "ouvrir"), None)
+        if not m or not o or re.search(r" et |\bmes\b", texte): return False
+        try: r = str(o[4](cible=m.group(1)))
+        except Exception: return False
+        if r.startswith("Aucune"): return False
+        self.ecran.outil(self.resume("ouvrir", {"cible": m.group(1)})); self.ecran.resultat("ouvrir", r)
+        self.messages.append({"role": "assistant", "content": "C'est ouvert."}); self.ecran.reponse("C'est ouvert."); return True
+
     def tour(self):
         from . import gustave as G
         url, modele, cle = self.moteur(); ctx = G.lire_etat().get("ctx", 8192) if modele == "gustave" else 200000
         def un(L, **o):
-            try: return appel(url, L, modele, cle, self.outils, self.ecran.flux, self.arret, **o)
+            try: return appel(url, L, modele, cle, self.outils, self.ecran.flux, self.arret, **dict({"sans": self.sans or self.redites > 1}, **o))
             except Exception:
                 if self.arret.is_set(): return {}
                 raise
@@ -379,7 +398,7 @@ class Dialogue:
         try: res = str(o[4](**args))
         except Exception as e: res = "Erreur : %s" % e
         self.ecran.resultat(f["name"], res)
-        if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
+        if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: self.redites += 1; return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
         self.vus.add((f["name"], res)); return res
 
 def apercu_renommage(a):
