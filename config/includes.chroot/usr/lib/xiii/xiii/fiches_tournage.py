@@ -221,11 +221,14 @@ NOMS = {"prores": "ProRes 422", "prores hq": "ProRes 422 HQ", "prores lt": "ProR
 def poids(p):
     """Poids d'un enregistrement : codec, définition, cadence et durée lus dans la question. None s'il manque le codec."""
     c = next((k for k in DEBITS if k in p), None)
-    if not c or not re.search(r"\b(?:poids|pese|pesent|combien|go|to|place|taille|heures?|minutes?)\b", p): return None
+    if not c or not re.search(r"\b(?:poids|pese|pesent|combien|go|to|place|taille|heures?|minutes?|temps)\b", p): return None
     uhd = bool(re.search(r"\b(?:4k|uhd|2160)", p)); m = CADENCE.search(re.sub(r"\b(?:1080|2160|720|422|4444)\s?p?", " ", p)) or re.search(r"(?:1080|2160)\s?p\s?(\d{2})", p); i = int(m.group(1)) if m and 20 < int(m.group(1)) <= 120 else 25
     h = re.search(r"\b(\d+|une?|deux|trois|quatre|cinq|six)\s*(h\b|heures?|min)", p); n = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6}.get(h.group(1)) or int(h.group(1)) if h else 1; n = n / 60 if h and h.group(2).startswith("min") else n
+    place = re.search(r"\b(\d+(?:[.,]\d+)?) ?(go|to)\b", p) if re.search(r"combien de temps|quelle duree|combien d'heures|combien de minutes|tient|tenir", p) else None
     d = DEBITS[c][uhd] * (i / 25 if "prores" in c or "dnx" in c or "xavc" in c else 1); go = d * n * 3600 / 8 / 1000
     nom = NOMS.get(c) or c.upper().replace("PRORES", "ProRes").replace("PROXY", "Proxy").replace("DNXHR", "DNxHR").replace("DNXHD", "DNxHD").replace("H265", "H.265").replace("H264", "H.264")
+    if place:
+        m_ = float(place.group(1).replace(",", ".")) * (1000 if place.group(2) == "to" else 1) * 8000 / d / 60 * .95; return "Environ **%d h %02d** de %s en %s à %d i/s sur %s %s (%d Mb/s)." % (m_ // 60, m_ % 60, nom, "UHD" if uhd else "Full HD", i, place.group(1), {"go": "Go", "to": "To"}[place.group(2)], d)
     return "Environ **%s** pour %s de %s en %s à %d i/s (%d Mb/s).%s" % ("%.1f To" % (go / 1000) if go >= 1000 else "%d Go" % round(go), "%d heure%s" % (n, "s" if n > 1 else "") if n >= 1 else "%d minutes" % round(n * 60), nom, "UHD" if uhd else "Full HD", i, d, "" if "h26" not in c and "h.26" not in c and c != "hevc" else " C'est un débit courant, vérifie celui de ta caméra.")
 
 ANGLAIS = {"feuille de service": "call sheet", "perchman|perchiste": "boom operator", "perche": "boom pole", "chef operateur|directeur de la photo(?:graphie)?": "director of photography (DP)", "cadreur|cadreuse": "camera operator", "realisateur|realisatrice": "director", "scripte|script": "script supervisor",

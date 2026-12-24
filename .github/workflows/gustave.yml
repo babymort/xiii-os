@@ -14,7 +14,7 @@ concurrency:
 jobs:
   epreuve:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

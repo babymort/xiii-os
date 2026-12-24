@@ -76,7 +76,7 @@ CLASSER = ("Tu classes la demande d'un utilisateur d'ordinateur. Réponds seulem
 SCHEMA = {"type": "object", "properties": dict({"action": {"type": "string", "enum": list(ACTIONS)}}, **{k: {"type": "string", "maxLength": 160} for k in ("objet", "ou", "quand", "valeur")}), "required": ["action"], "additionalProperties": False}
 
 # --- vocabulaire (sur le texte sans accents)
-DEBUT = re.compile(r"""(?:(?:c'est\ bon|finalement|plutot|allez|attends|tiens|ah|oh|ok|et|bon|non|nan|oui|mais|alors|euh|dis|he|hey|bonjour|bonsoir|salut|coucou|gustave|maintenant|du\ coup|stp|svp|s'il\ te\ plait|s'il\ vous\ plait|et\ puis|puis|ensuite|en\ fait|au\ fait)[ ,!.]+)*
+DEBUT = re.compile(r"""(?:(?:c'est\ bon|bah|ben|finalement|plutot|allez|attends|tiens|ah|oh|ok|et|bon|non|nan|oui|mais|alors|euh|dis|he|hey|bonjour|bonsoir|salut|coucou|gustave|maintenant|du\ coup|stp|svp|s'il\ te\ plait|s'il\ vous\ plait|et\ puis|puis|ensuite|en\ fait|au\ fait)[ ,!.]+)*
     (?:(?:est-ce\ que\ )?(?:tu\ peux|tu\ pourrais|peux[- ]tu|pourrais[- ]tu|tu\ veux\ bien|tu\ saurais|vous\ pouvez)\ |(?:j'aimerais|je\ voudrais|je\ veux|il\ faut|il\ faudrait|faudrait|faut)\ (?:bien\ )?(?:que\ tu\ )?)?(?:me\ |m'|nous\ )?""", re.X)
 FIN = re.compile(r"[ ,]*(?:s'il te plait|s'il vous plait|stp|svp|merci(?: d'avance)?|please)?[ .!]*$")
 def V(*r): return r"(?:%s)" % "|".join(r)                              # radicaux de verbes, toutes terminaisons courantes
@@ -98,21 +98,24 @@ _NON = r"(?:non|nan|laisse(?: tomber)?|oublie(?: ca)?|annule(?: tout| ca)?|stop|
 NON = re.compile(r"(?=(?:non|nan|laisse|oublie|annule|stop|rien|pas|tant|arrete|finalement|en fait))%s(?:[ ,.!]+%s)*[ .!]*$" % (_NON, _NON))
 VERBES = "supprime supprimer renomme renommer deplace deplacer ouvre ouvrir trouve trouver cherche chercher ajoute ajouter range ranger copie copier efface effacer lance lancer dessine dessiner resume resumer annule annuler decale decaler rappelle montre affiche cree creer traduis corrige calcule telecharge".split()
 SORTIE = r"(?P<v>%s)" % "|".join((DEPLACE, SUPPRIME, OUVRE, r"renomme[rz]?", r"lis|lire", r"resume[rz]?", r"appelle[rz]?", r"trie[rz]?"))
+BONS = set("monte monter montez monté compte compter range rangee ouvert ouverte fichier fichiers cherchait annulee calculs lancee corrige corrigee resumes coupe couper".split())      # vrais mots, trop proches d'un verbe de la liste pour être corrigés
+DIZAINES = {"dix": 10, "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60, "soixante-dix": 70, "quatre-vingts": 80, "quatre-vingt": 80, "quatre-vingt-dix": 90, "cent": 100}
 def redresser(o):
     """Fautes de frappe sur le verbe, puis objet remis derrière : « la photo IMG_2201 mets-la dans Images » → « mets la photo IMG_2201 dans Images »."""
     def corrige(m):
         x = plat(m.group())
-        if len(x) < 5 or x in VERBES or any(x.startswith(v) for v in VERBES): return m.group()
+        if len(x) < 5 or x in VERBES or x in BONS or any(x.startswith(v) for v in VERBES): return m.group()
         L = difflib.get_close_matches(x, VERBES, 1, .87); return L[0] if L and L[0][0] == x[0] else m.group()
+    o = re.sub(r"(?i)\b(%s)(?= ?(?:%%|pour ?cent))" % "|".join(sorted(DIZAINES, key=len, reverse=True)), lambda m: str(DIZAINES[m.group().lower()]), o)
     tete = re.match(r"(?:\S+\s+){0,5}\S*", o).group(); o = re.sub(r"[^\W\d_]+", corrige, tete) + o[len(tete):]
     o = re.sub(r"(?i)^(?:surtout )?(?:ne |n['’])\w+ (?:rien|pas|plus)[^,.;]*[,.;]\s*(?:mais\s+)?(?=\w)", "", o)             # « ne supprime rien, dis-moi juste… »
-    m = re.match(r"(?:je |j'|on |c'est |il |ca )[^,;:?]{2,45}[,;]\s*(?:donc |alors |du coup )?(?!monte|baisse|coupe)(?=(?:tu peux |peux-tu )?%s)" % VERBE.pattern, plat(o))
+    m = re.match(r"(?:en fait |finalement |bon |alors )?(?!j'ai plus)(?:je |j'|on |c'est |il |ca )[^,;:?]{2,45}[,;]\s*(?:donc |alors |du coup )?(?!monte|baisse|coupe)(?=(?:tu peux |peux-tu )?%s)" % VERBE.pattern, plat(o))
     if m: o = o[m.end():]                                            # « je m'en vais, verrouille le PC »
     m = re.match(r"(?:j'ai besoin|j'aurais besoin|il me faut|je veux|je voudrais)\s+(?:de |d')?(?P<o>(?:le|la|les|l'|mon|ma|mes|ce|cette)\s*[^,;:]{2,50}?)\s*[,;.]\s*(?=.*%s[- ](?:le|la|les)\b|.*\b(?:le|la|les) %s)" % (SORTIE, SORTIE.replace("?P<v>", "?:")), plat(o))
     if m: o = o[m.start("o"):m.end("o")] + " " + re.sub(r"(?i)^(?:tu |peux-tu |tu peux |est-ce que tu peux )+(?:me )?", "", o[m.end():])          # « j'ai besoin de la photo X, tu la mets sur le bureau ? »
     p = plat(o); m = re.match(r"(?P<o>(?:le|la|les|l'|mon|ma|mes|ce|cette|ces)\s*[^,;:]{2,60}?)\s*,?\s+(?:(?:tu peux|peux-tu|il faut|faut)\s+(?:me )?)?(?:(?P<a>le|la|les)\s+)?%s(?:[- ](?:le|la|les))?(?=\s|$)(?P<r>.*)$" % SORTIE, p)
     if m and (m.group("a") or re.search(r"[- ](?:le|la|les)$", p[m.start("v"):m.start("r")])) and not VERBE.match(p) and not re.search(r"\b(?:a|as|ai|ont|avons|avez|avait|est|sont|etait|ete|je|tu|il|on|nous|vous)$", m.group("o").strip()):
-        v = re.sub(r"[- ](?:le|la|les)$", "", o[m.start("v"):m.start("r")]); o = v + " " + o[m.start("o"):m.end("o")] + o[m.start("r"):]
+        v = re.sub(r"[- ](?:le|la|les)$", "", o[m.start("v"):m.start("r")]); o = "renomme %s en%s" % (o[m.start("o"):m.end("o")], o[m.start("r"):]) if plat(v).startswith("appelle") else v + " " + o[m.start("o"):m.end("o")] + o[m.start("r"):]
     return o
 
 BLAGUES = ("Combien faut-il de réalisateurs pour changer une ampoule ? Un seul, mais il veut la refaire sous un autre angle.",       # un petit modèle n'a aucun humour
@@ -138,12 +141,13 @@ def calculer(e):
     except (ValueError, SyntaxError, ZeroDivisionError, RecursionError): return None
 def operation(p):
     """« 3 jours à 450 euros plus 240 de repas » → « 3*450+240 », ou None."""
-    p = re.sub(r"(?<=\d) (?=\d{3}\b)", "", p)
+    p = re.sub(r"(?<=\d) (?=\d{3}\b)", "", p); m = re.search(r"\bdemi[- ](?:journee|heure|tarif|part)", p)
+    if m and len(re.findall(r"\d+(?:[.,]\d+)?", p)) == 1: return re.search(r"\d+(?:[.,]\d+)?", p).group().replace(",", ".") + "/2"
     if re.search(r"\bttc\b", p) and re.search(r"\bht\b|hors taxe", p):
         N = [x.replace(",", ".") for x in re.findall(r"\d+(?:[.,]\d+)?", p)]; taux = re.search(r"(\d+(?:[.,]\d+)?) ?%", p); taux = taux.group(1).replace(",", ".") if taux else "20"; N = [x for x in N if x != taux]
         return ("%s/(1+%s/100)" if p.index("ttc") < re.search(r"\bht\b|hors taxe", p).start() else "%s*(1+%s/100)") % (N[0], taux) if len(N) == 1 else None
     p = re.sub(r"(\d+(?:[.,]\d+)?) ?(?:%|pour ?cents?) (?:de|sur) (\d+(?:[.,]\d+)?)", r"(\1/100*\2)", p)
-    p = re.sub(r"(\d+(?:[.,]\d+)?) (?:jours?|heures?|nuits?|personnes?|fois|h|x|\w+s) (?:a|de|x) (\d)", r"\1*\2", p)
+    p = re.sub(r"(\d+(?:[.,]\d+)?) (?:jours?|heures?|nuits?|personnes?|fois|h|x|km|kilos?|litres?|\w+s) (?:a|de|x) (\d)", r"\1*\2", p)
     p = re.sub(r"(\d+(?:[.,]\d+)?) ?(?:h|heures?|euros?|€|km|go|personnes?)? par (?:jour|personne|heure|nuit|mois|semaine),? (?:pendant|sur|pour|x|et) (\d)", r"\1*\2", p)
     for a, b in ((r"\bplus\b|\bet\b", "+"), (r"\bmoins\b", "-"), (r"\bfois\b|\bmultiplie par\b|(?<=\d) ?x ?(?=\d)", "*"), (r"\bdivise par\b|\bsur\b", "/")): p = re.sub(a, b, p)
     e = "".join(re.findall(r"\d+(?:[.,]\d+)?|[-+*/()]", p)); e = re.sub(r"^[-+*/]+|[-+*/(]+$", "", e)
@@ -256,9 +260,10 @@ class Majordome:
     def outil_pour(self, q):
         """L'appli XIII dont le nom ou la description couvre le mieux ce qu'on veut faire : au moins deux mots, ou le verbe."""
         from .outils_gustave import applis
-        M = [m for m in mots(q) if m not in ("veux", "faire", "voir", "utiliser", "avoir")]; R = []
-        for i, nom, d in applis():
-            T = mots(nom + " " + d); k = sum(any(x == y or len(x) > 4 and len(y) > 4 and x[:5] == y[:5] for y in T) for x in M)
+        M = [m for m in mots(q) if m not in ("veux", "faire", "voir", "utiliser", "avoir", "truc", "outil", "gerer")]; R = []; A = [(i, nom, d, mots(nom + " " + d)) for i, nom, d in applis()]
+        ici = lambda x, T: any(x == y or len(x) > 4 and len(y) > 4 and x[:5] == y[:5] for y in T); rares = {x for x in M if 0 < sum(ici(x, T) for _i, _n, _d, T in A) <= 2 and len(x) > 4}
+        for i, nom, d, T in A:
+            k = sum(1 + (x in rares) for x in M if ici(x, T))
             if k and (k >= 2 or k == len(M)) and i.startswith(("xiii-", "suite:")): R.append((-k, len(T), i, nom, d))
         return min(R)[2:] if R else None
 
@@ -293,6 +298,7 @@ class Majordome:
         if re.fullmatch(r"(?:annule|defais|remets)(?: ca| tout| comme avant|(?:[- ]les)? comme (?:avant|c'etait))*(?: ce que tu (?:viens de faire|as fait))?|annule (?:le|la) (?:dernier|derniere|deplacement|renommage).*", p1) and self.journal: return self.g_defaire()
         if OUI.match(p0) and len(p0) < 20: return "C'est déjà fait." if self.recap and der else "D'accord. Qu'est-ce que je fais ?"
 
+        if self.journal and re.search(r"\b(?:remets|remettre|rends|reviens|retrouve|restaure)\w*\b.*\b(?:anciens?|avant|origine|originaux|d'origine|precedents?)\b", p): return self.g_defaire()
         if self.journal and der in ("supprimer", "deplacer", "renommer", "ranger") and re.match(r"(?:mince|zut|oups|merde|ah|finalement|en fait|attends)?[ ,!]*(?:remets|remettre|recupere[rz]?|restaure[rz]?|rends)(?:[- ](?:le|la|les|moi))?\b", p) and len(W) < 7 and not s("dans"): return self.g_defaire()
         if re.match(r"(?:repete|redis|tu peux repeter|comment|quoi|pardon)(?:[- ](?:le|moi|ca))?$", p1) and self.recap: return self.recap
         m = re.match(r"et (?:aussi )?(.+?)(?: aussi)?$", p0.strip(" ?!."))                       # « et la facture ? » : même geste, autre fichier
@@ -312,7 +318,7 @@ class Majordome:
             if der == "lister" and F.dossier_dit(x): return self.g_lister(x)
             if re.search(r"tache|a faire", m.group(1)): return self.g_taches()
             if re.search(r"agenda|rendez|rdv", m.group(1)) or (der in ("agenda", "taches") and quand(x)[0]): return self.g_agenda(x)
-        if self.dernier.get("image") and re.match(r"(?:refai[st]|recommence|change|plutot|mets|modifie|et|la meme|le meme)(?:[- ](?:le|la|en))?\b", p) and not s("fichier|dossier"): return self.g_image(self.dernier["image"] + ", " + re.sub(r"(?i)^(?:refais|recommence|change|plutôt|mets|modifie|et|la même|le même)(?:[- ](?:le|la))?\s*(?:,|mais)?\s*", "", o))
+        if self.dernier.get("image") and re.match(r"(?:refai[st]|recommence|change|plutot|mets|modifie|et|la meme|le meme|ajoute|rajoute|enleve|retire|sans|avec)(?:[- ](?:le|la|en))?\b", p) and der == "image" and not s("fichier|dossier|tache|agenda|note"): return self.g_image(self.dernier["image"] + ", " + re.sub(r"(?i)^(?:refais|recommence|change|plutôt|mets|modifie|et|la même|le même|ajoute|rajoute)(?:[- ](?:le|la))?\s*(?:,|mais)?\s*", "", re.sub(r"(?i)^(?:enlève|enleve|retire) ", "sans ", o)))
         if re.fullmatch(r"(?:arrete|coupe|stoppe|eteins|ferme)(?:[- ](?:le|la|ca))?(?: le melangeur| l'atem)?", p1) and (der == "melangeur" or "melangeur" in p1 or "atem" in p1): return self.g_melangeur("arreter")
 
         if re.search(r"^(?:%s) (?:pas|rien|plus rien)\b" % SUPPRIME, p): return "D'accord, je ne supprime rien."
@@ -355,10 +361,10 @@ class Majordome:
             n = re.search(r"\b(\d{1,3})\b", p)
             if s("coupe|coupes|couper|mute|muet|chut|eteins"): return self.g_reglage("volume", "0")
             if n and r(r"(?:mets|met|regle|baisse|monte|augmente|diminue|volume|son|passe|le|remets)"): return self.g_reglage("volume", n.group(1))
-            if s("baisse|baisser|diminue\\w*|moins fort"): return self.g_reglage("volume", "-20")
-            if s("monte|monter|augmente\\w*|plus fort"): return self.g_reglage("volume", "+20")
             if s("moitie"): return self.g_reglage("volume", "50")
             if s("fond|max\\w*"): return self.g_reglage("volume", "100")
+            if s("baisse|baisser|diminue\\w*|moins fort"): return self.g_reglage("volume", "-20")
+            if s("monte|monter|augmente\\w*|plus fort"): return self.g_reglage("volume", "+20")
             if s("remets|retablis|reactive"): return self.g_reglage("volume", "50")
         if s("luminosite|lumiere de l'ecran|l'ecran") and not s("quelle|quel|comment|pourquoi|moniteur|camera") and s("luminosite|baisse|monte|augmente|diminue"):
             n = re.search(r"\b(\d{1,3})\b", p); return self.g_reglage("luminosite", n.group(1) if n else "100" if s("fond|max\\w*") else "-25" if s("baisse|diminue|moins") else "+25" if s("monte|augmente|plus") else "5" if s("min\\w*") else "70")
@@ -376,6 +382,11 @@ class Majordome:
             k = "a" if m.group("a") else "b"; x = re.sub(r"(?i)^(?:un |une |des |le |la |les |du )", "", o[m.start(k):m.end(k)]).strip(); site = m.group("s") or m.group("s2")
             u = {"youtube": "https://www.youtube.com/results?search_query=", "vimeo": "https://vimeo.com/search?q=", "wikipedia": "https://fr.wikipedia.org/w/index.php?search=", "github": "https://github.com/search?q="}.get(site, "https://www.google.com/search?q=") + urllib.parse.quote_plus(x)
             self.note("web"); return self.dire(self.suite(self.faire("ouvrir", libre=True, cible=u), "J'ouvre la recherche « %s » sur %s." % (x, {"youtube": "YouTube", "vimeo": "Vimeo", "wikipedia": "Wikipédia", "github": "GitHub"}.get(site, "Google"))))
+        from . import fiches_tournage as T
+        m = re.match(r"(?:je (?:veux|voudrais|dois|cherche a)|j'aimerais|j'ai envie de|il faut que je|comment (?:je|j'|on|faire pour|puis-je)|il me faut|(?=(?:converti|compress|sous-?titr|synchronis|chronometr|dict|mesur|calibr|scann|diffus|stream)\w*))\s*(.+?)(?:,? (?:t'as|tu as|y a|il y a|tu connais) (?:un|une|quoi|quelque).*)?$", p1)
+        if m and re.match(r"\w+(?:er|ir|re|e|is|ts?)\b", m.group(1)) and not re.search(r"\b\d", p) and not T.fiche(o) and not s("filmer|cadrer|eclairer|monter|tourner|regler|choisir|savoir|apprendre|ecrire|dessiner|supprimer|deplacer|renommer|ranger") and not self.fichier_dit(o):
+            a = self.outil_pour(o[m.start(1):m.end(1)])
+            if a: self.note("aide"); self.attente = {"geste": "ouvrir", "manque": "quoi", "args": {"defaut": a[0]}}; return self.dire("**%s** est fait pour ça : %s. Je l'ouvre ?" % (a[1], a[2].split(" | ")[0].strip().rstrip(".")))
         m = re.match(r"(?:j'ai quoi|(?:il )?y a quoi|quel(?:le)? (?:outil|appli\w*|logiciel)|avec quoi (?:je peux|on peut)|(?:est-ce qu'il )?y a (?:un outil|une appli|un truc)|t'as (?:un outil|un truc|une appli)|(?:je veux |je voudrais |j'aimerais )?voir)\s+(?:pour |qui |je prends pour |j'utilise pour )?(.+)$", p1)
         if m and not self.cibles(o[m.start(1):m.end(1)])[0] and not dd_(o):
             a = self.outil_pour(o[m.start(1):m.end(1)])
@@ -425,6 +436,11 @@ class Majordome:
             x = plat(m.group(1)); z = texte.strip(" .!")[-len(x.strip(" .!")):]; v0, _sep, r0 = z.partition(" "); pv = plat(v0)
             v0 = {"fasse": "faire", "aille": "aller", "prenne": "prendre", "voie": "voir", "vienne": "venir", "mette": "mettre", "rende": "rendre", "finisse": "finir", "reponde": "répondre", "lise": "lire", "ecrive": "écrire", "achete": "acheter", "appelle": "appeler", "rappelle": "rappeler", "sois": "être", "recupere": "récupérer", "prepare": "préparer"}.get(pv) or (v0 + "r" if pv.endswith("e") and not pv.endswith("re") else v0)
             d0 = quand(texte[:len(texte.strip()) - len(z)])[0]; d, h, _f, y = quand(re.sub(r"(?i)\s*,?\s+(?:et|mais|donc|car)\s+(?:je|j['’]|on|ça|c['’]).*$", "", v0 + " " + r0)); d = d or d0; return self.g_ajouter_tache(y, d.isoformat() if d else "")
+        m = re.match(r"(.+?)\s*,?\s+(?:ca |c'est |il |elle |on )?(?:peut|peuvent|va|vont|devra|doit|attendra)?\s*(?:attendre|attendra|reporte\w*|repouss\w*|decale\w*|pas avant|plus tard|plutot|finalement)\s*(?:a |au |pour |jusqu'a )?(.+)$", p)
+        if m and quand(o[m.start(2):])[0] and not self.rdv(o[:m.end(1)]) and self.tache(o[:m.end(1)]):
+            x = self.tache(o[:m.end(1)]); d = quand(o[m.start(2):])[0]; r_ = self.faire("modifier_tache", titre=x["titre"], echeance=d.isoformat()); return self.dire(self.suite(r_, "**%s** est maintenant pour %s." % (x["titre"], dire_date(d))))
+        m = re.match(r"(?:urgent|important|a faire|to-?do|rappel|penser a|pense-bete)\s*(?::|,)?\s+(?=\S)", p)
+        if m and not q: d, h, _f, t = quand(o[m.end():]); return self.g_ajouter_tache(t, d.isoformat() if d else "")
         m = re.match(r"(?:%s)\s+(?:la |ma )?tache\s+(.+?)\s+(?:a|au|pour)\s+(.+)$" % DECALE, p)
         if m and quand(o[m.start(2):])[0]:
             x = self.tache(o[m.start(1):m.end(1)]); d = quand(o[m.start(2):])[0]
@@ -463,7 +479,7 @@ class Majordome:
         if not m and d and h and not q and r(r"(?:un |une |le |la )?(?:%s)\b" % RDV): return self.g_ajouter_rdv(t, quand=o)
         if d and (m or r(r"(?:j'ai |on a |je )(?:un |une |rendez|tourne)")) and not q and not s("dossier|fichier") and (h or s(RDV) or s("agenda|calendrier|planning")):
             t = quand(o[m.end():] if m else re.sub(r"(?i)^(?:j'ai|on a)\s+", "", o))[3]; return self.g_ajouter_rdv(t, quand=o)
-        if re.search(r"\b(?:agenda|planning|rendez[- ]?vous|rdv|emploi du temps|(?:qu'est-ce que|c'est quoi|quoi|que).{0,18}(?:prevu|au programme|demain|aujourd'hui|cette semaine|ce week-?end)|j'ai (?:quoi|un truc|des trucs|quelque chose)|(?:suis[- ]je|je suis) (?:libre|dispo\w*|occupee?))\b", p) and (d or s("agenda|planning|rendez[- ]?vous|rdv|semaine|emploi du temps")) and not r("ecri|ajoute|cree|comment"): return self.g_agenda(o)
+        if re.search(r"\b(?:agenda|planning|rendez[- ]?vous|rdv|emploi du temps|(?:qu'est-ce que|c'est quoi|quoi|que).{0,18}(?:prevu|au programme|demain|aujourd'hui|cette semaine|ce week-?end)|j'ai (?:quoi|un truc|des trucs|quelque chose)|(?:commence|attaque|finis|termine) a quelle heure|a quelle heure (?:je|on|est-ce que je) (?:commence|attaque|finis|termine)|(?:suis[- ]je|je suis) (?:libre|dispo\w*|occupee?))\b", p) and (d or s("agenda|planning|rendez[- ]?vous|rdv|semaine|emploi du temps")) and not r("ecri|ajoute|cree|comment"): return self.g_agenda(o)
 
         # fichiers
         g = F.genre(p); dd = self.dossier_nomme(o)
@@ -521,6 +537,9 @@ class Majordome:
             if c: return c
         if not s("combien de temps") and re.search(r"\bcombien (?:de |j'ai de |y a de |d')|\bcombien j'ai", p) and g and not self.fichier_dit(o) and not s("faire|dure|coute|poids|pese"): return self.g_compter(o)
         if g and re.match(r"(?:est-ce que )?j'ai (?:de la |des |du |encore des )", p) and q and not self.fichier_dit(o): return self.g_compter(o)
+        if re.search(r"\b(?:quels?|quelles?|qu'est-ce qui|les|mes)\b.*\b(?:prennent|prend|occupent?) (?:le plus|beaucoup|trop|toute?) |\bles plus (?:gros|grosses|lourds?|lourdes?)\b", p) and s("place|espace|fichiers?|videos?|photos?|dossiers?") and not SUPPR_OUVRE.match(p):
+            L = sorted(F.fichiers(dd, g) if dd else F.fichiers(F.MAISON, g, True), key=os.path.getsize, reverse=True)[:5]; self.faire("chercher_fichiers", motif="*"); self.note("chercher", fichiers=L)
+            return self.dire("Les plus gros :\n" + "\n".join("- **%s** (%s), %s" % (os.path.basename(x), S.humain(os.path.getsize(x)), self.dans(os.path.dirname(x))) for x in L)) if L else self.dire("Il n'y a aucun fichier.")
         if (g or s("fichiers?|telechargements?")) and re.search(r"\b(?:plus (?:gros|lourd|grand|petit|recent|ancien|vieu?x|vieille|leger)\w*|derni(?:er|ere)s?)\b", p) and not (SUPPR_OUVRE.match(p)): return self.g_extreme(o)
         m = re.match(r"(?:j'ai besoin|j'aurais besoin) (?:de |du |d')(?:l'|la |un |une |le )?(.{3,40})$", p1)
         if m and self.appli(o[m.start(1):m.end(1)]): return self.g_ouvrir(o[m.start(1):m.end(1)])
@@ -577,7 +596,7 @@ class Majordome:
             from . import conversions as CV
             r = CV.convertir(re.sub(r"^(?:converti[srt]|convertir|combien (?:font|fait)|ca fait combien|c'est combien)\s+", "", p1))
             if r: return self.dire(r[0])
-        if re.search(r"\b(?:combien|total|en tout|calcule|calculer|ca fait|egal|resultat|font)\b", p) or re.fullmatch(r"(?:[\d\s.,+*/x()%€-]|divise par|multiplie par|fois|plus|moins|euros?)+=?", p1):
+        if re.search(r"\d+ \w+ a \d+(?:[.,]\d+)? ?(?:euros?|€|du |de l'|par |le |la |chacun|piece)|\b(?:combien|total|en tout|calcule|calculer|ca fait|egal|resultat|font)\b", p) or re.fullmatch(r"(?:[\d\s.,+*/x()%€-]|divise par|multiplie par|fois|plus|moins|euros?)+=?", p1):
             e = operation(p)
             u = re.search(r"\b(secondes?|minutes?|min)\b.*\bcombien (?:de |d')(minutes?|heures?)\b", p)
             if e and u and u.group(1)[:3] != u.group(2)[:3]: v = calculer(e) / (60 if (u.group(1)[0], u.group(2)[0]) != ("s", "h") else 3600); return self.dire("%s %s, soit **%s %s**." % (joli(calculer(e)), u.group(1).rstrip("s") + "s", joli(v), u.group(2).rstrip("s") + ("s" if v >= 2 else "")))
@@ -623,7 +642,7 @@ class Majordome:
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); return self.finir(self.honnete(texte, r))
 
-    PRETEND = re.compile(r"\b(?:c'est (?:fait|note|envoye|enregistre|supprime|cree|programme|ajoute|regle)|j'ai (?:bien |deja )?(?:cree|supprime|deplace|copie|ajoute|renomme|envoye|enregistre|modifie|note|programme|ouvert|lance|duplique|range)|je (?:vais|viens de) (?:le |la |les |te )?(?:creer|supprimer|deplacer|copier|ajouter|renommer|envoyer|ouvrir|lancer|dupliquer|prevenir|rappeler|tenir))\b")
+    PRETEND = re.compile(r"\b(?:c'est (?:fait|note|envoye|enregistre|supprime|cree|programme|ajoute|regle)|j'ai (?:bien |deja )?(?:cree|supprime|deplace|copie|ajoute|renomme|envoye|enregistre|modifie|note|programme|ouvert|lance|duplique|range)|je (?:vais|viens de) (?:le |la |les |te )?(?:creer|supprimer|deplacer|copier|ajouter|renommer|envoyer|ouvrir|lancer|dupliquer|prevenir|rappeler|tenir)|on va (?:juste )?(?:revenir|remettre|le faire)|voici (?:l'image|«|la photo|le fichier|ton dossier))")
     def honnete(self, texte, r):
         """Ici, rien n'a été fait : le modèle n'a pas le droit de dire le contraire."""
         if not self.PRETEND.search(plat(r)[:160]) or re.search(r"\b(?:ecri|redige|traduis|corrige|reformule|sms|mail|message|texte|phrase|histoire|dialogue)", plat(texte)): return r
@@ -653,7 +672,7 @@ class Majordome:
         if isinstance(t, str): t = re.sub(r"(?i)\s+(?:qui (?:tra[iî]nent?|sont|est|restent?)|que j['’]ai)(?=\s|$)|\s+(?:inutiles?|dont j['’]ai plus besoin)", "", t)
         p = plat(t).strip(" .!?") if isinstance(t, str) else ""; fic = [x for x in self.dernier.get("fichiers") or [] if os.path.exists(x)]
         if isinstance(t, list): return t, None, True
-        if (not p or re.fullmatch(r"(?:le|la|les|ca|celui[- ]?(?:ci|la)|celle[- ]?(?:ci|la)|ceux[- ]?(?:ci|la)|tout|tous|toutes|ce fichier|ces fichiers|ces (?:photos|videos)|cette (?:photo|video|note))(?: tous| toutes)?", p)) and fic: return fic, None, len(fic) == 1 or not re.fullmatch(r"le|la|ca|celui.*|celle.*|(?:ce|cette) .*", p)
+        if (not p or re.fullmatch(r"(?:le|la|les|ca|celui[- ]?(?:ci|la)|celle[- ]?(?:ci|la)|ceux[- ]?(?:ci|la)|tout|tous|toutes|ce (?:fichier|dossier|document|truc)|ces fichiers|ces (?:photos|videos)|cette (?:photo|video|note))(?: tous| toutes)?", p)) and fic: return fic, None, len(fic) == 1 or not re.fullmatch(r"le|la|ca|celui.*|celle.*|(?:ce|cette) .*", p)
         m = re.search(r"\b(?:sauf|excepte|hormis|a part|mais pas)\s+(.+)$", p)
         if m:
             tous, d, _s = self.cibles(t[:m.start()]); garder = self.cibles(t[m.start(1):])[0]
@@ -836,7 +855,10 @@ class Majordome:
             self.note("deplacer", fichiers=L)
             x = re.search(r"(?i)\s(?:du|de la|de l['’]|de|des)\s+(.+)$", quoi) if isinstance(quoi, str) else None; n = x and nu(x.group(1)).capitalize()
             return self.demande(("Quel nom pour le dossier ?" if "dossier" in plat(ou) else "Je le mets dans quel dossier ?") + (" « %s » ?" % n if n and "dossier" in plat(ou) else ""), "deplacer", "ou", quoi=L, copie=copie, **({"defaut": n} if n and "dossier" in plat(ou) else {}))
-        neuf = re.sub(r"(?i)^(?:un |le |mon )?(?:nouveau )?dossier\s+(?:nommé |appelé |qui s'appelle )?", "", ou.strip(" «»\".!?")); m = re.match(r"(?i)\s*(?:un |le |mon )?(?:nouveau )?dossier\s+(?:nommé |appelé |qui s'appelle )?(.+?)\s+(?:sur|dans)\s+(.+)$", ou)
+        neuf = re.sub(r"(?i)^(?:un |le |mon )?(?:nouveau )?dossier\s+(?:nommé |appelé |qui s'appelle )?", "", ou.strip(" «»\".!?"))
+        if "/" in ou and not os.path.isabs(ou):                      # « Documents/Clients »
+            a, _s, b = ou.strip(" .!?").partition("/"); ou = os.path.join(F.dossier_dit(a) or os.path.join(F.MAISON, nu(a)), b)
+        m = re.match(r"(?i)\s*(?:un |le |mon )?(?:nouveau )?dossier\s+(?:nommé |appelé |qui s'appelle )?(.+?)\s+(?:sur|dans)\s+(.+)$", ou)
         if m and F.dossier_dit(m.group(2)): ou = os.path.join(F.dossier_dit(m.group(2)), nu(m.group(1)))
         d = ou if os.path.isabs(ou) else F.dossier_dit(ou)
         if d == ou: pass
@@ -992,7 +1014,7 @@ class Majordome:
         """La note, le devis, le budget… dont parle la question, si le fichier existe vraiment."""
         for m in re.finditer(r"\b(?:(?:la|le|ma|mon|mes|les|l'|du|cette|ce)\s*)((?:note|fichier|devis|contrat|document|budget|facture|pdf|planning|feuille|scenario|script)\b[^,?!]*)|\b(\w[\w-]*\.(?:csv|txt|pdf|md|docx|odt))\b", plat(t)):
             k = 1 if m.group(1) else 2; x = re.split(r"(?i)\s*(?:,|\bet\b|\by a\b|\bil y\b)\s*", t[m.start(k):m.end(k)])[0]; L = F.trouver(x)
-            if L and (len(mots(x)) > 1 or len(L) == 1 or "." in x): return x
+            if L and (len(mots(x)) > 1 or len(L) == 1 or "." in x or re.match("notes?$", plat(x).strip())): return x
         return None
 
     def rdv(self, t):
