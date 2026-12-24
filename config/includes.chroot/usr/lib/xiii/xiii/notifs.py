@@ -27,6 +27,13 @@ def historique(jours=7):
     except Exception: return []
     return [x for x in L if time.time() - x.get("t", 0) < jours * 86400]
 
+def projet_de(titre, corps):
+    """Projet cité par la notification (le nom le plus long gagne : « Clip Alpha 2 » avant « Clip Alpha »), sinon vide."""
+    import re
+    from . import projets
+    t = " %s " % re.sub(r"[\W_]+", " ", "%s %s" % (titre or "", re.sub(r"<[^>]+>", "", corps or ""))).lower()
+    return next((p for p in sorted(projets.liste(), key=len, reverse=True) if len(p) > 2 and " %s " % re.sub(r"[\W_]+", " ", p).strip().lower() in t), "")
+
 def historiser(app, titre, corps, icone):
     import time
     from . import config
@@ -43,6 +50,7 @@ class Notification:
         self.actions = [(actions[i], actions[i + 1]) for i in range(0, len(actions) - 1, 2)]
         self.hints = hints; self.delai = delai; self.heure = time.time()
         self.urgence = int(hints.get("urgency", 1)) if isinstance(hints.get("urgency", 1), int) else 1
+        self.projet = projet_de(titre, corps)
         self.pixbuf = None
         data = hints.get("image-data") or hints.get("image_data") or hints.get("icon_data")
         if data:

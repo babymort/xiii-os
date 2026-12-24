@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <wayland-server-core.h>
 #include <wlr/types/wlr_output_layout.h>
 #include "config/rcxml.h"
@@ -31,6 +32,7 @@ struct etat {
 	int bureau;               /* bureaux propres à chaque écran : bureau (0…) de la fenêtre sur son écran secondaire */
 	struct output *ecran;     /* écran secondaire où ce bureau s'applique */
 	bool cachee;              /* cachée parce que son écran affiche un autre bureau */
+	int l0, h0;               /* taille à l'ouverture : reconnaît la même sorte de fenêtre la fois suivante */
 };
 
 static struct wl_list etats;
@@ -44,6 +46,8 @@ static struct server *serveur;
 static void scene_signal_init(struct server *server);
 static void groupes_ecrire(void);
 static void ecran_reveler(struct view *view);
+static void places_ecrire(void);
+static void place_retenir(struct view *view);
 
 static void
 init(struct server *server)
@@ -97,6 +101,7 @@ xiii_bureau_oubliee(struct view *view)
 	struct etat *e = etat_de(view, false);
 	if (e) {
 		bool groupe = e->groupe;
+		places_ecrire();
 		wl_list_remove(&e->link);
 		free(e);
 		if (groupe) {
@@ -105,6 +110,180 @@ xiii_bureau_oubliee(struct view *view)
 	}
 	if (scene_active == view) {
 		scene_active = NULL;
+	}
+}
+
+/* ------------------------------------------------------------------ fenêtres qui retrouvent leur place
+ * ~/.local/state/xiii/places, une ligne par sorte de fenêtre, la plus récente d'abord :
+ *     app_id <TAB> largeur et hauteur à l'ouverture <TAB> x <TAB> y <TAB> largeur <TAB> hauteur <TAB> agrandie(0/1)
+ * La taille à l'ouverture distingue la fenêtre principale d'une appli de ses petites fenêtres (demande de nom, réglages). */
+#define PLACES_MAX 200
+static struct place {
+	char app[96];
+	int l0, h0;
+	struct wlr_box g;
+	int max;
+} places[PLACES_MAX];
+static int n_places;
+static bool places_changees;
+
+static bool
+places_chemin(char *buf, size_t n)
+{
+	const char *etat = getenv("XDG_STATE_HOME"), *maison = getenv("HOME");
+	if (etat && *etat) {
+		snprintf(buf, n, "%s/xiii", etat);
+	} else if (maison && *maison) {
+		snprintf(buf, n, "%s/.local/state/xiii", maison);
+	} else {
+		return false;
+	}
+	mkdir(buf, 0700);
+	size_t k = strlen(buf);
+	snprintf(buf + k, n - k, "/places");
+	return true;
+}
+
+static void
+places_lire(void)
+{
+	char chemin[512], ligne[256];
+	n_places = 0;
+	FILE *f = places_chemin(chemin, sizeof(chemin)) ? fopen(chemin, "r") : NULL;
+	if (!f) {
+		return;
+	}
+	while (n_places < PLACES_MAX && fgets(ligne, sizeof(ligne), f)) {
+		struct place p = {0};
+		if (sscanf(ligne, "%95[^\t]\t%d\t%d\t%d\t%d\t%d\t%d\t%d", p.app, &p.l0, &p.h0,
+				&p.g.x, &p.g.y, &p.g.width, &p.g.height, &p.max) == 8
+				&& p.g.width > 0 && p.g.height > 0) {
+			places[n_places++] = p;
+		}
+	}
+	fclose(f);
+}
+
+static void
+places_ecrire(void)
+{
+	char chemin[512], tmp[520];
+	if (!places_changees || !places_chemin(chemin, sizeof(chemin))) {
+		return;
+	}
+	places_changees = false;
+	snprintf(tmp, sizeof(tmp), "%s.tmp", chemin);
+	FILE *f = fopen(tmp, "w");
+	if (!f) {
+		return;
+	}
+	for (int i = 0; i < n_places; i++) {
+		struct place *p = &places[i];
+		fprintf(f, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", p->app, p->l0, p->h0,
+			p->g.x, p->g.y, p->g.width, p->g.height, p->max);
+	}
+	fclose(f);
+	rename(tmp, chemin);
+}
+
+/* même appli, et même taille à l'ouverture (ou taille laissée la dernière fois, pour les applis qui la retiennent seules) */
+static struct place *
+place_de(const char *app, int l0, int h0)
+{
+	for (int i = 0; i < n_places; i++) {
+		struct place *p = &places[i];
+		if (!strcmp(p->app, app) && ((abs(p->l0 - l0) < 6 && abs(p->h0 - h0) < 6)
+				|| (abs(p->g.width - l0) < 6 && abs(p->g.height - h0) < 6))) {
+			return p;
+		}
+	}
+	return NULL;
+}
+
+/* les fenêtres filles suivent leur parente, celles de X11 se placent elles-mêmes, la Scène a ses propres positions */
+static const char *
+place_app(struct view *view)
+{
+	const char *app = view_get_string_prop(view, "app_id");
+	if (!rc.xiii_places || scene || view->type != LAB_XDG_SHELL_VIEW || view_get_root(view) != view
+			|| !app || !*app || strlen(app) > 95 || strchr(app, '\t') || strchr(app, '\n')) {
+		return NULL;
+	}
+	return app;
+}
+
+static void
+place_retenir(struct view *view)
+{
+	struct etat *e = etat_de(view, false);
+	if (!e || !e->l0 || !view->mapped || !view->been_mapped || view->minimized || view->fullscreen
+			|| view_is_tiled(view) || (view->maximized != VIEW_AXIS_NONE && view->maximized != VIEW_AXIS_BOTH)) {
+		return;
+	}
+	const char *app = place_app(view);
+	if (!app) {
+		return;
+	}
+	struct place p = { .l0 = e->l0, .h0 = e->h0, .max = view->maximized == VIEW_AXIS_BOTH };
+	p.g = p.max ? view->natural_geometry : view->current;
+	if (p.g.width < 1 || p.g.height < 1) {
+		return;
+	}
+	snprintf(p.app, sizeof(p.app), "%s", app);
+	struct place *q = place_de(app, e->l0, e->h0);
+	if (!q) {
+		q = &places[n_places < PLACES_MAX ? n_places++ : PLACES_MAX - 1];
+	}
+	memmove(places + 1, places, (size_t)(q - places) * sizeof(*q));
+	places[0] = p;
+	places_changees = true;
+}
+
+void
+xiii_place_retrouver(struct view *view)
+{
+	if (view->been_mapped) {
+		return;
+	}
+	places_ecrire();
+	places_lire();        /* relu à chaque fenêtre : effacer le fichier suffit à tout oublier */
+	const char *app = place_app(view);
+	struct etat *e = app ? etat_de(view, true) : NULL;
+	if (!e) {
+		return;
+	}
+	e->l0 = view->pending.width;
+	e->h0 = view->pending.height;
+	struct place *p = place_de(app, e->l0, e->h0);
+	if (!p || !view_is_floating(view)) {
+		return;
+	}
+	e->l0 = p->l0;
+	e->h0 = p->h0;
+	struct view *v;
+	wl_list_for_each(v, &view->server->views, link) {
+		struct etat *a = v != view && v->mapped ? etat_de(v, false) : NULL;
+		if (a && a->l0 == e->l0 && a->h0 == e->h0 && !strcmp(view_get_string_prop(v, "app_id"), app)) {
+			return;      /* deuxième fenêtre de la même sorte : elle ne doit pas recouvrir la première */
+		}
+	}
+	/* l'écran a pu être débranché : la barre de titre doit rester attrapable */
+	struct wlr_box g = p->g;
+	struct output *o = output_nearest_to(view->server, g.x + g.width / 2, g.y + 20);
+	if (!output_is_usable(o)) {
+		return;
+	}
+	struct wlr_box u = output_usable_area_in_layout_coords(o);
+	g.width = g.width < u.width ? g.width : u.width;
+	g.height = g.height < u.height ? g.height : u.height;
+	int visible = (g.x + g.width < u.x + u.width ? g.x + g.width : u.x + u.width) - (g.x > u.x ? g.x : u.x);
+	if (visible < 120 || g.y < u.y || g.y > u.y + u.height - 60) {
+		return;
+	}
+	int agrandie = p->max;
+	view_move_resize(view, g);
+	if (agrandie) {
+		view_maximize(view, VIEW_AXIS_BOTH, /*store_natural_geometry*/ true);
 	}
 }
 
@@ -839,6 +1018,7 @@ xiii_ecran_maj(struct view *view)
 {
 	init(view->server);
 	accroches_suivre(view);
+	place_retenir(view);
 	if (!view->mapped || !output_is_usable(view->output)) {
 		return;
 	}

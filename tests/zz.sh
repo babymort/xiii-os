@@ -1252,6 +1252,22 @@ for o2 in "plateau xiii-tally" "plateau xiii-timecode" "plateau xiii-pack-mumble
   else echo "OK        espace $1 › $2 : une seule fenêtre, l'outil dedans (voir espace-dans-$2.png)" >> $R; fi
   pkill -f "from xiii.espaces import"; pkill -f xiii.blackmagic; sleep 0.5
 done
+echo "== Améliorations de l'existant" >> $R
+timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
+place_facturo() {          # position de la fenêtre FACTURO, lue auprès de labwc-XIII
+  P5=${XDG_RUNTIME_DIR:-/tmp}; A5=$(cat $P5/xiii-scene 2>/dev/null || echo 0); echo g > $P5/xiii-scene; pkill -USR1 -x labwc; sleep 0.4; echo "$A5" > $P5/xiii-scene
+  python3 -c "import json; print(next(('%d,%d' % (f['x'], f['y']) for f in json.load(open('$P5/xiii-fenetres.json')) if f['app_id'] == 'fr.xiii.facturo'), ''))" 2>/dev/null; }
+xiii-facturo >/dev/null 2>&1 & sleep 3; pkill -f "from xiii.facturo import"; sleep 1
+PL=${XDG_STATE_HOME:-$HOME/.local/state}/xiii/places
+python3 - "$PL" <<'PY'
+import sys
+L = [l.split("\t") for l in open(sys.argv[1])] if __import__("os").path.exists(sys.argv[1]) else []
+for l in L:
+    if l[0] == "fr.xiii.facturo": l[3:5] = ["61", "93"]; l[7] = "0\n"
+open(sys.argv[1], "w").write("".join("\t".join(l) for l in L))
+PY
+xiii-facturo >/dev/null 2>&1 & sleep 3; P6=$(place_facturo); pkill -f "from xiii.facturo import"
+[ "$P6" = 61,93 ] && echo "OK        une fenêtre se rouvre là où on l'avait laissée" >> $R || echo "ÉCHEC     fenêtre rouverte en « $P6 » au lieu de 61,93" >> $R
 for e in organisation echanges image video documents entretien jeux suite ailleurs; do
   xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R

@@ -96,7 +96,7 @@ class Calculatrice(Gtk.Application):
         r = boite(False, 0)
         g = boite(True, 8, hexpand=True, margin_start=16, margin_end=16, margin_top=12, margin_bottom=16)
         h = boite(False, 6)
-        self.modes = Gtk.DropDown.new_from_strings(["Standard", "Scientifique", "Programmeur", "Conversions", "Graphiques"]); self.modes.connect("notify::selected", self.changer_mode)
+        self.modes = Gtk.DropDown.new_from_strings(["Standard", "Scientifique", "Programmeur", "Conversions", "Graphiques", "Production"]); self.modes.connect("notify::selected", self.changer_mode)
         h.append(self.modes)
         self.b_deg = Gtk.ToggleButton(label="DEG"); self.b_deg.set_active(True); self.b_deg.set_tooltip_text("Degrés / radians")
         self.b_deg.connect("toggled", lambda b: (setattr(self, "degres", b.get_active()), b.set_label("DEG" if b.get_active() else "RAD"), self.calculer(apercu=True)))
@@ -117,11 +117,12 @@ class Calculatrice(Gtk.Application):
         self.construire_clavier(); w.present(); self.e.grab_focus()
 
     def changer_mode(self, d, _p):
-        self.mode = ["standard", "scientifique", "programmeur", "conversions", "graphiques"][d.get_selected()]
+        self.mode = ["standard", "scientifique", "programmeur", "conversions", "graphiques", "production"][d.get_selected()]
         self.b_deg.set_visible(self.mode == "scientifique")
-        conv = self.mode in ("conversions", "graphiques"); self.grille.set_visible(not conv); self.conv.set_visible(conv)
+        conv = self.mode in ("conversions", "graphiques", "production"); self.grille.set_visible(not conv); self.conv.set_visible(conv)
         self.e.set_visible(not conv); self.l.set_visible(not conv)
         if self.mode == "graphiques": self.construire_graphiques()
+        elif self.mode == "production": self.construire_production()
         elif conv: self.construire_conversions()
         else: self.construire_clavier()
         self.calculer(apercu=True)
@@ -173,7 +174,7 @@ class Calculatrice(Gtk.Application):
 
     def calculer(self, apercu=False):
         t = self.e.get_text().strip()
-        if self.mode == "conversions": return
+        if self.mode in ("conversions", "graphiques", "production"): return
         if not t: self.l.set_text("0"); self.maj_bases(0); return
         try:
             if self.mode == "programmeur": r = self.valeur_prog(); aff = self.ecrire_base(r) if self.base != 10 else joli(r); self.maj_bases(r)
@@ -230,6 +231,39 @@ class Calculatrice(Gtk.Application):
                 b.connect("clicked", lambda _b, x=x: Gdk.Display.get_default().get_clipboard().set_text(x.split(" = ")[-1].split(" (")[0])); res.append(b)
             if e.get_text().strip() and not L: res.append(U["label"]("Unité non reconnue", "attenue"))
         e.connect("changed", maj); GLib.idle_add(lambda: (e.grab_focus(), False)[1])
+
+    def construire_production(self):
+        from . import calculs_prod as P
+        U = self.U; U["vider"](self.conv); corps = U["boite"](True, 14); sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); sc.set_child(corps); self.conv.append(sc)
+        def carte(titre, champs, calcul):
+            """champs : [(libellé, valeur de départ | [choix])] ; calcul(valeurs) → texte, refait à chaque frappe."""
+            c = U["boite"](True, 8, "carte"); c.append(U["label"](titre, "gras")); g = Gtk.Grid(column_spacing=10, row_spacing=6); c.append(g); W = []
+            for i, (n, d) in enumerate(champs):
+                w = Gtk.DropDown.new_from_strings(d) if isinstance(d, list) else Gtk.Entry(text=str(d), width_chars=9); w.set_hexpand(True); w.update_property([Gtk.AccessibleProperty.LABEL], [n])
+                g.attach(U["label"](n, "petit", "attenue", xalign=0), i % 2, i // 2 * 2, 1, 1); g.attach(w, i % 2, i // 2 * 2 + 1, 1, 1); W.append(w)
+            r = U["label"]("", "gras", wrap=True, xalign=0, selectable=True); c.append(r)
+            def maj(*_):
+                try: r.set_text(calcul([w.get_selected() if isinstance(w, Gtk.DropDown) else w.get_text() for w in W]))
+                except (ValueError, ZeroDivisionError) as e: r.set_text(str(e) if "timecode" in str(e) else "Complétez les champs avec des nombres.")
+            for w in W: w.connect("notify::selected" if isinstance(w, Gtk.DropDown) else "changed", maj)
+            maj(); corps.append(c); return W
+        f = lambda t: float(t.replace(",", ".").replace(" ", ""))
+        def stockage(v):
+            m, cam, carte_ = f(v[1]) * 60, f(v[2]), f(v[3]); g = P.go(m, f(v[0]), cam)
+            return "%s au total, %s avec une copie de secours\n%d carte(s) de %s Go par caméra, une carte dure %s" % (P.taille(g), P.taille(g * 2), P.cartes(g / cam, carte_), v[3], P.hm(P.minutes(carte_, f(v[0]))))
+        W = carte("Stockage du tournage", [("Débit (Mbit/s)", "250"), ("Heures enregistrées par caméra", "3"), ("Caméras", "2"), ("Taille des cartes (Go)", "160")], stockage)
+        cx = Gtk.DropDown.new_from_strings(["Choisir un codec pour remplir le débit"] + ["%s : %s Mbit/s" % (n, ("%g" % d).replace(".", ",")) for n, d in P.CODECS]); W[0].get_parent().get_parent().insert_child_after(cx, W[0].get_parent().get_parent().get_first_child())
+        cx.connect("notify::selected", lambda d, _p: d.get_selected() and W[0].set_text(("%g" % P.CODECS[d.get_selected() - 1][1]).replace(".", ",")))
+        carte("Durée d'une copie", [("À copier (Go)", "500"), ("Vitesse réelle (Mo/s)", "250"), ("Vérification", ["Copie et relecture", "Copie seule"])], lambda v: "Environ %s" % P.hm(P.copie(f(v[0]), f(v[1]), v[2] == 0)))
+        B = list(P.BASES)
+        def tc(v):
+            b = B[v[3]]; a, c_ = P.tc_images(v[0], b), P.tc_images(v[2], b); n = a + c_ if v[1] == 0 else a - c_; return "%s  (%d images)" % (P.tc_texte(n, b), n)
+        tcw = carte("Timecode", [("Premier", "01:00:10:05"), ("Opération", ["plus", "moins (durée entre les deux)"]), ("Second", "00:02:30:00"), ("Images par seconde", B)], tc); tcw[3].set_selected(B.index("25"))
+        def ral(v): x, p, s = P.ralenti(f(v[0]), f(v[1]), f(v[2])); return ("Ralenti ×%.3g, vitesse %.3g %%, %.3g s à l'écran" % (x, p, s)).replace(".", ",")
+        carte("Ralenti", [("Tourné à (i/s)", "100"), ("Monté à (i/s)", "25"), ("Durée filmée (s)", "4")], ral)
+        carte("Batteries", [("Capacité d'une batterie (Wh)", "98"), ("Consommation (W)", "45"), ("Heures de tournage", "8")], lambda v: "%d batterie(s), marge de 15 %% comprise" % P.batteries(f(v[0]), f(v[1]), f(v[2])))
+        def lect(v): n, s = P.lecture(v[0], f(v[1])); return "%d mot(s), %d min %02d s à voix haute" % ((n,) + divmod(round(s), 60))
+        carte("Durée d'un texte lu", [("Texte (collez-le ici)", ""), ("Mots par minute", "150")], lect)
 
     def construire_graphiques(self):
         U = self.U; U["vider"](self.conv)

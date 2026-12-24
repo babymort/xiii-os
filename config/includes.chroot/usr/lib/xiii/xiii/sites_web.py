@@ -1,5 +1,6 @@
 # OS XIII — sites web épinglés dans la barre des tâches, comme des applis.
 #   xiii-site --epingler URL [NOM]   crée l'appli (icône du site, entrée de menu) et l'épingle à la barre
+#   … --compte NOM                 un autre compte du même site, avec sa propre session (« Gmail · Pro »)
 #   xiii-site --retirer ID           retire un site épinglé
 #   xiii-site URL                    ouvre le site dans sa propre fenêtre (session gardée : on reste connecté)
 # Chaque site a sa fenêtre, son icône dans la barre et ses notifications (ex. WhatsApp Web, Gmail, Slack).
@@ -12,7 +13,9 @@ APPS = os.path.expanduser("~/.local/share/applications")
 ICONES = os.path.expanduser("~/.local/share/xiii/sites")
 
 
-def ident(url):
+def ident(url, compte=""):
+    """Un compte de plus = une autre clé, donc une autre session et une autre icône."""
+    if compte: return ident(url) + "-" + (re.sub(r"[^a-z0-9]+", "-", compte.lower()).strip("-") or hashlib.sha1(compte.encode()).hexdigest()[:4])
     d = urllib.parse.urlparse(url).netloc.lower().removeprefix("www.")
     return "xiii-site-" + re.sub(r"[^a-z0-9]+", "-", d).strip("-")[:40] + "-" + hashlib.sha1(url.encode()).hexdigest()[:6]
 
@@ -49,14 +52,14 @@ def favicon(url, cle):
     return None
 
 
-def epingler(url, nom=None):
-    url = normaliser(url); cle = ident(url)
-    nom = nom or urllib.parse.urlparse(url).netloc.removeprefix("www.").split(".")[0].capitalize()
+def epingler(url, nom=None, compte=""):
+    compte = re.sub(r"[^\w .-]", "", compte).strip(); url = normaliser(url); cle = ident(url, compte)
+    nom = (nom or urllib.parse.urlparse(url).netloc.removeprefix("www.").split(".")[0].capitalize()) + (" · " + compte if compte else "")
     ic = favicon(url, cle) or "globe"
     os.makedirs(APPS, exist_ok=True)
     with open(os.path.join(APPS, cle + ".desktop"), "w") as f:
-        f.write("[Desktop Entry]\nType=Application\nName=%s\nComment=Site épinglé : %s\nExec=xiii-site %s\nIcon=%s\n"
-                "StartupWMClass=fr.xiii.%s\nCategories=Network;WebBrowser;\nX-XIII-Site=%s\n" % (nom, url, url, ic, cle.replace("-", "_"), url))
+        f.write("[Desktop Entry]\nType=Application\nName=%s\nComment=Site épinglé : %s\nExec=xiii-site %s%s\nIcon=%s\n"
+                "StartupWMClass=fr.xiii.%s\nCategories=Network;WebBrowser;\nX-XIII-Site=%s\n" % (nom, url, '--compte "%s" ' % compte if compte else "", url, ic, cle.replace("-", "_"), url))
     sys.path.insert(0, "/usr/lib/xiii")
     from xiii import config
     c = config.charger(); L = list(c.get("epingles", []))
@@ -77,12 +80,12 @@ def retirer(cle):
     config.modifier(epingles=[e for e in config.charger().get("epingles", []) if e != cle])
 
 
-def ouvrir(url):
+def ouvrir(url, compte=""):
     import gi
     gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0")
     from gi.repository import Gtk, Gio, GLib, WebKit
     from .appli import preparer
-    cle = ident(url); hote = urllib.parse.urlparse(url).netloc.removeprefix("www.")
+    cle = ident(url, compte); hote = urllib.parse.urlparse(url).netloc.removeprefix("www.")
     base = os.path.expanduser("~/.local/share/xiii/sites-donnees/" + cle)
     app = Gtk.Application(application_id="fr.xiii." + cle.replace("-", "_"), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
 
@@ -97,7 +100,7 @@ def ouvrir(url):
         st.set_user_agent_with_application_details("OS-XIII", "1.0")
 
         def titre(*_):
-            t = v.get_title() or hote; w.set_title(t)
+            t = v.get_title() or hote; w.set_title(t + (" · " + compte if compte else ""))
             m = re.match(r"\s*\((\d+)\)", t)                       # « (3) Messages » → pastille 3 sur l'icône de la barre
             try:
                 f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-badges.json")
@@ -136,8 +139,9 @@ def ouvrir(url):
 
 
 def main():
-    a = sys.argv[1:]
+    a = sys.argv[1:]; compte = ""
+    if "--compte" in a: i = a.index("--compte"); compte = a[i + 1]; del a[i:i + 2]
     if not a: print("xiii-site URL | --epingler URL [NOM] | --retirer ID"); sys.exit(2)
-    if a[0] == "--epingler": print(epingler(a[1], " ".join(a[2:]) or None))
+    if a[0] == "--epingler": print(epingler(a[1], " ".join(a[2:]) or None, compte))
     elif a[0] == "--retirer": retirer(a[1])
-    else: ouvrir(normaliser(a[0]))
+    else: ouvrir(normaliser(a[0]), compte)

@@ -78,7 +78,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
             c2 = dict(self.cfg); c2.update(kw); kw["fond"] = theme.fond_assorti(c2)
         acc_avant = self.cfg.get("accent")
         self.cfg = config.modifier(**kw)
-        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso", "fen_transparence_inactives"} & set(kw):
+        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso", "fen_transparence_inactives", "fen_memoire"} & set(kw):
             from . import labwc_xiii as LX
             if LX.present(): S.en_fond(LX.synchro, lambda *_: None, dict(self.cfg))
         if CLES_THEME & set(kw) or self.cfg.get("accent") != acc_avant:

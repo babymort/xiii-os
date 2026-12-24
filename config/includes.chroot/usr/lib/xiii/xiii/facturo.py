@@ -112,6 +112,49 @@ def depuis_deviso(d, P):
     return faites
 
 
+# ---------------------------------------------------------------- relances et export comptable
+def retard(f): return (datetime.date.today() - datetime.date.fromisoformat(f["echeance"])).days if statut(f) == "En retard" else 0
+
+
+def relance(d, f):
+    """(objet, texte) du prochain message : rappel, relance, puis mise en demeure, selon ce qui a déjà été envoyé."""
+    n = min(len(f.get("relances", [])), 2); e = d["emetteur"]; t = totaux(f); num = f["numero"]; du = euros(t["du"]); dern = (f.get("relances") or [{}])[-1].get("date", "")
+    objet = ("Facture %s : échéance dépassée", "Relance : facture %s", "Mise en demeure de payer : facture %s")[n] % num
+    corps = ("La facture %s du %s, arrivée à échéance le %s, apparaît encore impayée de notre côté pour %s.\n\nElle vous a peut-être échappé. Pouvez-vous me dire quand le virement partira ? S'il est déjà fait, ne tenez pas compte de ce message.",
+             "Sauf erreur de ma part, la facture %s du %s, échue le %s, reste due pour %s malgré mon message du {d}.\n\nMerci de la régler sous huit jours, ou de m'indiquer ce qui bloque.",
+             "La facture %s du %s, échue le %s, reste impayée pour %s malgré mes messages, le dernier daté du {d}.\n\nPar la présente, je vous mets en demeure de régler cette somme sous huit jours à compter de la réception de ce courrier.")[n]
+    corps = corps.replace("{d}", fr(dern)) % (num, fr(f["date"]), fr(f["echeance"]), du)
+    if n == 2 and e.get("penalites"): corps += "\n\n" + e["penalites"]
+    if e.get("iban"): corps += "\n\nIBAN : " + e["iban"]
+    return objet, "Bonjour,\n\n%s\n\nCordialement,\n%s" % (corps, e.get("nom", ""))
+
+
+def annees(d): return sorted({f["date"][:4] for f in d["factures"] if f.get("numero")} | {p["date"][:4] for f in d["factures"] if f.get("numero") for p in f.get("reglements", []) if p.get("date")}, reverse=True)
+
+
+def fec(d, annee, dossier):
+    """Ventes et encaissements de l'année au format FEC (18 colonnes de l'art. A47 A-1 du LPF, tabulations, virgule décimale).
+    Les achats, la paie et la banque n'y sont pas : c'est un fichier à importer par le comptable, pas la comptabilité entière."""
+    COL = "JournalCode JournalLib EcritureNum EcritureDate CompteNum CompteLib CompAuxNum CompAuxLib PieceRef PieceDate EcritureLib Debit Credit EcritureLet DateLet ValidDate Montantdevise Idevise".split()
+    j = lambda iso: iso.replace("-", ""); m = lambda x: ("%.2f" % x).replace(".", ","); net = lambda s: " ".join(str(s or "").split()); E = []
+    aux = lambda f: "C" + ("".join(c for c in net(f["client"].get("nom")).upper() if c.isalnum())[:12] or "DIVERS")
+    for f in d["factures"]:
+        if not f.get("numero"): continue
+        t = totaux(f); cl = net(f["client"].get("nom")) or "Client divers"; s = -1 if f["type"] == "avoir" and t["ttc"] > 0 else 1
+        if f["date"][:4] == str(annee):
+            L = [("411000", "Clients", aux(f), cl, s * t["ttc"]), ("419100", "Clients, acomptes reçus", "", "", -s * t["ht"]) if f["type"] == "acompte" else ("706000", "Prestations de services", "", "", -s * t["ht"])] + [("445710", "TVA collectée", "", "", -s * t["tva"])] * bool(t["tva"])
+            E.append((f["date"], "VT", "Ventes", f["numero"], "%s %s %s" % (TYPES[f["type"]], f["numero"], cl), f["date"], L))
+        for p in f.get("reglements", []):
+            if (p.get("date") or "")[:4] == str(annee) and r2(p.get("montant")):
+                x = s * r2(p["montant"]); E.append((p["date"], "BQ", "Banque", f["numero"], "Règlement %s %s" % (f["numero"], cl), f["date"], [("512000", "Banque", "", "", x), ("411000", "Clients", aux(f), cl, -x)]))
+    E.sort(key=lambda e: (e[0], e[3], e[1] != "VT")); n = {}; R = ["\t".join(COL)]
+    for date, code, lib, piece, texte, dp, L in E:
+        n[code] = n.get(code, 0) + 1
+        for cpt, cl_, an, al, x in L: R.append("\t".join([code, lib, "%s%05d" % (code, n[code]), j(date), cpt, cl_, an, al, piece, j(dp), net(texte), m(max(x, 0)), m(max(-x, 0)), "", "", j(date), "", ""]))
+    siren = "".join(c for c in d["emetteur"].get("siret", "") if c.isdigit())[:9] or "000000000"; os.makedirs(dossier, exist_ok=True)
+    p = os.path.join(dossier, "%sFEC%s1231.txt" % (siren, annee)); open(p, "w", encoding="utf-8", newline="").write("\r\n".join(R) + "\r\n"); return p, len(E)
+
+
 # ---------------------------------------------------------------- PDF
 def pdf(d, f, chemin):
     import cairo
@@ -202,14 +245,24 @@ def page(v, rafraichir, fenetre=None):
         h.append(bouton("Depuis un devis DEVISO", "file-down", "fantome", rappel=importer))
         h.append(bouton("Nouvelle facture", "plus", "pilule", rappel=lambda: (editer(d, nouvelle(d), rafraichir, fenetre))))
         h.append(bouton(None, "settings", "plat", tip="Vos coordonnées, numérotation, TVA", rappel=lambda: reglages(d, rafraichir, fenetre))); v.append(h)
-    etat = label("", "attenue", "petit"); v.append(etat)
+    etat = label("", "attenue", "petit", wrap=True); v.append(etat)
+    def comptable():
+        p, n = fec(d, an.get_selected_item().get_string(), os.path.expanduser("~/Documents")); etat.set_text("%d écriture(s) de ventes et d'encaissements dans %s. Vos achats n'y figurent pas : donnez ce fichier à votre comptable." % (n, p))
+    def relancer(f):
+        import urllib.parse
+        o, t = relance(d, f); chemin = exporter(d, f)
+        subprocess.Popen(["xdg-open", "mailto:%s?subject=%s&body=%s" % (urllib.parse.quote(f["client"].get("email", "")), urllib.parse.quote(o), urllib.parse.quote(t))], start_new_session=True)
+        f.setdefault("relances", []).append({"date": aujourdhui(), "objet": o}); sauver(d); rafraichir(); etat.set_text("Message préparé dans votre messagerie. Joignez-y la facture : " + chemin)
     if not d["emetteur"].get("nom"): v.append(label("Renseignez d'abord vos coordonnées (roue crantée) : elles figurent sur chaque facture.", "attenue", wrap=True))
     tot_du = sum(totaux(f)["du"] for f in d["factures"] if f.get("numero") and f["type"] != "avoir")
     v.append(label("%d facture(s) · reste à encaisser : %s" % (len(d["factures"]), euros(tot_du)), "groupe-titre"))
+    if annees(d):
+        r = boite(False, 8); an = Gtk.DropDown.new_from_strings(annees(d)); r.append(label("Pour votre comptable", "petit", "attenue")); r.append(an); r.append(bouton("Exporter les ventes (FEC)", "file-down", "fantome", rappel=comptable)); v.append(r)
     for f in d["factures"]:
         t = totaux(f); r = boite(False, 10, "studio-carte")
         r.append(label(f.get("numero") or "Brouillon", "gras")); r.append(label("%s · %s · %s" % (TYPES[f["type"]], f["client"].get("nom") or "—", f.get("projet") or ""), hexpand=True, ellipsize=True))
-        r.append(label(statut(f), "petit", "attenue")); r.append(label(euros(t["ttc"]), "gras"))
+        k = len(f.get("relances", [])); r.append(label(statut(f) + (" de %d j" % retard(f) if retard(f) else "") + (" · relancée %d fois" % k if k else ""), "petit", "attenue")); r.append(label(euros(t["ttc"]), "gras"))
+        if retard(f): r.append(bouton("Relancer", "mail", "fantome", tip=("Rappel courtois", "Relance ferme", "Mise en demeure (à envoyer aussi en recommandé)")[min(k, 2)], rappel=lambda f=f: relancer(f)))
         r.append(bouton(None, "pencil", "plat", tip="Modifier", rappel=lambda f=f: editer(d, f, rafraichir, fenetre) if fenetre else subprocess.Popen(["xiii-facturo", "--editer", f["id"]], start_new_session=True)))
         r.append(bouton(None, "file-text", "plat", tip="PDF", rappel=lambda f=f: (etat.set_text("PDF : " + exporter(d, f)), sauver(d))))
         v.append(r)
@@ -318,4 +371,11 @@ def test():
     except ImportError: print("(pas de pycairo ici : PDF non vérifié)")
     else: p = pdf(d, F[0], os.path.join(DOSSIER, "t.pdf")); assert os.path.getsize(p) > 1500
     sauver(d); assert charger()["compteur"]["FAC-2026"] == 2
+    F[0]["echeance"] = "2026-01-01"; assert retard(F[0]) > 0; vus = []
+    for i in range(3): vus.append(relance(d, F[0])[0]); F[0].setdefault("relances", []).append({"date": "2026-02-0%d" % (i + 1)})
+    assert vus[0].startswith("Facture") and vus[2].startswith("Mise en demeure"), vus
+    a = nouvelle(d, "avoir", {"nom": "Label X"}, [{"libelle": "Geste", "qte": 1, "pu": 100, "tva": 20}]); a["date"] = "2026-11-05"; emettre(d, a); F[0]["reglements"][0]["date"] = "2026-11-20"
+    p, n = fec(d, F[0]["date"][:4], DOSSIER); L = [l.split("\t") for l in open(p, encoding="utf-8").read().splitlines()]; v = lambda i: round(sum(float(l[i].replace(",", ".")) for l in L[1:]), 2)
+    assert all(len(l) == 18 for l in L) and v(11) == v(12) > 0 and n >= 3 and os.path.basename(p).endswith("FEC20261231.txt"), (n, v(11), v(12))
+    for x in {l[2] for l in L[1:]}: assert abs(sum(float(l[11].replace(",", ".")) - float(l[12].replace(",", ".")) for l in L[1:] if l[2] == x)) < .005, x
     print("FACTURO OK")

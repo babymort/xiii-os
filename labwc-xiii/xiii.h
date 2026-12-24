@@ -6,7 +6,8 @@
  * Réglages dans rc.xml : <xiii><animations>yes</animations><animationDuration>200</animationDuration>
  *   <ontopFrame>yes</ontopFrame><ontopColor>#f0b378</ontopColor><shake>yes</shake>
  *   <maximizeHoverCommand>xiii-ctl dispositions</maximizeHoverCommand><snapGroups>yes</snapGroups>
- *   <desktopsPrimaryOnly>yes</desktopsPrimaryOnly><desktopsPerOutput>yes</desktopsPerOutput></xiii>
+ *   <desktopsPrimaryOnly>yes</desktopsPrimaryOnly><desktopsPerOutput>yes</desktopsPerOutput>
+ *   <rememberPlaces>yes</rememberPlaces></xiii>
  * La Scène (Stage Manager) : écrire 1 ou 0 dans $XDG_RUNTIME_DIR/xiii-scene puis envoyer SIGUSR1 à labwc.
  */
 #ifndef LABWC_XIII_H
@@ -37,6 +38,7 @@ void xiii_bureau_init(struct server *server);      /* server_init(), avec les si
 struct workspace;
 struct workspace *xiii_ancre_bureau(struct server *server, struct view *view);              /* action.c : bureaux par écran */
 bool xiii_bureau_action(struct server *server, struct view *view, struct workspace *cible, bool envoyer);
+void xiii_place_retrouver(struct view *view);      /* view_impl_map(), avant l'animation : la fenêtre revient où on l'avait laissée */
 bool xiii_vue_cachee(struct view *view);                                                    /* view_is_focusable() */
 void xiii_couleur(const char *hex, float *rgba);
 

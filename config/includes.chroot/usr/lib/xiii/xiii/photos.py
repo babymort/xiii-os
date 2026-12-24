@@ -287,7 +287,7 @@ class Photos(Gtk.Application):
         p = self.L[self.i]
         try: self.ret_img, _ex = RT.ouvrir(source_affichable(p), 1600)
         except Exception as e: self.titre.set_text("Retouche impossible : %s" % e); return
-        self.retouche = dict(RT.DEFAUT, gomme=[]); self.gomme_on = False; self.ret_p = p; self.p_texte.set_visible(False); self.texte_on = False
+        self.retouche = dict(RT.DEFAUT, gomme=[]); self.avant_apres = None; self.gomme_on = False; self.ret_p = p; self.p_texte.set_visible(False); self.texte_on = False
         self.construire_retouche(); self.p_retouche.set_visible(True); self.apercu_retouche()
 
     def construire_retouche(self):
@@ -307,6 +307,11 @@ class Photos(Gtk.Application):
             s_ = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, mini, maxi, (maxi - mini) / 100); s_.set_value(r[cle]); s_.set_draw_value(False)
             if mini < 0: s_.add_mark(0, Gtk.PositionType.BOTTOM, None)
             s_.connect("value-changed", lambda s_, cle=cle: self.regler_retouche(**{cle: round(s_.get_value(), 3)})); c.append(s_)
+        aa = boite(False, 8); c.append(aa); pos = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, .01); pos.set_value(self.avant_apres if self.avant_apres is not None else .5); pos.set_hexpand(True)
+        pos.set_sensitive(self.avant_apres is not None); pos.set_tooltip_text("Position de la séparation"); pos.update_property([Gtk.AccessibleProperty.LABEL], ["Position de la séparation"])
+        bt = Gtk.ToggleButton(label="Avant / après", active=self.avant_apres is not None); bt.set_tooltip_text("À gauche l'original, à droite la retouche")
+        bt.connect("toggled", lambda b: (setattr(self, "avant_apres", pos.get_value() if b.get_active() else None), pos.set_sensitive(b.get_active()), self.apercu_retouche()))
+        pos.connect("value-changed", lambda s: self.avant_apres is not None and (setattr(self, "avant_apres", s.get_value()), self.apercu_retouche())); aa.append(bt); aa.append(pos)
         c.append(label("Filtre", "petit", "attenue"))
         fl = Gtk.FlowBox(max_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, row_spacing=4, column_spacing=4)
         for k, n in RT.FILTRES:
@@ -347,7 +352,12 @@ class Photos(Gtk.Application):
         from . import retouche as RT
         r = dict(self.retouche); img = self.ret_img; self._ret_n = getattr(self, "_ret_n", 0) + 1; n = self._ret_n
         def fond():
-            try: im = RT.appliquer(img, r)
+            try:
+                im = RT.appliquer(img, r); sep = self.avant_apres
+                if sep is not None:          # même cadrage des deux côtés : à gauche l'original, à droite la retouche
+                    from PIL import ImageDraw
+                    a = RT.appliquer(img, dict(RT.DEFAUT, gomme=[], rotation=r["rotation"], redresser=r["redresser"], format=r["format"])); x = int(im.width * sep)
+                    im = im.copy(); im.paste(a.crop((0, 0, x, im.height)), (0, 0)); ImageDraw.Draw(im).line((x, 0, x, im.height), fill=(255, 255, 255), width=max(2, im.width // 500))
             except Exception as e: return GLib.idle_add(self.titre.set_text, "Retouche : %s" % e)
             pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(im.tobytes()), GdkPixbuf.Colorspace.RGB, False, 8, im.width, im.height, im.width * 3)
             GLib.idle_add(lambda: (self.a.pic.set_paintable(Gdk.Texture.new_for_pixbuf(pb)) if n == self._ret_n and self.retouche is not None else None, False)[1])

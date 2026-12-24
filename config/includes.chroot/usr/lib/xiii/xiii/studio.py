@@ -206,15 +206,26 @@ class Donnees:
         base = os.path.expanduser("~/XIII")
         self.dossier = os.path.join(base, self.projet, ".studio") if self.projet else os.path.join(base, ".studio")
         os.makedirs(self.dossier, exist_ok=True)
-        self.c = {}
+        self.c = {}; self.passe = []; self.vu = {}          # passe : ce que contenaient les fichiers avant les derniers changements (Ctrl+Z)
 
     def lire(self, nom, defaut):
         if nom not in self.c:
             try: self.c[nom] = json.load(open(os.path.join(self.dossier, nom + ".json")))
             except Exception: self.c[nom] = defaut
+            self.vu[nom] = json.dumps(self.c[nom], ensure_ascii=False)
         return self.c[nom]
 
     def ecrire(self, nom):
+        n = json.dumps(self.c[nom], ensure_ascii=False)
+        if nom in self.vu and self.vu[nom] != n: self.passe = (self.passe + [(nom, self.vu[nom])])[-40:]
+        self.vu[nom] = n; self._poser(nom)
+
+    def annuler(self):
+        """Remet le dernier fichier changé comme avant ; renvoie son nom, ou None s'il n'y a rien à annuler."""
+        if not self.passe: return None
+        nom, avant = self.passe.pop(); self.c[nom] = json.loads(avant); self.vu[nom] = avant; self._poser(nom); return nom
+
+    def _poser(self, nom):
         f = os.path.join(self.dossier, nom + ".json"); t = f + ".tmp"
         with open(t, "w") as o: json.dump(self.c[nom], o, ensure_ascii=False, indent=1)
         os.replace(t, f)
@@ -257,6 +268,18 @@ class Donnees:
     # --- autres bases
     def taches(self): return self.lire("taches", [])
     def memos(self): return self.lire("memos", [])
+    def attend(self, t):
+        """Tâches pas encore faites dont dépend t."""
+        P = {x["id"]: x for x in self.taches()}; return [P[i] for i in t.get("apres", []) if i in P and P[i].get("statut") != "fait"]
+    def peut_suivre(self, t, u):
+        """t peut-elle attendre u ? Non si u attend déjà t, directement ou de proche en proche : elles se bloqueraient."""
+        P = {x["id"]: x for x in self.taches()}; pile = [u["id"]]; vus = set()
+        while pile:
+            i = pile.pop()
+            if i == t["id"]: return False
+            if i in vus or i not in P: continue
+            vus.add(i); pile += P[i].get("apres", [])
+        return True
     def objectifs(self): return self.lire("objectifs", {"semaine": [], "mois": [], "annee": []})
     def habitudes(self): return self.lire("habitudes", [{"nom": "Sauvegarder les rushes", "jours": {}}, {"nom": "Vérifier le planning du lendemain", "jours": {}}])
 
@@ -325,12 +348,14 @@ class Studio:
     def __init__(self, ouvrir_page=None, projet=None, haut_bord=None):
         css(); self.d = Donnees(projet); self.ouvrir_page = ouvrir_page or (lambda k: None); self.haut_bord = haut_bord
         self.conteneurs = {}; self.vue_taches = "semaine"; self.recherche_memos = ""
-        self.vues_base = {}; self.filtres_base = {}; self.recherche_base = {}
+        self.mois_vus = {}; self.vues_base = {}; self.filtres_base = {}; self.recherche_base = {}
 
     def page(self, cle):
         """Conteneur (ScrolledWindow) de la page, rempli maintenant et à chaque changement."""
         if cle not in self.conteneurs:
             sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True); self.conteneurs[cle] = sc
+            k = Gtk.EventControllerKey()          # phase normale : dans un champ de texte, Ctrl+Z reste celui du texte
+            k.connect("key-pressed", lambda _c, kv, _code, st: bool(st & Gdk.ModifierType.CONTROL_MASK and kv in (Gdk.KEY_z, Gdk.KEY_Z) and (self.annuler(), True)[1])); sc.add_controller(k)
         self.remplir(cle)
         return self.conteneurs[cle]
 
@@ -346,8 +371,12 @@ class Studio:
     def entete(self, v, titre, sous, droite=None):
         h = boite(False, 12); c = boite(True, 0, hexpand=True); c.append(label(titre, "grand-titre"))
         c.append(label(sous, "attenue", wrap=True)); h.append(c)
+        if self.d.passe: h.append(bouton(None, "undo-2", "plat", tip="Annuler le dernier changement (Ctrl+Z)", rappel=self.annuler))
         if droite: h.append(droite)
         v.append(h)
+
+    def annuler(self):
+        if self.d.annuler(): GLib.idle_add(lambda: (self.rafraichir(), False)[1])
 
     # ---------------------------------------------------------------- tableau de bord
     def p_bord(self, v):
@@ -669,7 +698,7 @@ class Studio:
         e.connect("activate", ajout); dt.connect("activate", ajout)
         aj.append(e); aj.append(pr); aj.append(dt); aj.append(bouton("Ajouter", "plus", "pilule", rappel=ajout)); v.append(aj)
         onglets = boite(False, 6)
-        for k, n in (("aujourdhui", "Aujourd'hui"), ("semaine", "Cette semaine"), ("mois", "Ce mois"), ("calendrier", "Semaine en calendrier"), ("terminees", "Terminées"), ("toutes", "Toutes")):
+        for k, n in (("aujourdhui", "Aujourd'hui"), ("semaine", "Cette semaine"), ("mois", "Ce mois"), ("calendrier", "Semaine en calendrier"), ("moiscal", "Mois en calendrier"), ("terminees", "Terminées"), ("toutes", "Toutes")):
             b = Gtk.ToggleButton(label=n, active=self.vue_taches == k)
             if onglets.get_first_child(): b.set_group(onglets.get_first_child())
             b.connect("toggled", lambda b, k=k: b.get_active() and (setattr(self, "vue_taches", k), GLib.idle_add(lambda: (self.remplir("taches"), False)[1])))
@@ -688,6 +717,9 @@ class Studio:
                     if (j.get("date") or "")[:10] == dj.isoformat(): col.append(pastille("🎬 Tournage J%s" % j.get("n", ""), "#f0883e"))
                 g.append(col)
             v.append(g); return
+        if self.vue_taches == "moiscal":
+            v.append(self.vue_calendrier([(lire_date(t.get("echeance", "")), ("✓ " if t.get("statut") == "fait" else "") + t["titre"], lambda t=t: self.dependances(t, v)) for t in T], "taches"))
+            v.append(label("Cliquez une tâche pour choisir celles qui doivent être finies avant elle.", "petit", "attenue")); return
         def garde(t):
             d = lire_date(t.get("echeance", ""))
             if self.vue_taches == "terminees": return t.get("statut") == "fait"
@@ -707,6 +739,8 @@ class Studio:
         cb = Gtk.CheckButton(active=t.get("statut") == "fait")
         cb.connect("toggled", lambda b, t=t: (t.__setitem__("statut", "fait" if b.get_active() else "a_faire"), self.d.ecrire("taches"), GLib.idle_add(lambda: (self.rafraichir("taches", "bord"), False)[1])))
         r.append(cb); r.append(label(t["titre"], hexpand=True, ellipsize=True, xalign=0))
+        att = self.d.attend(t)
+        if att and t.get("statut") != "fait": r.set_tooltip_text("À faire avant : " + ", ".join(x["titre"] for x in att)); r.append(pastille("attend %d" % len(att), "#8b949e"))
         if not compacte:
             p = dict((k, (n, c)) for k, n, c in PRIOS)[t.get("priorite", "moyenne")]; r.append(pastille(p[0], p[1]))
             s = dict((k, (n, c)) for k, n, c in STATUTS)[t.get("statut", "a_faire")]
@@ -717,8 +751,21 @@ class Studio:
         d = lire_date(t.get("echeance", ""))
         if d: r.append(pastille(date_courte(d), "#e5534b" if d < aujourdhui() and t.get("statut") != "fait" else "#8b949e"))
         if not compacte:
+            r.append(bouton(None, "link", "plat", taille=14, role="d", tip="À faire après…", rappel=lambda: self.dependances(t, r)))
             r.append(bouton(None, "trash-2", "plat", taille=14, role="d", tip="Supprimer", rappel=lambda t=t: (self.d.taches().remove(t), self.d.ecrire("taches"), self.rafraichir("taches", "bord"))))
         return r
+
+    def dependances(self, t, ancre):
+        """Coche les tâches qui doivent être finies avant t."""
+        pop = Gtk.Popover(); pop.set_parent(ancre); b = boite(True, 6, margin_start=10, margin_end=10, margin_top=10, margin_bottom=10); b.append(label("« %s » se fait après" % t["titre"], "gras", wrap=True, xalign=0))
+        L = [u for u in self.d.taches() if u is not t and (u.get("statut") != "fait" or u["id"] in t.get("apres", []))]
+        for u in L:
+            c = Gtk.CheckButton(label=u["titre"], active=u["id"] in t.get("apres", []), sensitive=self.d.peut_suivre(t, u))
+            if not c.get_sensitive(): c.set_tooltip_text("Impossible : cette tâche attend déjà « %s »" % t["titre"])
+            c.connect("toggled", lambda c, u=u: (t.__setitem__("apres", [i for i in t.get("apres", []) if i != u["id"]] + [u["id"]] * c.get_active()), self.d.ecrire("taches"))); b.append(c)
+        if not L: b.append(label("Aucune autre tâche à faire.", "attenue"))
+        sc = Gtk.ScrolledWindow(max_content_height=320, propagate_natural_height=True, propagate_natural_width=True, hscrollbar_policy=Gtk.PolicyType.NEVER); sc.set_child(b); pop.set_child(sc)
+        pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), self.rafraichir("taches", "bord"), False)[2])); pop.popup()
 
     # ---------------------------------------------------------------- mémos (pense-bêtes)
     def p_memos(self, v):
@@ -850,7 +897,7 @@ class Studio:
             if not F: zone.append(label("Rien ici pour l'instant : « Nouveau » ou importez depuis la Suite XIII.", "attenue")); return
             if vue == "tableau": zone.append(self.vue_tableau(nom, F, v))
             elif vue == "cartes": zone.append(self.vue_cartes(nom, F, v))
-            else: zone.append(self.vue_calendrier([(lire_date(x.get(B["date"], "")), x.get(B["titre_fiche"]) or "", (lambda x=x: self.editer_fiche(nom, x, v))) for x in F]))
+            else: zone.append(self.vue_calendrier([(lire_date(x.get(B["date"], "")), x.get(B["titre_fiche"]) or "", (lambda x=x: self.editer_fiche(nom, x, v))) for x in F], nom))
         se.connect("search-changed", lambda *_: remplir_z()); remplir_z()
 
     def valeur(self, nom, x, c):
@@ -888,18 +935,22 @@ class Studio:
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, x=x: self.editer_fiche(nom, x, ancre)); c.add_controller(g); fl.append(c)
         return fl
 
-    def vue_calendrier(self, E):
-        """E = [(date, titre, rappel)] : mois en cours, une case par jour."""
-        a = aujourdhui(); d0 = a.replace(day=1); debut = d0 - datetime.timedelta(days=d0.weekday())
-        b = boite(True, 6); b.append(label("%s %d" % (MOIS[a.month - 1].capitalize(), a.year), "gras"))
+    def vue_calendrier(self, E, page):
+        """E = [(date, titre, rappel)] : une case par jour ; le mois affiché est retenu par page."""
+        a = aujourdhui(); dec = self.mois_vus.get(page, 0); m0 = a.year * 12 + a.month - 1 + dec; d0 = datetime.date(m0 // 12, m0 % 12 + 1, 1)
+        def aller(n): self.mois_vus[page] = n; GLib.idle_add(lambda: (self.remplir(page), False)[1])
+        debut = d0 - datetime.timedelta(days=d0.weekday())
+        b = boite(True, 6); h = boite(False, 6); h.append(label("%s %d" % (MOIS[d0.month - 1].capitalize(), d0.year), "gras", hexpand=True))
+        if dec: h.append(bouton("Aujourd'hui", None, "plat", rappel=lambda: aller(0)))
+        h.append(bouton(None, "chevron-left", "plat", tip="Mois précédent", rappel=lambda: aller(dec - 1))); h.append(bouton(None, "chevron-right", "plat", tip="Mois suivant", rappel=lambda: aller(dec + 1))); b.append(h)
         g = Gtk.Grid(column_spacing=6, row_spacing=6, column_homogeneous=True)
         for j, n in enumerate(JOURS): g.attach(label(n, "petit", "attenue", xalign=0.5), j, 0, 1, 1)
         for i in range(42):
             dj = debut + datetime.timedelta(days=i)
-            if i >= 35 and dj.month != a.month: break
+            if i >= 35 and dj.month != d0.month: break
             case = boite(True, 3, "studio-jour"); case.set_size_request(-1, 92)
             if dj == a: case.add_css_class("aujourdhui")
-            case.append(label(str(dj.day), "petit", "gras" if dj.month == a.month else "attenue", xalign=1))
+            case.append(label(str(dj.day), "petit", "gras" if dj.month == d0.month else "attenue", xalign=1))
             for d, t, rap in E:
                 if d == dj:
                     bt = Gtk.Button(); bt.add_css_class("plat"); bt.set_child(label(t, "petit", ellipsize=True, xalign=0)); bt.connect("clicked", lambda *_a, r=rap: r()); case.append(bt)

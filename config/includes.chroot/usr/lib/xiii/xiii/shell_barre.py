@@ -495,6 +495,8 @@ class Barre:
         v = boite(True, 10, margin_start=18, margin_end=18, margin_top=16, margin_bottom=16); w.set_child(v)
         v.append(label("Épingler un site web", "titre")); v.append(label("Il s'ouvrira dans sa propre fenêtre, avec son icône dans la barre et ses notifications.", "attenue", wrap=True, xalign=0))
         u = Gtk.Entry(placeholder_text="Adresse, ex. web.whatsapp.com"); n = Gtk.Entry(placeholder_text="Nom (facultatif)"); v.append(u); v.append(n)
+        co = Gtk.Entry(placeholder_text="Autre compte, ex. Pro (facultatif)"); v.append(co)
+        v.append(label("Pour ouvrir le même site avec deux comptes, épinglez-le une fois par compte : chacun reste connecté de son côté.", "petit", "attenue", wrap=True, xalign=0))
         etat = label("", "petit", "attenue", xalign=0); v.append(etat)
         ok = bouton("Épingler", "pin", "pilule"); v.append(ok)
         def go(*_):
@@ -503,7 +505,7 @@ class Barre:
             def fini(r):
                 if getattr(r, "returncode", 1) == 0: w.close(); self.cfg = config.charger(); self.maj_taches()
                 else: etat.set_text("Échec : vérifiez l'adresse"); ok.set_sensitive(True)
-            S.en_fond(lambda: subprocess.run(["xiii-site", "--epingler", u.get_text().strip()] + ([n.get_text().strip()] if n.get_text().strip() else []), capture_output=True, timeout=30), fini)
+            S.en_fond(lambda: subprocess.run(["xiii-site", "--epingler", u.get_text().strip()] + ([n.get_text().strip()] if n.get_text().strip() else []) + (["--compte", co.get_text().strip()] if co.get_text().strip() else []), capture_output=True, timeout=30), fini)
         ok.connect("clicked", go); u.connect("activate", go); n.connect("activate", go); w.present()
 
     def epingler(self, cle, on, liste="epingles"):

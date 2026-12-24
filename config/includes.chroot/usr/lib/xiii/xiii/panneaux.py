@@ -469,6 +469,8 @@ class Volet(Panneau):
         bas = boite(False, 6)
         self.b_histo = Gtk.ToggleButton(label="Historique (7 jours)"); self.b_histo.add_css_class("plat")
         self.b_histo.connect("toggled", lambda b: self.rafraichir()); bas.append(self.b_histo)
+        self.b_projet = Gtk.ToggleButton(label="Par projet", active=self.shell.cfg.get("notifs_par_projet", False)); self.b_projet.add_css_class("plat"); self.b_projet.set_tooltip_text("Regrouper les notifications par projet au lieu de par application")
+        self.b_projet.connect("toggled", lambda b: (config.modifier(notifs_par_projet=b.get_active()), self.shell.cfg.__setitem__("notifs_par_projet", b.get_active()), self.rafraichir())); bas.append(self.b_projet)
         w.append(self.zone); w.append(bas)
         cal = boite(True, 6, "carte")
         self.date = label("", "gras"); cal.append(self.date)
@@ -500,7 +502,7 @@ class Volet(Panneau):
         ns = self.shell.serveur.triees()
         self.zone.set_visible_child_name("liste" if ns else "vide")
         groupes = {}
-        for n in ns: groupes.setdefault(n.app, []).append(n)
+        for n in ns: groupes.setdefault((n.projet or "Sans projet") if self.b_projet.get_active() else n.app, []).append(n)
         for app, L in groupes.items():
             t = boite(False, 6, margin_top=4)
             t.append(label(app, "notif-app", hexpand=True))

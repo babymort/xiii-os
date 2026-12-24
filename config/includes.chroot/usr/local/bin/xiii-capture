@@ -14,7 +14,7 @@ image() {   # $1 = géométrie (vide = tout)
   [ -f "$F" ] || exit 1
   wl-copy < "$F"
   r=$(notify-send -a "Capture" -i "$F" -h string:sound-name:screen-capture --action=modifier="Annoter" --action=dossier="Ouvrir le dossier" "Capture enregistrée" "Copiée dans le presse-papiers · $(basename "$F")")
-  case "$r" in modifier) swappy -f "$F" ;; dossier) xiii-fichiers "$I" ;; esac
+  case "$r" in modifier) xiii-annoter "$F" ;; dossier) xiii-fichiers "$I" ;; esac
 }
 video() {
   if pgrep -x wf-recorder >/dev/null; then

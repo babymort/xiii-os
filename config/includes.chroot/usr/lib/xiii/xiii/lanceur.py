@@ -2,13 +2,29 @@
 # Applications, paramètres, projets, fichiers (index plocate, en arrière-plan) et petits calculs ; flèches pour choisir,
 # Entrée pour ouvrir, Échap pour fermer ; « > » pour les commandes (veille, captures, modes…). 5 styles (Paramètres › Personnalisation). La surface est créée une fois puis gardée : l'ouverture est instantanée.
 # Application développée par Matthieu Lamotte.
-import os, threading, subprocess
+import os, json, threading, subprocess
 from gi.repository import Gtk, Gdk, GLib
 from gi.repository import Gtk4LayerShell as LS
-from . import apps, systeme as S
+from . import apps, config, systeme as S
 from .ui import boite, label, ico, gicon_image, sans_accents, calculer
 
 MAX = 9
+CHOIX = os.path.expanduser("~/.local/share/xiii/lanceur.json")          # {« fi »: {« Fichiers »: 4}} : ce que vous choisissez pour chaque début de mot
+
+def lire_choix():
+    try: d = json.load(open(CHOIX)); return d if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+def apprendre(q, titre):
+    """Retient le choix fait pour cette recherche et pour ses débuts : « fic » apprend aussi « fi »."""
+    if len(q) < 2 or len(q) > 24: return
+    d = lire_choix()
+    for k in range(2, len(q) + 1): x = d.pop(q[:k], {}); x[titre] = x.get(titre, 0) + (2 if k == len(q) else 1); d[q[:k]] = x
+    while len(d) > 600: d.pop(next(iter(d)))
+    try: os.makedirs(os.path.dirname(CHOIX), exist_ok=True); config.ecrire_json(CHOIX, d, ensure_ascii=False)
+    except OSError: pass
+def trier(R, q, d):
+    """Ce qu'on a déjà choisi pour cette recherche passe devant, le reste garde son ordre."""
+    c = d.get(q, {}); return sorted(R, key=lambda x: -c.get(x[2], 0)) if c else R
 STYLES = [("centre", "Barre centrée", "Une ligne qui s'élargit avec les résultats (façon PowerToys)"),
           ("spotlight", "Spotlight", "Grand champ, aperçu du résultat à droite"),
           ("commandes", "Commandes", "Les actions proposées dès l'ouverture ; « > » pour les chercher")]
@@ -112,7 +128,9 @@ class Lanceur:
         r = calculer(brut)
         if r: R.append(("calculator", None, "= " + r, "Calcul · Entrée pour copier", lambda r=r: Gdk.Display.get_default().get_clipboard().set_text(r)))
         A = [(not n.startswith(q), n, a) for n, d, a in self._apps() if q in n or (len(q) > 2 and q in d)]
-        for _p, _n, a in sorted(A, key=lambda x: (x[0], x[1]))[:6]:
+        try: usage = json.load(open(apps.USAGE))
+        except (OSError, ValueError): usage = {}
+        for _p, _n, a in sorted(A, key=lambda x: (x[0], -usage.get(x[2].get_id() or "", 0), x[1]))[:6]:
             R.append((None, a.get_icon(), a.get_display_name(), "Application", lambda a=a: apps.lancer(a)))
         R += self._commandes(q)[:2]
         try:
@@ -122,6 +140,7 @@ class Lanceur:
                     R.append((ic, None, t, chemin if chemin.startswith("Paramètres") else "Paramètres · " + chemin, lambda c=cle: S.detacher(["xiii-parametres", "--page", c])))
                     if sum(1 for x in R if x[3].startswith("Paramètres")) >= 3: break
         except Exception: pass
+        self.q = q; R = R[:1] * bool(r) + trier(R[bool(r):], q, lire_choix())
         # GUSTAVE : une question (« ? » ou plusieurs mots) passe en tête, sinon en dernière ligne ; Entrée = réponse dans sa fenêtre
         g_ = ("sparkles", None, "Demander à GUSTAVE", brut, lambda b=brut: S.detacher(["xiii-gustave", "fenetre", "--demander", b]))
         if brut.endswith("?") or len(brut.split()) >= 3 or not R: R.insert(0, g_)
@@ -164,7 +183,9 @@ class Lanceur:
 
     def _ouvrir(self, row):
         if not row or row.get_index() >= len(self.items): return
-        f = self.items[row.get_index()][4]; self.fermer(); f()
+        x = self.items[row.get_index()]; self.fermer()
+        if x[2] != "Demander à GUSTAVE" and not x[3].startswith("Calcul") and self.e.get_text().strip(): apprendre(getattr(self, "q", ""), x[2])
+        x[4]()
 
     def _touche(self, c, kv, code, st):
         if kv == Gdk.KEY_Escape: self.fermer(); return True
