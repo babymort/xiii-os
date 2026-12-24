@@ -18,17 +18,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits']
+        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits', 'inedits leger']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
         with:
           path: /tmp/modeles
-          key: gustave-qwen3.5-2b
+          key: gustave-qwen3.5-${{ contains(matrix.partie, 'leger') && '4b' || '2b' }}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 libglib2.0-bin xvfb poppler-utils python3-dateutil libgomp1 >/dev/null
       - run: |
           sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/; sudo cp -a config/includes.chroot/usr/share/xiii /usr/share/ 2>/dev/null || true
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8
-          if [ "${{ matrix.partie }}" = inedits ]; then xvfb-run -a /usr/bin/python3 tests/inedits.py; else xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }}; fi 2>&1 | grep -v "EGL\|Gtk-WARN"
+          case "${{ matrix.partie }}" in inedits*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/inedits.py --palier ${2:-mini};; *) xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }};; esac 2>&1 | grep -v "EGL\|Gtk-WARN"
