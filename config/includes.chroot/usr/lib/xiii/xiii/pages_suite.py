@@ -137,7 +137,9 @@ class PagesSuite:
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
-        c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s, modèle « gustave ». La clé protège GUSTAVE des pages web et des autres comptes." % G.API,
+        self._memoire(c)
+        c.append(groupe_titre("Autres logiciels"))
+        c.append(reglage("plug", "Adresse et clé", "Adresse compatible OpenAI : %s, modèle « gustave ». La clé protège GUSTAVE des pages web et des autres comptes." % G.API,
                          droite=bouton("Copier la clé", "copy", "fantome", rappel=lambda: (c.get_clipboard().set_text(G.cle()), self.toast("Clé copiée")))))
         def maj():
             if not l_etat.get_mapped() and l_etat.get_root() is None: return False
@@ -148,6 +150,26 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def _memoire(self, c):
+        """Ce que GUSTAVE retient : tout se lit, chaque ligne se retire."""
+        from . import gustave as G, memoire as M
+        c.append(groupe_titre("Mémoire"))
+        c.append(reglage("brain", "Retenir ce que je dis de moi", "Prénom, équipe, matériel, projets, préférences. Gardé sur ce PC ; avec un modèle en ligne, la mémoire part avec votre question.",
+                         droite=interrupteur(M.active(), lambda on: (G.regler(memoire=on), self.toast("GUSTAVE retient ce que vous lui dites" if on else "GUSTAVE ne retient plus rien de nouveau et n'utilise plus sa mémoire")))))
+        L = M.lire()
+        if not L: c.append(info("Rien pour l'instant. Dites-lui par exemple « je m'appelle… », « ma caméra c'est… » ou « retiens que… »."))
+        ICONES = dict(zip(M.RUBRIQUES, ("user", "heart", "users", "folder-kanban", "camera", "bookmark")))
+        for x in L:
+            c.append(reglage(ICONES[x[0]], x[1] or x[2][:1].upper() + x[2][1:], x[2] if x[1] else x[0], droite=bouton(None, "x", "plat", tip="Oublier", rappel=lambda x=x: (M.retirer([x]), self.aller("gustave", False)))))
+        if L:
+            h = boite(False, 8, halign=Gtk.Align.END)
+            h.append(bouton("Ouvrir le fichier", "file-text", "fantome", rappel=lambda: S.detacher(["xdg-open", M.fichier()])))
+            b = bouton("Tout oublier", "trash-2", "fantome")
+            def tout(_b):
+                if b.get_child().get_last_child().get_text() != "Confirmer": b.get_child().get_last_child().set_text("Confirmer"); return
+                M.vider(); self.aller("gustave", False); self.toast("GUSTAVE a tout oublié")
+            b.connect("clicked", tout); h.append(b); c.append(h)
 
     def p_iacode(self, c, cle):
         """Clés des assistants pour l'atelier de code (mode Création) ; OpenJarvis en local à défaut."""

@@ -193,6 +193,14 @@ def o_memo(texte):
     from .studio import Donnees, nid
     d = Donnees(); d.memos().insert(0, {"id": nid(), "titre": texte[:60], "texte": texte, "liste": [], "epingle": False}); d.ecrire("memos"); return "Mémo gardé : " + texte
 
+def o_retenir(texte):
+    from . import memoire as M
+    if M.SENSIBLE.search(F.plat(texte)): return "Erreur : un code ou un mot de passe ne va pas dans la mémoire"
+    N = M.retenir(M.dit(texte, force=True)); return "Retenu : " + " ; ".join(M.phrase(x) for x in N) if N else "Déjà retenu"
+def o_oublier(texte):
+    from . import memoire as M
+    L = M.cherche(texte, partout=True); M.retirer(L); return "Oublié : " + " ; ".join(M.phrase(x) for x in L) if L else "Rien là-dessus dans la mémoire"
+
 def o_modifier_tache(titre, statut="", echeance=""):
     from .studio import Donnees
     d = Donnees(); x = _ressemble([t for t in d.taches() if t.get("statut") != "fait"] or d.taches(), titre)
@@ -347,6 +355,8 @@ OUTILS = [
     ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "applis")), False, o_consulter),
     ("ajouter_tache", "Ajoute une tâche (échéance : AAAA-MM-JJ, « demain », « vendredi »…).", P_("titre", titre="string", echeance="string", priorite=CHOIX("basse", "moyenne", "haute")), True, o_ajouter_tache),
     ("garder_memo", "Garde une information dans les Mémos (un code, un nom, une idée).", P_("texte", texte="string"), True, o_memo),
+    ("retenir", "Garde pour les prochaines conversations un fait durable que l'utilisateur dit de lui, de son équipe, de son matériel, d'un projet ou de ses préférences, dans ses mots.", P_("texte", texte="string"), True, o_retenir),
+    ("oublier", "Efface de la mémoire ce qui correspond à ces mots.", P_("texte", texte="string"), True, o_oublier),
     ("modifier_tache", "Termine une tâche, la supprime ou change son échéance.", P_("titre", titre="string", statut=CHOIX("fait", "a_faire", "en_cours", "supprimer"), echeance="string"), True, o_modifier_tache),
     ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
     ("modifier_evenement", "Déplace un rendez-vous de l'agenda (debut : AAAA-MM-JJTHH:MM) ou l'annule.", P_("titre", titre="string", debut="string", annuler="boolean"), True, o_modifier_evenement),
@@ -378,6 +388,7 @@ def resume(nom, args):
     a = args
     return {"ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
             "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
+            "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),

@@ -6,7 +6,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, ast, csv, json, difflib, random, datetime, operator, subprocess, zipfile
 from gi.repository import GLib
-from . import francais as F, systeme as S
+from . import francais as F, memoire as MEM, systeme as S
 from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_heure
 
 PETITS = ("essai", "mini", "leger")
@@ -284,8 +284,11 @@ class Majordome:
 
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
+        x = self.g_memoire(o, p, p0, der)                                # ce que la personne dit d'elle, ou ce qu'elle veut qu'on lui rappelle
+        if x: return x
+
         # conversation
-        if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut ! Je t'écoute." if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"
+        if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut%s ! Je t'écoute." % (" " + MEM.prenom()).rstrip() if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"
         if re.fullmatch(r"(?:ca va|comment (?:ca va|vas-tu|tu vas))", p1): return "Ça va, prêt à bosser."
         if re.fullmatch(r"(?:un grand |ok |super |parfait )?(?:merci)(?: beaucoup| bien| gustave| a toi)*|(?:super|parfait|genial|top|nickel|cool|bien joue|au revoir|bonne (?:nuit|soiree|journee)|a (?:demain|plus))(?: merci| gustave)*", p1 or p0.strip(" ?!.")): return "Avec plaisir." if "merci" in p0 else "À bientôt." if re.search("revoir|bonne|demain|plus", p0) else "Parfait."
         if re.fullmatch(r"(?:t'es|tu es|c'est|vous etes) qui|qui (?:es[- ]tu|t'es|etes[- ]vous)|(?:tu t'appelles comment|c'est quoi ton nom|presente[- ]toi)", p1): return "Je suis GUSTAVE, l'assistant d'OS XIII. Je m'occupe de ton ordinateur et je t'aide sur tes tournages, sans rien envoyer sur Internet."
@@ -688,7 +691,7 @@ class Majordome:
         H = [{"role": m["role"], "content": m["content"][:900]} for m in self.d.messages[1:-1] if m["role"] in ("user", "assistant") and m.get("content")][-4:]
         while H and H[0]["role"] != "user": H.pop(0)
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
-        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); q = [{"role": "user", "content": date + texte}]
+        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; q = [{"role": "user", "content": date + texte}]
         o = {"max_tokens": 900 if long else 260, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
@@ -709,7 +712,7 @@ class Majordome:
 
     def finir(self, r):
         """Signature au nom de l'utilisateur, et pas de phrase coupée en plein milieu."""
-        prenom = (GLib.get_real_name() or "").split(" ")[0]; prenom = prenom if prenom not in ("", "Unknown", "root") else ""
+        prenom = MEM.prenom() or (GLib.get_real_name() or "").split(" ")[0]; prenom = prenom if prenom not in ("", "Unknown", "root") else ""
         r = re.sub(r"\[(?:ton |votre )?(?:pr[ée]nom|nom)\]|(?<=\n)Gustave(?=\W*$)", prenom or "[ton prénom]", r, flags=re.I)
         if len(r) > 200 and "```" not in r and not re.search(r"[.!?:»)\]*]\s*$|\n[^\n]{1,30}$", r): r = re.sub(r"(?s)([.!?])[^.!?]*$", r"\1", r)
         return r.strip()
@@ -1152,6 +1155,36 @@ class Majordome:
         M = [m for m in mots(q) if m not in ("quoi", "moi", "deja")]; L = [m for m in Donnees().memos() if not q or (M and all(any(F._proche(a, b) for b in mots(m.get("titre", "") + " " + m.get("texte", ""))) for a in M))]
         if q and not L: return None
         self.note("memos"); return self.dire(("Tu m'avais fait noter : « %s »" % (L[0].get("texte") or L[0]["titre"]) if q else "Dans tes Mémos :\n" + "\n".join("- " + (m.get("texte") or m["titre"])[:120] for m in L[:12])) if L else "Tu n'as aucun mémo.")
+    def g_memoire(self, o, p, p0, der):
+        """Retient ce qui est dit clairement, le ressort quand on le demande, l'oublie quand on le veut. None si la phrase parle d'autre chose."""
+        if not MEM.active(): return None
+        if der == "memoire" and self.dernier.get("faits") and re.fullmatch(r"(?:non |nan |en fait |finalement )*(?:oublie|annule|efface|retire|enleve|supprime|laisse)(?:[- ](?:ca|le|la|les|tomber))*", p0.strip(" ?!.").replace(",", "")):
+            MEM.retirer(self.dernier["faits"]); self.note("memoire", faits=[]); return self.dire("C'est oublié.")
+        if re.search(r"\b(?:oublie|efface|vide|supprime)\w*\b.{0,24}\b(?:tout ce que tu (?:sais|retiens|as retenu)|ta memoire|tout (?:de|sur) moi)\b", p):
+            n = len(MEM.lire())
+            if not n: return self.dire("Ma mémoire est déjà vide.")
+            if not self.d.ecran.autoriser("Effacer tout ce que je retiens de toi (%s)" % pluriel(n, "élément")): self.refus = True; return self.dire("D'accord, je garde tout.")
+            MEM.vider(); self.note("memoire", faits=[]); return self.dire("C'est fait, je ne retiens plus rien.")
+        m = re.match(r"oublie[rz]? (?:que |qu'|ce que (?:je t'ai dit|tu sais) (?:de |sur |d')?)?(?:mon |ma |mes |le |la |les |l')?(?=\w{3})", p)
+        if m and not re.match(r"(?:pas|tout|ca|cette?|ces|ce)\b", p[m.end():]):
+            L = MEM.cherche(o[m.end():], partout=True)
+            if L: MEM.retirer(L); self.note("memoire", faits=[]); return self.dire("C'est oublié : " + " ; ".join(MEM.phrase(x) for x in L) + ".")
+        x = MEM.question(o + ("?" if p0.rstrip().endswith("?") else ""))
+        if x: self.note("memoire", faits=[]); return self.dire(x)
+        m = re.match(r"(?:retiens|retenir|souviens[- ]toi|garde[rz]? (?:bien )?en (?:tete|memoire)|memorise[rz]?|sache|n'oublie pas|rappelle[- ]toi)(?: bien)?(?: ca)?\s*(?::\s*|que |qu'|,\s*)", p)
+        if re.match(r"(?:retiens|note|garde|memorise|enregistre)", p) and re.search(r"\b(?:\d[ .-]?){13,}\b", p): return self.dire("Je ne garde pas les numéros de carte ou de compte. Mets-le dans **Coffre XIII**, il est chiffré.")
+        if m and p.startswith("n'oublie") and any(quand(o)[:2]): return None                 # un rappel daté : dans les tâches
+        if m and MEM.SENSIBLE.search(p):                                                       # un code : dans les Mémos, jamais envoyé à un modèle
+            t = o[m.end():].strip(); t = t[:1].upper() + t[1:]; self.note("memo"); return self.dire(self.suite(self.faire("garder_memo", texte=t), "C'est noté dans tes Mémos : « %s »" % t))
+        if MEM.SENSIBLE.search(p) and re.match(r"(?:c'est quoi|quel(?:le)? (?:est|etait)|rappelle[- ]moi|donne[- ]moi|c'etait quoi)\b", p):
+            x = self.g_memos(re.sub(r"^\S+ \S+ ", "", o))
+            if x: return x
+        D = MEM.dit(o[m.end():] if m else o, force=bool(m))
+        if not D or p0.rstrip().endswith("?"): return None
+        N = MEM.retenir(D); premiere = not self.dernier.get("aide_memoire"); self.note("memoire", faits=N, aide_memoire=True)
+        if not N: return self.dire("Je le savais déjà.")
+        if len(N) == 1 and N[0][1] == "Prénom": return self.dire("Enchanté %s, je m'en souviendrai." % MEM.prenom())
+        return self.dire("C'est retenu : %s.%s" % (" ; ".join(MEM.phrase(x) for x in N), " Dis « oublie ça » pour l'effacer." if premiere else ""))
     def g_messages(self):
         r = self.faire("consulter", quoi="boite"); self.note("messages"); return self.dire(r if r.startswith("Aucun") else "Voici tes messages non lus :\n" + r) + ("" if "Boîte" in r else "\n(D'après la Boîte XIII.)")
 

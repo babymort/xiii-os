@@ -631,6 +631,60 @@ la réunion s'est bien passée
 joue moi du jazz"""
 E += [("i·" + x, [x], et(calme, sans("reglage_systeme", "ajouter_tache", "garder_memo", "creer_image", "capture_ecran", "alimentation", "ouvrir"), lambda e: not LANCES, pas("c'est fait", "je ne trouve"), lambda e: len(e.dits[-1]) > 2)) for x in INERTES.split("\n")]
 
+# --- mémoire : « /// » ouvre une nouvelle conversation, GUSTAVE doit encore savoir
+from xiii import memoire as MEM
+MEM.fichier = lambda: M + "/.local/share/xiii/gustave/memoire.md"
+sait = lambda *r: lambda e: all(re.search(x, open(MEM.fichier()).read() if os.path.exists(MEM.fichier()) else "", re.I) for x in r)
+ignore = lambda e: not MEM.lire()
+E += [("m·" + n, p, j) for n, p, j in [
+("prénom", ["je m'appelle Matthieu", "///", "Salut", "comment je m'appelle ?"], et(tout("Salut Matthieu"), dit("Matthieu"), calme)),
+("métier", ["Salut, moi c'est Matthieu et je suis réalisateur multicam", "///", "qui suis-je ?"], dit("Matthieu", "réalisateur multicam")),
+("équipe", ["Léa c'est ma comédienne principale", "mon ingé son s'appelle Hugo", "///", "c'est qui Hugo ?", "et c'est qui Léa ?"], et(tout("Hugo : ton ingé son"), dit("Léa : ta comédienne principale"))),
+("numéro", ["le numéro de Léa c'est 06 11 22 33 44", "///", "c'est quoi le numéro de Léa ?"], dit("06 11 22 33 44")),
+("mail", ["le mail de Karim est karim@prod.fr", "///", "donne-moi le mail de Karim"], dit("karim@prod.fr")),
+("caméra", ["ma caméra c'est une FX6", "je tourne toujours en 25 images par seconde", "///", "c'est quoi ma caméra déjà ?"], et(dit("FX6"), sait("25 images"))),
+("remplace", ["ma caméra c'est une FX6", "ma caméra c'est une Pocket 6K", "///", "c'est quoi ma caméra ?"], et(dit("Pocket 6K"), lambda e: "FX6" not in e.dits[-1])),
+("projet", ["mon court-métrage s'appelle Les Oubliés", "///", "c'est quoi mes projets ?"], dit("Les Oubliés", "ton court-métrage")),
+("retiens", ["retiens que je ne travaille jamais le vendredi", "///", "qu'est-ce que tu sais de moi ?"], dit("jamais le vendredi")),
+("préférence", ["je préfère les réponses courtes et sans blabla", "///", "que sais-tu sur moi ?"], dit("réponses courtes")),
+("habitude", ["d'habitude je sauvegarde mes rushes sur deux disques", "///", "tu te souviens de moi ?"], dit("deux disques")),
+("ville", ["j'habite à Lille", "///", "j'habite où ?"], dit("Lille")),
+("oublie ça", ["j'habite à Lille", "oublie ça", "///", "tu sais quoi sur moi ?"], et(tout("oublié"), ignore)),
+("oublie que", ["ma caméra c'est une FX6", "je m'appelle Matthieu", "oublie ma caméra", "///", "que sais-tu de moi ?"], et(dit("Matthieu"), lambda e: "FX6" not in e.dits[-1])),
+("oublie tout", ["je m'appelle Matthieu", "oublie tout ce que tu sais de moi", "comment je m'appelle ?"], et(lambda e: len(e.accords) == 1, ignore, dit("pas encore"))),
+("signature", ["je m'appelle Matthieu", "///", "écris un mail à Karim pour confirmer le tournage de lundi"], tout("Matthieu")),
+("code", ["retiens que le mot de passe du wifi c'est azerty12", "///", "c'est quoi le mot de passe du wifi ?"], et(ignore, dit("azerty12"))),
+("carte", ["retiens mon numéro de carte bancaire : 4970 1012 3456 7890"], et(ignore, sans(), dit("Coffre"))),
+("n'oublie pas", ["n'oublie pas que Karim est végétarien", "///", "tu sais quoi sur Karim ?"], dit("végétarien")),
+("rappel daté", ["n'oublie pas d'appeler Karim demain"], et(ignore, monde_ok(lambda: any("Karim" in x["titre"] for x in taches() + rdv())))),
+("inconnu", ["je m'appelle Matthieu", "c'est qui Sandrine ?"], et(calme, lambda e: "Matthieu" not in e.dits[-1])),
+("vide", ["qu'est-ce que tu sais de moi ?"], et(calme, dit("rien"))),
+("plusieurs", ["je m'appelle Matthieu, j'habite à Lille et ma caméra c'est une FX6", "///", "que sais-tu de moi ?"], dit("Matthieu", "Lille", "FX6")),
+]]
+# phrases ordinaires : rien ne doit entrer dans la mémoire
+E += [("mn·" + x, [x], et(ignore, calme)) for x in """je suis crevé
+je suis en retard de 10 minutes
+ma caméra est en panne
+mon pc est lent
+je préfère le deuxième
+je préfère mercredi
+c'est quoi mon ip ?
+appelle-moi un taxi
+je tourne demain avec Léa
+mon projet est en retard
+j'aime pas cette photo
+je suis réalisateur, tu me conseilles quoi comme caméra ?
+la caméra de Léa est mieux que la mienne
+je suis dans Documents
+je travaille pour l'instant sur le montage
+j'habite loin du plateau
+j'habite à côté du plateau
+je préfère cette version là
+le mail de Léa est arrivé
+mon film est trop long
+mon micro c'est de la merde
+oublie le rouge, mets du bleu""".split("\n")]
+
 def moteur():
     p = G.PAR_CLE[PALIER]
     if not G.serveur_llama(): G.installer_moteur()
@@ -656,6 +710,7 @@ def jouer(nom, phrases, juge):
     e = Ecran(); e.accord = nom != "refus"; d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", "")); d.outils = outiller(e); att = []
     print("\n── %s" % nom)
     for x in phrases:
+        if x == "///": d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", "")); d.outils = outiller(e); print("   ── nouvelle conversation"); continue
         print("   MOI      " + x); t0 = time.time(); e.t1 = None
         garde = threading.Timer(240, lambda: (print("   !! plus de 4 minutes, arrêté"), d.arret.arreter())); garde.start()
         try: d.demander(x)

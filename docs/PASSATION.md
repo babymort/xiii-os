@@ -75,6 +75,11 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.
 
+## Mémoire de GUSTAVE (GU1)
+- `memoire.py`, un seul fichier `~/.local/share/xiii/gustave/memoire.md`. `dit()` reconnaît ce qui est dit clairement, `question()` répond, `pour()` donne au petit modèle les seuls faits utiles, `tout()` donne le reste à un grand modèle avec la première question (jamais dans les consignes : elles ne doivent pas changer).
+- Codes, mots de passe, numéros de carte : `SENSIBLE`, jamais en mémoire. Les outils `retenir` et `oublier` demandent l'accord : un document piégé ne doit rien y écrire.
+- Nouvelle tournure : l'ajouter à l'épreuve (`m·`), et une phrase ordinaire proche dans `mn·`. « /// » y ouvre une nouvelle conversation.
+
 ## Sécurité (24/12, Z1) : règles à garder
 - Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
 - Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.
