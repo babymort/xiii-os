@@ -89,7 +89,9 @@ class Paquets(Gtk.Application):
                 shutil.rmtree(d_, ignore_errors=True)
                 return r
             def fini(r):
-                GLib.source_remove(src); pb.set_fraction(1 if r.returncode == 0 else 0)
+                GLib.source_remove(src)
+                if isinstance(r, Exception): etat.set_text("Installation impossible : %s" % r); pb.set_visible(False); b.set_sensitive(True); return          # disque plein, fichier disparu…
+                pb.set_fraction(1 if r.returncode == 0 else 0)
                 if r.returncode == 0:
                     etat.set_text("%s est installé." % nom)
                     l = lanceur(nom)

@@ -103,3 +103,57 @@ s = socket.create_server(("127.0.0.1", 0)); threading.Thread(target=court, args=
 try: config.telecharger("http://127.0.0.1:%d/" % s.getsockname()[1], d + "/f.bin"); r = False
 except OSError: r = True
 dire(r and not glob.glob(d + "/f.bin*"), "Téléchargement coupé : le fichier incomplet n'est pas gardé")
+
+# --- audit de sécurité du 24/12/2026 (fin de Z1)
+import types, importlib.machinery, importlib.util, stat as ST_
+from xiii import antivol, conteneurs, envoi, parental, projets, maj as MJ
+RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(P))))          # le système d'où vient …/usr/lib/xiii
+try: compile(antivol.code_message('Perdu : "appelez" le 06\n\'merci\''), "message", "exec"); r = True
+except SyntaxError: r = False
+dire(r, "Antivol : le message plein écran s'affiche (guillemets et retours à la ligne compris)")
+
+c = d + "/compose"; os.makedirs(c)
+open(c + "/docker-compose.yaml", "w").write('ports:\n  - "8000:8000"\n  - 9000:80\n  - \'${CANVIX_PORT:-8796}:3000\'\n  - "127.0.0.1:3000:3000"\nvolumes:\n  - ./data:/usr/src/data\n  - data:/x\n')
+subprocess.run(["sh", "-c", conteneurs.LOCAL], cwd=c); t = open(c + "/docker-compose.yaml").read()
+dire(all(x in t for x in ('"127.0.0.1:8000:8000"', "- 127.0.0.1:9000:80", "'127.0.0.1:${CANVIX_PORT:-8796}:3000'", '- "127.0.0.1:3000:3000"', "- ./data:/usr/src/data", "- data:/x"))
+     and "127.0.0.1:8794:8080" in conteneurs.commande_run("stirling", conteneurs.SERVICES["stirling"]), "Conteneurs : les services ne répondent qu'à ce PC, pas à tout le réseau")
+
+R_ = []; vrai = parental.subprocess.run; parental.subprocess.run = lambda a, **k: (R_.append(" ".join(a)), types.SimpleNamespace(returncode=0))[1]
+json.dump({"nobody": {"on": True, "web": True}}, open(d + "/parental.json", "w")); parental.filtrage(d + "/parental.json"); parental.subprocess.run = vrai
+dire(any(x.startswith("ip6tables") and "DNAT" in x and "[2a0d:2a00:1::]:53" in x for x in R_) and any(x.startswith("iptables") and "185.228.168.168:53" in x for x in R_), "Contrôle parental : le filtre vaut aussi en IPv6")
+
+dire([projets.nettoyer(x) for x in ("..", "../../x", " Clip été ", ".cache")] == ["", "-..-x", "Clip été", "cache"], "Projets : un nom de projet ne sort pas du dossier XIII")
+
+envoi.PORT = 0; envoi.cfg = lambda: {"envoi_auto": False}; Q = []; go = threading.Event(); envoi.notifier = lambda *a, **k: (Q.append(a[0]), go.wait(10), "non")[2]
+rc = envoi.Recepteur(); srv = rc.serveur(); port = srv.server_address[1]; threading.Thread(target=srv.serve_forever, daemon=True).start(); u = "http://127.0.0.1:%d%s" % (port, envoi.API)
+with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
+    s.sendall(("POST %s/register HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n" % envoi.API).encode())
+    try: r = b"200" in s.recv(200)
+    except OSError: r = False
+dire(r, "Envoi : une taille négative ne fait plus lire sans fin")
+corps = json.dumps({"info": {"alias": "Tel"}, "files": {"a": {"fileName": "a.jpg", "size": 3}}}).encode(); T_ = []
+ts = [threading.Thread(target=lambda: T_.append(code(u + "/prepare-upload", data=corps)[0])) for _ in range(4)]
+for x in ts: x.start(); time.sleep(.1)
+go.set(); [x.join(15) for x in ts]
+dire(sorted(T_) == [403, 429, 429, 429] and len(Q) == 1, "Envoi : un appareil ne peut pas inonder l'écran de demandes %s" % (sorted(T_)))
+srv.shutdown()
+
+def script(nom, chemin):
+    l = importlib.machinery.SourceFileLoader(nom, chemin); m = importlib.util.module_from_spec(importlib.util.spec_from_loader(nom, l)); l.exec_module(m); return m
+if "evdev" not in sys.modules:
+    K = {"KEY_" + x: i + 2 for i, x in enumerate(["Q", "A", "W", "Z", "SEMICOLON", "M", "BACKSPACE", "SPACE", "LEFTSHIFT", "RIGHTSHIFT", "CAPSLOCK"])}
+    e_ = types.SimpleNamespace(EV_KEY=1, EV_SYN=0, EV_MSC=4, KEY={v: k for k, v in K.items()}, **K); sys.modules["evdev"] = types.SimpleNamespace(ecodes=e_); sys.modules["evdev.ecodes"] = e_
+cl = script("xc_audit", os.path.join(RACINE, "usr/local/sbin/xiii-clavier")); cl.R = tempfile.mkdtemp(); victime = d + "/victime"; open(victime, "w").write("intact")
+k = cl.Clavier(); k.emettre = lambda *a: None; k.uid = os.getuid(); k.abrev = {"adr"}; k.buf = "adr"; os.symlink(victime, cl.R + "/tape-%d" % k.uid); k.saisie(cl.E.KEY_SPACE)
+json.dump(["abc"], open(cl.R + "/abrev-%d.json" % (os.getuid() + 1), "w"))
+dire(open(victime).read() == "intact" and open(cl.R + "/tape-%d" % k.uid).read() == "adr" and cl.abreviations() == (None, set()), "Clavier : un lien piégé ne fait rien écrire en administrateur, et un compte ne parle pas pour un autre")
+
+t = open(os.path.join(RACINE, "usr/local/bin/xiii-theme-systeme")).read(); ns = {}; exec(t[t.index("import json"):t.index("d = json.load")], ns)
+s_ = d + "/prive.png"; open(s_, "w").write("secret"); os.chmod(s_, 0o600); os.environ["PKEXEC_UID"] = str(os.getuid() + 1)
+try: ns["copier"](s_, d + "/sortie.png"); r = False
+except SystemExit: r = not os.path.exists(d + "/sortie.png")
+os.environ["PKEXEC_UID"] = str(os.getuid()); ns["copier"](s_, d + "/sortie.png"); del os.environ["PKEXEC_UID"]
+dire(r and open(d + "/sortie.png").read() == "secret", "Écran de connexion : une « photo de profil » ne sert pas à lire un fichier interdit")
+
+vrai = MJ.urllib.request.urlopen; MJ.urllib.request.urlopen = lambda *a, **k: io.BytesIO(b"003f" + b"a" * 40 + b" refs/heads/beta\n003f" + b"b" * 40 + b" refs/heads/main\n0044" + b"c" * 40 + b" refs/heads/beta-x\n")
+dire((MJ.tete("beta"), MJ.tete("main")) == ("a" * 40, "b" * 40), "Mise à jour : l'administrateur prend le vrai dernier commit de la branche, pas un numéro donné"); MJ.urllib.request.urlopen = vrai

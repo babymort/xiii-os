@@ -103,7 +103,7 @@ class IA(Gtk.Application):
                     try: st.set_property(p, True)
                     except Exception: pass
                 wv.connect("permission-request", lambda v, r, d=domaine(url): ((r.allow if domaine(v.get_uri()) == d else r.deny)(), True)[1])        # micro et caméra : pour le site de l'IA, pas pour un lien suivi
-                wv.connect("create", lambda v, act: (S.detacher(["xdg-open", act.get_request().get_uri()]), None)[1])   # fenêtres de connexion → navigateur si besoin
+                wv.connect("create", lambda v, act: (S.detacher(["xdg-open", act.get_request().get_uri()]) if (act.get_request().get_uri() or "").startswith("http") else None, None)[1])   # fenêtres de connexion → navigateur si besoin
                 wv.load_uri(url); self.vues[k] = wv; self.pile.add_named(wv, k)
             else:
                 self.vues[k] = None; self.pile.add_named(self.chat_local(k), k)

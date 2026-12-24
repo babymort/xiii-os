@@ -22,7 +22,7 @@ def histo():
     except Exception: return []
 
 def noter(e):
-    os.makedirs(os.path.dirname(HISTO), exist_ok=True); json.dump(([e] + histo())[:50], open(HISTO, "w"), ensure_ascii=False)
+    os.makedirs(os.path.dirname(HISTO), exist_ok=True); config.ecrire_json(HISTO, ([e] + histo())[:50], ensure_ascii=False)
 
 def qr(texte, taille=220):
     """QR code (qrencode) → Gtk.Picture."""
@@ -289,7 +289,7 @@ class Transferts(Gtk.Application):
             if not fs: self.toast("Choisissez d'abord des fichiers"); return
             cmd = ["croc", "--yes", "send"] + fs if outil == "croc" else ["wormhole", "send"] + fs[:1]
             if not shutil.which(cmd[0]): self.toast(cmd[0] + " n'est pas installé"); return
-            vider(out); l = label("Préparation…", "attenue"); out.append(l)
+            vider(out); l = label("Préparation…", "attenue"); out.append(l); av = label("", "petit", "attenue")        # l'avancement tient sur une ligne
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, CROC_SECRET="")); self.procs.append(p)
             def lire():
                 for ligne in p.stdout:
@@ -300,7 +300,7 @@ class Transferts(Gtk.Application):
                                                          out.append(label(("Il tape : croc %s" if outil == "croc" else "Il tape : wormhole receive %s") % code, "petit", "attenue")),
                                                          out.append(bouton("Copier le code", "copy", "fantome", rappel=lambda: Gdk.Display.get_default().get_clipboard().set_text(code))), False)[-1])
                     elif "100%" in ligne or "Sending" in ligne:
-                        GLib.idle_add(lambda t=ligne.strip()[-80:]: (out.append(label(t, "petit", "attenue")) if out.get_last_child() is None or True else None, False)[1])
+                        GLib.idle_add(lambda t=ligne.strip()[-80:]: (av.set_text(t), av.get_parent() or out.append(av), False)[-1])
                 p.wait(); GLib.idle_add(lambda: (out.append(label("Transfert terminé ✓" if p.returncode == 0 else "Transfert interrompu", "gras")), False)[1])
             threading.Thread(target=lire, daemon=True).start()
         r = boite(False, 8)

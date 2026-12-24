@@ -2,12 +2,12 @@
 # Éditeur (GtkSourceView), carte détectée sur l'USB, vérification et envoi (arduino-cli, PlatformIO, mpremote, SSH),
 # moniteur série, et GUSTAVE en agent (local, Claude, ChatGPT, Gemini ou OpenJarvis) : il modifie le programme, le vérifie et corrige ses erreurs.
 # Application développée par Matthieu Lamotte.
-import os, json, glob, grp, pwd, shutil, difflib, subprocess, threading, tempfile, re, time
+import os, json, glob, grp, pwd, shutil, difflib, subprocess, threading, re, time
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
 import signal
-from . import systeme as S, agent, cerveau as C, gustave as G
+from . import config, systeme as S, agent, cerveau as C, gustave as G
 from .ui import *
 
 try:
@@ -153,7 +153,7 @@ class Atelier:
     def garder(self):
         u, _, h = self.e_hote.get_text().strip().rpartition("@")
         self.r.update(cible=self.cible()[0], fichier=self.fichier, hote=h or self.r["hote"], utilisateur=u or self.r["utilisateur"])
-        os.makedirs(os.path.dirname(REGLAGES), exist_ok=True); json.dump(self.r, open(REGLAGES, "w"))
+        os.makedirs(os.path.dirname(REGLAGES), exist_ok=True); config.ecrire_json(REGLAGES, self.r)
 
     def montrer_note(self, txt, ic="info", action=None):
         vider(self.note); self.note.append(ico(ic, 16, "d")); self.note.append(label(txt, "petit", wrap=True, hexpand=True))
@@ -248,7 +248,7 @@ class Atelier:
         src = self.fichier
         if c[2] == "arduino":
             nom = re.sub(r"\W", "_", os.path.splitext(os.path.basename(src))[0]) or "programme"
-            d = os.path.join(tempfile.gettempdir(), "xiii-croquis", nom); os.makedirs(d, exist_ok=True)
+            d = os.path.expanduser("~/.cache/xiii/croquis/" + nom); os.makedirs(d, exist_ok=True)
             shutil.copy(src, os.path.join(d, nom + ".ino"))
             fq = c[3]
             if c[0] == "arduino":     # Arduino : la carte branchée donne son FQBN si arduino-cli la reconnaît

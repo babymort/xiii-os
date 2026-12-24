@@ -291,7 +291,7 @@ class Console(Gtk.Application):
                     s["installe"] = True
         cfg["manette_native"] = bool(self.manettes and self.manettes.ok)
         cfg["reprise"] = getattr(self, "reprise", None)
-        html = html.replace("/*DONNEES*/", "window.SYSTEMES = %s; window.CFG = %s;" % (json.dumps(d, ensure_ascii=False), json.dumps(cfg)))
+        html = html.replace("/*DONNEES*/", "window.SYSTEMES = %s; window.CFG = %s;" % (json.dumps(d, ensure_ascii=False).replace("</", "<\\/"), json.dumps(cfg)))        # un nom ou un résumé de jeu ne referme pas le script
         self.vue.load_html(html, "file:///usr/share/xiii/console/")
 
     def js(self, code):

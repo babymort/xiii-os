@@ -1,5 +1,5 @@
 # OS XIII — Assistance XIII (comme « Assistance rapide » de Windows et le partage d'écran de macOS) :
-#   Recevoir de l'aide — sur le même réseau : partage de l'écran avec contrôle (wayvnc), code à 6 chiffres valable
+#   Recevoir de l'aide — sur le même réseau : partage de l'écran avec contrôle (wayvnc), code à 8 chiffres valable
 #                         tant que la fenêtre reste ouverte ; par Internet : RustDesk (pack conseillé, téléchargé au 1er usage).
 #   Aider quelqu'un     — adresse + code (visionneuse VNC), ou identifiant RustDesk.
 # La session s'arrête dès qu'on ferme la fenêtre ou qu'on clique sur « Arrêter le partage ».
@@ -21,7 +21,7 @@ def ip_locale():
 
 
 def config_wayvnc(dossier, code):
-    """Fichiers de wayvnc : certificat TLS jetable (VeNCrypt) + identifiant « xiii » et le code à 6 chiffres."""
+    """Fichiers de wayvnc : certificat TLS jetable (VeNCrypt) + identifiant « xiii » et le code à 8 chiffres."""
     cle, cert = os.path.join(dossier, "cle.pem"), os.path.join(dossier, "cert.pem")
     if not os.path.exists(cert):
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", cle, "-out", cert, "-days", "2", "-subj", "/CN=OS XIII"],
@@ -66,7 +66,7 @@ class Assistance(Gtk.Application):
         # ---- aider
         a = boite(True, 10, "carte-a"); h = boite(False, 10); h.append(ico("hand-helping" if os.path.exists("/usr/share/xiii/lucide/hand-helping.svg") else "users", 28, "c"))
         h.append(label("Aider quelqu'un", "page-titre")); a.append(h)
-        a.append(label("Tapez l'adresse affichée sur son écran (ex. 192.168.1.20), puis son code à 6 chiffres quand il est demandé "
+        a.append(label("Tapez l'adresse affichée sur son écran (ex. 192.168.1.20), puis son code à 8 chiffres quand il est demandé "
                        "(identifiant : xiii).", "attenue", wrap=True))
         self.e_adr = Gtk.Entry(placeholder_text="Adresse (ex. 192.168.1.20)"); a.append(self.e_adr)
         self.e_adr.connect("activate", lambda *_: self.aider())
@@ -82,12 +82,12 @@ class Assistance(Gtk.Application):
         if self.proc: self.arreter(); return
         if not shutil.which("wayvnc"):
             self.l_adr.set_text("Le partage d'écran (wayvnc) n'est pas installé : faites une mise à jour d'OS XIII, ou utilisez RustDesk."); return
-        code = "%06d" % random.SystemRandom().randrange(10 ** 6)
+        code = "%08d" % random.SystemRandom().randrange(10 ** 8)
         try: c = config_wayvnc(self.tmp, code)
         except Exception as e: self.l_adr.set_text("Impossible de préparer le partage : %s" % e); return
         self.proc = subprocess.Popen(["wayvnc", "-C", c, "-r"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
         GLib.timeout_add(1200, self._verifier)
-        self.l_code.set_text(code[:3] + " " + code[3:])
+        self.l_code.set_text(code[:4] + " " + code[4:])
         self.l_adr.set_text("Adresse : %s   ·   identifiant : xiii\nVotre écran est partagé. Fermez cette fenêtre pour arrêter." % ip_locale())
         self.b_partage.get_child().get_last_child().set_text("Arrêter le partage")
         S.detacher(["notify-send", "-a", "Assistance XIII", "-i", "screen-share", "-u", "critical", "Votre écran est partagé",

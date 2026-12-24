@@ -1,12 +1,19 @@
 #!/usr/bin/python3
 # OS XIII — applique le thème à l'écran de connexion (LightDM) et à l'animation de démarrage (Plymouth). Lancé par pkexec.
 # xiii-theme-systeme fichier.json  ({"css": "...", "fond": "/chemin.png", "rgb": [r, g, b], "police": "..."})
-import json, os, re, shutil, subprocess, sys
+import json, os, re, shutil, stat, subprocess, sys
+def copier(src, dst):
+    """Copie une image du compte, jamais un fichier que ce compte ne pourrait pas lire (sinon /etc/shadow deviendrait une « photo de profil » lisible par tous)."""
+    with open(src, "rb") as s:
+        i = os.fstat(s.fileno())
+        if not stat.S_ISREG(i.st_mode) or not (i.st_mode & stat.S_IROTH or i.st_uid == int(os.environ.get("PKEXEC_UID", "0"))): sys.exit("image refusée : " + src)
+        with open(dst, "wb") as o: shutil.copyfileobj(s, o)
+    os.chmod(dst, 0o644)
 d = json.load(open(sys.argv[1]))
 T = "/usr/share/themes/XIII-connexion/gtk-3.0"; os.makedirs(T, exist_ok=True)
 open(os.path.join(T, "gtk.css"), "w").write(d["css"])
 fond = "/usr/share/xiii/wallpapers/xiii-connexion-theme.png"
-if d.get("fond") and os.path.exists(d["fond"]): shutil.copy(d["fond"], fond)
+if d.get("fond") and os.path.exists(d["fond"]): copier(d["fond"], fond)
 else: fond = "/usr/share/xiii/wallpapers/xiii-connexion.png"
 if d.get("flou"):          # fond flouté : réduit puis agrandi deux fois (flou doux, sans dépendance)
     try:
@@ -20,7 +27,7 @@ if d.get("flou"):          # fond flouté : réduit puis agrandi deux fois (flou
 av = d.get("avatar") or {}
 if av.get("user") and re.match(r"^[a-z_][a-z0-9_-]*$", av["user"]) and os.path.exists(av.get("image", "")):
     os.makedirs("/var/lib/AccountsService/icons", exist_ok=True); os.makedirs("/var/lib/AccountsService/users", exist_ok=True)
-    ic = "/var/lib/AccountsService/icons/" + av["user"]; shutil.copy(av["image"], ic); os.chmod(ic, 0o644)
+    ic = "/var/lib/AccountsService/icons/" + av["user"]; copier(av["image"], ic)
     u = "/var/lib/AccountsService/users/" + av["user"]
     try: tu = open(u).read()
     except OSError: tu = "[User]\n"
@@ -30,7 +37,7 @@ c = "/etc/lightdm/lightdm-gtk-greeter.conf"
 t = open(c).read()
 t = re.sub(r"(?m)^theme-name=.*$", "theme-name=XIII-connexion", t)
 t = re.sub(r"(?m)^background=.*$", "background=" + fond, t)
-t = re.sub(r"(?m)^font-name=.*$", "font-name=%s 11" % d.get("police", "IBM Plex Sans"), t)
+t = re.sub(r"(?m)^font-name=.*$", "font-name=%s 11" % re.sub(r"[^\w .-]", " ", d.get("police", "IBM Plex Sans")), t)
 POS = {"gauche": "12%,start 50%,center", "centre": "50%,center 50%,center", "droite": "88%,end 50%,center"}
 t = re.sub(r"(?m)^position=.*$", "position=" + POS.get(d.get("position"), POS["centre"]), t)
 if d.get("horloge"): t = re.sub(r"(?m)^clock-format=.*$", "clock-format=" + d["horloge"].replace("\n", " "), t)

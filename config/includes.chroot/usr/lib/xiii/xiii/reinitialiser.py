@@ -33,7 +33,8 @@ def reinitialiser(maison=None, skel=SKEL, garder=("coffre_fichier", "meteo_ville
         os.makedirs(os.path.join(h, ".config/xiii"), exist_ok=True)
         try: n = json.load(open(os.path.join(h, ".config/xiii/reglages.json")))
         except Exception: n = {}
-        n.update(k); json.dump(n, open(os.path.join(h, ".config/xiii/reglages.json"), "w"), ensure_ascii=False, indent=1)
+        from . import config
+        n.update(k); config.ecrire_json(os.path.join(h, ".config/xiii/reglages.json"), n, ensure_ascii=False, indent=1)
     os.makedirs(dest, exist_ok=True)
     open(os.path.join(dest, "LISEZ-MOI.txt"), "w").write("Réglages d'OS XIII rangés avant la réinitialisation du %s.\nParamètres › Système › Réinitialiser ce PC › Remettre ces réglages.\n" % datetime.datetime.now().strftime("%d/%m/%Y à %H:%M"))
     return dest

@@ -47,6 +47,14 @@ def verifier(canal=None):
     return {"dispo": not (v.get("commit") and sha.startswith(v["commit"])) and not plus_ancien, "plus_ancien": plus_ancien, "local": v, "distant": sha[:7], "date": tete["commit"]["author"]["date"][:10],
             "nouveautes": list(reversed(L)), "canal": br}
 
+def tete(br):
+    """Dernier commit de la branche, demandé à GitHub par l'administrateur lui-même. GitHub sert aussi, à la même adresse, les commits des copies
+    du dépôt faites par n'importe qui : un numéro reçu du compte ne suffit donc pas. Sans l'API, limitée à 60 demandes par heure."""
+    q = urllib.request.Request("https://github.com/%s.git/info/refs?service=git-upload-pack" % DEPOT, headers={"User-Agent": UA["User-Agent"]})
+    with urllib.request.urlopen(q, timeout=25) as r: m = re.search(r"([0-9a-f]{40}) refs/heads/%s\n" % br, r.read().decode("utf-8", "replace"))
+    if not m: raise OSError("branche « %s » introuvable sur GitHub" % br)
+    return m.group(1)
+
 # ------------------------------------------------------------------------------ application (root)
 def log(m):
     l = "%s  %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), m)
@@ -309,6 +317,9 @@ def precompiler():
 def appliquer(canal, sha, avec_instantane=True, avec_debian=False):
     if os.geteuid() != 0: raise SystemExit("à lancer en administrateur (pkexec)")
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha): raise SystemExit("version inconnue : %s" % sha)
+    vrai = tete("main" if canal in ("stable", "main") else "beta")
+    if not vrai.startswith(sha): log("Demandé : %s ; la branche en est à %s, c'est elle qui est installée" % (sha[:7], vrai[:7]))
+    sha = vrai
     log("=== Mise à jour vers %s (%s) ===" % (sha[:7], canal))
     if avec_instantane: instantane()
     log("Téléchargement…"); src = telecharger(sha)

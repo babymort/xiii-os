@@ -75,11 +75,13 @@ class Recepteur:
     def __init__(self):
         self.appareils = {}       # empreinte → {alias, ip, port, protocol, deviceType, deviceModel, vu}
         self.sessions = {}        # sessionId → {fichiers: {id: {token, nom, taille}}, de: alias, recus: [], debut}
+        self.demandes = set()     # adresses dont la question est affichée
         self.moi = empreinte()
 
     # ---- découverte
     def noter(self, d, ip):
         if not isinstance(d, dict) or d.get("fingerprint") in (None, self.moi): return
+        if len(self.appareils) > 200: self.appareils = {k: v for k, v in self.appareils.items() if v["vu"] > time.time() - 600}
         self.appareils[d["fingerprint"]] = {"alias": d.get("alias") or ip, "ip": ip, "port": int(d.get("port") or PORT), "protocol": d.get("protocol") or "https",
                                            "deviceType": d.get("deviceType") or "desktop", "deviceModel": d.get("deviceModel") or "", "fingerprint": d["fingerprint"], "vu": time.time()}
 
@@ -126,7 +128,7 @@ class Recepteur:
                 b = json.dumps(o).encode() if o is not None else b""
                 self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             def corps(self):
-                n = int(self.headers.get("Content-Length") or 0)
+                n = max(0, int(self.headers.get("Content-Length") or 0))      # négative, elle ferait lire sans fin
                 return json.loads(self.rfile.read(min(n, 4 << 20)) or b"{}") if n else {}        # des listes de fichiers, jamais des Go
             def do_GET(self):
                 u = urllib.parse.urlparse(self.path)
@@ -163,7 +165,10 @@ class Recepteur:
         c = cfg()
         if not c.get("envoi_actif", True): return h.json(403, {"message": "réception désactivée"})
         if not c.get("envoi_auto", False):
-            r = notifier("%s veut vous envoyer des fichiers" % de, resume, [("oui", "Accepter"), ("non", "Refuser")], 90)
+            if h.client_address[0] in self.demandes: return h.json(429, {"message": "une demande est déjà affichée"})      # une question à la fois par appareil
+            self.demandes.add(h.client_address[0])
+            try: r = notifier("%s veut vous envoyer des fichiers" % de, resume, [("oui", "Accepter"), ("non", "Refuser")], 90)
+            finally: self.demandes.discard(h.client_address[0])
             if r != "oui": return h.json(403, {"message": "refusé"})
         sid = uuid.uuid4().hex
         self.sessions[sid] = {"fichiers": {k: {"token": secrets.token_hex(12), "nom": f.get("fileName") or k, "taille": int(f.get("size") or 0)} for k, f in F.items()},

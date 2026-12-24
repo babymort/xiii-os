@@ -501,7 +501,7 @@ class Barre:
             if not u.get_text().strip(): return
             ok.set_sensitive(False); etat.set_text("Récupération de l'icône du site…")
             def fini(r):
-                if r and r.returncode == 0: w.close(); self.cfg = config.charger(); self.maj_taches()
+                if getattr(r, "returncode", 1) == 0: w.close(); self.cfg = config.charger(); self.maj_taches()
                 else: etat.set_text("Échec : vérifiez l'adresse"); ok.set_sensitive(True)
             S.en_fond(lambda: subprocess.run(["xiii-site", "--epingler", u.get_text().strip()] + ([n.get_text().strip()] if n.get_text().strip() else []), capture_output=True, timeout=30), fini)
         ok.connect("clicked", go); u.connect("activate", go); n.connect("activate", go); w.present()

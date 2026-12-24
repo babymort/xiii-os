@@ -64,12 +64,15 @@ def etat():
     return "\n".join(L)
 
 
-def message_plein_ecran(t):
-    code = ("import sys; sys.path.insert(0, '/usr/lib/xiii'); import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk;"
-            "a = Gtk.Application(application_id='fr.xiii.antivol.message');"
+def code_message(t):
+    return ("import sys; sys.path.insert(0, '/usr/lib/xiii'); import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk;"
+            "a = Gtk.Application(application_id='fr.xiii.antivol.message')\n"
             "def go(a):\n w = Gtk.ApplicationWindow(application=a); w.fullscreen(); l = Gtk.Label(label=%r, wrap=True, justify=2); l.add_css_class('title-1');"
             " w.set_child(l); w.present()\na.connect('activate', go); a.run([])") % t
-    subprocess.Popen(["python3", "-P", "-c", code], start_new_session=True)
+
+
+def message_plein_ecran(t):
+    subprocess.Popen(["python3", "-P", "-c", code_message(t)], start_new_session=True)
 
 
 def agir(cmd):

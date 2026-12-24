@@ -660,7 +660,9 @@ class Suite(Gtk.Application):
             self._projet_os = nom; self.pousser_projet(nom)
 
     def activer_projet(self, nom, f=None):
-        nom = re.sub(r'[\\/:*?"<>|]', "-", nom).strip()
+        from . import projets
+        nom = projets.nettoyer(nom)
+        if not nom: return
         d = os.path.join(os.path.expanduser("~/XIII"), nom)
         for x in SOUS: os.makedirs(os.path.join(d, x), exist_ok=True)
         if f and os.path.dirname(os.path.abspath(f)) != os.path.join(d, "03_Documents"):

@@ -5,7 +5,7 @@ import os, re, json, threading, datetime
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Pango
-from . import systeme as S, cerveau as C
+from . import config, systeme as S, cerveau as C
 from .cerveau import HISTO, conversations
 from .ui import *
 
@@ -126,7 +126,7 @@ class Chat(Gtk.Box):
         u = [m["content"] for m in self.d.messages if m["role"] == "user"]
         if not u or self.USAGE != "chat": return
         os.makedirs(HISTO, exist_ok=True)
-        json.dump({"titre": u[0][:60], "messages": self.d.messages}, open(os.path.join(HISTO, self.id + ".json"), "w"), ensure_ascii=False)
+        config.ecrire_json(os.path.join(HISTO, self.id + ".json"), {"titre": u[0][:60], "messages": self.d.messages}, 0o600, ensure_ascii=False)
         if self.change: self.change()
 
     def nouvelle(self):

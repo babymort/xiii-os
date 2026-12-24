@@ -71,7 +71,7 @@ def monter(l):
     p = point(l); os.makedirs(p, exist_ok=True)
     if monte(l): return True, ""
     if l["type"] == "nfs":
-        r = subprocess.run(["pkexec", "mount", "-t", "nfs", "-o", "soft,timeo=50,uid=%d,gid=%d" % (os.getuid(), os.getgid()) if False else "soft,timeo=50",
+        r = subprocess.run(["pkexec", "mount", "-t", "nfs", "-o", "soft,timeo=50",
                             "%s:%s" % (l["hote"], l.get("chemin") or "/"), p], capture_output=True, text=True)
         return r.returncode == 0, r.stderr.strip()
     jr = os.path.expanduser("~/.cache/xiii/rclone-%s.log" % ident(l["nom"])); os.makedirs(os.path.dirname(jr), exist_ok=True)

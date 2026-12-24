@@ -41,7 +41,11 @@ def abreviations():
             p = os.path.join(R, f)
             if not m or os.path.getmtime(p) > os.path.getmtime(m): m = p
     if not m: return None, set()
-    try: return int(m[len(R) + 7:-5]), {a.lower() for a in json.load(open(m)) if a.isalnum()}
+    try:
+        u = int(m[len(R) + 7:-5])
+        with open(os.open(m, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)) as f:          # dossier ouvert à tous : seul le vrai fichier de ce compte compte
+            if os.fstat(f.fileno()).st_uid != u: return None, set()
+            return u, {a.lower() for a in json.load(f) if a.isalnum()}
     except Exception: return None, set()
 
 
@@ -85,7 +89,9 @@ class Clavier:
                     time.sleep(0.03)
                     for _ in range(len(a) + 1): self.emettre(E.KEY_BACKSPACE, 1); self.emettre(E.KEY_BACKSPACE, 0)
                     f = os.path.join(R, "tape-%d" % self.uid)
-                    open(f, "w").write(a); os.chown(f, self.uid, -1); os.chmod(f, 0o600)
+                    try: os.unlink(f)
+                    except OSError: pass
+                    with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "w") as o: o.write(a); os.fchown(o.fileno(), self.uid, -1)        # jamais à travers un lien ou un fichier préparé
                     break
         self.buf = ""
 

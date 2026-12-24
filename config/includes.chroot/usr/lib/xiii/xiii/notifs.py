@@ -28,12 +28,13 @@ def historique(jours=7):
     return [x for x in L if time.time() - x.get("t", 0) < jours * 86400]
 
 def historiser(app, titre, corps, icone):
-    import json, time
+    import time
+    from . import config
     try:
         L = historique()
         L.append({"t": time.time(), "app": app, "titre": titre, "corps": (corps or "")[:400], "icone": icone if isinstance(icone, str) else ""})
         os.makedirs(os.path.dirname(HISTO), exist_ok=True)
-        json.dump(L[-400:], open(HISTO, "w"), ensure_ascii=False)
+        config.ecrire_json(HISTO, L[-400:], 0o600, ensure_ascii=False)
     except Exception: pass
 
 class Notification:

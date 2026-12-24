@@ -103,7 +103,8 @@ class QRWifi(Gtk.Application):
         img{width:120mm;margin:10mm auto;display:block}.x{margin-top:12mm;color:#8a837b;font-size:10pt}</style>
         <h1>%s</h1><div class=s>Réseau : <b>%s</b></div>%s<img src="file://%s"><div>Scannez avec l'appareil photo de votre téléphone</div><div class=x>OS XIII</div>""" % (
             html.escape(self.titre.get_text() or "Wi-Fi"), html.escape(self.ssid.get_text()), ('<div class="s p">Mot de passe : %s</div>' % html.escape(self.mdp.get_text())) if self.mdp.get_text() else "", q.name)
-        f = os.path.join(tempfile.gettempdir(), "qr-wifi-xiii.html"); open(f, "w").write(page)
+        f = os.path.expanduser("~/.cache/xiii/qr-wifi.html"); os.makedirs(os.path.dirname(f), exist_ok=True)          # le mot de passe du Wi-Fi est dedans : ni dans /tmp, ni lisible par les autres comptes
+        with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as o: o.write(page)
         S.detacher(["xdg-open", f])
         S.detacher(["notify-send", "-a", "QR Wi-Fi", "-i", "printer", "Affichette prête", "Imprimez-la depuis le navigateur (Ctrl + P)."])
 

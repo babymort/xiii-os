@@ -8,7 +8,7 @@ BASE = os.path.expanduser("~/XIII")
 SOUS = ["01_Rushes", "02_Son", "03_Documents", "04_Graphismes", "05_Montage", "06_Exports", "07_Livraison"]
 
 def nettoyer(nom):
-    return re.sub(r'[\\/:*?"<>|]', "-", nom or "").strip()
+    return re.sub(r'[\\/:*?"<>|]', "-", nom or "").strip(" .")           # « .. » mènerait hors du dossier des projets
 
 def liste():
     return sorted(d for d in os.listdir(BASE) if os.path.isdir(os.path.join(BASE, d))) if os.path.isdir(BASE) else []
@@ -98,7 +98,7 @@ def ecrire_fiche(nom, fiche):
     try:
         os.makedirs(os.path.dirname(_f_fiche(nom)), exist_ok=True)
         if fiche != fiche_de(nom):
-            json.dump(fiche, open(_f_fiche(nom), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            config.ecrire_json(_f_fiche(nom), fiche, ensure_ascii=False, indent=1)
     except OSError:
         pass
 

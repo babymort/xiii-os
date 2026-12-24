@@ -338,7 +338,7 @@ class Majordome:
             if n > 0: return "Il reste **%s** avant %s%s." % (pluriel(n, "jour"), "le " if not dire_date(d).startswith("demain") else "", dire_date(d)) + (" Soit %s." % pluriel(n // 7, "semaine") if n >= 14 else "")
         if re.search(r"\b(?:quel jour|quelle date|quelle est la date|on sera|ca tombe|tombe)\b", p0) and quand(o)[0] and quand(o)[0] != datetime.date.today(): d = quand(o)[0]; return "Ce sera %s %d." % (dire_date(d) if abs((d - datetime.date.today()).days) > 1 else dire_date(d) + ", " + F.JOURS[d.weekday()] + " " + str(d.day), d.year)
         if re.search(r"\bquelle heure (?:est[- ]il|il est)|\bil est quelle heure|\bt'as l'heure|\bdonne[- ]moi l'heure", p0): return "Il est %s." % datetime.datetime.now().strftime("%Hh%M").lstrip("0")
-        if re.search(r"\b(?:quel jour|quelle date|on est (?:le )?(?:combien|quel)|la date d'aujourd'hui)", p0) and len(p0.split()) < 9: return "On est %s %d." % (dire_date(datetime.date.today() + datetime.timedelta(0)) if 0 else self.jour_long(), datetime.date.today().year)
+        if re.search(r"\b(?:quel jour|quelle date|on est (?:le )?(?:combien|quel)|la date d'aujourd'hui)", p0) and len(p0.split()) < 9: return "On est %s %d." % (self.jour_long(), datetime.date.today().year)
         if s("commande|script|programme|code") and s("linux|bash|terminal|python|arduino|shell"): return self.discuter(texte)
         if s("batterie") and s("combien|reste|niveau|etat|autonomie|charge|pourcent\\w*"): return self.g_etat_pc("batterie")
         m = re.search(r"\b(\d+(?:[.,]\d+)?) ?(go|to|gigas?|teras?)\b", p)

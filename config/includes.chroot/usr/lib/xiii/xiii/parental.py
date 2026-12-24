@@ -11,6 +11,8 @@ CONF = "/etc/xiii/parental.json"
 USAGE = "/var/lib/xiii/parental/usage.json"
 DNS_FAMILLE = ["185.228.168.168", "185.228.169.168"]      # CleanBrowsing « Family » : sites adultes bloqués, recherche sûre imposée
 DOH = ["1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9", "149.112.112.112", "94.140.14.14", "94.140.15.15", "208.67.222.222", "208.67.220.220"]
+DNS_FAMILLE6 = "2a0d:2a00:1::"
+DOH6 = ["2606:4700:4700::1111", "2606:4700:4700::1001", "2001:4860:4860::8888", "2001:4860:4860::8844", "2620:fe::fe", "2620:fe::9", "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff", "2620:119:35::35", "2620:119:53::53"]
 DEFAUT = {"on": True, "horaires": {"semaine": ["07:00", "20:30"], "weekend": ["08:00", "21:30"]}, "limite": 120, "web": True}
 AVERTIR = 300          # secondes de préavis avant la fermeture de session
 
@@ -91,17 +93,22 @@ def notifier(u, titre, texte, urgent=False):
 def filtrage(conf=CONF):
     """Règles réseau : le DNS des comptes enfants passe par un résolveur familial ; DNS chiffré (DoH / DoT) bloqué pour eux."""
     sh = lambda *a: subprocess.run(list(a), capture_output=True)
-    for t, ch in (("nat", "XIII_PARENTAL"), ("filter", "XIII_PARENTAL")):
-        sh("iptables", "-t", t, "-N", ch); sh("iptables", "-t", t, "-F", ch)
-        if sh("iptables", "-t", t, "-C", "OUTPUT", "-j", ch).returncode: sh("iptables", "-t", t, "-I", "OUTPUT", "-j", ch)
+    enfants = []
     for u, c in charger(conf).items():
         if not c.get("on", True) or not c.get("web", True): continue
-        try: uid = str(pwd.getpwnam(u).pw_uid)
+        try: enfants.append(str(pwd.getpwnam(u).pw_uid))
         except KeyError: continue
-        for p in ("udp", "tcp"):
-            sh("iptables", "-t", "nat", "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-p", p, "--dport", "53", "-j", "DNAT", "--to-destination", DNS_FAMILLE[0] + ":53")
-        sh("iptables", "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-p", "tcp", "--dport", "853", "-j", "REJECT")
-        for ip in DOH: sh("iptables", "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-d", ip, "-p", "tcp", "--dport", "443", "-j", "REJECT")
+    # les box françaises donnent aussi un DNS en IPv6 : sans les mêmes règles de ce côté, le filtre se contournait tout seul
+    for ipt, dns, doh in (("iptables", DNS_FAMILLE[0] + ":53", DOH), ("ip6tables", "[%s]:53" % DNS_FAMILLE6, DOH6)):
+        for t in ("nat", "filter"):
+            sh(ipt, "-t", t, "-N", "XIII_PARENTAL"); sh(ipt, "-t", t, "-F", "XIII_PARENTAL")
+            if sh(ipt, "-t", t, "-C", "OUTPUT", "-j", "XIII_PARENTAL").returncode: sh(ipt, "-t", t, "-I", "OUTPUT", "-j", "XIII_PARENTAL")
+        for uid in enfants:
+            for p in ("udp", "tcp"):
+                sh(ipt, "-t", "nat", "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-p", p, "--dport", "53", "-j", "DNAT", "--to-destination", dns)
+            sh(ipt, "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-p", "tcp", "--dport", "853", "-j", "REJECT")
+            for ip in doh:
+                for p in ("tcp", "udp"): sh(ipt, "-A", "XIII_PARENTAL", "-m", "owner", "--uid-owner", uid, "-d", ip, "-p", p, "--dport", "443", "-j", "REJECT")        # udp : le même service en HTTP/3
 
 
 def service():

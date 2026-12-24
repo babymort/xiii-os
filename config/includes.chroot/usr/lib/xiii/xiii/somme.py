@@ -34,7 +34,7 @@ def historiser(e):
     """Mémorise les dernières vérifications (widget « Offload » du tableau de widgets)."""
     try:
         h = [e] + historique()
-        os.makedirs(os.path.dirname(HISTO), exist_ok=True); json.dump(h[:30], open(HISTO, "w"), ensure_ascii=False, indent=1)
+        os.makedirs(os.path.dirname(HISTO), exist_ok=True); config.ecrire_json(HISTO, h[:30], ensure_ascii=False, indent=1)
     except OSError:
         pass
 

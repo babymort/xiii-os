@@ -585,7 +585,7 @@ class Studio:
     def archives(self, ancre, t):
         A = [(c, k) for c in t["colonnes"] for k in c["cartes"] if k.get("archive")]
         if not A: popover_menu(ancre, [("archive", "Aucune carte archivée", lambda: None)]); return
-        popover_menu(ancre, [("archive-restore" if True else "archive", "Restaurer « %s »" % k["titre"][:30], (lambda k=k: (k.pop("archive", None), self.d.ecrire("organiser"), self.remplir("organiser")))) for c, k in A])
+        popover_menu(ancre, [("archive-restore", "Restaurer « %s »" % k["titre"][:30], (lambda k=k: (k.pop("archive", None), self.d.ecrire("organiser"), self.remplir("organiser")))) for c, k in A])
 
     def editer_carte(self, cid, ancre):
         t, c, i, k = self.d.trouver_carte(cid)

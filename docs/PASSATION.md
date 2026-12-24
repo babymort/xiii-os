@@ -83,4 +83,9 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Service ouvert sur le réseau : un code ou une clé dans l'adresse, une taille maximale, et son exception dans `xiii-parefeu` (sinon il est bloqué).
 - Écrire un JSON : `config.ecrire_json()`. Télécharger : `config.telecharger()` (jamais `urlretrieve`).
 - Deux réglages différents ne partagent jamais une clé de `config.DEFAUTS` : l'audit le vérifie.
-- Accepté tel quel : mises à jour fiées au dépôt GitHub (HTTPS, sans signature) ; code d'Assistance à 6 chiffres, valable tant que la fenêtre est ouverte ; `/api/forcer` du tally sans clé (protocole ouvert pour boîtiers).
+- Mise à jour : l'administrateur demande lui-même le dernier commit de la branche (`maj.tete()`), il ne croit pas le numéro reçu : GitHub sert à la même adresse les commits des copies du dépôt.
+- Outil lancé par pkexec : un fichier donné par le compte est ouvert puis contrôlé (`fstat`, `PKEXEC_UID`) avant d'être copié ; dans un dossier ouvert à tous, `O_NOFOLLOW` et `O_EXCL`. Réglage polkit qui installe un paquet fourni par le compte : `auth_admin`, jamais `_keep`.
+- Conteneurs (Podman) : ils passent devant ufw. Port publié sur `127.0.0.1`, sauf `"reseau": True` (Immich).
+- Règle réseau par compte : l'écrire en IPv4 et en IPv6 (`parental.filtrage`).
+- Programme écrit dans une chaîne (`python3 -c`) : le compiler dans `tests/audit.py`, rien d'autre ne le relit.
+- Accepté tel quel : mises à jour fiées au dépôt GitHub (HTTPS, sans signature) ; code d'Assistance à 8 chiffres, valable tant que la fenêtre est ouverte ; `/api/forcer` du tally sans clé (protocole ouvert pour boîtiers).

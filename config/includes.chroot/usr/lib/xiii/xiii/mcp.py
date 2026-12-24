@@ -161,7 +161,7 @@ def capture(a):
 
 def notifier(a):
     titre = str(a.get("titre", "Claude"))[:120]; msg = str(a.get("message", ""))[:800]
-    subprocess.Popen(["notify-send", "-a", "Claude", "-i", "claude-desktop", titre, msg])
+    subprocess.Popen(["notify-send", "-a", "Claude", "-i", "claude-desktop", "--", titre, msg])
     return "Notification affichée."
 
 

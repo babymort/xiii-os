@@ -456,7 +456,7 @@ class Tableau:
         o = dernier_lien("project")
         if not o: return self.carte("projet", "Projet XIII", "clapperboard", self.vide_xiii("projet"))
         f = o.get("fiche") or {}; v = boite(True, 6)
-        v.append(label(f.get("title") or (o.get("project") or {}).get("name") or "Projet", "hero-grand" if False else "gras", wrap=True))
+        v.append(label(f.get("title") or (o.get("project") or {}).get("name") or "Projet", "gras", wrap=True))
         n = 0
         for k, val in f.items():
             if k in ("title", "id", "logo", "image") or not isinstance(val, (str, int, float)) or not str(val).strip() or len(str(val)) > 80: continue

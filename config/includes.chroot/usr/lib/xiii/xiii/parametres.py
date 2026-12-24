@@ -91,7 +91,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
     def maj_compte(self):
         u = pwd.getpwuid(os.getuid()); nom = u.pw_gecos.split(",")[0] or u.pw_name
         bx = boite(False, 12, margin_top=8, margin_bottom=8)
-        bx.append(avatar(64 if False else 48, nom))
+        bx.append(avatar(48, nom))
         v = boite(True, 2, valign=Gtk.Align.CENTER); v.append(label(nom, "gras")); v.append(label("Compte local · " + u.pw_name, "attenue", "petit"))
         bx.append(v); self.carte_compte.set_child(bx)
 

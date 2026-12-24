@@ -8,9 +8,9 @@ import os, json, shutil, subprocess, secrets, time, urllib.request
 
 DOSSIER = "/var/lib/xiii/conteneurs"
 SERVICES = {
-    "stirling": {"nom": "Stirling PDF", "image": "docker.io/stirlingtools/stirling-pdf:latest", "ports": ["8794:8080"], "url": "http://127.0.0.1:8794",
+    "stirling": {"nom": "Stirling PDF", "image": "docker.io/stirlingtools/stirling-pdf:latest", "ports": ["127.0.0.1:8794:8080"], "url": "http://127.0.0.1:8794",
                  "env": {"DOCKER_ENABLE_SECURITY": "false", "LANGS": "fr_FR"}, "volumes": ["stirling:/configs"]},
-    "pihole": {"nom": "Pi-hole", "image": "docker.io/pihole/pihole:latest", "ports": ["53:53/tcp", "53:53/udp", "8795:80"], "url": "http://127.0.0.1:8795/admin",
+    "pihole": {"nom": "Pi-hole", "image": "docker.io/pihole/pihole:latest", "ports": ["53:53/tcp", "53:53/udp", "127.0.0.1:8795:80"], "url": "http://127.0.0.1:8795/admin",
                "env": {"TZ": "Europe/Paris", "FTLCONF_dns_listeningMode": "all"}, "volumes": ["pihole:/etc/pihole"], "mdp": "FTLCONF_webserver_api_password"},
     "chatwoot": {"nom": "Chatwoot", "compose": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/docker-compose.production.yaml",
                  "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "env": ".env", "url": "http://127.0.0.1:3000",
@@ -25,8 +25,12 @@ SERVICES = {
                "apres": "ia_liens"},
     "immich": {"nom": "Immich", "compose": "https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml",
                "env_modele": "https://github.com/immich-app/immich/releases/latest/download/example.env", "env": ".env",
-               "sed": "s/^DB_PASSWORD=.*/DB_PASSWORD=@S2@/", "url": "http://127.0.0.1:2283"},
+               "sed": "s/^DB_PASSWORD=.*/DB_PASSWORD=@S2@/", "url": "http://127.0.0.1:2283", "reseau": True},          # l'appli du téléphone s'y connecte
 }
+
+
+# Podman passe devant le pare-feu : un port publié sans adresse est ouvert à tout le réseau. Ces services ne servent qu'à ce PC.
+LOCAL = r"""sed -i -E 's/^([[:space:]]*-[[:space:]]*["'"'"']?)(([0-9]+|\$\{[^}]*\}):[0-9]+)/\1127.0.0.1:\2/' docker-compose.yaml"""
 
 
 def root(cmd, **kw):
@@ -60,6 +64,7 @@ def installer(cle, progres=lambda t: None):
         jeton = secrets.token_hex(24)
         sed = s.get("sed", "").replace("@S1@", secrets.token_hex(32)).replace("@S2@", secrets.token_hex(12)).replace("@JETON@", jeton)
         cmd = pre + "mkdir -p %s && cd %s && curl -fsSL %s -o docker-compose.yaml && curl -fsSL %s -o %s && " % (q(d), q(d), q(s["compose"]), q(s["env_modele"]), q(s["env"]))
+        if not s.get("reseau"): cmd += LOCAL + " && "
         if sed: cmd += "sed -i %s %s && " % (q(sed), q(s["env"]))
         if s.get("prepa"): cmd += s["prepa"] + " && "
         cmd += "podman-compose up -d"
@@ -69,7 +74,7 @@ def installer(cle, progres=lambda t: None):
         r = root(pre + " ".join(q(a) for a in commande_run(cle, s, mdp)), timeout=1800)
         if mdp and r.returncode == 0:
             os.makedirs(os.path.expanduser("~/.config/xiii"), exist_ok=True)
-            open(os.path.expanduser("~/.config/xiii/%s-mot-de-passe.txt" % cle), "w").write(mdp + "\n")
+            with open(os.open(os.path.expanduser("~/.config/xiii/%s-mot-de-passe.txt" % cle), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(mdp + "\n")
             progres("Mot de passe de l'interface %s : %s (gardé dans ~/.config/xiii)" % (s["nom"], mdp))
     if r.returncode: raise RuntimeError(((r.stderr or "").strip().splitlines() or ["installation annulée"])[-1][:200])
     os.makedirs(MARQUES, exist_ok=True); open(os.path.join(MARQUES, cle), "w").write(time.strftime("%F %T\n"))

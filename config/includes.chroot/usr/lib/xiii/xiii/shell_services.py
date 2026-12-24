@@ -434,7 +434,7 @@ class Services:
         from .vues import surface
         mons = Gdk.Display.get_default().get_monitors()
         for i in range(mons.get_n_items()):
-            m = mons.get_item(i); f = os.path.join(tempfile.gettempdir(), "xiii-fondu-%d.png" % i)
+            m = mons.get_item(i); f = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "xiii-fondu-%d.png" % i)          # une image de l'écran : lisible par ce compte seul
             try: subprocess.run(["grim", "-o", m.get_connector() or "", f], timeout=2, check=True)
             except Exception: continue
             w = surface(self, "xiii-fondu", clavier=LS.KeyboardMode.NONE); LS.set_monitor(w, m)
