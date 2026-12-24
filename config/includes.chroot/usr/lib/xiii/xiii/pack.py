@@ -1,4 +1,4 @@
-# OS XIII — Pack conseillé : 65 logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
+# OS XIII — Pack conseillé : les logiciels libres choisis par Matthieu Lamotte, présents dans le menu dès l'installation
 # (nom, icône, description) mais téléchargés seulement au premier lancement : l'ISO reste légère, rien n'est installé
 # pour rien. Au premier clic : téléchargement et installation (paquet Debian, Flathub ou GitHub), puis l'appli s'ouvre ;
 # ensuite elle s'ouvre directement.
@@ -132,6 +132,28 @@ PACK = [
      ["org.gnome.Boxes", "gnome-boxes"], "#c64600", "monitor"),
     ("gimagereader", "gImageReader", "Texte des documents scannés et PDF (OCR)", "apt:gimagereader", "gimagereader-gtk", "Office;Graphics;",
      ["gimagereader", "gimagereader-gtk"], "#305060", "scan-text"),
+    ("aegisub", "Aegisub", "Sous-titres soignés : calage sur la forme d'onde, styles, karaoké", "flatpak:org.aegisub.Aegisub", None, "AudioVideo;Video;",
+     ["org.aegisub.Aegisub", "aegisub"], "#c0392b", "captions"),
+    ("qpwgraph", "qpwgraph", "Câbler le son à la souris : quel logiciel entre dans quel autre", "apt:qpwgraph", "qpwgraph", "AudioVideo;Audio;",
+     ["org.rncbc.qpwgraph", "qpwgraph"], "#5b6ee1", "cable"),
+    ("easyeffects", "EasyEffects", "Égaliseur, compresseur et réduction de bruit sur tout le son du PC", "apt:easyeffects", "easyeffects", "AudioVideo;Audio;",
+     ["com.github.wwmm.easyeffects", "easyeffects"], "#7b61c9", "sliders-vertical"),
+    ("digikam", "digiKam", "Ranger des milliers de photos : visages, étiquettes, notes, lieux", "apt:digikam", "digikam", "Graphics;Photography;",
+     ["digikam", "org.kde.digikam"], "#2a7ab8", "images"),
+    ("orcaslicer", "OrcaSlicer", "Préparer les impressions 3D (Bambu Lab, Prusa, Creality, Klipper…)", "flatpak:com.orcaslicer.OrcaSlicer", None, "Graphics;Engineering;",
+     ["com.orcaslicer.OrcaSlicer", "OrcaSlicer", "orcaslicer"], "#009688", "printer"),
+    ("excalidraw", "Excalidraw", "Schémas et plans dessinés à main levée, sur ce PC", "conteneur:excalidraw", None, "Graphics;Office;",
+     ["excalidraw"], "#6965db", "pencil-ruler"),
+    ("appflowy", "AppFlowy", "Notes, bases et tableaux façon Notion, gardés sur ce PC", "flatpak:io.appflowy.AppFlowy", None, "Office;",
+     ["io.appflowy.AppFlowy", "appflowy"], "#8427e0", "layout-list"),
+    ("calibre", "Calibre", "Bibliothèque de livres numériques, conversion et envoi vers une liseuse", "apt:calibre", "calibre", "Office;",
+     ["calibre-gui", "calibre"], "#8b5a2b", "library"),
+    ("kando", "Kando", "Menu en cercle autour de la souris pour lancer applis et raccourcis", "flatpak:menu.kando.Kando", None, "Utility;",
+     ["menu.kando.Kando", "kando"], "#e0662f", "circle-dot-dashed"),
+    ("openwebui", "Open WebUI et Ollama", "Discuter avec des modèles d'IA libres dans le navigateur, tout reste sur ce PC", "conteneur:openwebui", None, "Office;Network;",
+     ["open-webui", "openwebui"], "#111111", "bot-message-square"),
+    ("jellyfin", "Jellyfin", "Vos films, rushes et musiques sur la télé, le téléphone et les autres PC de la maison", "conteneur:jellyfin", None, "AudioVideo;Video;",
+     ["jellyfin", "org.jellyfin.JellyfinServer"], "#00a4dc", "monitor-play"),
     ("heroic", "Heroic", "Jeux Epic Games, GOG et Amazon", "flatpak:com.heroicgameslauncher.hgl", None, "Game;",
      ["com.heroicgameslauncher.hgl", "heroic"], "#1f2933", "gamepad-2"),
     ("pcsx2", "PCSX2", "Émulateur PlayStation 2", "flatpak:net.pcsx2.PCSX2", None, "Game;Emulator;",

@@ -12,6 +12,12 @@ SERVICES = {
                  "env": {"DOCKER_ENABLE_SECURITY": "false", "LANGS": "fr_FR"}, "volumes": ["stirling:/configs"]},
     "pihole": {"nom": "Pi-hole", "image": "docker.io/pihole/pihole:latest", "ports": ["53:53/tcp", "53:53/udp", "127.0.0.1:8795:80"], "url": "http://127.0.0.1:8795/admin",
                "env": {"TZ": "Europe/Paris", "FTLCONF_dns_listeningMode": "all"}, "volumes": ["pihole:/etc/pihole"], "mdp": "FTLCONF_webserver_api_password"},
+    "excalidraw": {"nom": "Excalidraw", "image": "docker.io/excalidraw/excalidraw:latest", "ports": ["127.0.0.1:8798:80"], "url": "http://127.0.0.1:8798"},
+    "openwebui": {"nom": "Open WebUI", "image": "ghcr.io/open-webui/open-webui:ollama", "ports": ["127.0.0.1:8797:8080"], "url": "http://127.0.0.1:8797",
+                  "volumes": ["openwebui:/app/backend/data", "ollama:/root/.ollama"], "env": {"DEFAULT_LOCALE": "fr"}, "secret": "WEBUI_SECRET_KEY", "place": 12},
+    # ouvert au réseau : la télé et les téléphones s'y connectent. Vos dossiers y sont en lecture seule.
+    "jellyfin": {"nom": "Jellyfin", "image": "docker.io/jellyfin/jellyfin:latest", "ports": ["8096:8096"], "url": "http://127.0.0.1:8096", "volumes": ["jellyfin-config:/config", "jellyfin-cache:/cache"],
+                 "dossiers": ["VIDEOS", "MUSIC", "PICTURES"], "place": 3, "note": "Créez tout de suite le compte administrateur : tant qu'il n'existe pas, n'importe qui sur le réseau peut le créer."},
     "chatwoot": {"nom": "Chatwoot", "compose": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/docker-compose.production.yaml",
                  "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "env": ".env", "url": "http://127.0.0.1:3000",
                  "sed": "s/^SECRET_KEY_BASE=.*/SECRET_KEY_BASE=@S1@/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=@S2@/; s/^RAILS_ENV=.*/RAILS_ENV=production/",
