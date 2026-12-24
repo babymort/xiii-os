@@ -16,7 +16,7 @@
    Annuler les anciens runs encore en cours (ils se chevauchent).
 5. Lire le résultat : `git fetch -f origin zz:refs/remotes/origin/zz && git show origin/zz:zz.txt`.
    Vérifier que la ligne « version 1.0-beta… » porte bien le commit testé. Les captures sont aussi sur la branche `zz` (`git show origin/zz:NOM.png`).
-6. Ne rien annoncer comme fait avant un ZZ à 0 échec.
+6. Depuis le 24/12, ZZ se fait une fois à la fin (décision de Matthieu) : ne pas l'attendre, essayer en local, et préciser que ZZ reste à passer.
 7. Mettre à jour `docs/feuille-de-route.html` (une ligne par point : `["nom","✅ Fait (beta, JJ/MM) : …","Catégorie","P1","M"]`), puis `python3 docs/verif-feuille.py docs/feuille-de-route.html`.
 
 ## Pièges connus
@@ -26,6 +26,13 @@
 - Fenêtres modales : ne jamais les rattacher au bureau layer-shell (`studio.parent_normal()`).
 - Résultats MCP : toujours des dictionnaires, jamais des listes.
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
+
+## Partage du travail (24/12)
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, et `tests/epreuve_gustave.py`.
+- Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
+- Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
+- Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
+- Épreuve de GUSTAVE sans modèle (2 min) : `xvfb-run -a python3 tests/epreuve_gustave.py --sans-modele [mots]`. Une trentaine d'échecs sont normaux, ils demandent le modèle. Avec le vrai modèle : le workflow « Épreuve de GUSTAVE », lancé à chaque envoi, 5 à 8 min.
 
 ## Dernier état
 - Dernier ZZ : commit 17eae4e, 376 OK, 0 échec.
