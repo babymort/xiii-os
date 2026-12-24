@@ -50,7 +50,7 @@ INDICES = {"lister": _FIC + "|desktop|download|file|folder", "chercher": r"\bou\
            "image": r"image|dessin|logo|illustr|affiche|visuel|genere|peins|croquis|portrait|draw", "capture": r"captur|screen|ecran", "taches": r"tach|faire|todo|liste|boulot|travail|urgent", "ajouter_tache": r"tach|pens|oubli|rappel|faut|dois|note|liste|prevoi", "tache_faite": r"fait|fini|termin|ok|bon|regl|envoy|livr", "supprimer_tache": r"tach|liste",
            "agenda": r"agenda|rdv|rendez|prevu|planning|programme|libre|dispo|demain|aujourd|semaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|occupe", "ajouter_rdv": r"rdv|rendez|reunion|tourn|agenda|\d ?h|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain", "deplacer_rdv": r"decal|repouss|report|deplac|avanc|chang|finalement|plutot|met",
            "annuler_rdv": r"annul|saut|supprim|enlev|retir|plus", "reglage": r"ecran|yeux|lumi|sombre|clair|nuit|noir|\bson\b|volume|bruit|fort|entend|notif|derang|silenc|theme|mode|pique|ebloui", "etat_pc": r"pc|ordi|machine|batterie|disque|place|ip\b|memoire|ram|lent|rame|wifi|wi-fi|reseau|version|systeme|heure|meteo|temps|pleu|froid|chaud|mise|appli|internet|processeur",
-           "alimentation": r"\bpc\b|ordi|machine|session|veille|redemarr|verrouill|tout eteindre", "imprimer": "imprim|print", "melangeur": "atem|vmix|melangeur|companion|switch", "messages": r"messag|mail|sms|repond|ecrit|courrier|recu|boite", "calcul": r"\d"}
+           "alimentation": r"\bpc\b|ordi|machine|session|veille|redemarr|verrouill|tout eteindre", "imprimer": "imprim|print", "melangeur": "atem|vmix|melangeur|companion|switch", "messages": r"messag|mail|sms|(?:a|ont|as) (?:deja )?(?:repondu|ecrit)|courrier|recu|boite", "calcul": r"\d"}
 CLASSER = ("Tu classes la demande d'un utilisateur d'ordinateur. Réponds seulement par un objet JSON {\"action\", \"objet\", \"ou\", \"quand\", \"valeur\"} ; ne mets que ce qui est dit. Recopie les mots de l'utilisateur, n'invente rien.\nActions :\n"
            + "\n".join("- %s : %s" % x for x in ACTIONS.items()) + "\nExemples :\n"
            + "\n".join("%s\n%s" % (q, json.dumps(r, ensure_ascii=False)) for q, r in (
@@ -281,6 +281,8 @@ class Majordome:
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
 
         if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:\s*\S", p): return self.discuter(texte)
+
+        if re.match(r"(?:repond\w*|dis) (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b", p0): return self.discuter(texte)
 
         # conversation
         if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut ! Je t'écoute." if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"

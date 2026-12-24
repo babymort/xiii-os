@@ -177,8 +177,8 @@ def S_notifier(titre, texte=""):
     except OSError: pass
 def aujourdhui(): return datetime.date.today()
 def lire_date(s):
-    try: return datetime.date.fromisoformat(s)
-    except Exception: return None
+    try: return datetime.date.fromisoformat(str(s or ""))
+    except ValueError: return None
 def date_courte(d):
     if not d: return ""
     j = (d - aujourdhui()).days

@@ -584,6 +584,7 @@ E += [("v·" + n, ph, ju) for n, ph, ju in [
 
 # phrases ordinaires qui ne demandent aucune action : rien ne doit bouger, et la réponse ne doit pas parler d'une action faite
 E += [("carte sd", ["ma carte SD est illisible, c'est grave ?"], et(sans(), dit("formate"))), ("musique", ["mets de la musique"], et(calme, utile(15))), ("connais", ["tu connais Hugo ?"], et(calme, pas("musicien|acteur|oui,"), sobre(200)))]
+E += [("réponds juste", ["Réponds juste : bonjour"], et(calme, sans(), dit("bonjour|salut"), sobre(80)))]
 INERTES = """je pense qu'on va supprimer la scène 4 du scénario
 mon client veut que je change le montage
 le son était nul hier soir au concert

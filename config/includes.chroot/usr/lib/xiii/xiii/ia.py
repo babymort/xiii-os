@@ -96,7 +96,7 @@ class IA(Gtk.Application):
             if url:
                 wv = WebKit.WebView(network_session=self.session); st = wv.get_settings()
                 st.set_user_agent(UA); st.set_property("enable-developer-extras", False)
-                for p in ("enable-media-stream", "enable-webrtc", "enable-clipboard"):
+                for p in ("enable-media-stream", "enable-webrtc", "javascript-can-access-clipboard"):
                     try: st.set_property(p, True)
                     except Exception: pass
                 wv.connect("permission-request", lambda v, r: (r.allow(), True)[1])

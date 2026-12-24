@@ -281,7 +281,7 @@ def o_boite():
     from . import boite as B
     L = B.charger(); n = B.non_lues(L)
     for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v
-    lignes = ["%s : %d non lus" % (B.CANAUX[k][0], v) for k, v in n.items() if v] or ["Aucun message non lu"]
+    lignes = ["%s : %d non lu%s" % (B.CANAUX[k][0], v, "s" if v > 1 else "") for k, v in n.items() if v] or ["Aucun message non lu"]
     for c in [c for c in L if c.get("non_lu")][:8]:
         lignes.append("- %s (%s) : %s" % (c["contact"], B.CANAUX[c["canal"]][0], c["messages"][-1]["texte"][:120] if c["messages"] else ""))
     return "\n".join(lignes)
