@@ -657,6 +657,7 @@ class Majordome:
 
         # lire et répondre d'après un fichier
         m = re.match(r"(?:lis|lire|lit|resume[rz]?|resumer|relis|parcours|analyse[rz]?|corrige[rz]?|traduis)(?:[- ](?:moi|le|la|les))?\s*(.*)", p)
+        if m and p.startswith("analyse") and not s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau|ca") and not re.search(r"\w+\.\w{2,4}\b", p) and not self.fichier_dit(o): return self.discuter(o)       # « analyse le cinéma de genre » : un sujet, pas un fichier
         if m and (s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau") or re.search(r"\w+\.\w{2,4}\b", p) or re.match(r"\w+[- ](?:le|la)\b", p)): return self.g_lire(re.split(r"(?i)\s*(?:,|\bet\b)\s+(?:dis|donne|explique|r[ée]sume|fais|trouve|montre)|\s+pour (?:me |savoir)|\s+en (?:une|deux|trois|\d|quelques|fran|angl|bref)", o[m.start(1):])[0], demande=o)
         if q or re.search(r"\b(?:combien|quels?|quelles?|qui|quand|que dit|rappelle|resume|resumer|dis[- ]moi|regarde|verifie|c'est quoi|a quelle)\b", p):
             x = None if s("ou") or r("trouve|ouvre|supprime") else self.fichier_dit(o)
@@ -722,7 +723,9 @@ class Majordome:
         from . import cerveau as C, fiches_tournage as T
         p = plat(texte); f = None if re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
-        from . import recherche as R
+        from . import recherche as R, renfort
+        x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
+        if x is not None: self.note("discuter", sujet=""); return x
         if R.utile(texte):
             r = self.g_web(texte, seul=True)
             if r is not None: return r
@@ -737,8 +740,10 @@ class Majordome:
         if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
-        self.note("discuter", sujet=""); r = self.finir(self.honnete(texte, r))
-        if R.fragile(texte):                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
+        self.note("discuter", sujet=""); r = self.finir(self.honnete(texte, r)); doute = R.fragile(texte)
+        x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and renfort.reglage()["mode"] == "auto" else r)
+        if x is not None: return x
+        if doute:                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
             self.attente = {"geste": "web", "manque": "quoi", "args": {"defaut": texte.strip(" ?!.")}}; r += "\n\nJe me trompe souvent sur ce genre de fait. Dis « oui » et je cherche sur Internet."
         return r
 

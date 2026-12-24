@@ -89,7 +89,7 @@ def lire(lectures=False, n=200):
     for x in _lignes():
         if "annule" in x: D.add(x["annule"])
         elif "id" in x: A.append(x)
-    return [dict(x, annule=x["id"] in D) for x in reversed(A) if lectures or x.get("modifie")][:n]
+    return [dict(x, annule=x["id"] in D) for x in reversed(A) if lectures or x.get("modifie") or x.get("outil") == "grande_ia"][:n]        # ce qui est parti chez une grande IA se voit toujours
 
 def vider():
     shutil.rmtree(os.path.join(dossier(), "avant"), ignore_errors=True)

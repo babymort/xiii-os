@@ -54,6 +54,7 @@ def a_dire(t):
 
 class Oral:
     """L'écran du dialogue, pour une voix : chaque phrase part dès qu'elle est finie."""
+    voix = True
     MAXI = 700                                                       # une minute de parole : au-delà, la suite est à lire
     def __init__(self, sortir, nom): self.sortir, self.nom, self.dit, self.coupe = sortir, nom, "", False
     def _phrases(self, t, fini):

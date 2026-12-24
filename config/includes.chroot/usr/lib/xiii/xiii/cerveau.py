@@ -173,7 +173,7 @@ class Dialogue:
     def vider(self):
         from . import majordome, codeur
         self.guides = (majordome.Majordome(self), codeur.Codeur(self))
-        self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = False
+        self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = False; self.renfort = ""; self.renfort_non = 0
 
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
@@ -181,13 +181,17 @@ class Dialogue:
             from . import souvenirs
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
+        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""
+        from . import renfort
         guide = next((g for g in self.guides if g.convient()), None)
+        r = renfort.explicite(self, texte)                           # « demande à Claude… »
+        if r is None and not guide and not CE_PC.search(texte): r = renfort.au_besoin(self, texte)        # avec un guide, il ne le fait qu'une fois sûr que ce n'est pas une action
+        if r is not None: return self.finir(r)
         if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
             r = guide.repondre(texte, contexte)
             if self.arret.is_set(): return self.ecran.etat("Arrêté")
             r = r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat."
-            self.messages.append({"role": "assistant", "content": r}); return self.ecran.reponse(r)
+            return self.finir(r)
         if len(self.messages) == 2 and self.moteur()[1] == "gustave":
             from . import gustave as G
             G.reprendre(self.messages[:1], self.outils)
@@ -210,6 +214,11 @@ class Dialogue:
             if max(faits.values(), default=0) > 4: break             # il relance sans fin la même action
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
+
+    def finir(self, r):
+        """Range la réponse dans la conversation, avec le nom de la grande IA si c'est elle qui l'a écrite."""
+        if self.arret.is_set(): return self.ecran.etat("Arrêté")
+        self.messages.append(dict({"role": "assistant", "content": r}, **({"renfort": self.renfort} if self.renfort else {}))); self.ecran.reponse(r)
 
     def ouvrir_direct(self, texte):
         """« Ouvre la Boîte » : fait tout de suite, sans le modèle, si une appli porte ce nom."""

@@ -141,6 +141,7 @@ class PagesSuite:
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
+        c.append(reglage("zap", "Grandes IA", "Claude et Gemini en renfort pour les questions difficiles, avec votre abonnement", clic=lambda: self.aller("gustaveia")))
         c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))
         c.append(reglage("list-checks", "Travaux", "Plusieurs demandes à la suite, avec leur avancement et leur bilan", clic=lambda: self.aller("gustavetravaux")))
         c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
@@ -163,6 +164,58 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def p_gustaveia(self, c, cle):
+        """Claude et Gemini avec l'abonnement de la personne (GC3 à GC6)."""
+        from . import renfort as RF
+        c.append(info("GUSTAVE répond seul le plus souvent. Pour une question difficile, il peut la confier à Claude ou à Gemini, avec l'abonnement que vous avez déjà : pas de clé, pas de crédits. "
+                      "Vous vous connectez sur la page officielle ; GUSTAVE ne voit jamais votre mot de passe."))
+        c.append(groupe_titre("Vos comptes"))
+        for k, sous in (("claude", "Abonnement Pro ou Max, par Claude Code"), ("gemini", "Abonnement Google AI Pro ou Ultra, par Antigravity")): self._grande_ia(c, k, sous)
+        c.append(groupe_titre("Quand demander"))
+        r = RF.reglage()
+        def regler(**kv):
+            from . import gustave as G
+            G.regler(**kv)
+        c.append(reglage("zap", "Pour les questions difficiles", "Analyse, stratégie, long texte, ou quand GUSTAVE ne sait pas. « Demande à Claude… » marche toujours.",
+                         droite=deroulant([("demande", "Me demander d'abord"), ("auto", "Automatiquement"), ("non", "Seulement si je le dis")], r["mode"],
+                                          lambda k: (regler(renfort=k), self.toast({"auto": "GUSTAVE enverra seul les questions difficiles, sauf les personnelles", "demande": "GUSTAVE montrera la question avant de l'envoyer"}.get(k, "GUSTAVE attendra « demande à Claude… »"))), 280)))
+        if len(RF.actives()) > 1:
+            c.append(reglage("list-checks", "En premier", "L'autre prend le relais quand la limite est atteinte",
+                             droite=deroulant([(k, RF.IA[k][0]) for k in RF.IA], r["ia"][0], lambda k: regler(renfort_ia=[k] + [x for x in RF.reglage()["ia"] if x != k]), 280)))
+        c.append(reglage("gauge", "Plafond par jour", "Aujourd'hui : %d question%s" % (RF.aujourdhui(), "s" if RF.aujourdhui() > 1 else ""),
+                         droite=deroulant([(str(n), "%d questions" % n) for n in (10, 20, 40, 100)] + [("0", "Sans plafond")], str(r["plafond"]), lambda k: regler(renfort_plafond=int(k)), 280)))
+        c.append(groupe_titre("Ce qui part"))
+        c.append(info("Le texte de la question, et la suite du même échange. Jamais vos fichiers, vos messages, votre agenda ni ce que GUSTAVE a retenu de vous. Une question qui semble personnelle est toujours montrée avant de partir. "
+                      "Chaque envoi est noté dans le journal."))
+        c.append(info("Vos questions comptent dans les limites de votre abonnement. Si une réponse devait être facturée en plus, GUSTAVE arrête l'échange. Anthropic et Google peuvent garder vos échanges et s'en servir pour s'améliorer : "
+                      "cela se règle dans les options de confidentialité de chaque compte."))
+
+    def _grande_ia(self, c, k, sous):
+        from . import renfort as RF
+        nom = RF.IA[k][0]; z = boite(False, 8, valign=Gtk.Align.CENTER); w = reglage("sparkles", nom, sous, droite=z); c.append(w)
+        l = w.get_first_child().get_next_sibling().get_last_child()   # la ligne grise sous le nom : l'état du compte y prend place
+        def poser(t, *b):
+            l.set_text(t or sous); vider(z)
+            for x in b: z.append(x)
+        def montrer(e):
+            ok, t = e if isinstance(e, tuple) else (False, "État inconnu : %s" % e)
+            if not RF.programme(k): poser("", bouton("Installer", "download", "pilule", rappel=poser_programme))
+            elif not ok: poser(t if t != "Pas encore connecté" else "", bouton("Se connecter", None, "pilule", rappel=connexion))
+            elif k in RF.reglage()["ia"]:
+                a = RF.repos(k); poser(t + (". Limite atteinte, de retour à %s" % RF.heure(a) if a else ""), label("Relié", "accent"), bouton("Retirer", "x", "fantome", rappel=lambda: relier(False)))
+            else: poser(t, bouton("Utiliser", None, "pilule", rappel=lambda: relier(True)))
+        def relier(on): RF.relier(k, on); self.toast("%s aide maintenant GUSTAVE" % nom if on else "%s n'aide plus GUSTAVE" % nom); self.aller("gustaveia", False)
+        def poser_programme():
+            poser("Installation de %s…" % RF.IA[k][3]); S.en_fond(RF.installer, lambda r: (r and self.toast(str(r)), verifier()), k)
+        def connexion():
+            p = RF.connecter(k); poser("Terminez la connexion dans votre navigateur")
+            def suite(e):
+                if isinstance(e, tuple) and e[0]: relier(True)
+                else: montrer(e)
+            S.en_fond(lambda: (p.wait(), RF.compte(k))[1], suite)
+        def verifier(): poser("Vérification…" if RF.programme(k) else ""); S.en_fond(RF.compte, montrer, k)
+        verifier()
 
     def _poste(self, c):
         """« Laisser ce PC travailler » (GD1)."""

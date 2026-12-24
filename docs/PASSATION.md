@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -143,8 +143,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `voix.py`, `dictaphone.py` et `controle_vocal.py` utilisent encore Vosk : GU13.
 - Protocole de Gustav0 : `/ecouter` (son brut) et `/etat?parle` (chauffe le moteur). Essais : `tests/ecoute.py`.
 
-### Grandes IA (GC), recherche du 24/12
-- OpenRouter : OAuth PKCE sans inscription de l'appli, retour sur `http://localhost:PORT`, API compatible OpenAI. ChatGPT : `developers.openai.com/siwc/token-sharing-open-source`, API Responses. Claude : binaire Claude Code non modifié, connexion faite dans Claude Code (`code.claude.com/docs/en/legal-and-compliance`). Google Antigravity : réponses contradictoires, à éviter. Perplexity : l'ancienne API Sonar est arrêtée, passer par l'API Agent ou OpenRouter.
+### Grandes IA (GC), 25/12
+- Choix de Matthieu : Claude Pro et Gemini Pro, sans acheter de crédits. OpenRouter (GC1) est mis de côté.
+- `renfort.py` : `echanger` lance le programme officiel non modifié (`claude -p` ou `agy`), dans un dossier vide, question par l'entrée standard. `confier` passe par `registre.executer`, donc journal et accord. `explicite` traite « demande à Claude… », `au_besoin` le renfort décidé par GUSTAVE.
+- Branchement : `Dialogue.demander` (grands modèles et demande expresse) et `Majordome.discuter` (petits modèles, une fois sûr que ce n'est pas une action). Un message écrit par une grande IA porte la clé `renfort`.
+- Règles des éditeurs, à relire avant tout changement. Anthropic (`code.claude.com/docs/en/legal-and-compliance`) : une appli ne propose pas elle-même la connexion Claude et ne touche pas aux jetons ; la personne peut se connecter dans Claude Code non modifié. Installer Claude Code d'avance dans un produit distribué demande d'accepter leurs conditions commerciales : à régler avant une version publique. Google (`antigravity.google/terms`, article 6) : `agy` non modifié appelé par un autre outil est permis, s'en servir comme simple moteur derrière notre boucle d'outils est interdit. Donc : une question entière, jamais nos outils.
+- Pas de crédits : Claude, arrêt si `apiKeySource` n'est pas `none` ou si `rate_limit_info.isUsingOverage` est vrai ; Gemini, `useG1Credits` à faux.
+- Non essayé : une vraie réponse de Claude (pas de compte ici), et tout `agy` (son site est bloqué ici, le faux programme de `tests/renfort.py` suit la documentation). Claude Code démarre sur un processeur imité du T420.
+- Recherches gardées : ChatGPT, `developers.openai.com/siwc/token-sharing-open-source`. OpenRouter, OAuth PKCE avec retour sur `http://localhost:PORT`.
 
 - Limites : la même conversation ouverte en même temps sur le PC et sur le téléphone, la dernière qui répond gagne ; sur iPhone, l'appli ajoutée à l'écran d'accueil demande un nouveau code. Essais : `tests/distance.py` (`--garder` laisse la page ouverte).
 

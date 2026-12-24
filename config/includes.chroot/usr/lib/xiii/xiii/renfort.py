@@ -1,0 +1,281 @@
+# OS XIII — le renfort de GUSTAVE (GC3 à GC6) : une question difficile confiée à Claude ou à Gemini, avec l'abonnement de la personne.
+# Aucun mot de passe ni clé ici : on lance le programme officiel de chaque service, tel quel, déjà connecté par sa propre page.
+#   Claude : Claude Code (claude -p). Gemini : Antigravity (agy), le seul que Google ouvre aux abonnés Pro et Ultra.
+# On leur confie une question entière et on lit la réponse. Ils ne pilotent jamais les outils de GUSTAVE et ne voient ni fichier, ni message, ni agenda.
+# Jamais de crédits : une clé payante ou un dépassement facturé fait arrêter l'échange, et GUSTAVE répond seul.
+# Application développée par Matthieu Lamotte.
+import os, re, json, time, shutil, signal, tempfile, threading, subprocess
+from . import config, registre as J
+from .francais import plat
+
+IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity")}
+ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
+PLAFOND = 40                                                         # questions par jour, réglable
+SILENCE = 180                                                        # secondes sans un mot : on n'attend plus
+CONSIGNES = ("Tu réponds à une question transmise par GUSTAVE, l'assistant local d'un ordinateur. Réponds en français, en tutoyant, directement et complètement, sans te présenter. "
+             "Tu n'as accès ni aux fichiers ni à l'ordinateur : n'écris aucun fichier, ne lance aucune commande, donne tout dans ta réponse. Si un fait a pu changer, vérifie-le sur le web. Si tu n'es pas sûr, dis-le.")
+VOIX = " Ta réponse sera lue à voix haute : trois phrases au plus, sans liste ni mise en forme."
+
+class Pas(Exception):
+    """Pas de réponse : pourquoi, et jusqu'à quand laisser cette IA tranquille."""
+    def __init__(self, t, repos=0): super().__init__(t); self.repos = repos
+
+# --- les programmes officiels
+def programme(k):
+    return shutil.which(IA[k][2]) or next((p for p in (os.path.expanduser("~/.local/bin/" + IA[k][2]),) if os.access(p, os.X_OK)), None)
+
+def reglage():
+    from . import gustave as G
+    r = G.reglage(); return {"mode": r.get("renfort", "demande"), "ia": [k for k in r.get("renfort_ia", []) if k in IA], "plafond": r.get("renfort_plafond", PLAFOND)}
+
+def actives():
+    """Les IA reliées, dans l'ordre voulu par la personne."""
+    return [k for k in reglage()["ia"] if programme(k)]
+
+def relier(k, oui=True):
+    """Relie ou retire une IA. La connexion du programme officiel, elle, n'est pas touchée."""
+    from . import gustave as G
+    L = [x for x in reglage()["ia"] if x != k]; G.regler(renfort_ia=L + [k] if oui else L)
+    if oui: _noter(k, 0)
+
+def compte(k):
+    """(connecté avec l'abonnement, phrase à montrer). Interroge le programme : jamais depuis l'interface directement."""
+    p = programme(k)
+    if not p: return False, "Pas encore installé"
+    try: r = subprocess.run([p, "auth", "status"] if k == "claude" else [p, "login", "--status"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired): return False, "%s ne répond pas" % IA[k][3]
+    if k == "gemini": return r.returncode == 0, "Compte Google connecté" if r.returncode == 0 else "Pas encore connecté"
+    try: d = json.loads(r.stdout)
+    except ValueError: d = {}
+    if d.get("authMethod") in ("api_key", "api_key_helper", "third_party"): return False, "Claude Code utilise une clé payante, pas votre abonnement"
+    if not d.get("loggedIn"): return False, "Pas encore connecté"
+    return True, " · ".join(x for x in ("Abonnement %s" % str(d.get("subscriptionType")).capitalize() if d.get("subscriptionType") else "Abonnement connecté", d.get("email")) if x)
+
+def installer(k):
+    """Pose le programme officiel, depuis son éditeur. Rend « » ou la raison de l'échec."""
+    if k == "claude":                                                # dépôt d'Anthropic, déjà connu de l'OS
+        r = subprocess.run(["pkexec", "sh", "-c", "apt-get update && apt-get install -y --no-install-recommends claude-code"], capture_output=True, text=True).returncode
+    else:
+        d = tempfile.mkdtemp(prefix="xiii-")
+        try:
+            r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", d + "/pose.sh", "https://antigravity.google/cli/install.sh"], timeout=60).returncode or \
+                subprocess.run(["bash", d + "/pose.sh", "--skip-aliases", "--skip-path"], capture_output=True, stdin=subprocess.DEVNULL, timeout=900).returncode
+        except (OSError, subprocess.TimeoutExpired): r = 1
+        finally: shutil.rmtree(d, ignore_errors=True)
+    return "" if not r and programme(k) else "Installation impossible. Vérifiez la connexion Internet, puis réessayez."
+
+def connecter(k):
+    """Ouvre la connexion officielle : la page du service dans le navigateur, et une petite fenêtre au cas où elle donne un code à recopier."""
+    cmd = '"$0" auth login --claudeai' if k == "claude" else '"$0" login'
+    dit = "Connexion à %s, par %s.\\nUne page s'ouvre dans votre navigateur : identifiez-vous comme d'habitude.\\nGUSTAVE ne voit ni votre mot de passe ni le code.\\n\\n" % (IA[k][0], IA[k][3])
+    return subprocess.Popen(["foot", "--app-id=fr.xiii.connexion", "--title=Connexion à " + IA[k][0], "sh", "-c", 'printf "%b" "$1"; ' + cmd + ' || { printf "\\nLa connexion n\'a pas abouti. Entrée pour fermer. "; read x; }', programme(k), dit], start_new_session=True)
+
+# --- mesure et repos
+_verrou = threading.Lock()
+def _etat():
+    try: e = json.load(open(ETAT))
+    except (OSError, ValueError): e = {}
+    if e.get("jour") != time.strftime("%Y-%m-%d"): e.update(jour=time.strftime("%Y-%m-%d"), n=0)
+    return e
+
+def aujourdhui(): return _etat()["n"]
+
+def _noter(k, repos=None):
+    """Une question de plus, ou l'heure à laquelle cette IA redevient disponible."""
+    with _verrou:
+        e = _etat()
+        if repos is None: e["n"] += 1
+        else: e.setdefault("repos", {})[k] = repos
+        os.makedirs(os.path.dirname(ETAT), exist_ok=True); config.ecrire_json(ETAT, e, 0o600)
+
+def repos(k):
+    t = _etat().get("repos", {}).get(k, 0); return t if t > time.time() else 0
+
+def heure(t): return time.strftime("%H h %M" if time.strftime("%j", time.localtime(t)) == time.strftime("%j") else "le %d/%m à %H h %M", time.localtime(t))
+
+# --- l'échange
+def _commande(k, p, voix):
+    c = CONSIGNES + (VOIX if voix else "")
+    if k == "claude":
+        return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
+                "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"], lambda q: q
+    s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
+    return [p, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", json.dumps(s)], \
+        lambda q: json.dumps({"event": "user", "message": {"content": c + "\n\n" + q}}, ensure_ascii=False) + "\n"
+
+LIMITE = re.compile(r"limit|quota|exhaust|resource_exhausted|credit", re.I)
+COMPTE = re.compile(r"log ?in|logged|authenticat|sign ?in|oauth|expired|credential", re.I)
+def _raison(k, t):
+    n = IA[k][0]
+    if LIMITE.search(t): return Pas("La limite de ton abonnement %s est atteinte pour le moment" % n, time.time() + 3600)
+    if COMPTE.search(t): return Pas("%s demande de se reconnecter : Paramètres › GUSTAVE › Grandes IA" % n, time.time() + 900)
+    return Pas("%s n'a pas répondu (%s)" % (n, re.sub(r"\s+", " ", t).strip()[:120] or "sans raison donnée"))
+
+class _Prise:
+    """Ce que le bouton Arrêter coupe : ici un programme, pas une connexion."""
+    def __init__(self, p): self.p = p
+    def shutdown(self, _h=0):
+        try: os.killpg(self.p.pid, signal.SIGTERM)
+        except OSError: pass
+
+def echanger(k, question, flux=None, arret=None, voix=False):
+    """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas."""
+    prog = programme(k)
+    if not prog: raise Pas("%s n'est pas installé : Paramètres › GUSTAVE › Grandes IA" % IA[k][3])
+    cmd, forme = _commande(k, prog, voix); d = tempfile.mkdtemp(prefix="xiii-renfort-")        # dossier vide : rien à lire autour, aucune consigne de projet
+    err = open(d + "/../%s.err" % os.path.basename(d), "w+"); os.unlink(err.name)
+    try: p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, start_new_session=True)
+    except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
+    prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
+    def veiller():
+        while not fini.wait(2):
+            if time.time() - vu[0] > SILENCE: muet.append(1); prise.shutdown(); return
+    threading.Thread(target=veiller, daemon=True).start()
+    if arret is not None:
+        arret.prise = prise
+        if arret.is_set(): prise.shutdown()
+    texte, fin, stop = "", None, None
+    try:
+        try: p.stdin.write(forme(question)); p.stdin.close()         # par l'entrée, pas en argument : les arguments se lisent dans la liste des processus
+        except OSError: pass
+        for l in p.stdout:
+            vu[0] = time.time()
+            try: m = json.loads(l)
+            except ValueError: continue
+            if not isinstance(m, dict): continue
+            t = m.get("type") or m.get("event")
+            if k == "claude":
+                i = m.get("rate_limit_info") or {}
+                if t == "system" and m.get("subtype") == "init" and m.get("apiKeySource") not in (None, "none", "oauth"):
+                    stop = Pas("Claude Code utiliserait une clé payante au lieu de ton abonnement : je n'ai rien envoyé", time.time() + 900)
+                elif i.get("isUsingOverage") or i.get("status") == "rejected":
+                    a = i.get("resetsAt"); stop = Pas("La limite de ton abonnement Claude est atteinte. J'arrête là pour ne pas utiliser de crédits payants", a if isinstance(a, (int, float)) and a > time.time() else time.time() + 3600)
+                elif t == "stream_event" and not m.get("parent_tool_use_id"):
+                    e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
+                    if e.get("type") == "message_start": texte = ""
+                    if x: texte += x; flux and flux(texte)
+                elif t == "result": fin = m
+            else:
+                x = m.get("step_update") if isinstance(m.get("step_update"), dict) else m
+                if t == "step_update" and x.get("step_type") == "agent_response" and x.get("text_delta"): texte += x["text_delta"]; flux and flux(texte)
+                elif t == "result": fin = m.get("result") if isinstance(m.get("result"), dict) else m
+            if stop: prise.shutdown(); raise stop
+        p.wait(10)
+    except subprocess.TimeoutExpired: prise.shutdown()
+    finally:
+        fini.set()
+        if p.poll() is None: prise.shutdown()
+        try: p.wait(5)
+        except subprocess.TimeoutExpired: p.kill(); p.wait()
+        p.stdout.close(); err.seek(0); e = err.read()[-600:]; err.close(); shutil.rmtree(d, ignore_errors=True)
+    if arret is not None and arret.is_set(): return ""
+    if muet: raise Pas("%s ne répond plus" % IA[k][0])
+    if k == "claude":
+        if fin and not fin.get("is_error") and str(fin.get("result") or "").strip(): return str(fin["result"]).strip()
+        raise _raison(k, str((fin or {}).get("result") or "") or e)
+    if fin and fin.get("status") in (None, "SUCCESS") and not fin.get("error") and str(fin.get("response") or texte).strip(): return str(fin.get("response") or texte).strip()
+    raise _raison(k, "quota" if p.returncode == 3 else json.dumps(fin.get("error"), ensure_ascii=False) if fin and fin.get("error") else e)
+
+# --- quand demander
+_Q = r"(claude|gemini|(?:la |une )?grande ia|une ia plus (?:puissante|forte))"
+EXPLICITE = re.compile(r"\W*(?:gustave\W+)?(?:(?:est-ce que )?tu peux |peux[- ]tu |j'aimerais que tu |je veux que tu )?(?:demande[rs]?|pose[rs]?(?: (?:la|cette|ma) question)?|interroge[rs]?|consulte[rs]?)(?:[- ](?:le|la|lui))?(?: donc| aussi| plutot)?(?: a| aupres de)? " + _Q + r"\b(.*)", re.S)
+AVEC = re.compile(r"\W*(?:gustave\W+)?(?:avec|via|par) " + _Q + r" ?[,:](?! ?(?:on|nous|je|j'|il|elle|c'est) )(.*)", re.S)
+ET_LUI = re.compile(r"\W*(?:et |alors |mais )?(?:(?:qu'en|que|qu'est-ce qu'en) (?:pense|dit|dirait) " + _Q + r"|" + _Q + r",? (?:il |elle |lui )?(?:en )?(?:pense|dit|dirait)[ -]?(?:t-il |il )?(?:quoi)?|(?:et|et avec) " + _Q + r")\W*")
+DIFFICILE = re.compile(r"\b(?:analyse\w*|argument\w*|critique[rsz]?|strateg\w+|synopsis|scenario|note d'intention|contrat|business ?plan|dossier de (?:production|presentation|subvention|financement)|demontre\w*|prouve\w*|raisonne\w*"
+                       r"|etape par etape|en detail|approfondi\w*|algorithme\w*|optimise\w*|script (?:python|bash|shell)|programme (?:python|qui)|plan (?:d'action|de financement|de communication|detaille)|pour et (?:le )?contre|avantages et (?:les )?inconvenients"
+                       r"|compar(?:e|er|aison)\b.{0,80}\b(?:et|ou|avec|entre)|quelle (?:est )?la meilleure (?:facon|strategie|solution|approche)|pitch|brainstorm\w*|trouve(?:-| )moi (?:\w+ )?(?:idees|concepts|titres))\b")
+IGNORE = re.compile(r"\bje (?:ne |n')(?:sais|connais|trouve) (?:pas|rien)|\bje ne suis pas (?:sur|certain|capable)|\bje n'ai (?:pas|aucune) (?:trouve|information|assez|connaissance|reponse)|\bje ne (?:peux|dispose) pas (?:repondre|d'information)")
+SUITE = re.compile(r"\W*(?:et|mais|donc|alors|plus|en plus|resume|raccourci\w*|developpe|continue|pourquoi|explique|reecri\w*|refais|tradui\w*|change|ajoute|enleve|remplace|precise|garde|donne|fais)\b|.*\b(?:ca|cela|ta reponse|ton (?:texte|idee|plan|avis)|la (?:premiere|deuxieme|derniere)|le (?:premier|deuxieme|dernier))\b", re.S)
+PERSO = re.compile(r"[\w.+-]+@[\w-]+\.\w+|\b(?:\d[ .-]?){9,}\d\b|\b[a-z]{2}\d{2}(?: ?\w{4}){3,}"
+                   r"|\b(?:mots? de passe|mdp|codes? (?:pin|secret|d'acces)|iban|rib|carte bancaire|salaires?|impots?|dettes?|banque|securite sociale|passeport|medecin|maladie|sante|ordonnance|traitement|diagnostic|psy\w*"
+                   r"|(?:mon|ma|mes|son|sa|ses|leur|leurs) (?:adresse|telephone|numero|mails?|messages?|courriers?|agenda|contacts?|rendez-vous|rdv|fichiers?|documents?))\b")
+
+def _complet(d): return any(o[0] == "retenir" for o in d.outils)     # le GUSTAVE de la personne ; pas un boîtier sans droits, ni l'atelier
+
+def _fil(d):
+    """Les échanges déjà faits avec une grande IA juste avant, et eux seuls : le reste de la conversation ne part pas."""
+    L = []; M = [m for m in d.messages[1:-1] if m["role"] in ("user", "assistant") and m.get("content")]
+    while len(M) > 1 and M[-1].get("renfort") and M[-2]["role"] == "user" and len(L) < 3: L.insert(0, (_nue(M[-2]["content"]) or M[-2]["content"], M[-1]["content"])); M = M[:-2]
+    return L
+
+def _separer(texte):
+    """« Demande à Claude d'écrire un pitch » : ("claude", "écrire un pitch"). « Et Gemini ? » : ("gemini", ""). None si aucune grande IA n'est demandée."""
+    p = plat(texte); m = EXPLICITE.match(p) or AVEC.match(p)
+    if not m:
+        m = ET_LUI.fullmatch(p); return (next((g for g in m.groups() if g), ""), "") if m else None
+    q = re.sub(r"^[\s,:;.!?-]*(?:(?:de |d['’]|pour )(?=\w+(?:er|ir|re)\b))?", "", texte[m.start(2):]).strip()
+    return m.group(1), q if len(re.findall(r"\w+", q)) > 1 else ""
+
+def voulu(d, texte):
+    """(ia ou « », question) si la personne demande elle-même une grande IA, sinon None."""
+    v = _separer(texte)
+    if not v: return None
+    q = v[1] or next((x for x in map(_nue, (m["content"] for m in reversed(d.messages[1:-1]) if m["role"] == "user" and m.get("content"))) if x), "")        # sinon, la dernière vraie question
+    return (v[0] if v[0] in IA else "", q) if q else None
+
+def _nue(texte):
+    v = _separer(texte); return v[1] if v else texte
+
+def _outil(d, voix):
+    def f(question, ia): return echanger(ia, question, d.ecran.flux, d.arret, voix)
+    return ("grande_ia", "Confie une question à une grande IA.", {"properties": {}, "required": []}, False, f)
+
+def confier(d, question, ordre, carte, pourquoi=""):
+    """Pose la question à la première IA disponible. carte : montrer d'abord ce qui part. Rend (réponse ou None, raison)."""
+    raison = ""; voix = getattr(d.ecran, "voix", False); fil = _fil(d)
+    if aujourdhui() >= reglage()["plafond"] > 0: return None, "Tu as atteint ton plafond de %d questions par jour aux grandes IA. Il se règle dans Paramètres › GUSTAVE › Grandes IA" % reglage()["plafond"]
+    envoi = ("Échanges précédents, pour le contexte :\n" + "\n".join("Question : %s\nRéponse : %s" % (a, b[:3000]) for a, b in fil) + "\n\nNouvelle question :\n" if fil else "") + question
+    for k in ordre:
+        if repos(k): raison = "%s se repose jusqu'à %s" % (IA[k][0], heure(repos(k))); continue
+        def montrer(phrase):
+            avant = d.toujours
+            ok = d.ecran.autoriser("Demander à %s ?\n%sPart chez %s, avec ton abonnement%s :\n%s" % (IA[k][0], pourquoi, IA[k][1], ", à la suite de vos échanges" if fil else "", question if len(question) < 1500 else question[:1500] + " […] (%d caractères en tout)" % len(question)))
+            if d.toujours and not avant: d.toujours = avant; d.renfort_ok = True        # « ne plus demander » vaut ici pour les grandes IA, pas pour les fichiers
+            return ok
+        issue = {}; o = _outil(d, voix)
+        def f(question, ia, g=o[4]):
+            _noter(ia)
+            try: issue["r"] = g(question, ia)
+            except Pas as e:
+                issue["e"] = str(e)
+                if e.repos: _noter(ia, e.repos)
+                raise
+            return issue["r"]
+        r = J.executer(o[:4] + (f,), {"question": envoi, "ia": k}, "Question confiée à %s : %s" % (IA[k][0], re.sub(r"\s+", " ", question)[:160]), montrer if carte and not (getattr(d, "renfort_ok", False) and not PERSO.search(plat(question))) else None, d.ecran.outil, d.lot)[0]
+        if r is None: return None, "refus"
+        if d.arret.is_set(): return "", ""
+        if issue.get("r"): d.renfort = k; return issue["r"], ""
+        raison = issue.get("e") or r.removeprefix("Erreur : ")
+    return None, raison
+
+def explicite(d, texte):
+    """« Demande à Claude… » : la réponse, ou la raison pour laquelle elle ne vient pas. None si ce n'est pas ça."""
+    if not _complet(d): return None
+    v = voulu(d, texte)
+    if not v: return None
+    ia, q = v; A = actives()
+    if ia and ia not in A or not A:
+        if ia and not A and not re.search(r"\b(?:gemini|ia)\b", plat(texte)) and not programme("claude"): return None        # « demande à Claude s'il vient » : ici, Claude est peut-être quelqu'un
+        return "%s n'est pas encore relié. Ça se fait en deux clics, avec ton abonnement : Paramètres › GUSTAVE › Grandes IA." % (IA[ia][0] if ia else "Aucune grande IA")
+    r, raison = confier(d, q, [ia] if ia else A, bool(PERSO.search(plat(q))), "Cette question semble personnelle.\n")
+    if r is not None: return r
+    if raison == "refus": return "D'accord, je n'ai rien envoyé."
+    autre = next((k for k in A if k != ia and not repos(k)), None)
+    return raison + "." + (" Dis « et %s ? » pour lui poser la même question." % IA[autre][0] if ia and autre else "")
+
+def au_besoin(d, texte, faible=""):
+    """Renfort décidé par GUSTAVE : question difficile, suite d'un échange avec une grande IA, ou réponse locale trop faible. None : il répond seul."""
+    r = reglage()
+    if r["mode"] == "non" or not r["ia"] or d.origine or not _complet(d) or getattr(d, "renfort_non", 0) >= 2: return None        # jamais dans une tâche de fond ; deux refus dans la conversation suffisent
+    if r["mode"] != "auto" and getattr(d.ecran, "voix", False): return None        # à la voix, une carte à l'écran couperait la conversation
+    from .cerveau import POLITESSE
+    p = plat(texte); A = actives(); fil = _fil(d)
+    if not A or POLITESSE.fullmatch(texte.strip()): return None
+    if faible: pourquoi = "Je ne suis pas sûr de ma réponse.\n" if IGNORE.search(plat(faible)) else ""
+    else: pourquoi = "C'est la suite de votre échange.\n" if fil and SUITE.match(p) else "C'est une question difficile pour moi.\n" if DIFFICILE.search(p) or len(texte) > 700 else ""
+    if not pourquoi: return None
+    if fil: A.sort(key=lambda k: k != d.messages[-2].get("renfort"))
+    x, raison = confier(d, texte, A, r["mode"] != "auto" or bool(PERSO.search(p)), pourquoi)
+    if raison == "refus": d.renfort_non = getattr(d, "renfort_non", 0) + 1
+    elif x is None and raison: d.ecran.outil(raison + ". Je réponds moi-même.")
+    return x

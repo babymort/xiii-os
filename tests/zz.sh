@@ -285,6 +285,7 @@ timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/distance.py" >> $R 2>/out/dist
 timeout 180 python3 "${GITHUB_WORKSPACE:-.}/tests/travaux.py" >> $R 2>/out/travaux.log || { echo "PLANTAGE  tests/travaux.py"; tail -8 /out/travaux.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/boitier.py" >> $R 2>/out/boitier.log || { echo "PLANTAGE  tests/boitier.py"; tail -8 /out/boitier.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/ecoute.py" >> $R 2>/out/ecoute.log || { echo "PLANTAGE  tests/ecoute.py"; tail -8 /out/ecoute.log; } >> $R
+timeout 150 python3 "${GITHUB_WORKSPACE:-.}/tests/renfort.py" >> $R 2>/out/renfort.log || { echo "PLANTAGE  tests/renfort.py"; tail -8 /out/renfort.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/pont.py" >> $R 2>/out/pont.log || { echo "PLANTAGE  tests/pont.py"; tail -8 /out/pont.log; } >> $R
 timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/paysage.py" >> $R 2>/out/paysage-tests.log || { echo "PLANTAGE  tests/paysage.py"; tail -8 /out/paysage-tests.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/documents.py" >> $R 2>/out/documents-tests.log || { echo "PLANTAGE  tests/documents.py"; tail -8 /out/documents-tests.log; } >> $R
