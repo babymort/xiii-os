@@ -368,6 +368,8 @@ CODE = [("led py", "py", PY, ["fais clignoter une LED sur la broche 17"], lambda
         ("bouton", "ino", INO, ["quand j'appuie sur un bouton branché sur la broche 2, allume la LED de la broche 9"], lambda e, c: "digitalRead" in c and "9" in c),
         ("erreur ino", "ino", INO.replace('delay(1000);', 'delay(1000)'), ["ça compile pas, répare"], lambda e, c: "delay(1000);" in c),
         ("suite", "ino", INO, ["affiche la valeur du capteur branché sur A0", "seulement toutes les 5 secondes"], lambda e, c: "analogRead" in c and "5000" in c),
+        ("bouton py", "py", PY, ["quand on appuie sur le bouton de la broche 2, allume la LED de la broche 17"], lambda e, c: "Button" in c and "17" in c),
+        ("deux led", "ino", INO, ["fais clignoter deux LED en alternance, broches 5 et 6"], lambda e, c: c.count("digitalWrite") >= 4 and "5" in c and "6" in c),
         ("envoi", "ino", INO, ["envoie-le sur la carte"], lambda e, c: "envoy" in e.dits[-1].lower() and c == INO)]
 
 def moteur():

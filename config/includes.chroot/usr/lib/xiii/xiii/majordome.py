@@ -524,6 +524,8 @@ class Majordome:
         o = {"max_tokens": 900 if long else 260, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
         if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
+        if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
+            for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); return self.finir(r)
 
     def finir(self, r):
