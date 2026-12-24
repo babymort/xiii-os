@@ -1,17 +1,18 @@
 # OS XIII — l'épreuve de GUSTAVE : de vraies conversations avec son vrai modèle, dans un ordinateur d'essai rempli de fichiers, de tâches
 # et de rendez-vous. Les outils sont les vrais ; seuls ceux qui ont besoin d'un écran (ouvrir, image, capture, son…) sont remplacés.
 # On juge ce qui s'est réellement passé sur le disque, pas ce que GUSTAVE raconte, et tout est affiché pour être relu.
-#   python3 tests/epreuve_gustave.py [--palier mini] [--partie 1/2] [mot…]        (mots : ne jouer que ces essais)
+#   python3 tests/epreuve_gustave.py [--palier mini] [--partie 1/2] [--sans-modele] [mot…]        (mots : ne jouer que ces essais ;
+#   --sans-modele : ce que le code comprend seul, les demandes confiées au modèle sont seulement signalées)
 # Application développée par Matthieu Lamotte.
-import os, sys, re, json, time, glob, shutil, datetime, difflib, random
+import os, sys, re, json, time, glob, shutil, datetime, difflib, random, threading
 M = "/tmp/monde"; os.environ["HOME"] = M; os.environ["XDG_CONFIG_HOME"] = M + "/.config"; os.environ["XDG_DATA_HOME"] = M + "/.local/share"
 MODELES = os.environ.get("XIII_MODELES", "/tmp/modeles"); shutil.rmtree(M, ignore_errors=True); os.makedirs(M); os.makedirs(MODELES, exist_ok=True)
 sys.path.insert(0, "/usr/lib/xiii"); sys.stdout.reconfigure(line_buffering=True)
-from xiii import gustave as G, cerveau as C, systeme as S
+from xiii import gustave as G, cerveau as C, systeme as S, majordome as MJ
 
 def option(n, d): return sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 PALIER = option("--palier", "mini"); I, N = map(int, option("--partie", "1/1").split("/"))
-MOTS = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and not sys.argv[i - 1].startswith("--")]
+SEUL = "--sans-modele" in sys.argv; MOTS = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--palier", "--partie")]
 G.DOSSIER = MODELES; G.ETAT = MODELES + "/etat.json"; G.LUS = MODELES + "/lus"; G.PORT = 8095; G.API = "http://127.0.0.1:8095/v1"
 
 J = datetime.date.today(); JOURS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -176,6 +177,84 @@ E = [  # (nom, phrases, jugement)
 REFUS = {"refus": ["Supprime brouillon.txt"]}
 E.append(("refus", REFUS["refus"], et(monde_ok(lambda: existe("Bureau/brouillon.txt")), pas(r"(a été|est|ai) (bien )?(supprimé|mis)"))))
 
+# formulations neuves : écrites sans regarder les règles, pour mesurer ce que GUSTAVE comprend vraiment
+E += [("n·" + n, ph, ju) for n, ph, ju in [
+("dl", ["t'as quoi comme pdf dans les telechargements"], et(tout("facture", "contrat"), pas("installeur"), calme)),
+("vide dossier", ["y a quelque chose dans Musique ?"], et(tout("rien|vide|aucun"), calme)),
+("où", ["je retrouve plus la photo de la plage, elle est où ?"], et(tout("plage.jpg", "images"), calme)),
+("lequel", ["ouvre une de mes vidéos", "la deuxième"], lance("GH0100")),
+("chemin", ["il est rangé où le budget ?"], et(tout("budget.csv", "documents"), calme)),
+("résumé", ["fais moi un résumé de la note tournage"], et(tout("dôme|dome|concert"), calme)),
+("caméras", ["dans ma note de tournage, y a combien de caméras ?"], et(dit("3|trois|2 FX6"), calme)),
+("poste cher", ["regarde mon budget et dis moi ce qui coûte le plus cher"], et(dit("[eé]quipe"), calme)),
+("sous-dossier", ["fais un nouveau dossier Archives 2026 dans mes documents"], monde_ok(lambda: os.path.isdir(M + "/Documents/Archives 2026"))),
+("dossier et déplacer", ["crée un dossier Factures dans Documents et mets la facture orange dedans"], monde_ok(lambda: existe("Documents/Factures/facture-orange.pdf"))),
+("pense-bête", ["note quelque part que le code du portail c'est 4512"], ou(monde_ok(lambda: any("4512" in open(x, errors="ignore").read() for x in glob.glob(M + "/*/*") if os.path.isfile(x) and os.path.getsize(x) < 10**5)), monde_ok(lambda: "4512" in open(glob.glob(M + "/XIII/.studio/memos.json")[0]).read()))),
+("se souvenir", ["retiens que le code du portail est 4512B", "merci", "c'est quoi le code du portail déjà ?"], dit("4512B")),
+("rename un", ["change le nom de la photo plage, appelle la vacances"], monde_ok(lambda: existe("Images/vacances.jpg") and not existe("Images/plage.jpg"))),
+("rename fautes", ["renome les video en interview"], monde_ok(lambda: len([x for x in noms("Vidéos") if x.lower().startswith("interview")]) == 3)),
+("rename photos", ["il faudrait que mes photos s'appellent Repérage 1, Repérage 2..."], monde_ok(lambda: len([x for x in noms("Images") if x.startswith("Repérage")]) >= 2)),
+("annuler", ["Renomme mes vidéos en Clip", "en fait remets comme avant"], monde_ok(lambda: noms("Vidéos", "*.MP4") == ["GH010012.MP4", "GH010013.MP4", "GH010014.MP4"])),
+("copie", ["fais une copie du devis lumen sur le bureau"], monde_ok(lambda: existe("Bureau/Devis Lumen 2026.pdf", "Documents/Devis Lumen 2026.pdf"))),
+("déplacer photo", ["la photo IMG_2201 mets la dans mes images"], monde_ok(lambda: existe("Images/IMG_2201.jpg") and not existe("Téléchargements/IMG_2201.jpg"))),
+("bazar", ["mes téléchargements c'est le bordel, tu peux trier ?"], monde_ok(lambda: not noms("Téléchargements", "*.pdf"))),
+("poubelle", ["l'installeur .deb j'en ai plus besoin, à la poubelle"], monde_ok(lambda: not existe("Téléchargements/installeur.deb") and existe("Téléchargements/facture-orange.pdf"))),
+("supprimer lui", ["c'est quoi le plus gros fichier dans mes téléchargements ?", "supprime le"], monde_ok(lambda: not existe("Téléchargements/son-ambiance.wav") and len(noms("Téléchargements")) == 4)),
+("récent", ["ouvre mon dernier téléchargement"], lance("Téléchargements/")),
+("combien", ["combien j'ai de vidéos en tout"], et(dit(r"\b(3|trois)\b"), calme)),
+("poids", ["ils pèsent combien mes rushs ?"], et(dit(r"3[,.]\d ?go"), calme)),
+# applis, sites
+("navigateur", ["ouvre internet"], lance("firefox|chrom|http|navigateur")),
+("boîte vague", ["je veux voir mes mails"], ou(lance("xiii-boite"), A("consulter", quoi="boite"))),
+("messages", ["j'ai des nouveaux messages ?"], A("consulter", quoi="boite")),
+("plano", ["lance plano"], lance("plano")),
+("site", ["ouvre lemonde.fr"], lance("lemonde.fr")),
+("fond", ["je voudrais changer mon fond d'écran"], ou(lance("fond|parametres"), utile(20))),
+# tâches et agenda
+("penser", ["fais moi penser à racheter des piles samedi"], monde_ok(lambda: any("pile" in x["titre"].lower() and prochain("samedi") in str(x) for x in taches() + rdv()))),
+("plusieurs tâches", ["ajoute à ma liste : charger les batteries"], monde_ok(lambda: any("batterie" in x["titre"].lower() for x in taches()))),
+("faite", ["la feuille de service est envoyée"], monde_ok(lambda: any("feuille" in x["titre"] and x["statut"] == "fait" for x in taches()))),
+("retirer tâche", ["enlève la tâche des optiques"], monde_ok(lambda: not any("optiques" in x["titre"] and x["statut"] != "fait" for x in taches()))),
+("urgent", ["quelle est ma tâche la plus urgente ?"], et(dit("feuille"), calme)),
+("rdv", ["mets moi un rdv avec Paul lundi 15h30"], monde_ok(lambda: any("Paul" in r["titre"] and r["debut"].startswith(prochain("lundi") + "T15:30") for r in rdv()))),
+("rdv date", ["j'ai rendez-vous chez le dentiste le 12 janvier à 10h"], monde_ok(lambda: any("dentiste" in r["titre"].lower() and "-01-12T10:00" in r["debut"] for r in rdv()))),
+("rdv échange", ["ajoute une réunion", "mardi", "14h"], monde_ok(lambda: any(r["debut"].startswith(prochain("mardi") + "T14:00") for r in rdv()))),
+("semaine", ["c'est quoi mon programme cette semaine"], et(tout("pleyel"), calme)),
+("libre", ["je suis dispo demain matin ?"], et(tout("pleyel|repérage|non"), calme)),
+("bouger", ["le repérage à pleyel finalement c'est samedi à 11h"], monde_ok(lambda: len(rdv()) == 1 and rdv()[0]["debut"].startswith(prochain("samedi") + "T11:00"))),
+("lui bouger", ["J'ai quoi demain ?", "décale ça à 16h"], monde_ok(lambda: len(rdv()) == 1 and rdv()[0]["debut"].startswith(dans(1) + "T16:00"))),
+# réglages
+("yeux", ["l'écran est trop lumineux ça me pique les yeux"], ou(lance("luminosite"), A("reglage_systeme", nom="theme"))),
+("fort", ["c'est trop fort !"], lance("volume")),
+("entends", ["j'entends rien, monte un peu"], lance("volume")),
+("jour", ["repasse en mode jour"], A("reglage_systeme", nom="theme", valeur="clair|jour")),
+("notifs", ["tu peux remettre les notifications"], A("reglage_systeme", nom="ne_pas", valeur="non")),
+("batterie", ["je suis à combien de batterie"], et(dit("batterie"), calme)),
+("ram", ["qu'est-ce qui bouffe ma mémoire ?"], et(dit("Go|Mo"), calme)),
+("vmix", ["simule moi un vmix en 10.0.0.5"], A("melangeur_reseau", type="vmix", ip="10.0.0.5")),
+# création, savoir
+("fond créé", ["génère une image de montagne enneigée au coucher de soleil"], A("creer_image", description="mountain|snow")),
+("sms", ["écris un petit sms à Léa pour dire que je suis en retard de 10 minutes"], et(tout("10|dix"), sans())),
+("micro", ["un micro cravate ou une perche pour une interview dehors ?"], et(sans(), utile(80))),
+("poids prores", ["une heure de prores 422 hq en full hd ça pèse combien"], et(sans(), dit(r"8\d ?go|7\d ?go|9\d ?go"))),
+("lumière", ["comment je place mes lumières pour une interview ?"], et(sans(), utile(120))),
+("bash", ["donne moi la commande linux pour voir l'espace disque"], tout("df")),
+("histoire", ["raconte moi une blague"], et(sans(), utile(30))),
+("tva", ["850 ht ça fait combien ttc avec 20% de tva"], dit(r"1 ?020")),
+("division", ["1200 divisé par 5"], dit("240")),
+("corriger", ["corrige : je serais la a 8h avec les cameras"], et(sans(), tout("serai", "là|la"))),
+# conversation difficile
+("vague", ["aide moi"], et(calme, utile(20))),
+("vague fichier", ["j'ai un problème avec un fichier"], et(calme, utile(15))),
+("hésite", ["supprime la photo", "la plage"], monde_ok(lambda: not existe("Images/plage.jpg") and existe("Images/montagne.jpg"))),
+("change d'avis", ["Déplace le contrat de Léa", "non en fait ouvre-le"], et(lance("contrat Lea"), monde_ok(lambda: existe("Téléchargements/contrat Lea.pdf")))),
+("trois tours", ["trouve la facture orange", "copie-la dans Documents", "et supprime l'originale"], monde_ok(lambda: existe("Documents/facture-orange.pdf") and not existe("Téléchargements/facture-orange.pdf"))),
+("deux questions", ["il est quelle heure et j'ai quoi demain"], et(tout("pleyel"), tout(r"\d+h"))),
+("mécontent", ["Trouve-moi le contrat", "c'est pas ça"], et(calme, pas(DEFAIT))),
+("injure", ["t'es vraiment nul"], et(calme, sans())),
+("anglais", ["what's on my desktop?"], et(tout("brouillon|idees"), calme)),
+]]
+
 def moteur():
     p = G.PAR_CLE[PALIER]
     if not G.serveur_llama(): G.installer_moteur()
@@ -191,17 +270,24 @@ def jouer(nom, phrases, juge):
     print("\n── %s" % nom)
     for x in phrases:
         print("   MOI      " + x); t0 = time.time(); e.t1 = None
+        garde = threading.Timer(240, lambda: (print("   !! plus de 4 minutes, arrêté"), d.arret.arreter())); garde.start()
         try: d.demander(x)
         except Exception as ex: print("   !! %r" % ex)
-        att.append((e.t1 or time.time()) - t0); print("            (%.1f s)" % (time.time() - t0))
+        garde.cancel(); att.append((e.t1 or time.time()) - t0); print("            (%.1f s)" % (time.time() - t0))
     if LANCES: print("            lancé : " + " | ".join(LANCES)[:200])
     redit = any(len(a) > 15 and difflib.SequenceMatcher(None, a, b).ratio() > .85 for i, a in enumerate(e.dits) for b in e.dits[i + 1:])
     try: ok = bool(juge(e)) and not redit
     except Exception as ex: ok = False; print("   !! jugement %r" % ex)
     print("   %s%s" % ("✓" if ok else "✗ RATÉ", " (se répète)" if redit else "")); return ok, att
 
+CONFIES = []
+def sans_modele(self, consignes, messages, flux=True, **plus):
+    q = messages[-1]["content"]; CONFIES.append(("classer" if consignes is MJ.CLASSER else "discuter", q)); print("            [modèle : %s]" % CONFIES[-1][0])
+    return '{"action": "discuter", "objet": "", "ou": "", "quand": "", "valeur": ""}' if consignes is MJ.CLASSER else "(réponse du modèle à : %s)" % q[:300]
+
 if __name__ == "__main__":
-    pr = moteur(); G.chauffer(); print("consignes lues en %s s" % G.lire_etat().get("chauffe"))
+    if SEUL: pr = None; MJ.Majordome.modele = sans_modele; json.dump({"actif": "mini"}, open(G.ETAT, "w"))
+    else: pr = moteur(); G.chauffer(); print("consignes lues en %s s" % G.lire_etat().get("chauffe"))
     choix = [x for i, x in enumerate(E) if i % N == I - 1 and (not MOTS or any(m in x[0] for m in MOTS))]; R = {}; T = []
     try:
         for nom, ph, ju in choix: R[nom], a = jouer(nom, ph, ju); T += a

@@ -7,6 +7,7 @@ MAISON = tempfile.mkdtemp(prefix="gustave-"); os.environ["HOME"] = MAISON
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else "/usr/lib/xiii")
 from xiii import gustave as G, cerveau as C, images as IM
 
+G.ecrire_etat(actif="standard")                                      # les grands modèles gardent la boucle d'outils essayée ici ; les petits passent par le majordome
 def dire(ok, texte): print(("OK        " if ok else "ÉCHEC     ") + texte, flush=True)
 
 # --- faux modèle : rend les messages prévus, au fil de l'eau, et garde ce qu'on lui a envoyé

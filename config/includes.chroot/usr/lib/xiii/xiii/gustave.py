@@ -209,23 +209,25 @@ def commande(p, exe):
     env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
     try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
     except Exception: pass
-    ctx = 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 8192
-    cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx),
+    from .majordome import PETITS
+    places = 2 if p[0] in PETITS and "--parallel" in aide else 1        # petit modèle : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
+    ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 8192
+    cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places),
            "--threads", str(max(1, m["coeurs"])), "--threads-batch", str(max(m["coeurs"], (os.cpu_count() or 2) - 1))]
-    # une seule conversation à la fois, et de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
-    for o, v in (("--parallel", "1"), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
+    # de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
+    for o, v in (("--parallel", str(places)), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
         if o in aide: cmd += [o, v]
     if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
-    return cmd, env, ctx
+    return cmd, env, ctx, places
 
 def demarrer(p):
     """Lance le modèle p et attend qu'il réponde : le processus, ou None s'il n'a pas démarré."""
-    exe = serveur_llama(); cmd, env, ctx = commande(p, exe)
+    exe = serveur_llama(); cmd, env, ctx, places = commande(p, exe)
     ecrire_etat(palier=p[0], nom=p[1], etape="demarrage"); os.makedirs(LUS, exist_ok=True)
     pr = subprocess.Popen(cmd, env=env, stdout=open(os.path.join(DOSSIER, "moteur.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=avec_parent)
     fin = time.time() + 300
     while pr.poll() is None and time.time() < fin:
-        if pret(): ecrire_etat(etape="pret", actif=p[0], ctx=ctx, pid=pr.pid); return pr
+        if pret(): ecrire_etat(etape="pret", actif=p[0], ctx=ctx, places=places, pid=pr.pid); return pr
         time.sleep(0.5)
     arreter(pr); return None
 
@@ -243,32 +245,36 @@ def fichier_lu(consignes, outils):
     from . import cerveau as C
     e = lire_etat(); return "lu-%s.bin" % hashlib.sha256(json.dumps([consignes, C.schemas(outils), e.get("actif"), e.get("ctx"), version_moteur()]).encode()).hexdigest()[:16]
 
-def memoire(action, fichier):
+def memoire(action, fichier, place=0):
     """action : save (enregistre ce que le modèle vient de lire) ou restore (le lui remet en tête, en moins d'une seconde)."""
-    q = urllib.request.Request("http://127.0.0.1:%d/slots/0?action=%s" % (PORT, action), json.dumps({"filename": fichier}).encode(), {"Content-Type": "application/json"})
+    q = urllib.request.Request("http://127.0.0.1:%d/slots/%d?action=%s" % (PORT, place, action), json.dumps({"filename": fichier}).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(q, timeout=120): pass
 
-def reprendre(consignes, outils):
+def reprendre(consignes, outils, place=0):
     """Nouvelle conversation : repart des consignes déjà lues. Une longue conversation les chasse de la mémoire du moteur (45 s de relecture sur un T420)."""
     f = fichier_lu(consignes, outils)
     if lire_etat().get("reprise") != version_moteur() or not os.path.exists(os.path.join(LUS, f)): return False
-    try: memoire("restore", f); return True
+    try: memoire("restore", f, place); return True
     except OSError: return False
 
 def chauffer(consignes=None, outils=None):
     """Fait lire d'avance les consignes et les outils : la première question n'attend plus que sa propre lecture. Une seule vraie lecture par
     PC et par modèle : la suivante repart du fichier. Un moteur trop ancien ne sait pas le faire (« reprise » reste vide) : il relit à chaque session."""
-    from . import cerveau as C
-    consignes, outils = consignes or C.systeme(), outils or C.OUTILS; t0 = time.time(); v = version_moteur(); f = fichier_lu(consignes, outils)
-    def lire(): return C.appel(API, [{"role": "system", "content": consignes}, {"role": "user", "content": "Bonjour"}], "gustave", outils=outils, max_tokens=1).get("timings", {}).get("prompt_n", 9999)
+    from . import cerveau as C, majordome as M
+    e = lire_etat(); t0 = time.time(); v = version_moteur()
+    if consignes is None: L = [(M.DISCUTER, [], 0), (M.CLASSER, [], 1)] if e.get("places") == 2 else [(C.systeme(), C.OUTILS, 0)]
+    else: L = [(consignes, outils, 0)]
     try:
-        reprendre(consignes, outils); n = lire(); e = lire_etat(); duree = round(time.time() - t0, 1)
-        if n > 300 and e.get("sans_reprise") != v:
-            try: memoire("save", f); memoire("restore", f); ok = lire() < 300
-            except OSError: ok = False
-            ecrire_etat(**({"reprise": v} if ok else {"sans_reprise": v}))
-            vieux = sorted(glob.glob(LUS + "/lu-*.bin"), key=os.path.getmtime)[:-6]
-            for x in vieux + ([] if ok else [os.path.join(LUS, f)]): os.path.exists(x) and os.remove(x)
+        for c, o, place in L:
+            f = fichier_lu(c, o); lire = lambda: C.appel(API, [{"role": "system", "content": c}, {"role": "user", "content": "Bonjour"}], "gustave", outils=o, max_tokens=1, plus={"id_slot": place}).get("timings", {}).get("prompt_n", 9999)
+            reprendre(c, o, place); n = lire()
+            if n > 300 and lire_etat().get("sans_reprise") != v:
+                try: memoire("save", f, place); memoire("restore", f, place); ok = lire() < 300
+                except OSError: ok = False
+                ecrire_etat(**({"reprise": v} if ok else {"sans_reprise": v}))
+                vieux = sorted(glob.glob(LUS + "/lu-*.bin"), key=os.path.getmtime)[:-6]
+                for x in vieux + ([] if ok else [os.path.join(LUS, f)]): os.path.exists(x) and os.remove(x)
+        duree = round(time.time() - t0, 1)
     except Exception: return
     ecrire_etat(chauffe=duree)
 

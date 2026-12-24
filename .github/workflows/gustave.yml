@@ -4,7 +4,7 @@ name: Épreuve de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/epreuve_gustave.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py']
+    paths: ['tests/epreuve_gustave.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,4 +29,4 @@ jobs:
       - run: |
           sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/; sudo cp -a config/includes.chroot/usr/share/xiii /usr/share/ 2>/dev/null || true
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
-      - run: LANG=C.UTF-8 xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }} 2>&1 | grep -v "libEGL\|Gtk-WARN"
+      - run: LANG=C.UTF-8 xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }} 2>&1 | grep -v "EGL\|Gtk-WARN"

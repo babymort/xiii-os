@@ -6,6 +6,8 @@
 import os, re, json, glob, time, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
 from . import systeme as S
+from .outils_gustave import *
+from .outils_gustave import resume, SECRET
 
 MAISON = os.path.expanduser("~")
 HISTO = os.path.expanduser("~/.local/share/xiii/gustave/conversations")
@@ -17,178 +19,6 @@ def conversations():
         try: d = json.load(open(f)); L.append((os.path.basename(f)[:-5], d.get("titre", "Conversation"), os.path.getmtime(f)))
         except Exception: pass
     return L
-
-def chemin(p):
-    p = os.path.expanduser((p or "~").strip())
-    return p if os.path.isabs(p) else os.path.join(MAISON, p)
-
-# --- outils : (nom, description, paramètres, à confirmer, fonction) ---
-def o_lister(dossier="~"):
-    d = chemin(dossier); L = sorted(os.listdir(d))[:300]
-    return "\n".join(x + ("/" if os.path.isdir(os.path.join(d, x)) else "") for x in L) or "(dossier vide)"
-
-# clés, mots de passe, sessions : GUSTAVE ne les lit pas, même si un fichier ou un message piégé le lui demande
-SECRET = re.compile(r"/(\.ssh|\.gnupg|\.password-store|keyrings|\.mozilla|google-chrome|chromium)(/|$)|ia-code\.json$|\.(kdbx|pem|key)$|/\.netrc$|/\.env$|/etc/shadow$")
-
-def o_lire(fichier):
-    if SECRET.search(os.path.realpath(chemin(fichier))): return "Fichier protégé (mots de passe ou clés) : je ne le lis pas."
-    with open(chemin(fichier), errors="replace") as f: t = f.read(20000)
-    return t + ("\n[… tronqué]" if len(t) >= 20000 else "")
-
-def o_chercher(dossier="~", motif="*"):
-    L = glob.glob(os.path.join(chemin(dossier), "**", motif), recursive=True)[:200]
-    return "\n".join(L) or "Aucun fichier trouvé"
-
-def o_ecrire(fichier, contenu):
-    p = chemin(fichier); os.makedirs(os.path.dirname(p), exist_ok=True)
-    open(p, "w").write(contenu); return "Écrit : %s (%d caractères)" % (p, len(contenu))
-
-def o_deplacer(source, destination):
-    import shutil
-    d = shutil.move(chemin(source), chemin(destination)); return "Déplacé vers " + d
-
-def o_corbeille(cible):
-    r = subprocess.run(["gio", "trash", chemin(cible)], capture_output=True, text=True)
-    return "Mis à la corbeille : " + chemin(cible) if r.returncode == 0 else "Échec : " + r.stderr.strip()
-
-def o_commande(commande):
-    r = subprocess.run(["bash", "-lc", commande], capture_output=True, text=True, timeout=300, cwd=MAISON)
-    return ("code %d\n" % r.returncode + (r.stdout + r.stderr)[-6000:]).strip()
-
-def o_appli(nom):
-    """Lance une appli par son nom (fichier .desktop) : « Boîte XIII », « Fichiers », « xiii-renommer »…"""
-    n = nom.lower().strip(); R = []
-    for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications")):
-        for f in sorted(glob.glob(d + "/*.desktop")):
-            m = re.search(r"^Name=(.+)$", open(f, errors="ignore").read(), re.M); i = os.path.basename(f)[:-8]; titre = m.group(1) if m else i
-            if n in (titre.lower(), i.lower()): R.insert(0, (0, titre, i))
-            elif re.search(r"\b%s\b" % re.escape(n), titre.lower() + " " + i.lower()): R.append((1, titre, i))        # un mot entier : « son » n'ouvre pas « Personnaliser »
-    if R: _k, titre, i = min(R, key=lambda x: x[0]); S.detacher(["gtk-launch", i]); return "Lancé : " + titre
-    return "Aucune appli ne s'appelle « %s »" % nom
-
-def o_outils():
-    L = []
-    for f in sorted(glob.glob("/usr/share/applications/xiii-*.desktop")):
-        t = open(f, errors="ignore").read(); n = re.search(r"^Name=(.+)$", t, re.M); c = re.search(r"^Comment=(.+)$", t, re.M)
-        L.append("%s — %s" % (n.group(1) if n else f, c.group(1) if c else ""))
-    return "\n".join(L)
-
-def o_renommer(dossier, modele="", chercher="", remplacer="", casse="", extensions="", debut=1, chiffres=3, appliquer=False):
-    from . import renommage as R
-    modele = modele or ("{nom}" if chercher or casse else os.path.basename(chemin(dossier)) + "_{n}")
-    r = dict(modele=modele, chercher=chercher, remplacer=remplacer, casse=casse, extensions=extensions, debut=int(debut), chiffres=int(chiffres))
-    d = chemin(dossier); P = R.plan(R.lister(d, r), r, os.path.basename(d))
-    pb = [x for x in P if x[2]]
-    if not appliquer:
-        return "Aperçu (%d fichiers, %d conflits) :\n" % (len(P), len(pb)) + "\n".join("%s → %s%s" % (os.path.basename(a), os.path.basename(n), " ⚠ " + p if p else "") for a, n, p in P[:12])
-    n, csv = R.appliquer(d, P); return "%d fichiers renommés (annulable dans Renommer en lot). Correspondance : %s" % (n, csv)
-
-def o_melangeur(type="atem-mini-pro", ip="", nom="Mélangeur XIII", arreter=False):
-    if arreter: return o_commande("xiii-melangeur --stop")
-    S.detacher(["xiii-melangeur", "--type", type, "--ip", ip, "--nom", nom])
-    import time; time.sleep(2.5)
-    from . import melangeur as M
-    e = M.lire_etat() or {}
-    return e.get("erreur") or "Mélangeur %s en marche sur %s (Companion le voit comme un vrai)." % (M.TYPES.get(type, (type,))[0], ip or "toutes les adresses")
-
-# --- outils d'Organiser, de la Boîte, des réglages ---
-def o_taches(toutes=False):
-    from .studio import Donnees
-    d = Donnees(); L = [x for x in d.taches() if toutes or x.get("statut") != "fait"]
-    return "\n".join("- [%s] %s%s" % ("x" if x.get("statut") == "fait" else " ", x["titre"], " (pour le %s)" % x["echeance"] if x.get("echeance") else "") for x in L) or "Aucune tâche"
-
-def o_ajouter_tache(titre, echeance="", priorite="moyenne"):
-    import time
-    from .studio import Donnees, nid
-    d = Donnees(); d.taches().append({"id": nid(), "titre": titre, "priorite": priorite, "statut": "a_faire", "echeance": echeance, "cree": time.time()})
-    d.ecrire("taches"); return "Tâche ajoutée dans Organiser : " + titre
-
-def o_agenda(jours=7):
-    from . import agenda as AG
-    import datetime as dt
-    d0 = dt.datetime.now(AG.ICI).replace(hour=0, minute=0, second=0, microsecond=0)
-    L = AG.evenements(d0, d0 + dt.timedelta(days=int(jours)))
-    return "\n".join("%s %s%s" % (e["debut"][:16].replace("T", " "), e["titre"], " · " + e["lieu"] if e.get("lieu") else "") for e in L) or "Rien à l'agenda"
-
-def o_ajouter_evenement(titre, debut, fin="", lieu="", notes=""):
-    from . import agenda as AG, studio
-    import datetime as dt
-    d0 = dt.datetime.fromisoformat(debut); d1 = dt.datetime.fromisoformat(fin) if fin else d0 + dt.timedelta(hours=1)
-    if d0.tzinfo is None: d0, d1 = d0.replace(tzinfo=AG.ICI), d1.replace(tzinfo=AG.ICI)
-    L = AG.locaux(); L.append({"id": studio.nid(), "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False})
-    AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s" % (titre, d0.strftime("%d/%m à %H:%M"))
-
-def o_boite():
-    from . import boite as B
-    L = B.charger(); n = B.non_lues(L)
-    for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v
-    lignes = ["%s : %d non lus" % (B.CANAUX[k][0], v) for k, v in n.items() if v] or ["Aucun message non lu"]
-    for c in [c for c in L if c.get("non_lu")][:8]:
-        lignes.append("- %s (%s) : %s" % (c["contact"], B.CANAUX[c["canal"]][0], c["messages"][-1]["texte"][:120] if c["messages"] else ""))
-    return "\n".join(lignes)
-
-def o_reglage(nom, valeur):
-    """theme (clair / nuit), ne_pas_deranger (oui / non), volume (0-100), luminosite (0-100)."""
-    from . import config
-    v = str(valeur).strip().lower()
-    if nom == "theme":
-        config.modifier(theme="studionuit" if v in ("nuit", "sombre", "studionuit", "dark") else "studio"); return "Thème : " + ("Studio nuit" if "nuit" in v or "sombre" in v else "Studio clair")
-    if nom == "ne_pas_deranger":
-        on = v in ("oui", "true", "1", "on", "activer"); config.modifier(ne_pas_deranger=on); return "Ne pas déranger " + ("activé" if on else "désactivé")
-    if nom == "volume": S.regler_volume(int(float(v))); return "Volume : %d %%" % int(float(v))
-    if nom == "luminosite": S.regler_luminosite(int(float(v))); return "Luminosité : %d %%" % int(float(v))
-    return "Réglage inconnu : " + nom
-
-def o_capture():
-    d = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or MAISON, "Captures"); os.makedirs(d, exist_ok=True)
-    f = os.path.join(d, datetime.datetime.now().strftime("Capture %Y-%m-%d %H.%M.%S.png"))
-    r = subprocess.run(["grim", f], capture_output=True, text=True)
-    return ("Capture enregistrée : " + f) if r.returncode == 0 else "Échec de la capture : " + r.stderr.strip()
-
-def o_creer_image(description, format="carre"):
-    from . import images
-    return "Image créée : " + images.creer(description, format, DIRE[0])
-
-def o_ouvrir(cible):
-    if re.match(r"\w+://", cible): S.detacher(["xdg-open", cible]); return "Ouvert : " + cible
-    if os.path.exists(chemin(cible)): S.detacher(["xdg-open", chemin(cible)]); return "Ouvert : " + chemin(cible)
-    r = o_appli(cible)
-    if r.startswith("Aucune") and re.fullmatch(r"[\w-]+(\.[\w-]+)+(/\S*)?", cible): S.detacher(["xdg-open", "https://" + cible]); return "Ouvert : https://" + cible
-    return r
-
-def o_consulter(quoi="taches"):
-    return {"taches": o_taches, "agenda": o_agenda, "boite": o_boite, "applis": o_outils}[quoi]()
-
-DIRE = [lambda t: None]                    # où un outil long écrit son avancement (posé par le dialogue en cours)
-
-def P_(requis="", **p):
-    return {"type": "object", "properties": {k: ({"type": v} if isinstance(v, str) else v) for k, v in p.items()}, "required": requis.split()}
-def CHOIX(*v): return {"type": "string", "enum": list(v)}
-
-# (nom, description, paramètres, à confirmer, fonction). « chaque » = accord redemandé même après « Ne plus demander ». Descriptions courtes : le modèle les relit à chaque démarrage, et un vieux PC lit lentement.
-OUTILS = [
-    ("lister_dossier", "Contenu d'un dossier.", P_("dossier", dossier="string"), False, o_lister),
-    ("lire_fichier", "Lit un fichier texte.", P_("fichier", fichier="string"), False, o_lire),
-    ("chercher_fichiers", "Cherche des fichiers par motif (*.mov) dans un dossier et ses sous-dossiers.", P_("motif", dossier="string", motif="string"), False, o_chercher),
-    ("ecrire_fichier", "Crée ou remplace un fichier texte.", P_("fichier contenu", fichier="string", contenu="string"), True, o_ecrire),
-    ("deplacer", "Déplace ou renomme un fichier ou un dossier.", P_("source destination", source="string", destination="string"), True, o_deplacer),
-    ("mettre_a_la_corbeille", "Met un fichier ou un dossier à la corbeille.", P_("cible", cible="string"), "chaque", o_corbeille),
-    ("renommer_en_lot", "Renomme tous les fichiers d'un dossier, sans les chercher avant. Modèle avec {nom} {n} {date} {heure} {projet}, ex. Tournage_{n} ; sans modèle : le nom du dossier et un numéro. L'ordinateur montre l'aperçu lui-même.",
-     P_("dossier", dossier="string", modele="string", chercher="string", remplacer="string", extensions="string"), True, lambda **a: o_renommer(appliquer=True, **a)),
-    ("ouvrir", "Ouvre à l'écran une appli par son nom, un fichier, un dossier ou une adresse web. À utiliser pour « ouvre / lance / affiche ».", P_("cible", cible="string"), False, o_ouvrir),
-    ("creer_image", "Dessine une NOUVELLE image à partir d'une description. À utiliser pour « crée / dessine / génère une image, un logo, une photo ».",
-     P_("description", description={"type": "string", "description": "en anglais, détaillée"}, format=CHOIX("carre", "paysage", "portrait")), False, o_creer_image),
-    ("capture_ecran", "Photographie ce qui est affiché à l'écran. Ne crée pas d'image.", P_(), False, o_capture),
-    ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "applis")), False, o_consulter),
-    ("ajouter_tache", "Ajoute une tâche (échéance AAAA-MM-JJ).", P_("titre", titre="string", echeance="string", priorite=CHOIX("basse", "moyenne", "haute")), True, o_ajouter_tache),
-    ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
-    ("melangeur_reseau", "Crée un mélangeur vidéo virtuel (ATEM ou vMix) sur une adresse IP, ou l'arrête.",
-     P_("", type=CHOIX("atem-mini-pro", "atem-mini-extreme", "atem-tvs-hd", "atem-constellation-hd", "vmix"), ip="string", arreter="boolean"), True, o_melangeur),
-    ("reglage_systeme", "Change un réglage : theme (clair, nuit), ne_pas_deranger (oui, non), volume ou luminosite (0 à 100).",
-     P_("nom valeur", nom=CHOIX("theme", "ne_pas_deranger", "volume", "luminosite"), valeur="string"), True, o_reglage),
-    ("executer_commande", "Lance une commande bash quand aucun autre outil ne convient.", P_("commande", commande="string"), "chaque", o_commande),
-]
-PAR_NOM = {o[0]: o for o in OUTILS}
 
 def schemas(outils):
     return [{"type": "function", "function": {"name": n, "description": d, "parameters": p}} for n, d, p, _c, _f in outils]
@@ -253,9 +83,10 @@ def sans_outil(q):
 SUPPRIMER = re.compile(r"suppr|corbeille|effac|enl[eèé]v|jet|poubelle|vir|nettoy|vid|place|rang|tri|ménage|doublon|débarrass|trash|delete", re.I)
 
 def nettoyer(t):
-    return re.sub(r"<think>.*?(</think>|$)", "", t or "", flags=re.S).strip()
+    t = re.sub(r"<think>.*?(</think>|$)", "", t or "", flags=re.S)
+    return re.sub(r"<(tool_call|tool_response|function[^>]*)>.*?(</\1>|$)|</?(?:tool_call|tool_response|function|parameter)[^>]*>|<\|[^|]*\|>", "", t, flags=re.S).strip()        # un petit modèle écrit parfois un appel d'outil dans sa réponse
 
-def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, max_tokens=None, forcer=False, sans=False):
+def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, max_tokens=None, forcer=False, sans=False, plus=None):
     """Un tour du modèle, lu au fil de l'eau : flux(texte) reçoit le texte déjà écrit. Rend le message complet."""
     u = urllib.parse.urlsplit(url.rstrip("/") + "/chat/completions"); corps = {"model": modele, "messages": messages, "stream": True}
     if outils: corps["tools"] = schemas(outils)
@@ -266,6 +97,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
         corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
     elif "anthropic.com" in u.netloc: corps["max_tokens"] = max_tokens or 4096
     elif "openai.com" in u.netloc and outils: corps["reasoning_effort"] = "none"                  # exigé avec des outils sur cette adresse
+    corps.update(plus or {})
     c = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=900)
     try:
         c.connect()
@@ -325,12 +157,19 @@ class Dialogue:
         self.arret = Arret(); self.toujours = False; self.precedente = None; self.vider()
 
     def vider(self):
+        from . import majordome
+        self.majordome = majordome.Majordome(self)
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = False
 
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
         self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
+        if self.majordome.convient():                                # petit modèle : le code comprend et agit, le modèle ne fait que classer et discuter
+            r = self.majordome.repondre(texte)
+            if self.arret.is_set(): return self.ecran.etat("Arrêté")
+            r = r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat."
+            self.messages.append({"role": "assistant", "content": r}); return self.ecran.reponse(r)
         if len(self.messages) == 2 and self.moteur()[1] == "gustave":
             from . import gustave as G
             G.reprendre(self.messages[0]["content"], self.outils)
@@ -400,24 +239,3 @@ class Dialogue:
         self.ecran.resultat(f["name"], res)
         if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: self.redites += 1; return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
         self.vus.add((f["name"], res)); return res
-
-def apercu_renommage(a):
-    try: ap = o_renommer(**a).split("\n")
-    except Exception as e: return "Renommer les fichiers de %s (%s)" % (a.get("dossier"), e)
-    return "Renommer les fichiers de %s\n%s" % (a.get("dossier"), "\n".join(ap[1:6] + (["…"] if len(ap) > 6 else [])))
-
-def resume(nom, args):
-    """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
-    a = args
-    return {"ecrire_fichier": "Écrire le fichier %s" % a.get("fichier"), "deplacer": "Déplacer %s vers %s" % (a.get("source"), a.get("destination")),
-            "mettre_a_la_corbeille": "Mettre à la corbeille %s" % a.get("cible"), "executer_commande": "Lancer la commande : %s" % a.get("commande"),
-            "renommer_en_lot": apercu_renommage(a) if nom == "renommer_en_lot" else "",
-            "lister_dossier": "Regarder dans %s" % a.get("dossier"), "lire_fichier": "Lire %s" % a.get("fichier"),
-            "chercher_fichiers": "Chercher %s dans %s" % (a.get("motif"), a.get("dossier", "~")), "ouvrir": "Ouvrir %s" % a.get("cible"),
-            "creer_image": "Créer une image : %s" % a.get("description"), "capture_ecran": "Capturer l'écran",
-            "consulter": "Regarder %s" % {"taches": "les tâches", "agenda": "l'agenda", "boite": "la Boîte XIII"}.get(a.get("quoi"), "les applis"),
-            "ajouter_tache": "Ajouter la tâche « %s »%s" % (a.get("titre"), " pour le " + a["echeance"] if a.get("echeance") else ""),
-            "ajouter_evenement": "Ajouter « %s » à l'agenda le %s" % (a.get("titre"), str(a.get("debut", "")).replace("T", " à ")),
-            "reglage_systeme": "Régler %s sur %s" % ({"ne_pas_deranger": "Ne pas déranger", "luminosite": "la luminosité"}.get(a.get("nom"), a.get("nom")), a.get("valeur")),
-            "melangeur_reseau": ("Arrêter le mélangeur réseau" if a.get("arreter") else "Créer un %s sur %s" % (a.get("type", "atem-mini-pro"), a.get("ip") or "toutes les adresses"))
-            }.get(nom, "%s %s" % (nom, json.dumps(a, ensure_ascii=False)))
