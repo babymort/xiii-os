@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           ffmpeg -v error -f lavfi -i "sine=440:d=12" -f lavfi -i "anoisesrc=d=12:a=0.1" -filter_complex amix -y "/tmp/essai son.mov" -c:a pcm_s16le
-          time PYTHONPATH=config/includes.chroot/usr/lib/xiii python3 -c 'from xiii.separer import main; main()' --cli "/tmp/essai son.mov"
+          PYTHONPATH=config/includes.chroot/usr/lib/xiii python3 -c 'from xiii.separer import main; main()' --cli "/tmp/essai son.mov"
           ls -la /tmp/*.wav; test $(ls "/tmp/essai son (voix).wav" "/tmp/essai son (sans voix).wav" | wc -l) = 2
           du -sh ~/.local/share/xiii/demucs
   conteneurs:       # chaque service neuf démarre avec la commande exacte d'OS XIII et répond à son adresse

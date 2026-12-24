@@ -42,7 +42,7 @@ def essayer():
     ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot/usr/lib/xiii/xiii/"); ko = 0
     def dire(ok, t): nonlocal ko; ko += not ok; print("OK        " if ok else "ÉCHEC     ", t, flush=True)
     apt = lambda *p: subprocess.run(["apt-get", "install", "-y", "-qq", "--no-install-recommends", *p], capture_output=True, text=True, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
-    def manque(f): return sorted({l.split()[0] for l in subprocess.run(["ldd", f], capture_output=True, text=True).stdout.splitlines() if "not found" in l})
+    def manque(f): return sorted({l.split()[0] for l in subprocess.run(["ldd", os.path.realpath(f)], capture_output=True, text=True).stdout.splitlines() if "not found" in l})
     h = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {}
     for cle, _n, _d, src, *_ in PACK:
         t, _, v = src.partition(":"); u = v.split("|")[0] if t == "deb" else None
@@ -50,7 +50,7 @@ def essayer():
             if t == "github": u = next((a["browser_download_url"] for a in json.load(tete("https://api.github.com/repos/%s/releases/latest" % v, **h))["assets"] if a["name"].endswith(".deb") and not re.search("arm|aarch|i386", a["name"])), None)
             if not u: continue
             open("/tmp/p.deb", "wb").write(tete(u).read()); r = apt("/tmp/p.deb")
-            if r.returncode: dire(False, "%s : %s" % (cle, " ".join(l for l in (r.stdout + r.stderr).splitlines() if "Depends" in l or l.startswith("E:"))[:300])); continue
+            if r.returncode: dire(False, "%s : %s" % (cle, " | ".join(l.strip() for l in (r.stdout + r.stderr).splitlines() if l.strip())[-1500:])); continue
             nom = subprocess.run(["dpkg-deb", "-f", "/tmp/p.deb", "Package"], capture_output=True, text=True).stdout.strip()
             M = {m for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n") if re.search(r"/bin/|/obs-plugins/.*\.so", f) and os.path.isfile(f) for m in manque(f)}
             dire(not M, "%s : %s installé%s" % (cle, os.path.basename(u), ", manque " + " ".join(sorted(M)) if M else ""))
