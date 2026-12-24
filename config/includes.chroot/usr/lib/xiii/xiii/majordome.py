@@ -6,7 +6,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, ast, csv, json, difflib, random, datetime, operator, subprocess, zipfile
 from gi.repository import GLib
-from . import francais as F, memoire as MEM, systeme as S
+from . import francais as F, souvenirs as MEM, systeme as S
 from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_heure
 
 PETITS = ("essai", "mini", "leger")

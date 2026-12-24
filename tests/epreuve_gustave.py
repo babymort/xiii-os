@@ -632,7 +632,7 @@ joue moi du jazz"""
 E += [("i·" + x, [x], et(calme, sans("reglage_systeme", "ajouter_tache", "garder_memo", "creer_image", "capture_ecran", "alimentation", "ouvrir"), lambda e: not LANCES, pas("c'est fait", "je ne trouve"), lambda e: len(e.dits[-1]) > 2)) for x in INERTES.split("\n")]
 
 # --- mémoire : « /// » ouvre une nouvelle conversation, GUSTAVE doit encore savoir
-from xiii import memoire as MEM
+from xiii import souvenirs as MEM
 MEM.fichier = lambda: M + "/.local/share/xiii/gustave/memoire.md"
 sait = lambda *r: lambda e: all(re.search(x, open(MEM.fichier()).read() if os.path.exists(MEM.fichier()) else "", re.I) for x in r)
 ignore = lambda e: not MEM.lire()

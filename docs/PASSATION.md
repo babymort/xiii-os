@@ -76,7 +76,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.
 
 ## Mémoire de GUSTAVE (GU1)
-- `memoire.py`, un seul fichier `~/.local/share/xiii/gustave/memoire.md`. `dit()` reconnaît ce qui est dit clairement, `question()` répond, `pour()` donne au petit modèle les seuls faits utiles, `tout()` donne le reste à un grand modèle avec la première question (jamais dans les consignes : elles ne doivent pas changer).
+- `souvenirs.py` (`memoire.py`, lui, mesure la mémoire vive des applis), un seul fichier `~/.local/share/xiii/gustave/memoire.md`. `dit()` reconnaît ce qui est dit clairement, `question()` répond, `pour()` donne au petit modèle les seuls faits utiles, `tout()` donne le reste à un grand modèle avec la première question (jamais dans les consignes : elles ne doivent pas changer).
 - Codes, mots de passe, numéros de carte : `SENSIBLE`, jamais en mémoire. Les outils `retenir` et `oublier` demandent l'accord : un document piégé ne doit rien y écrire.
 - Nouvelle tournure : l'ajouter à l'épreuve (`m·`), et une phrase ordinaire proche dans `mn·`. « /// » y ouvre une nouvelle conversation.
 

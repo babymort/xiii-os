@@ -194,11 +194,11 @@ def o_memo(texte):
     d = Donnees(); d.memos().insert(0, {"id": nid(), "titre": texte[:60], "texte": texte, "liste": [], "epingle": False}); d.ecrire("memos"); return "Mémo gardé : " + texte
 
 def o_retenir(texte):
-    from . import memoire as M
+    from . import souvenirs as M
     if M.SENSIBLE.search(F.plat(texte)): return "Erreur : un code ou un mot de passe ne va pas dans la mémoire"
     N = M.retenir(M.dit(texte, force=True)); return "Retenu : " + " ; ".join(M.phrase(x) for x in N) if N else "Déjà retenu"
 def o_oublier(texte):
-    from . import memoire as M
+    from . import souvenirs as M
     L = M.cherche(texte, partout=True); M.retirer(L); return "Oublié : " + " ; ".join(M.phrase(x) for x in L) if L else "Rien là-dessus dans la mémoire"
 
 def o_modifier_tache(titre, statut="", echeance=""):

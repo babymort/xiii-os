@@ -65,7 +65,7 @@ e, d = dialogue(); recu.clear(); prevu[:] = ["LENT " + "mot " * 200]; t = thread
 dire(not t.is_alive() and time.time() - t0 < 1 and e.J[-1] == ("etat", "Arrêté"), "GUSTAVE : Arrêter coupe la réponse tout de suite")
 L = [{"role": "system", "content": "s"}] + [x for i in range(60) for x in ({"role": "user", "content": "q%d " % i + "a" * 300}, {"role": "assistant", "content": "b" * 300})] + [{"role": "user", "content": "fin"}]
 P = C.pour_moteur(L); dire(P[0]["role"] == "system" and P[1]["role"] == "user" and P[-1]["content"] == "fin" and sum(len(m["content"]) for m in P) < 14000, "GUSTAVE : longue conversation raccourcie pour tenir dans la mémoire du modèle")
-from xiii import memoire as MEM
+from xiii import souvenirs as MEM
 e, d = dialogue(); r1 = C.PAR_NOM["retenir"][4](texte="Ma caméra c'est une FX6"); r2 = C.PAR_NOM["retenir"][4](texte="Le mot de passe du NAS est zebre"); recu.clear(); prevu[:] = ["D'accord."]; d.demander("Bonjour, on parle de quoi ?")
 m = recu[0]["messages"] if recu else []; o_ = os.stat(MEM.fichier()).st_mode & 0o777
 dire("FX6" in r1 and r2.startswith("Erreur") and "Caméra : une FX6" in MEM.tout().replace("Caméra : FX6", "Caméra : une FX6") and any("FX6" in x["content"] for x in m if x["role"] == "user") and "FX6" not in m[0]["content"] and o_ == 0o600 and C.PAR_NOM["retenir"][3] and C.PAR_NOM["oublier"][3], "GUSTAVE : la mémoire part avec la première question, sans code ni mot de passe, et rien ne s'y ajoute sans accord")

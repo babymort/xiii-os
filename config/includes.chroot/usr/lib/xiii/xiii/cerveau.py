@@ -178,8 +178,8 @@ class Dialogue:
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
-            from . import memoire
-            jour += ("\n" + memoire.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
+            from . import souvenirs
+            jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
         self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
         guide = next((g for g in self.guides if g.convient()), None)

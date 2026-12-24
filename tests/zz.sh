@@ -1653,5 +1653,6 @@ P=$!; sleep 4; kill -9 $P; sleep 2
 kill -0 $LAB 2>/dev/null && timeout 5 wlr-randr >/dev/null 2>&1 && echo "OK        programme tué avec un menu ouvert : la session continue" >> $R || echo "ÉCHEC     programme tué avec un menu ouvert : labwc s'arrête, toute la session se ferme" >> $R
 M=~/.local/state/xiii/erreurs-muettes.log
 if [ -s $M ]; then echo "ÉCHEC     erreurs muettes : $(wc -l < $M) fautes de programme avalées en silence" >> $R; cut -c1-300 $M | sed 's/^/MUETTE    /' >> $R; else echo "OK        erreurs muettes : aucune faute de programme avalée en silence" >> $R; fi
+N=$(grep -c "^Traceback" $R); [ "$N" = 0 ] || echo "ÉCHEC     essais plantés en route : $N (chercher « Traceback » plus haut)" >> $R
 echo "== Fin" >> $R
 labwc --exit

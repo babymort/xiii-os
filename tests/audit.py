@@ -157,3 +157,33 @@ dire(r and open(d + "/sortie.png").read() == "secret", "Écran de connexion : un
 
 vrai = MJ.urllib.request.urlopen; MJ.urllib.request.urlopen = lambda *a, **k: io.BytesIO(b"003f" + b"a" * 40 + b" refs/heads/beta\n003f" + b"b" * 40 + b" refs/heads/main\n0044" + b"c" * 40 + b" refs/heads/beta-x\n")
 dire((MJ.tete("beta"), MJ.tete("main")) == ("a" * 40, "b" * 40), "Mise à jour : l'administrateur prend le vrai dernier commit de la branche, pas un numéro donné"); MJ.urllib.request.urlopen = vrai
+
+# --- un module remplacé ou amputé : « M.processus » doit exister dans le module que M désigne (24/12 : memoire.py écrasé par un autre du même nom)
+def publics(T):
+    N = set(); etoile = False
+    for n in ast.walk(T):
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef)): N.add(n.name)
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store): N.add(n.id)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)): etoile |= any(a.name == "*" for a in n.names); N |= {(a.asname or a.name).split(".")[0] for a in n.names}
+    return N, etoile
+A_ = {os.path.basename(f)[:-3]: ast.parse(open(f).read()) for f in glob.glob(P + "/xiii/*.py")}; X_ = {k: publics(v) for k, v in A_.items()}; L = []
+def portee(n, alias, f):
+    """Les alias posés dans une fonction ne valent que pour elle."""
+    ici = dict(alias); corps = [x for x in ast.iter_child_nodes(n)]; pile = list(corps)
+    while pile:
+        x = pile.pop()
+        if isinstance(x, ast.ImportFrom) and (x.level and not x.module or x.module == "xiii"): ici.update({a.asname or a.name: a.name for a in x.names if a.name in X_})
+        if not isinstance(x, (ast.FunctionDef, ast.Lambda, ast.ClassDef)): pile += ast.iter_child_nodes(x)
+    if isinstance(n, (ast.FunctionDef, ast.Lambda)): [ici.pop(a.arg, None) for a in n.args.args]
+    def voir(x):
+        if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and isinstance(x.ctx, ast.Load) and x.value.id in ici:
+            N, e = X_[ici[x.value.id]]
+            if not e and x.attr not in N and not x.attr.startswith("__"): L.append("%s:%d %s.%s" % (f, x.lineno, ici[x.value.id], x.attr))
+        for y in ast.iter_child_nodes(x):
+            if isinstance(y, (ast.FunctionDef, ast.Lambda)): portee(y, ici, f)
+            else: voir(y)
+    for x in corps:
+        if isinstance(x, (ast.FunctionDef, ast.Lambda)): portee(x, ici, f)
+        else: voir(x)
+for f, T_ in A_.items(): portee(T_, {}, f)
+dire(not L, "Modules : tout ce qu'un programme demande à un autre existe %s" % (sorted(set(L))[:8] or ""))

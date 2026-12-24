@@ -153,7 +153,7 @@ class PagesSuite:
 
     def _memoire(self, c):
         """Ce que GUSTAVE retient : tout se lit, chaque ligne se retire."""
-        from . import gustave as G, memoire as M
+        from . import gustave as G, souvenirs as M
         c.append(groupe_titre("Mémoire"))
         c.append(reglage("brain", "Retenir ce que je dis de moi", "Prénom, équipe, matériel, projets, préférences. Gardé sur ce PC ; avec un modèle en ligne, la mémoire part avec votre question.",
                          droite=interrupteur(M.active(), lambda on: (G.regler(memoire=on), self.toast("GUSTAVE retient ce que vous lui dites" if on else "GUSTAVE ne retient plus rien de nouveau et n'utilise plus sa mémoire")))))
