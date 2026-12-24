@@ -1,6 +1,46 @@
 # OS XIII — Paramètres : thème, styles, fond d'écran, verrouillage, barres, menu, widgets, démarrage.
 # Application développée par Matthieu Lamotte.
 from .parametres_commun import *
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import GdkPixbuf, PangoCairo
+
+class ApercuBureau(Gtk.DrawingArea):
+    """Un bureau en petit, avec le vrai fond d'écran : le thème survolé s'y essaie, rien ne change tant qu'on n'a pas cliqué."""
+    def __init__(self, cfg):
+        super().__init__(content_height=250, hexpand=True, overflow=Gtk.Overflow.HIDDEN); self.add_css_class("vignette"); self.cfg = self.vu = cfg; self.im = None; self.set_draw_func(self.dessin); self.update_property([Gtk.AccessibleProperty.LABEL], ["Aperçu du thème"])
+        def lire():
+            f = cfg.get("fond", "")
+            if cfg.get("fond_dynamique"):
+                from . import fonds_dynamiques as FD
+                f = FD.image(FD.phase(lat=cfg.get("meteo_lat", 48.85), lon=cfg.get("meteo_lon", 2.35)), cfg["fond_dynamique"])
+            elif theme.fond_par_defaut(f): return None                 # le fond change avec le thème : on montre sa couleur
+            return GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 900, -1, True)
+        S.en_fond(lire, lambda r: None if isinstance(r, Exception) else (setattr(self, "im", r), self.queue_draw()))
+    def suivre(self, w, **kw):
+        """Survol ou focus clavier sur w : l'aperçu montre ces réglages ; en partant, il revient."""
+        voir = lambda *_a: (setattr(self, "vu", dict(self.cfg, **kw)), self.queue_draw()); rendre = lambda *_a: (setattr(self, "vu", self.cfg), self.queue_draw())
+        m = Gtk.EventControllerMotion(); m.connect("enter", voir); m.connect("leave", rendre); w.add_controller(m); f = Gtk.EventControllerFocus(); f.connect("enter", voir); f.connect("leave", rendre); w.add_controller(f)
+    def dessin(self, _a, cr, W, H):
+        c = dict(self.vu, theme=theme.theme_effectif(self.vu)); p = theme.palette(c)
+        def coul(c, a=1):
+            r = Gdk.RGBA()
+            if not r.parse(c): r.parse("#888888")
+            cr.set_source_rgba(r.red, r.green, r.blue, r.alpha * a)
+        def carre(x, y, l, h, r):
+            r = min(r, l / 2, h / 2); cr.new_sub_path(); cr.arc(x + l - r, y + r, r, -1.5708, 0); cr.arc(x + l - r, y + h - r, r, 0, 1.5708); cr.arc(x + r, y + h - r, r, 1.5708, 3.1416); cr.arc(x + r, y + r, r, 3.1416, 4.7124); cr.close_path()
+        def texte(t, x, y, taille, c, gras=False, droite=False):
+            l = self.create_pango_layout(t); d = Pango.FontDescription(theme.SKINS.get(self.vu["theme"], {}).get("police") or "Inter"); d.set_absolute_size(taille * Pango.SCALE); d.set_weight(Pango.Weight.SEMIBOLD if gras else Pango.Weight.NORMAL); l.set_font_description(d); w, h = l.get_pixel_size(); coul(c); cr.move_to(x - (w if droite else 0), y - h / 2); PangoCairo.show_layout(cr, l); return w
+        ray = lambda c, d: float(re.sub(r"[^0-9.]", "", str(p.get(c, d))) or d)
+        carre(0, 0, W, H, 12); cr.clip(); coul(p["fond"]); cr.paint()
+        if self.im: k = max(W / self.im.get_width(), H / self.im.get_height()); cr.save(); cr.scale(k, k); Gdk.cairo_set_source_pixbuf(cr, self.im, (W / k - self.im.get_width()) / 2, (H / k - self.im.get_height()) / 2); cr.paint(); cr.restore()
+        if p.get("imitation") != "onze": coul(p["panneau_plein"]); cr.rectangle(0, 0, W, 24); cr.fill(); texte("Fichiers", 14, 12, 11, p["texte"], True); texte("20:13", W - 14, 12, 11, p["texte"], droite=True)
+        L, HF = min(430, W * .56), 160; x, y = (W - L) / 2, 40; r = ray("rayon", 14); carre(x, y + 5, L, HF, r); coul("#000000", .16); cr.fill(); carre(x, y, L, HF, r); coul(p["panneau_plein"]); cr.fill()
+        texte("Rushes du jour", x + 20, y + 24, 14, p["texte"], True); texte("Trois cartes copiées et vérifiées", x + 20, y + 44, 11.5, p["attenue"])
+        carre(x + 20, y + 60, L - 40, 42, max(4, r * .7)); coul(p["carte2"]); cr.fill(); texte("Caméra 1", x + 34, y + 81, 12, p["texte"]); texte("128 Go", x + L - 34, y + 81, 12, p["attenue"], droite=True)
+        carre(x + 20, y + 116, 104, 28, ray("rayon_petit", 8) if not p.get("studio") else 14); coul(p["texte"] if p.get("studio") else p["accent"]); cr.fill(); texte("Décharger", x + 42, y + 130, 11.5, p["fond"] if p.get("studio") else p["sur_accent"], True)
+        carre(x + L - 58, y + 120, 38, 20, 10); coul(p["accent"]); cr.fill(); cr.arc(x + L - 30, y + 130, 8, 0, 7); coul("#ffffff"); cr.fill()
+        LB = 210; carre((W - LB) / 2, H - 38, LB, 30, r); coul(p["panneau_plein"]); cr.fill()
+        for i in range(6): carre((W - LB) / 2 + 14 + i * 32, H - 32, 18, 18, 5); coul(p["accent"] if i == 0 else p["attenue"], 1 if i == 0 else .55); cr.fill()
 
 class PagesPerso:
     def p_ecranconnexion(self, c, cle):
@@ -341,8 +381,9 @@ class PagesPerso:
 
     def p_theme(self, c, cle):
         cfg = self.cfg; p = theme.palette(cfg)
+        ap = self.apercu = ApercuBureau(cfg); c.append(ap)
         c.append(groupe_titre("Thème"))
-        c.append(label("Les mêmes thèmes que la Suite XIII : un choix s'applique aux applications, aux fenêtres, au terminal, au fond d'écran et au verrouillage.", "attenue", wrap=True))
+        c.append(label("Survolez un thème ou une couleur pour l'essayer dans l'aperçu, cliquez pour l'adopter. Les mêmes thèmes que la Suite XIII : un choix s'applique aux applications, aux fenêtres, au terminal, au fond d'écran et au verrouillage.", "attenue", wrap=True))
         g = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, min_children_per_line=2, column_spacing=10, row_spacing=10, homogeneous=True)
         for k, n, d in theme.THEMES:
             b = Gtk.Button(); b.add_css_class("vignette"); b.set_tooltip_text(d)
@@ -350,7 +391,7 @@ class PagesPerso:
             v = boite(True, 4)
             v.append(apercu_theme(k, cfg["accent"], cfg))
             v.append(label(n, "gras", xalign=0.5))
-            b.set_child(v); b.connect("clicked", lambda _b, k=k: self.regler(theme=k)); g.append(b)
+            b.set_child(v); b.connect("clicked", lambda _b, k=k: self.regler(theme=k)); ap.suivre(b, theme=k); g.append(b)
         c.append(g)
         c.append(info(dict((k, d) for k, _, d in theme.THEMES).get(cfg["theme"], "") + ("" if not theme.SKINS.get(cfg["theme"], {}).get("acc") else " — ce thème impose sa couleur d'accent.")))
         im = theme.imitation(cfg)
@@ -370,7 +411,7 @@ class PagesPerso:
             n = dict(tp); n.update(kw); self.regler(theme_perso=n, theme="perso")
         dep = boite(False, 6, "reglage"); dep.append(label("Départs", "reglage-titre", hexpand=True))
         for d_ in theme.DEPARTS:
-            dep.append(bouton(d_["name"], None, "fantome", taille=12, rappel=lambda d_=d_: self.regler(theme_perso=dict(d_), theme="perso")))
+            b = bouton(d_["name"], None, "fantome", taille=12, rappel=lambda d_=d_: self.regler(theme_perso=dict(d_), theme="perso")); ap.suivre(b, theme_perso=dict(d_), theme="perso"); dep.append(b)
         c.append(dep)
         def btn_couleur(cle_, titre, sous):
             dlg = Gtk.ColorDialog(with_alpha=False); cb = Gtk.ColorDialogButton(dialog=dlg)
@@ -401,7 +442,7 @@ class PagesPerso:
             if hx.lower() == cfg["accent"].lower(): b.add_css_class("sel")
             pr = Gtk.CssProvider(); pr.load_from_string("button { background: %s; }" % hx)
             b.get_style_context().add_provider(pr, 900); b.set_tooltip_text(n)
-            b.connect("clicked", lambda _b, hx=hx: self.regler(accent=hx, accent_auto=False)); fl.append(b)
+            b.connect("clicked", lambda _b, hx=hx: self.regler(accent=hx, accent_auto=False)); ap.suivre(b, accent=hx); fl.append(b)
         r.append(fl); c.append(r)
         dlg = Gtk.ColorDialog(with_alpha=False); cb = Gtk.ColorDialogButton(dialog=dlg)
         rg = Gdk.RGBA(); rg.parse(cfg["accent"]); cb.set_rgba(rg)
@@ -467,25 +508,18 @@ class PagesPerso:
             m = Gtk.MediaFile.new_for_filename(cfg["fond"]); m.set_loop(True); m.set_muted(True); m.play()
             pic = Gtk.Picture.new_for_paintable(m); pic.set_size_request(640, 260); pic.set_content_fit(Gtk.ContentFit.COVER)
         else:
-            pic = vignette(cfg["fond"], 640, 260)
+            pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER); pic.set_size_request(640, 260); vu = cfg.get("fond_dynamique")
+            from . import fonds_dynamiques as FD
+            if vu: S.en_fond(lambda: FD.image(FD.phase(lat=cfg.get("meteo_lat", 48.85), lon=cfg.get("meteo_lon", 2.35)), vu), lambda f: pic.set_filename(f) if isinstance(f, str) else None)
+            else: pic = vignette(cfg["fond"], 640, 260)
         f = Gtk.Frame(); f.set_child(pic); c.append(f)
         c.append(reglage("orbit" if os.path.exists(theme.LUCIDE + "/orbit.svg") else "image", "Choisir en anneau", "Les fonds tournent autour d'un grand aperçu, en plein écran (flèches, molette, Entrée)",
                          droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-fonds"))))
-        c.append(groupe_titre("Images récentes et fonds XIII"))
-        fl = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8, homogeneous=True)
-        for p in sorted(glob.glob(config.FONDS + "/*.png") + glob.glob(config.FONDS + "/*.jpg")) + sorted(glob.glob(FONDS_PERSO + "/*")):
-            if "connexion" in p: continue
-            b = Gtk.Button(); b.add_css_class("vignette")
-            if p == cfg["fond"]: b.add_css_class("sel")
-            im = vignette(p, 160, 90)
-            b.set_child(im); b.set_tooltip_text(os.path.basename(p)); b.connect("clicked", lambda _b, p=p: self.regler(fond=p)); fl.append(b)
-        c.append(fl)
-        c.append(reglage("image", "Choisir une photo", "JPG, PNG, WebP…", droite=bouton("Parcourir les photos", None, "pilule", rappel=lambda: self.choisir_image("fond"))))
         c.append(groupe_titre("Fond dynamique"))
         from . import fonds_dynamiques as FD
         th = cfg.get("fond_dynamique") or ""
         c.append(reglage("sunrise" if os.path.exists(theme.LUCIDE + "/sunrise.svg") else "sun", "Fond qui suit le soleil",
-                         "Le même paysage à l'aube, le jour, au crépuscule et la nuit, selon le lever et le coucher du soleil à %s" % (cfg.get("meteo_ville") or "votre ville"),
+                         "Paysage vivant : il suit aussi la météo et la lune, avec nuages, oiseaux, pluie et neige. Les autres changent à l'aube, au crépuscule et la nuit. Ville : %s" % (cfg.get("meteo_ville") or "votre ville"),
                          droite=deroulant([("", "Désactivé")] + list(FD.THEMES.items()), th, lambda v: self.regler(fond_dynamique=v), 180)))
         if th:
             fl2 = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, homogeneous=True)
@@ -498,6 +532,16 @@ class PagesPerso:
             lev, cou = FD.soleil(datetime.date.today(), cfg.get("meteo_lat", 48.85), cfg.get("meteo_lon", 2.35))
             if lev is not None:
                 c.append(info("Aujourd'hui : lever vers %dh%02d, coucher vers %dh%02d. La ville se règle dans Widgets › Météo." % (int(lev), int(lev % 1 * 60), int(cou), int(cou % 1 * 60))))
+        c.append(groupe_titre("Images récentes et fonds XIII"))
+        fl = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8, homogeneous=True)
+        for p in sorted(glob.glob(config.FONDS + "/*.png") + glob.glob(config.FONDS + "/*.jpg")) + sorted(glob.glob(FONDS_PERSO + "/*")):
+            if "connexion" in p: continue
+            b = Gtk.Button(); b.add_css_class("vignette")
+            if p == cfg["fond"] and not cfg.get("fond_dynamique"): b.add_css_class("sel")
+            im = vignette(p, 160, 90)
+            b.set_child(im); b.set_tooltip_text(os.path.basename(p)); b.connect("clicked", lambda _b, p=p: self.regler(fond=p, fond_dynamique="")); fl.append(b)
+        c.append(fl)
+        c.append(reglage("image", "Choisir une photo", "JPG, PNG, WebP…", droite=bouton("Parcourir les photos", None, "pilule", rappel=lambda: self.choisir_image("fond"))))
         c.append(groupe_titre("Animation"))
         leger = theme._leger()
         c.append(reglage("wind", "Fond animé", ("L'image dérive très lentement sous une lueur de l'accent. " +
@@ -506,7 +550,7 @@ class PagesPerso:
         c.append(reglage("clapperboard", "Vidéo en fond d'écran", "Une boucle vidéo (MP4, WebM…) sans le son ; en pause sur batterie",
                          droite=bouton("Choisir une vidéo", None, "fantome", rappel=lambda: self.choisir_image("fond", video=True))))
         c.append(reglage("sparkles", "Fond assorti au thème", "Fond du thème « %s », lueur de l'accent, logo XIII en filigrane — suit les changements de thème" % theme.NOMS_THEMES.get(cfg["theme"], cfg["theme"]),
-                         droite=bouton("Utiliser", None, "fantome", rappel=lambda: S.en_fond(theme.fond_theme, lambda f: self.regler(fond=f) if isinstance(f, str) else None, dict(self.cfg)))))
+                         droite=bouton("Utiliser", None, "fantome", rappel=lambda: S.en_fond(theme.fond_theme, lambda f: self.regler(fond=f, fond_dynamique="") if isinstance(f, str) else None, dict(self.cfg)))))
         if not video: c.append(reglage("move-horizontal", "Ajustement", "", droite=deroulant([("fill", "Remplir"), ("fit", "Ajuster"), ("stretch", "Étirer"), ("center", "Centrer"), ("tile", "Mosaïque")],
                                                                                 cfg["fond_mode"], lambda v: self.regler(fond_mode=v))))
 
@@ -521,7 +565,7 @@ class PagesPerso:
             dest = os.path.join(FONDS_PERSO, os.path.basename(f.get_path()))
             try: shutil.copy(f.get_path(), dest)
             except Exception: dest = f.get_path()
-            self.regler(**{cle: dest})
+            self.regler(**dict({cle: dest}, **({"fond_dynamique": ""} if cle == "fond" else {})))          # une image choisie remplace le paysage
         d.open(self.win, None, fini)
 
     def p_verrou(self, c, cle):

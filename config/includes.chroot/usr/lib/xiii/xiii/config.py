@@ -8,7 +8,7 @@ FICHIER = os.path.join(DOSSIER, "reglages.json")
 FONDS = "/usr/share/xiii/wallpapers"
 
 DEFAUTS = {
-    "theme": "studio", "studio_migre": False, "studio_lot2": False, "studio_lot5": False, "gustave_actif": True, "mode_pages": {}, "renommer_regles": {},      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
+    "theme": "studio", "studio_migre": False, "studio_lot2": False, "studio_lot5": False, "studio_lot6": False, "gustave_actif": True, "mode_pages": {}, "renommer_regles": {},      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
     "theme_perso": {"name": "Minuit bleu", "bg": "#0d1320", "panel": "#16203a", "text": "#e6ecf7", "accent": "#4fc3f7", "radius": "m", "shadow": "m", "glass": 0},
     "contraste": False,
     "sorties_multiples": [], "coin_bureau": True, "barre_masquee": False, "barre_position": "bas", "barre_forme": "classique", "dock_masquage": True, "dock_grossissement": True, "dock_rebond": True, "barre_taille": "normale", "notif_petites": True, "imitation_apparence": "clair", "flou_panneaux": False, "barre_auto": False, "barre_tournage": True, "ecran_principal": None, "barre_tous_ecrans": True, "barre_applis_ecrans": "toutes", "modes_ecrans": {}, "avant_imitation": None, "ile_survol": True, "ile_minuteur": True, "ile_tally": True, "ile_media": True, "ile_meteo": True, "barre_modes_masquee": True, "haut_applis": False,
@@ -122,6 +122,9 @@ def charger():
         if c.get("theme", "studio").startswith("studio"):
             if c.get("lanceur_style", "centre") == "centre": c["lanceur_style"] = "spotlight"
             if c.get("barre_taille", "normale") == "normale": c["barre_taille"] = "petite"        # barre fine
+    if not c.get("studio_lot6"):         # lot 6 (24/12) : paysage vivant par défaut, sauf si un fond a été choisi
+        c["studio_lot6"] = True
+        if not c.get("fond_dynamique") and not c.get("fond_anime") and c.get("fond", "").startswith(FONDS + "/xiii-studio"): c["fond_dynamique"] = "vivant"
     if not c.get("studio_lot5"):         # lot 5 (19/12) : écran de connexion et verrou « Épuré », une fois
         c["studio_lot5"] = True
         if c.get("theme", "studio").startswith("studio") and c.get("connexion_modele", "xiii") == "xiii": c["connexion_modele"] = "epure"

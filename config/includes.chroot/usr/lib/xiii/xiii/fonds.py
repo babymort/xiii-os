@@ -163,7 +163,7 @@ class Anneau(Gtk.Application):
 
     def appliquer(self):
         f = self.L[self.i]
-        self.cfg = config.modifier(fond=f)
+        self.cfg = config.modifier(fond=f, fond_dynamique="")
         self.l_nom.set_text(os.path.basename(f) + "  ·  appliqué ✓")
 
     def parcourir(self):
@@ -177,7 +177,7 @@ class Anneau(Gtk.Application):
             os.makedirs(FONDS_PERSO, exist_ok=True); dest = os.path.join(FONDS_PERSO, os.path.basename(g.get_path()))
             try: shutil.copy(g.get_path(), dest)
             except Exception: dest = g.get_path()
-            self.cfg = config.modifier(fond=dest); self.win.close()
+            self.cfg = config.modifier(fond=dest, fond_dynamique=""); self.win.close()
         d.open(self.win, None, fini)
 
 

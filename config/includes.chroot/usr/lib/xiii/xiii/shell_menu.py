@@ -10,7 +10,8 @@ class MenuDemarrer:
         self.shell = shell
         lg, ht, self.COLS = self.TAILLES.get(shell.cfg.get("menu_taille", "normal"), self.TAILLES["normal"])
         if shell.cfg.get("menu_colonnes"): self.COLS = int(shell.cfg["menu_colonnes"]); lg = max(lg, self.COLS * 96 + 48)
-        w = boite(True, 12, "panneau"); w.set_size_request(lg, ht); self.widget = w
+        self.studio = bool(theme.palette(shell.cfg).get("studio")) and not shell.imit()          # Studio : les épingles, les fichiers récents, et une ligne vers le reste
+        w = boite(True, 14 if self.studio else 12, "panneau"); w.set_size_request(lg, ht - 60 if self.studio else ht); self.widget = w
         self.recherche = Gtk.Entry(placeholder_text="Rechercher des applications, des paramètres, des fichiers…", hexpand=True)
         self.recherche.add_css_class("recherche")
         self.recherche.set_icon_from_paintable(Gtk.EntryIconPosition.PRIMARY, theme.icone("search", 16, ACC["d"]))
@@ -25,28 +26,32 @@ class MenuDemarrer:
             t.connect("toggled", lambda b, c=cle: b.get_active() and (setattr(self, "mode", c), self.chercher() if self.recherche.get_text().strip() else None))
             filt.append(t)
         self.filtres = filt; w.append(filt)
-        if onze_menu := (shell.imit() == "onze"):       # Windows 11 : les filtres n'apparaissent qu'en cherchant
+        if self.studio or shell.imit() == "onze":       # Studio et Windows 11 : les filtres n'apparaissent qu'en cherchant
             filt.set_visible(False); self.recherche.connect("changed", lambda e: filt.set_visible(bool(e.get_text().strip())))
-            self.recherche.set_placeholder_text("Rechercher des applications, des paramètres et des documents")
+            self.recherche.set_placeholder_text("Rechercher" if self.studio else "Rechercher des applications, des paramètres et des documents")
         self.pile = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT if shell.cfg["animations"] else Gtk.StackTransitionType.NONE)
         w.append(self.pile)
         # --- accueil
         acc = boite(True, 10)
         onze = shell.imit() == "onze"
+        toutes = lambda: self.vue("toutes")
         h = boite(False, 6); h.append(label("Épinglé" if onze else "Épinglées", "gras", hexpand=True))
-        h.append(bouton("Toutes les applications", "chevron-right", "fantome", taille=14, rappel=lambda: self.vue("toutes"))); acc.append(h)
+        h.append(bouton("Toutes les applications", "chevron-right", "fantome", taille=14, rappel=toutes))
+        if not self.studio: acc.append(h)
         self.grille_ep = self.flow(self.COLS); acc.append(self.grille_ep)
         # espaces : les familles d'outils (Échanges, Photo, Vidéo et son, Plateau…), sous les épingles
-        he = boite(False, 6); he.append(label("Espaces", "gras", hexpand=True)); acc.append(he)
-        self.grille_esp = self.flow(4); acc.append(self.grille_esp)
+        he = boite(False, 6); he.append(label("Espaces", "gras", hexpand=True)); self.grille_esp = self.flow(5 if self.studio else 4)
+        if not self.studio: acc.append(he); acc.append(self.grille_esp)            # en Studio, les espaces ouvrent la page « Toutes les applications »
         for f in sorted(os.listdir("/usr/share/applications")) if os.path.isdir("/usr/share/applications") else []:
             if f.startswith("xiii-espace-") and f.endswith(".desktop"):
                 a = Gio.DesktopAppInfo.new(f)
                 if a: self.grille_esp.append(self.tuile_app(a))
         self.bloc_rec = boite(True, 8)
-        h2 = boite(False, 6); h2.append(label("Recommandé" if onze else "Recommandés", "gras", hexpand=True)); self.bloc_rec.append(h2)
+        h2 = boite(False, 6); h2.append(label("Récents" if self.studio else "Recommandé" if onze else "Recommandés", "gras", hexpand=True)); self.bloc_rec.append(h2)
         self.grille_rec = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=4, homogeneous=True)
         self.bloc_rec.append(self.grille_rec); acc.append(self.bloc_rec)
+        if self.studio:
+            b = Gtk.Button(valign=Gtk.Align.END, vexpand=True); b.add_css_class("ligne"); b.add_css_class("plat"); x = boite(False, 10); x.append(ico("layout-grid", 18, "d")); x.append(label("Toutes les applications", hexpand=True)); x.append(ico("chevron-right", 16, "d")); b.set_child(x); b.connect("clicked", lambda _b: toutes()); acc.append(b)
         self.pile.add_named(acc, "accueil")
         # --- toutes (catégories / A-Z)
         tt = boite(True, 10)
@@ -64,6 +69,7 @@ class MenuDemarrer:
         self.grille_cat = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True, valign=Gtk.Align.START)
         self.sous.add_named(defilant(self.grille_cat), "cats")
         self.liste_az = boite(True, 2); self.sous.add_named(defilant(self.liste_az), "az")
+        if self.studio: tt.append(self.grille_esp)
         tt.append(self.sous); self.pile.add_named(tt, "toutes")
         # --- une catégorie
         cv = boite(True, 10)
@@ -143,7 +149,7 @@ class MenuDemarrer:
         self.bloc_rec.set_visible(True)
         def lire():
             L = []
-            for f in apps.recents(int(self.shell.cfg.get("menu_recents_nb") or 6)):
+            for f in apps.recents(int(self.shell.cfg.get("menu_recents_nb") or (4 if self.studio else 6))):
                 try: L.append((f, os.path.getmtime(f)))
                 except OSError: L.append((f, None))
             return L
@@ -154,6 +160,7 @@ class MenuDemarrer:
         if rec == getattr(self, "_rec_affiches", None): return
         self._rec_affiches = rec
         vider(self.grille_rec)
+        if self.studio: self.bloc_rec.set_visible(bool(rec))           # rien de récent : rien à dire
         if not rec:
             self.grille_rec.append(label("Vos fichiers récents apparaîtront ici.", "attenue", "petit"))
         for f, t in rec:
@@ -217,11 +224,12 @@ class MenuDemarrer:
         if mode == "ia":
             brut = self.recherche.get_text().strip()
             self.res.append(label("Demander à une IA", "section"))
-            for nom, ic, fn in (("Claude", "sparkles", lambda: claude.demander(brut)),
+            gus = lambda: S.detacher(["xiii-gustave", "fenetre", "--demander", brut])
+            for nom, ic, fn in (("GUSTAVE", "sparkles", gus), ("Claude", "sparkles", lambda: claude.demander(brut)),
                                 ("ChatGPT", "message-circle", lambda: S.detacher(["xdg-open", "https://chatgpt.com/?q=" + GLib.uri_escape_string(brut, None, False)])),
                                 ("Gemini", "gem", lambda: S.detacher(["xdg-open", "https://gemini.google.com/app?q=" + GLib.uri_escape_string(brut, None, False)]))):
                 self.res.append(bouton("%s : « %s »" % (nom, brut), ic, "ligne", "plat", taille=18, rappel=lambda f=fn: (self.shell.fermer(), f())))
-            self._premier = lambda: (self.shell.fermer(), claude.demander(brut)); self.vue("res"); return
+            self._premier = lambda: (self.shell.fermer(), gus()); self.vue("res"); return
         trouves = [a for a in apps.toutes() if q in sans_accents(a.get_display_name()) or q in sans_accents(a.get_description() or "")
                    or q in sans_accents(" ".join(a.get_keywords() or []) if hasattr(a, "get_keywords") else "")]
         trouves.sort(key=lambda a: (not sans_accents(a.get_display_name()).startswith(q), a.get_display_name()))
@@ -333,8 +341,8 @@ class MenuDemarrer:
             self.vue("res"); return
         self.res.append(label("Web et assistant", "section"))
         brut0 = self.recherche.get_text().strip()
-        self.res.append(bouton("Demander à Claude : « %s »" % brut0, "sparkles", "ligne", "plat", taille=18,
-                               rappel=lambda: (self.shell.fermer(), claude.demander(brut0))))
+        self.res.append(bouton("Demander à GUSTAVE : « %s »" % brut0, "sparkles", "ligne", "plat", taille=18,
+                               rappel=lambda: (self.shell.fermer(), S.detacher(["xiii-gustave", "fenetre", "--demander", brut0]))))
         brut = self.recherche.get_text().strip()
         self.res.append(bouton("Rechercher « %s » sur le Web" % brut, "globe", "ligne", "plat", taille=18,
                                rappel=lambda: (self.shell.fermer(), S.detacher(["xdg-open", "https://duckduckgo.com/?q=" + GLib.uri_escape_string(brut, None, False)]))))

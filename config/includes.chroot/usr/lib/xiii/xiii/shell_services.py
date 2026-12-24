@@ -350,7 +350,8 @@ class Services:
         c = dict(self.cfg); c["fond"] = self.fond_actuel()          # un fond par bureau virtuel (Vue des tâches › clic droit)
         if os.path.exists(c["fond"]):
             # fond animé (dérive lente + lueur, ou vidéo) ; sinon image fixe — une vidéo choisie comme fond est toujours animée
-            if c.get("fond_anime") or c["fond"].lower().endswith((".mp4", ".webm", ".mkv", ".mov", ".m4v")):
+            if c.get("fond_dynamique") == "vivant" and "/vivant-" in c["fond"]: self.processus("fond", ["xiii-fond-anime", "--vivant", str(c.get("meteo_lat", 48.85)), str(c.get("meteo_lon", 2.35))])
+            elif c.get("fond_anime") or c["fond"].lower().endswith((".mp4", ".webm", ".mkv", ".mov", ".m4v")):
                 self.processus("fond", ["xiii-fond-anime", c["fond"], theme.palette(c)["accent"]])   # nouvel accent → relancé avec la bonne lueur
             else:
                 self.processus("fond", ["swaybg", "-m", c["fond_mode"], "-i", c["fond"]])

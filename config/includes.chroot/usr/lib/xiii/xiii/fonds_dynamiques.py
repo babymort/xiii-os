@@ -7,7 +7,7 @@ import os, math, datetime, random
 CACHE = os.path.expanduser("~/.cache/xiii/fonds-dynamiques-2")      # -2 : dessins revus, l'ancien cache est ignoré
 PHASES = ("aube", "jour", "crepuscule", "nuit")
 NOMS = {"aube": "Aube", "jour": "Jour", "crepuscule": "Crépuscule", "nuit": "Nuit"}
-THEMES = {"collines": "Collines XIII", "dunes": "Dunes XIII"}
+THEMES = {"vivant": "Paysage vivant", "collines": "Collines XIII", "dunes": "Dunes XIII"}
 
 PALETTES = {   # ciel (haut, milieu, bas), astre (couleur, x, y, rayon de lueur, opacité), couches du paysage (avant-plan en dernier)
     "aube": (("#3b4a7a", "#c98aa0", "#f6c7a0"), ("#ffe2b8", .22, .62, .45, .9), ("#8c6f8f", "#6e5a80", "#53496d", "#3c375a", "#2a2745")),
@@ -65,6 +65,9 @@ def dessiner(phase, chemin, theme="collines", W=2560, H=1440):
 
 def image(phase, theme="collines"):
     f = os.path.join(CACHE, "%s-%s.png" % (theme, phase))
+    if theme == "vivant" and not os.path.exists(f):
+        from . import paysage
+        return paysage.image(paysage.etat(paysage.moment(phase)), f)
     if not os.path.exists(f): dessiner(phase, f, theme)
     return f
 

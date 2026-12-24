@@ -127,6 +127,11 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Côté phrases : `majordome.g_document`. Outils des grands modèles : `creer_document`, `modifier_document`, annulables par le journal.
 - Essais : `tests/documents.py` et les conversations « doc·… » de l'épreuve.
 
+## Bureau (24/12)
+- `paysage.py` dessine (cairo, sans fenêtre), `fond_anime.py --vivant LAT LON` met en mouvement. Ciel et relief sont deux images refaites toutes les deux minutes dans un fil à part ; seuls nuages, oiseaux, pluie et neige sont redessinés. `menager()` ralentit puis arrête l'animation si elle prend plus d'un tiers d'un cœur.
+- Réglage `fond_dynamique` = « vivant » (défaut par `studio_lot6`). Choisir une image remet `fond_dynamique` à vide : tout nouveau bouton qui change `fond` doit faire pareil.
+- Menu Démarrer : `MenuDemarrer.studio`. Aperçu du thème : `ApercuBureau.suivre(widget, **réglages)`.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.
