@@ -72,8 +72,9 @@ def o_outils():
         L.append("%s — %s" % (n.group(1) if n else f, c.group(1) if c else ""))
     return "\n".join(L)
 
-def o_renommer(dossier, modele="{nom}", chercher="", remplacer="", casse="", extensions="", debut=1, chiffres=3, appliquer=False):
+def o_renommer(dossier, modele="", chercher="", remplacer="", casse="", extensions="", debut=1, chiffres=3, appliquer=False):
     from . import renommage as R
+    modele = modele or ("{nom}" if chercher or casse else os.path.basename(chemin(dossier)) + "_{n}")
     r = dict(modele=modele, chercher=chercher, remplacer=remplacer, casse=casse, extensions=extensions, debut=int(debut), chiffres=int(chiffres))
     d = chemin(dossier); P = R.plan(R.lister(d, r), r, os.path.basename(d))
     pb = [x for x in P if x[2]]
@@ -171,13 +172,13 @@ OUTILS = [
     ("ecrire_fichier", "Crée ou remplace un fichier texte.", P_("fichier contenu", fichier="string", contenu="string"), True, o_ecrire),
     ("deplacer", "Déplace ou renomme un fichier ou un dossier.", P_("source destination", source="string", destination="string"), True, o_deplacer),
     ("mettre_a_la_corbeille", "Met un fichier ou un dossier à la corbeille.", P_("cible", cible="string"), "chaque", o_corbeille),
-    ("renommer_en_lot", "Renomme tous les fichiers d'un dossier. Modèle avec {nom} {n} {date} {heure} {projet}, ex. Tournage_{n}. L'ordinateur montre l'aperçu lui-même.",
-     P_("dossier modele", dossier="string", modele="string", chercher="string", remplacer="string", extensions="string"), True, lambda **a: o_renommer(appliquer=True, **a)),
-    ("ouvrir", "Ouvre une appli par son nom, un fichier, un dossier ou une adresse web.", P_("cible", cible="string"), False, o_ouvrir),
+    ("renommer_en_lot", "Renomme tous les fichiers d'un dossier, sans les chercher avant. Modèle avec {nom} {n} {date} {heure} {projet}, ex. Tournage_{n} ; sans modèle : le nom du dossier et un numéro. L'ordinateur montre l'aperçu lui-même.",
+     P_("dossier", dossier="string", modele="string", chercher="string", remplacer="string", extensions="string"), True, lambda **a: o_renommer(appliquer=True, **a)),
+    ("ouvrir", "Ouvre à l'écran une appli par son nom, un fichier, un dossier ou une adresse web. À utiliser pour « ouvre / lance / affiche ».", P_("cible", cible="string"), False, o_ouvrir),
     ("creer_image", "Dessine une NOUVELLE image à partir d'une description. À utiliser pour « crée / dessine / génère une image, un logo, une photo ».",
      P_("description", description={"type": "string", "description": "en anglais, détaillée"}, format=CHOIX("carre", "paysage", "portrait")), False, o_creer_image),
     ("capture_ecran", "Photographie ce qui est affiché à l'écran. Ne crée pas d'image.", P_(), False, o_capture),
-    ("consulter", "Lit les tâches, l'agenda, la boîte de réception ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "applis")), False, o_consulter),
+    ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "applis")), False, o_consulter),
     ("ajouter_tache", "Ajoute une tâche (échéance AAAA-MM-JJ).", P_("titre", titre="string", echeance="string", priorite=CHOIX("basse", "moyenne", "haute")), True, o_ajouter_tache),
     ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
     ("melangeur_reseau", "Crée un mélangeur vidéo virtuel (ATEM ou vMix) sur une adresse IP, ou l'arrête.",
@@ -198,7 +199,7 @@ def systeme():
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
             "- Ce que l'utilisateur a déjà dit est acquis : ne le redemande pas.\n"
-            "- Question de culture ou de conseil : réponds directement, sans outil et sans parler de tes outils. Si tu n'es pas sûr d'un fait, dis-le.\n"
+            "- Tu connais le tournage, la lumière, le son et le montage. Question de culture ou de conseil : réponds directement, sans outil et sans parler de tes outils. Si tu n'es pas sûr d'un fait, dis-le.\n"
             "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % MAISON)
 
 def date_du_jour():
@@ -241,6 +242,9 @@ class Arret(threading.Event):
         try: self.prise.shutdown(socket.SHUT_RDWR)
         except Exception: pass
 
+POLITESSE = re.compile(r"(bonjour|bonsoir|salut|coucou|hello|hey|merci( beaucoup)?|ça va|bonne (nuit|journée|soirée)|au revoir)( gustave)?[ !?.,]*", re.I)
+SUPPRIMER = re.compile(r"suppr|corbeille|effac|enl[eèé]v|jet|poubelle|vir|nettoy|vid|place|rang|tri|ménage|doublon|débarrass|trash|delete", re.I)
+
 def nettoyer(t):
     return re.sub(r"<think>.*?(</think>|$)", "", t or "", flags=re.S).strip()
 
@@ -249,6 +253,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
     u = urllib.parse.urlsplit(url.rstrip("/") + "/chat/completions"); corps = {"model": modele, "messages": messages, "stream": True}
     if outils: corps["tools"] = schemas(outils)
     if outils and forcer: corps["tool_choice"] = "required"
+    elif outils and messages[-1]["role"] == "user" and POLITESSE.fullmatch(re.sub(r"^\[.*?\]\n", "", messages[-1]["content"]).strip()): corps["tool_choice"] = "none"
     if modele == "gustave":
         from . import gustave as G
         corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
@@ -366,6 +371,8 @@ class Dialogue:
         cle = f["name"] + json.dumps(args, sort_keys=True); faits[cle] = faits.get(cle, 0) + 1
         meme, self.precedente = self.precedente == cle, cle
         if meme and faits[cle] > 1: return "Déjà fait juste avant, avec le même résultat. Donne ta réponse."
+        if f["name"] == "mettre_a_la_corbeille" and not SUPPRIMER.search(" ".join(m["content"] for m in self.messages if m["role"] == "user")):
+            return "L'utilisateur n'a pas demandé de supprimer quoi que ce soit. Réponds à sa demande."
         phrase = self.resume(f["name"], args)
         if self.a_confirmer(o, args) and not self.ecran.autoriser(phrase): return "L'utilisateur a refusé cette action. N'insiste pas."
         self.ecran.outil(phrase)

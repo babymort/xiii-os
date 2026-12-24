@@ -344,7 +344,7 @@ grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"
 pkill -f "xiii.ia import"; sleep 0.5
 pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json; sleep 1
 # vrai modèle et vraie image, avec le code d'un processeur sans AVX2 (T420)
-timeout 700 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
+timeout 900 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
 timeout 400 python3 - >> $R 2>/out/gustave-image.log <<'PY' || { echo "ÉCHEC     GUSTAVE image"; tail -5 /out/gustave-image.log; tail -5 /root/.local/share/xiii/gustave/images/moteur.log; } >> $R
 import sys, os, time, shutil; sys.path.insert(0, "/usr/lib/xiii")
 from xiii import images as IM, gustave as G

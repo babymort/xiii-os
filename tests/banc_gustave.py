@@ -51,7 +51,7 @@ def banc_modele(depot, fichier):
         print("INFO      GUSTAVE banc %s : consignes et outils lus en %s s la toute première fois, %s s aux démarrages suivants (fichier de %d Mo)" % (
             fichier, t1, t2, sum(os.path.getsize(x) for x in glob.glob(G.LUS + "/lu-*.bin")) / 1048576))
         bons, attentes, details = 0, [], []
-        for nom, phrases, juge in ESSAIS:
+        for nom, phrases, juge in ESSAIS * 2:                          # deux fois : un petit modèle ne répond pas toujours pareil
             e = Ecran(); d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", ""), outils=outils(e)); err = ""
             for x in phrases:
                 t0 = time.time(); e.t1 = None
@@ -63,11 +63,11 @@ def banc_modele(depot, fichier):
             redit = any(difflib.SequenceMatcher(None, a, b).ratio() > .8 for i, a in enumerate(e.dits) for b in e.dits[i + 1:])
             details.append("   %s %-9s %5.1f s  %s%s | %s%s" % ("✓" if ok else "✗", nom, time.time() - t0, [o[0] for o in e.outils], " REDITE" if redit else "", " / ".join(e.dits)[:230].replace("\n", " "), err))
         attentes.sort(); m = C.appel(G.API, [{"role": "user", "content": "Raconte une histoire courte."}], "gustave", outils=None, max_tokens=60)
-        print("INFO      GUSTAVE banc %s : %d/%d demandes réussies, premier signe en %.1f s (médiane), %.1f s au pire, écrit %.1f mots-machine/s" % (fichier, bons, len(ESSAIS), attentes[len(attentes) // 2], attentes[-1], m["timings"].get("predicted_per_second", 0)))
+        print("INFO      GUSTAVE banc %s : %d/%d demandes réussies, premier signe en %.1f s (médiane), %.1f s au pire, écrit %.1f mots-machine/s" % (fichier, bons, len(ESSAIS) * 2, attentes[len(attentes) // 2], attentes[-1], m["timings"].get("predicted_per_second", 0)))
         print("\n".join(details)); return bons if t2 and t2 < 10 else -1
     finally: G.arreter(pr)
 
 mini = G.PAR_CLE["mini"]
 for a in sys.argv[1:] or ["%s/%s" % (mini[2], mini[3])]:
     depot, _, f = a.rpartition("/"); n = banc_modele(depot, f)
-    if f == mini[3]: print(("OK        " if n and n >= 8 else "ÉCHEC     ") + ("GUSTAVE sur un processeur de T420 : %s demandes réussies sur %d" % (n, len(ESSAIS)) if n != -1 else "GUSTAVE relit ses consignes à chaque démarrage"))
+    if f == mini[3]: print(("OK        " if n and n >= 17 else "ÉCHEC     ") + ("GUSTAVE sur un processeur de T420 : %s demandes réussies sur %d" % (n, len(ESSAIS) * 2) if n != -1 else "GUSTAVE relit ses consignes à chaque démarrage"))

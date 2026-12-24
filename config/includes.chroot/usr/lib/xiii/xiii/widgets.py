@@ -506,9 +506,10 @@ class WidgetsBureau(Tableau):
     CLE = "widgets_bureau"
     def __init__(self, shell):
         self.shell = shell; self.mes = Mesures(); self._src = 0; self._liste = None
-        self.widget = boite(True, 10, "widgets-bureau", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=56, margin_end=24)
+        self.widget = boite(True, 10, "widgets-bureau", halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=56, margin_end=24, margin_bottom=16)
         self.widget.set_size_request(330, -1)
-        self.grille = boite(True, 10); self.widget.append(self.grille)
+        self.grille = boite(True, 10)                                # sur un petit écran la colonne défile au lieu de passer sous la barre
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, propagate_natural_width=True); sc.set_child(self.grille); self.widget.append(sc)
         self.l_heure = Gtk.Label(); self.l_date = Gtk.Label()        # non affichés (l'heure est dans la barre)
 
     def maj(self, force=False):

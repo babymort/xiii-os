@@ -53,6 +53,10 @@ dire(len(noms) == 3 and noms[0].startswith("Tournage_") and recu[2].get("tool_ch
 dire("clip1.mov → " in [x[1] for x in e.J if x[0] == "accord"][0], "GUSTAVE : la carte d'accord d'un renommage montre l'aperçu")
 e, d = dialogue(); prevu[:] = [("lister_dossier", {"dossier": d0})] * 9; d.demander("Regarde")
 dire(sum(x[0] == "resultat" for x in e.J) == 1 and len(prevu) >= 4, "GUSTAVE : même action relancée en boucle = arrêt")
+e, d = dialogue(); recu.clear(); prevu[:] = [("mettre_a_la_corbeille", {"cible": d0}), "Bonjour."]; d.demander("Comment vas-tu ce matin ?")
+dire(os.path.isdir(d0) and not any(x[0] == "accord" for x in e.J), "GUSTAVE : rien ne part à la corbeille si on ne parle pas de supprimer")
+e, d = dialogue(); recu.clear(); prevu[:] = ["Bonjour."]; d.demander("Bonjour GUSTAVE !")
+dire(recu[0].get("tool_choice") == "none" and recu[0].get("tools"), "GUSTAVE : une politesse ne déclenche aucun outil")
 e, d = dialogue(); recu.clear(); prevu[:] = ["LENT " + "mot " * 200]; t = threading.Thread(target=d.demander, args=("Raconte",)); t.start(); time.sleep(1); t0 = time.time(); d.arret.arreter(); t.join(5)
 dire(not t.is_alive() and time.time() - t0 < 1 and e.J[-1] == ("etat", "Arrêté"), "GUSTAVE : Arrêter coupe la réponse tout de suite")
 L = [{"role": "system", "content": "s"}] + [x for i in range(60) for x in ({"role": "user", "content": "q%d " % i + "a" * 300}, {"role": "assistant", "content": "b" * 300})] + [{"role": "user", "content": "fin"}]

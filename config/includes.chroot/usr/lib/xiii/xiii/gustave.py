@@ -17,7 +17,7 @@ MOTEUR_SYSTEME = "/opt/gustave"           # moteur posé dans l'image à la cons
 HF = "https://huggingface.co/%s/resolve/main/%s"
 
 # modèles du plus léger au plus puissant : (clé, nom, dépôt Hugging Face, fichier, taille en Go, mémoire du PC conseillée en Go, réglages de réponse)
-QWEN = {"temperature": 0.6, "top_k": 20, "top_p": 0.9, "presence_penalty": 0.5}
+QWEN = {"temperature": 0.2, "top_k": 20, "top_p": 0.9, "presence_penalty": 0.2}          # peu de hasard : plus haut, un petit modèle choisit parfois un outil sans rapport
 PALIERS = [("essai", "Essai (0,6 B)", "unsloth/Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_K_M.gguf", 0.4, 2, QWEN),
            ("mini", "Rapide", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1.3, 3, QWEN),
            ("leger", "Équilibré", "unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", 2.7, 6, QWEN),
