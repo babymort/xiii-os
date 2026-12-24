@@ -4,7 +4,7 @@ name: Épreuve de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/epreuve_gustave.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
+    paths: ['tests/epreuve_gustave.py', 'tests/inedits.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['1/4', '2/4', '3/4', '4/4']
+        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -29,4 +29,6 @@ jobs:
       - run: |
           sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/; sudo cp -a config/includes.chroot/usr/share/xiii /usr/share/ 2>/dev/null || true
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
-      - run: LANG=C.UTF-8 xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }} 2>&1 | grep -v "EGL\|Gtk-WARN"
+      - run: |
+          export LANG=C.UTF-8
+          if [ "${{ matrix.partie }}" = inedits ]; then xvfb-run -a /usr/bin/python3 tests/inedits.py; else xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }}; fi 2>&1 | grep -v "EGL\|Gtk-WARN"
