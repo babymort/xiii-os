@@ -1,0 +1,69 @@
+name: Suites (réseau de plateau, atelier de code)
+# Ce que les essais locaux ne peuvent pas faire : vrai DHCP derrière le pare-feu, vrai VLAN, vrai serveur Headscale, vrais programmes Arduino compilés. Ne publie rien.
+on:
+  push:
+    branches: [beta]
+    paths: ['config/includes.chroot/usr/lib/xiii/xiii/reseau.py', 'config/includes.chroot/usr/lib/xiii/xiii/projet_code.py', 'config/includes.chroot/etc/NetworkManager/**', 'config/includes.chroot/usr/local/sbin/xiii-parefeu', '.github/workflows/suites.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env: { PYTHONPATH: config/includes.chroot/usr/lib/xiii }
+jobs:
+  reseau:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq network-manager dnsmasq-base ufw python3-gi gir1.2-glib-2.0 udhcpc linux-modules-extra-$(uname -r) >/dev/null || true
+          sudo mkdir -p /etc/xiii; sudo cp -r config/includes.chroot/etc/NetworkManager/conf.d/. /etc/NetworkManager/conf.d/
+          printf '[keyfile]\nunmanaged-devices=interface-name:eth0;interface-name:docker*\n' | sudo tee /etc/NetworkManager/conf.d/00-essai.conf >/dev/null
+          printf 'network: {version: 2, renderer: networkd}\n' >/dev/null
+          sudo ip netns add camera; sudo ip link add vA type veth peer name vB; sudo ip link set vB netns camera; sudo ip -n camera link set vB up; sudo ip -n camera link set lo up
+          sudo ufw allow 22/tcp >/dev/null; sudo XIII_PAREFEU_BAVARD=1 python3 config/includes.chroot/usr/local/sbin/xiii-parefeu init; sudo ufw status | head -3
+          sudo systemctl restart NetworkManager; sleep 3; sudo nmcli dev set vA managed yes; sleep 1; nmcli dev
+          cat > /tmp/e.py <<'P'
+          import sys, time, subprocess
+          from xiii import reseau as R
+          ok = R.demarrer_autonome("vA", "192.168.77.1/24"); print("autonome", ok, R.autonome("vA")); assert ok[0]
+          o = subprocess.run("ip netns exec camera sh -c 'udhcpc -i vB -n -q -t 5 -s /bin/true 2>&1'", shell=True, capture_output=True, text=True).stdout; print(o); assert "192.168.77." in o
+          v = R.ajouter_vlan("vA", 20, "Intercom", "10.0.20.5"); time.sleep(1); L = R.vlans(); print("VLAN", v, L); assert v[0] and L[0]["adresse"] == "10.0.20.5/24"
+          subprocess.run("ip -n camera link add link vB name vB.20 type vlan id 20; ip -n camera addr add 10.0.20.9/24 dev vB.20; ip -n camera link set vB.20 up", shell=True, check=True); time.sleep(1)
+          p = subprocess.run(["ping", "-c", "2", "-W", "2", "10.0.20.9"], capture_output=True, text=True); print(p.stdout); assert p.returncode == 0
+          print(R.retirer_vlan(L[0]["uuid"]), R.arreter_autonome("vA"), R.autonome("vA") == "")
+          P
+          sudo env PYTHONPATH=$PYTHONPATH /usr/bin/python3 /tmp/e.py
+  headscale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq python3-gi gir1.2-glib-2.0 >/dev/null
+          /usr/bin/python3 -c "from xiii import reseau as R; print(R.kit_headscale('/tmp', 'reseau.exemple.fr'))"
+          cd "/tmp/Serveur Headscale"; docker compose config -q; I=$(grep -o 'docker.io/headscale.*' compose.yaml)
+          docker run --rm -v "$PWD/config:/etc/headscale:ro" -v "$PWD/lib:/var/lib/headscale" --tmpfs /var/run/headscale $I configtest && echo "réglages acceptés"
+          docker run --rm $I nodes approve-routes --help | head -12; docker run --rm $I users create --help | head -4
+  arduino:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq python3-gi gir1.2-glib-2.0 >/dev/null; python3 -m pip install -q pyserial 2>/dev/null || true
+          curl -fsSL https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Linux_64bit.tar.gz | sudo tar xz -C /usr/local/bin arduino-cli
+          arduino-cli config init --overwrite --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json >/dev/null; arduino-cli core update-index >/dev/null; arduino-cli core install esp32:esp32 >/dev/null; arduino-cli lib update-index >/dev/null
+          cat > /tmp/a.py <<'P'
+          import os, subprocess
+          from xiii import projet_code as PC
+          C = "/tmp/Code"; os.makedirs(C); cli = "/usr/local/bin/arduino-cli"; fq = "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi"
+          L = PC.chercher(cli, "FastLED.h"); print(L[:2]); assert L[0]["nom"] == "FastLED"
+          print(PC.chercher(cli, "DHT")[:2]); PC.installer(cli, "ArduinoJson"); print(PC.installees(cli)); assert "ArduinoJson" in PC.installees(cli)
+          for f in (PC.creer(C, "Écran d'été", "cpp"), PC.creer(C, "Sans fil", "cpp", True, ('Wi"Fi é', "s\\x"))):
+              r = subprocess.run([cli, "compile", "--fqbn", fq, os.path.dirname(f)], capture_output=True, text=True); print(f, r.returncode, (r.stdout + r.stderr)[-400:]); assert r.returncode == 0
+          s = "/tmp/sortie"; os.makedirs(s); c = PC.envoi_sans_fil(cli, fq, os.path.dirname(f), "127.0.0.1:3232", "", s); r = subprocess.run(c, capture_output=True, text=True, env=dict(os.environ, XIII_OTA="x")); print("envoi", r.returncode, (r.stdout + r.stderr)[-500:])
+          assert os.path.exists(s + "/Sans_fil.ino.bin") and "No Answer" in r.stdout + r.stderr or "not respond" in r.stdout + r.stderr          # aucune carte : l'outil doit être arrivé jusqu'à l'appel
+          open(C + "/m.ino", "w").write("#include <Adafruit_SSD1306.h>\nvoid setup(){}\nvoid loop(){}\n"); os.makedirs(C + "/m"); os.rename(C + "/m.ino", C + "/m/m.ino")
+          r = subprocess.run([cli, "compile", "--fqbn", fq, C + "/m"], capture_output=True, text=True); m = PC.bibliotheque_manquante(r.stdout + r.stderr); print("manque", m); assert m == "Adafruit_SSD1306.h"
+          P
+          /usr/bin/python3 /tmp/a.py

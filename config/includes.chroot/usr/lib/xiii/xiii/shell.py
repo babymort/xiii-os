@@ -1,7 +1,7 @@
 # OS XIII — le bureau : barre des tâches (bas, façon Windows 11), barre du haut (réglages rapides),
 # menu Démarrer avec catégories, panneaux rapides, notifications, fond d'écran, veille, lumière nocturne.
 # Application développée par Matthieu Lamotte.
-from . import shell_commun as COM
+from . import shell_commun as COM, veille_reseau
 from .shell_commun import *
 from .shell_barre import Barre
 from .shell_haut import Haut
@@ -53,6 +53,7 @@ class Shell(Barre, Haut, Services, Gtk.Application):
         GLib.timeout_add_seconds(15, self.surveiller_streamdeck); self.surveiller_streamdeck()
         GLib.timeout_add_seconds(1800, self.maj_nuit)
         GLib.timeout_add_seconds(60, self.rappels_agenda)
+        if not S.DEMO: GLib.timeout_add_seconds(20, lambda: (S.en_fond(veille_reseau.veiller, lambda r: print("veille du réseau :", r, file=sys.stderr) if isinstance(r, Exception) else None) if os.path.exists(veille_reseau.LISTE) else None, True)[1])
         GLib.timeout_add_seconds(3600, self.sauvegarde_auto); GLib.timeout_add_seconds(600, lambda: (self.sauvegarde_auto(), False)[1])
         GLib.timeout_add_seconds(900, lambda: (self.verifier_maj_xiii(), False)[1]); GLib.timeout_add_seconds(86400, self.verifier_maj_xiii)
         if self.cfg.get("decklink_pont") and not S.DEMO:      # pont DeckLink → caméra virtuelle

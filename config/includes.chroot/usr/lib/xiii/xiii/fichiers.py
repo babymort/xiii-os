@@ -785,6 +785,8 @@ class Fichiers(Gtk.Application):
         if len(L) == 1 and os.path.isfile(p): items += [("history", "Versions du fichier…", lambda: S.detacher(["xiii-versions", p]))]
         if len(L) == 1 and os.path.isdir(p) and os.path.dirname(os.path.realpath(p)) == os.path.realpath(os.path.expanduser("~/XIII")): items += [("archive", "Archiver le projet…", lambda: S.detacher(["xiii-archivage", os.path.basename(p)]))]
         items += [("tag", "Étiquette de couleur…", lambda: self.menu_etiquette(L))]
+        if (len(L) == 1 and os.path.isdir(p)) or (len(L) > 1 and all(os.path.isfile(q) for q in L)):
+            items += [("text-cursor-input", "Renommer en lot (timecode, bobine, rapports MHL)…", lambda: S.detacher(["xiii-renommer"] + L))]
         items += [("text-cursor-input", "Renommer %d éléments… (F2)" % len(L) if len(L) > 1 else "Renommer (F2)", lambda: self.renommer_lot(L) if len(L) > 1 else self.renommer(p)), ("archive", "Compresser (.zip)", lambda: self.compresser(L)),
                   ("smartphone", "Envoyer à un appareil proche (LocalSend)", lambda: S.detacher(["xiii-envoi"] + L)),
                   ("send", "Envoyer (Transferts XIII)", lambda: S.detacher(["xiii-transferts"] + L)), ("folder-input", "Envoyer à DOSSIER XIII", lambda: S.detacher(["xiii-suite", "--dossier"] + L)),
@@ -902,7 +904,7 @@ class Fichiers(Gtk.Application):
     def menu_dossier(self):
         L = [("folder-plus", "Nouveau dossier", self.nouveau_dossier), ("file-text", "Nouveau document texte", self.nouveau_texte)]
         if self.presse: L.append(("clipboard-paste", "Coller (Ctrl+V)", lambda: self.coller(self.dossier)))
-        L += [None, ("refresh-cw", "Actualiser (F5)", self.recharger), ("square-terminal", "Ouvrir dans le terminal", lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-D", self.dossier])),
+        L += [None, ("text-cursor-input", "Renommer ce dossier en lot…", lambda: S.detacher(["xiii-renommer", self.dossier])), ("refresh-cw", "Actualiser (F5)", self.recharger), ("square-terminal", "Ouvrir dans le terminal", lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-D", self.dossier])),
               ("share-2", "Partager ce dossier sur le réseau", lambda: S.detacher(["xiii-transferts", "--local", self.dossier]))]
         return L
 

@@ -219,20 +219,27 @@ class Multicam(Bord):
         return c
 
     def c_melangeur(self):
-        """Mélangeur réseau : un ATEM ou un vMix virtuel que Companion, Tally XIII et les Stream Deck pilotent comme le vrai."""
+        """Mélangeurs réseau : des ATEM, vMix ou OBS virtuels que Companion, Tally XIII et les Stream Deck pilotent comme les vrais."""
         from . import melangeur as M
         c = self.carte("Mélangeur réseau", droite=label("compatible Companion", "w-id"))
-        corps = boite(True, 10); c.append(corps); sig = [None]
+        vifs = boite(True, 14); form = boite(True, 10); c.append(vifs); c.append(form); sig = [None]; essai = [None]      # essai : numéro lancé, pour afficher son erreur
         def ips():
             L = []
             for l in S.out(["ip", "-4", "-o", "addr", "show"], 2).splitlines():
                 p_ = l.split()
                 if len(p_) > 3 and p_[1] != "lo": L.append((p_[3].split("/")[0], p_[1]))
             return L
-        def arret():
-            vider(corps); R = M.reglages(); e = M.lire_etat()
-            corps.append(label("Créez un mélangeur virtuel sur le réseau : Companion, Tally XIII et les Stream Deck le voient comme un vrai, "
-                               "à sa propre adresse IP, sur le même câble que ce PC. Pratique pour préparer une régie sans le matériel.", "petit", "attenue", wrap=True))
+        def note(ic, texte):
+            n_ = boite(False, 10, "w-note"); n_.append(ico(ic, 16, "d")); n_.append(label(texte, "petit", wrap=True, hexpand=True)); return n_
+        def formulaire(ouvert):
+            vider(form); L = M.en_marche(); n = M.libre(L); R = M.reglages()
+            if not ouvert:
+                if n:
+                    b = bouton("Ajouter un mélangeur", "plus", "fantome", rappel=lambda: formulaire(True)); b.set_halign(Gtk.Align.START); form.append(b)
+                return
+            if not L:
+                form.append(label("Créez un mélangeur virtuel sur le réseau : Companion, Tally XIII et les Stream Deck le voient comme un vrai, "
+                                  "à sa propre adresse IP, sur le même câble que ce PC. Pratique pour préparer une régie sans le matériel.", "petit", "attenue", wrap=True))
             g = Gtk.Grid(column_spacing=12, row_spacing=8)
             cles = list(M.TYPES); dt = Gtk.DropDown.new_from_strings([M.TYPES[k][0] for k in cles]); dt.set_selected(cles.index(R["type"]) if R["type"] in cles else 0)
             dt.update_property([Gtk.AccessibleProperty.LABEL], ["Type de mélangeur"])
@@ -240,61 +247,75 @@ class Multicam(Bord):
             di = Gtk.DropDown.new_from_strings(["Adresse propre au mélangeur (proposée)", "Celles du PC (même adresse que ce PC)"] + ["%s (adresse de ce PC, %s)" % x for x in I] + ["Choisir l'adresse…"])
             di.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse IP du mélangeur"])
             autre = Gtk.Entry(placeholder_text="ex. 192.168.1.240", visible=False); autre.update_property([Gtk.AccessibleProperty.LABEL], ["Autre adresse IP"])
-            if R["ip"] and R["ip"] in choix: di.set_selected(choix.index(R["ip"]))
-            elif R["ip"]: di.set_selected(len(choix) - 1); autre.set_text(R["ip"]); autre.set_visible(True)
+            if not L and R["ip"] and R["ip"] in choix: di.set_selected(choix.index(R["ip"]))
+            elif not L and R["ip"]: di.set_selected(len(choix) - 1); autre.set_text(R["ip"]); autre.set_visible(True)
             di.connect("notify::selected", lambda w, *_: autre.set_visible(choix[w.get_selected()] == "autre"))
+            mel = Gtk.CheckButton(label="Piloter MELANGO : les coupes partent vers la vraie image", active=bool(R["melango"]))
+            code = Gtk.Entry(text=R["code"], placeholder_text="Code (s'il y en a un)", visible=mel.get_active(), width_chars=16); code.update_property([Gtk.AccessibleProperty.LABEL], ["Code de la télécommande de MELANGO"])
+            mel.connect("toggled", lambda w: code.set_visible(w.get_active()))
             g.attach(label("Type", "w-cle"), 0, 0, 1, 1); g.attach(dt, 1, 0, 1, 1)
             g.attach(label("Adresse IP", "w-cle"), 0, 1, 1, 1); g.attach(di, 1, 1, 1, 1); g.attach(autre, 2, 1, 1, 1)
-            corps.append(g)
-            if e and e.get("erreur"):
-                n_ = boite(False, 10, "w-note"); n_.append(ico("triangle-alert", 16, "d")); n_.append(label(e["erreur"], "petit", wrap=True, hexpand=True)); corps.append(n_)
-                if "n'appartient pas" in e["erreur"] and e.get("ip") not in ("", "toutes"):
-                    dev = (S.out(["ip", "route", "show", "default"], 2).split() + ["", "", "", "", ""])[4]
-                    n_.append(bouton("Ajouter l'adresse", "plus", "fantome", rappel=lambda: S.detacher(["pkexec", "ip", "addr", "add", e["ip"] + "/24", "dev", dev])))
+            g.attach(mel, 0, 2, 2, 1); g.attach(code, 2, 2, 1, 1); form.append(g)
+            e = M.lire_etat(essai[0]) if essai[0] else None
+            if e and e.get("erreur"): form.append(note("triangle-alert", e["erreur"]))
             def go():
                 ip = choix[di.get_selected()]; ip = autre.get_text().strip() if ip == "autre" else ip
                 def lancer(ip):
-                    R2 = dict(R, type=cles[dt.get_selected()], ip=ip); os.makedirs(os.path.dirname(M.REGLAGES), exist_ok=True); json.dump(R2, open(M.REGLAGES, "w"))
-                    S.detacher(["xiii-melangeur", "--type", R2["type"], "--ip", ip]); sig[0] = "lancement"
+                    num = M.libre() or 1; R2 = dict(R, type=cles[dt.get_selected()], ip=ip, melango=mel.get_active(), code=code.get_text().strip())
+                    os.makedirs(os.path.dirname(M.REGLAGES), exist_ok=True); config.ecrire_json(M.REGLAGES, R2, ensure_ascii=False)
+                    try: os.remove(M.fichier(M.ETAT, num))         # l'erreur d'un essai précédent
+                    except OSError: pass
+                    S.detacher(["xiii-melangeur", "--type", R2["type"], "--ip", ip, "--id", str(num)] + (["--melango"] + (["--code", R2["code"]] if R2["code"] else []) if R2["melango"] else [])); essai[0] = num
                 if ip != "propre": lancer(ip); return
                 from . import reseau as Rz                      # une adresse libre du réseau du PC, finissant par .240 comme un ATEM d'usine
-                corps.append(label("Recherche d'une adresse libre…", "petit", "attenue"))
+                form.append(label("Recherche d'une adresse libre…", "petit", "attenue"))
                 S.en_fond(lambda: (Rz.adresse_libre(Rz.route_defaut() or "") or "/").split("/")[0], lambda a: lancer(a if isinstance(a, str) and a else ""))
-            r = boite(False, 8); r.append(bouton("Démarrer le mélangeur", "play", "pilule", role=self.sur_encre, rappel=go)); corps.append(r)
-        def marche(e):
-            vider(corps)
+            r = boite(False, 8); r.append(bouton("Démarrer le mélangeur", "play", "pilule", role=self.sur_encre, rappel=go))
+            if L: r.append(bouton("Annuler", None, "plat", rappel=lambda: formulaire(False)))
+            form.append(r)
+        def bloc(num, e):
+            """Un mélangeur en marche : ses deux rangées, ses boutons, qui est connecté."""
+            corps = boite(True, 10); dire = lambda t: M.commande(t, num)
             ip = e["ip"] if e["ip"] != "toutes" else (ips() or [("127.0.0.1", "")])[0][0]
             h = boite(False, 10); h.append(boite(False, 0, "w-point", "petit-point", "ok", valign=Gtk.Align.CENTER))
             h.append(label("%s · en écoute sur %s:%d" % (e["nom_type"], ip, e["port"]), "gras", hexpand=True, ellipsize=True))
-            h.append(bouton("Arrêter", "square", "fantome", rappel=lambda: M.commande("stop"))); corps.append(h)
+            h.append(bouton("Arrêter", "square", "fantome", rappel=lambda: dire("stop"))); corps.append(h)
             for bus, cle_, cls in (("PROGRAMME", "programme", "pgm"), ("PREVIEW", "preview", "pvw")):
                 r = boite(False, 6); r.append(label(bus, "w-id", width_chars=10, xalign=0, valign=Gtk.Align.CENTER))
                 for i in range(1, e["entrees"] + 1):
                     nm = e["noms"].get(str(i), "Caméra %d" % i)
                     b = Gtk.Button(label=str(i), tooltip_text=nm); b.add_css_class("w-bus"); b.update_property([Gtk.AccessibleProperty.LABEL], ["%s : %s" % (bus.capitalize(), nm)])
                     if e[cle_] == i: b.add_css_class(cls)
-                    b.connect("clicked", lambda _b, i=i, k=cls: M.commande("%s %d" % (k, i))); r.append(b)
+                    b.connect("clicked", lambda _b, i=i, k=cls: dire("%s %d" % (k, i))); r.append(b)
                 corps.append(r)
             r = boite(False, 8)
             for n_, k in (("CUT", "cut"), ("AUTO", "auto"), ("NOIR", "noir")):
                 b = Gtk.Button(label=n_); b.add_css_class("w-bus"); b.add_css_class("large")
                 if (k == "auto" and e["transition"]) or (k == "noir" and e["noir"]): b.add_css_class("pgm")
-                b.connect("clicked", lambda _b, k=k: M.commande(k)); r.append(b)
+                b.connect("clicked", lambda _b, k=k: dire(k)); r.append(b)
             corps.append(r)
-            fam = "Blackmagic: ATEM" if e["famille"] == "atem" else "Studio Coast: vMix"
-            n_ = boite(False, 10, "w-note"); n_.append(ico("info", 16, "d"))
-            n_.append(label("Dans Companion : ajoutez une connexion « %s » vers %s. Tally XIII s'y branche de la même façon." % (fam, ip), "petit", wrap=True, hexpand=True)); corps.append(n_)
+            mel = e.get("melango")
+            if mel == "relie": corps.append(note("circle-check", "Relié à MELANGO : les coupes changent la vraie image, les noms viennent de MELANGO."))
+            elif mel == "code": corps.append(note("lock", "MELANGO demande un code : arrêtez ce mélangeur et relancez-le avec le code de la télécommande."))
+            elif mel: corps.append(note("triangle-alert", "MELANGO ne répond pas. Ouvrez NDI XIII, puis dans MELANGO : Sorties › Télécommande web › Autoriser la télécommande."))
+            fam = {"atem": "Blackmagic: ATEM", "vmix": "Studio Coast: vMix", "obs": "OBS: Studio"}[e["famille"]]
+            corps.append(note("info", "Dans Companion : ajoutez une connexion « %s » vers %s.%s" % (fam, ip, " Port 4455, sans mot de passe." if e["famille"] == "obs" else " Tally XIII s'y branche de la même façon.")))
             cl = e.get("clients") or []
             corps.append(label(("Connectés : " + ", ".join(cl)) if cl else "Aucun appareil connecté pour l'instant.", "petit", "attenue", wrap=True))
             for j in (e.get("journal") or [])[:3]: corps.append(label("%s  %s · %s" % (j["t"], j["qui"], j["quoi"]), "w-id", ellipsize=True))
+            return corps
         def maj():
-            if corps.get_root() is None: return False
-            e = M.lire_etat(); en = e if e and e.get("pid", 0) > 0 else None
-            s_ = json.dumps(en, sort_keys=True) if en else ("arret", (e or {}).get("erreur"))
+            if not c.get_mapped(): return False
+            L = M.en_marche(); s_ = json.dumps(L, sort_keys=True); err = (M.lire_etat(essai[0]) or {}).get("erreur") if essai[0] else None
             if s_ != sig[0]:
-                sig[0] = s_; marche(en) if en else arret()
+                avant = set(json.loads(sig[0])) if sig[0] else None; sig[0] = s_; vider(vifs)
+                for n, e in L.items(): vifs.append(bloc(n, e))
+                if avant is None or {str(n) for n in L} != avant: formulaire(not L)
+            if err != getattr(form, "_err", None):
+                form._err = err
+                if err: formulaire(True)
             return True
-        maj(); GLib.timeout_add(400, maj)
+        c.connect("map", lambda *_: (maj(), GLib.timeout_add(400, maj)))
         return c
 
     def c_stockage(self):

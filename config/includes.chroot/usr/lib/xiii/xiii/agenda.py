@@ -1,6 +1,6 @@
 # OS XIII — Calendrier XIII : agenda local (avec rappels), comptes Google, Outlook et CalDAV (iCloud, Nextcloud, Synology)
 # en lecture et écriture, agendas en lecture seule par adresse iCal, jours de tournage du plan de travail de la Suite
-# (PLANO / DECOUP) et dates du projet actif. Vue mois + liste du jour, export .ics.
+# (PLANO / DECOUP), horaires de la feuille de service et du conducteur (horaires.py), dates du projet actif. Vue mois + liste du jour, export .ics.
 # Application développée par Matthieu Lamotte.
 import os, sys, json, re, time, uuid, hashlib, datetime as dt, urllib.request, threading
 from zoneinfo import ZoneInfo
@@ -126,6 +126,11 @@ def evenements(debut, fin):
                 L.append({"titre": "Tournage J%s%s" % (j.get("n", "?"), (" — " + (o.get("project") or {}).get("name", "")) if o.get("project") else ""), "debut": d.isoformat(),
                           "fin": (d + dt.timedelta(days=1)).isoformat(), "journee": True, "lieu": j.get("lieu") or "", "notes": sc, "source": "Plan de travail", "couleur": COUL["tournage"]})
     except Exception: pass
+    # horaires de la feuille de service (CALL SHEETO) et du conducteur (CONDUCO)
+    try:
+        from . import horaires
+        L += horaires.evenements(debut, fin, ICI)
+    except Exception as e: print("horaires de la Suite :", e, file=sys.stderr)
     try:
         from . import projets
         pj = config.charger().get("projet_actif")

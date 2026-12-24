@@ -274,6 +274,19 @@ JS_PONT = r"""
     let t = ''; try { t = (JSON.parse(localStorage.getItem('hubXIII.prefs') || '{}') || {}).theme || ''; } catch (e) {}
     if (t && window.__xiiiTheme && t !== window.__xiiiTheme) { window.__xiiiTheme = t; window.webkit.messageHandlers.xiii.postMessage(JSON.stringify({ type: 'theme', theme: t })); }
   }, 2000);
+  // horaires de CALL SHEETO et de CONDUCO, dès qu'ils changent : ils s'affichent dans l'agenda de l'ordinateur et dans « Ma journée »
+  let hor = null;
+  const horaires = () => { try {
+    const a = localStorage.getItem('callsheetoXIII.project') || '', b = localStorage.getItem('conducoXIII.project') || '', s = a.length + ':' + b.length + ':' + ((/"updated":(\d+)/.exec(a) || [])[1] || '') + ':' + b.slice(-4000);
+    if (s === hor) return; hor = s;
+    const A = a ? JSON.parse(a) : {}, C = b ? JSON.parse(b) : {}, t = (v, n) => String(v == null ? '' : v).slice(0, n || 160);
+    window.webkit.messageHandlers.xiii.postMessage(JSON.stringify({ type: 'horaires',
+      feuille: { nom: t(A.name), jours: (A.days || []).slice(0, 120).map(d => ({ date: t(d.date, 10), nom: t(d.title || d.name), times: d.times || {}, lieu: t(((d.locations || [])[0] || {}).name),
+        deroule: (d.schedule || []).slice(0, 80).map(r => ({ ev: !!r.ev, time: t(r.time, 5), seq: t(r.seq, 20), desc: t(r.desc) })) })) },
+      conducteurs: (C.tabs || []).slice(0, 40).map(x => ({ nom: t(x.name), projet: t(C.name), date: t(x.date, 10), start: t(x.start, 8),
+        items: (x.items || []).slice(0, 400).map(i => ({ kind: i.kind, title: t(i.title, 80), dur: +i.dur || 0, hard: t(i.hard, 8), reserve: !!i.reserve, status: t(i.status, 10) })) })) }));
+  } catch (e) {} };
+  setInterval(horaires, 3000); horaires();
   poste('pret');
 })();
 """
@@ -637,6 +650,9 @@ class Suite(Gtk.Application):
             if c.get("suite_theme_commun", True) and m.get("theme") in ("light", "dark") and m["theme"] != self.theme_suite(c):
                 config.modifier(theme="clair" if m["theme"] == "light" else "sombre")
             return
+        if m.get("type") == "horaires":
+            from . import horaires
+            horaires.garder(m); return
         fiche = m.get("fiche") or {}
         nom = re.sub(r'[\\/:*?"<>|]', "-", (fiche.get("title") or "")).strip()
         os_nom = config.charger().get("projet_actif") or ""

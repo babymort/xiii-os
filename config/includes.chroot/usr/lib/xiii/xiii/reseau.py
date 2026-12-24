@@ -378,6 +378,91 @@ def adresse_libre(dev, fin=240):
     return ""
 
 
+# ===================================================================== réseau autonome (ce PC distribue les adresses, sans box) et VLAN
+RESERVES = "/etc/NetworkManager/dnsmasq-shared.d/xiii-plateau.conf"
+
+
+def profil_autonome(dev): return "XIII plateau %s" % dev
+
+
+def autonome(dev):
+    """Adresse de ce PC s'il distribue les adresses sur cette prise, sinon ""."""
+    if DEMO: return ""
+    if ("%s:%s" % (profil_autonome(dev), dev)) not in nm("-t", "-f", "NAME,DEVICE", "connection", "show", "--active")[1].splitlines(): return ""
+    return (adresses(dev) or [""])[0]
+
+
+def demarrer_autonome(dev, cidr="192.168.10.1/24"):
+    """DHCP, noms et passage vers Internet (s'il y en a) pour tout ce qui est branché sur dev. Refusé si une box le fait déjà : deux
+    distributeurs d'adresses sur le même câble coupent tout le monde. Ne revient pas seul au démarrage, pour la même raison."""
+    i = ipaddress.ip_interface(cidr if "/" in cidr else cidr + "/24")
+    if i.network.num_addresses < 16 or i.ip in (i.network.network_address, i.network.broadcast_address): return False, "adresse de réseau trop petite ou invalide"
+    if DEMO: return True, ""
+    actuel = next((x for x in interfaces() if x["dev"] == dev), None)
+    if actuel and actuel["mode"] == "auto" and actuel["passerelle"]: return False, "une box (%s) distribue déjà les adresses sur ce câble" % actuel["passerelle"]
+    if any(ipaddress.ip_interface(a).network.overlaps(i.network) for x in interfaces() if x["dev"] != dev for a in adresses(x["dev"])): return False, "ce réseau existe déjà sur une autre prise de ce PC"
+    nom = profil_autonome(dev); nm("connection", "delete", nom)
+    c, o, e = nm("connection", "add", "type", "ethernet", "ifname", dev, "con-name", nom, "connection.autoconnect", "no", "ipv4.method", "shared", "ipv4.addresses", str(i), "ipv6.method", "disabled")
+    if c == 0: c, o, e = nm("connection", "up", nom, t=40)
+    if c != 0: nm("connection", "delete", nom)
+    return c == 0, e or o
+
+
+def arreter_autonome(dev):
+    if DEMO: return True, ""
+    c, o, e = nm("connection", "delete", profil_autonome(dev)); return c == 0, e or o
+
+
+def reserves():
+    """Adresses réservées : [(mac, ip, nom)]. L'appareil reçoit toujours la même."""
+    return [tuple(l[10:].split(",")[:3]) for l in lire(RESERVES).splitlines() if l.startswith("dhcp-host=") and l.count(",") >= 2]
+
+
+def reserver(L):
+    """Écrit la liste des réservations (administrateur) ; elle est lue au prochain démarrage du réseau autonome."""
+    X = []
+    for mac, ip, nom in L:
+        if not re.fullmatch(r"([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", mac): return False, "adresse MAC invalide : %s" % mac
+        X.append("dhcp-host=%s,%s,%s" % (mac.lower(), ipaddress.ip_address(ip), re.sub(r"[^A-Za-z0-9-]", "-", nom).strip("-")[:30] or "appareil"))
+    if DEMO: return True, ""
+    from . import systeme as S
+    import shlex
+    r = S.admin(["sh", "-c", "mkdir -p %s && printf '%%s\\n' %s > %s" % (os.path.dirname(RESERVES), " ".join(shlex.quote(x) for x in ["# OS XIII — Paramètres › Réseau de plateau"] + X), RESERVES)])
+    return bool(r[0]), "" if r[0] else "annulé"
+
+
+def vlans():
+    """VLAN créés sur ce PC : [{uuid, nom, dev, parent, id, adresse, actif}]."""
+    if DEMO: return [dict(uuid="v1", nom="Intercom", dev="enp3s0.20", parent="enp3s0", id=20, adresse="10.0.20.5/24", actif=True)]
+    L = []
+    for l in nm("-t", "-f", "UUID,TYPE,NAME,DEVICE", "connection", "show")[1].splitlines():
+        f = champs(l)
+        if len(f) < 4 or f[1] != "vlan": continue
+        d = dict(x.partition(":")[::2] for x in nm("-t", "-f", "vlan.id,vlan.parent,connection.interface-name", "connection", "show", f[0])[1].splitlines()); dev = d.get("connection.interface-name", "")
+        L.append(dict(uuid=f[0], nom=f[2], dev=dev, parent=d.get("vlan.parent", ""), id=int(d.get("vlan.id") or 0), adresse=(adresses(dev) or [""])[0] if f[3] else "", actif=bool(f[3])))
+    return L
+
+
+def ajouter_vlan(dev, num, nom="", cidr=""):
+    """Un réseau étiqueté de plus sur le même câble (switch administrable). Sans adresse : demandée au DHCP du VLAN. Jamais de route Internet par là."""
+    num = int(num)
+    if not 1 <= num <= 4094: return False, "numéro de VLAN entre 1 et 4094"
+    if cidr: cidr = str(ipaddress.ip_interface(cidr if "/" in cidr else cidr + "/24"))
+    if DEMO: return True, ""
+    if any(v["parent"] == dev and v["id"] == num for v in vlans()): return False, "ce VLAN est déjà sur cette prise"
+    court = "%s.%d" % (dev, num); court = court if len(court) <= 15 else "vlan%d" % num          # 15 lettres au plus pour le noyau
+    c, o, e = nm("connection", "add", "type", "vlan", "con-name", nom.strip() or "VLAN %d" % num, "ifname", court, "dev", dev, "id", str(num),
+                 "ipv4.method", "manual" if cidr else "auto", *(["ipv4.addresses", cidr] if cidr else []), "ipv4.never-default", "yes", "ipv6.method", "disabled")
+    if c: return False, e or o
+    if not cidr: return True, ""              # NetworkManager demande l'adresse de son côté : pas de réponse, le VLAN reste affiché « sans adresse »
+    c, o, e = nm("connection", "up", nom.strip() or "VLAN %d" % num, t=20); return c == 0, e or o
+
+
+def retirer_vlan(uuid):
+    if DEMO: return True, ""
+    c, o, e = nm("connection", "delete", "uuid", uuid); return c == 0, e or o
+
+
 # ports qui trahissent un appareil de régie (sonde TCP courte ; UDP non sondé : ATEM se reconnaît par son nom ou son adresse habituelle)
 SERVICES = [(8099, "vMix"), (9993, "HyperDeck"), (5960, "NDI"), (8000, "Companion"), (8790, "Tally XIII"), (8088, "vMix (web)"),
             (52381, "PTZ VISCA"), (4455, "OBS"), (5900, "Bureau à distance (VNC)"), (22, "SSH"), (80, "Page web")]
@@ -423,3 +508,66 @@ def utiliser_reseaux_partages(on):
     """Sur le PC de la maison : accepter les réseaux annoncés par le PC de tournage."""
     r = subprocess.run(["tailscale", "set", "--accept-routes=" + ("true" if on else "false")], capture_output=True, text=True, timeout=20)
     return r.returncode == 0, (r.stderr or r.stdout).strip()
+
+
+# ===================================================================== serveur d'accès à distance à soi (Headscale, le serveur libre de Tailscale)
+HEADSCALE = "0.29.9"
+
+
+def kit_headscale(dossier, domaine):
+    """Dossier prêt à poser sur un petit serveur (VPS, NAS ouvert sur Internet) : réglages, conteneur, mode d'emploi. Renvoie le dossier."""
+    domaine = re.sub(r"^https?://|/.*$", "", domaine.strip().lower())
+    if not re.fullmatch(r"(?=.{4,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}", domaine): raise ValueError("nom de domaine invalide (ex. reseau.exemple.fr)")
+    d = os.path.join(dossier, "Serveur Headscale"); os.makedirs(os.path.join(d, "config"), exist_ok=True); os.makedirs(os.path.join(d, "lib"), exist_ok=True)
+    with open(os.path.join(d, "config", "config.yaml"), "w") as f:
+        f.write("""# Écrit par OS XIII pour Headscale %s
+server_url: https://%s
+listen_addr: 0.0.0.0:443
+metrics_listen_addr: 127.0.0.1:9090
+noise: {private_key_path: /var/lib/headscale/noise_private.key}
+prefixes: {v4: 100.64.0.0/10, v6: "fd7a:115c:a1e0::/48", allocation: sequential}
+derp:
+  server: {enabled: false}
+  urls: [https://controlplane.tailscale.com/derpmap/default]
+  auto_update_enabled: true
+  update_frequency: 3h
+database: {type: sqlite, sqlite: {path: /var/lib/headscale/db.sqlite, write_ahead_log: true}}
+# certificat HTTPS gratuit, demandé et renouvelé tout seul (ports 80 et 443 ouverts vers cette machine)
+tls_letsencrypt_hostname: %s
+tls_letsencrypt_cache_dir: /var/lib/headscale/cache
+tls_letsencrypt_challenge_type: HTTP-01
+tls_letsencrypt_listen: ":http"
+log: {level: info, format: text}
+dns: {magic_dns: true, base_domain: plateau.interne, override_local_dns: false, nameservers: {global: []}}
+unix_socket: /var/run/headscale/headscale.sock
+unix_socket_permission: "0770"
+logtail: {enabled: false}
+""" % (HEADSCALE, domaine, domaine))
+    with open(os.path.join(d, "compose.yaml"), "w") as f:
+        f.write("""services:
+  headscale:
+    image: docker.io/headscale/headscale:%s
+    container_name: headscale
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/var/run/headscale]
+    ports: ["80:80", "443:443"]
+    volumes: ["./config:/etc/headscale:ro", "./lib:/var/lib/headscale"]
+    command: serve
+""" % HEADSCALE)
+    with open(os.path.join(d, "LISEZ-MOI.txt"), "w") as f:
+        f.write("""Votre serveur d'accès à distance (Headscale %s)
+
+Il remplace le compte Tailscale : vos appareils se présentent à votre serveur, plus à celui de Tailscale.
+Les images et les fichiers passent directement d'un appareil à l'autre ; quand c'est impossible, ils passent chiffrés par les relais de Tailscale.
+
+1. Chez votre fournisseur de nom de domaine, faites pointer %s vers l'adresse IP publique du serveur.
+2. Ouvrez les ports 80 et 443 vers ce serveur.
+3. Copiez ce dossier sur le serveur, puis dans ce dossier : docker compose up -d
+4. Créez votre compte : docker exec headscale headscale users create plateau
+5. Sur chaque PC OS XIII : Paramètres > Tailscale > Serveur de connexion, écrivez https://%s puis Connecter.
+   Une page s'ouvre avec une commande à recopier sur le serveur, précédée de « docker exec headscale ». Remplacez USERNAME par plateau.
+6. Pour un réseau de tournage partagé : docker exec headscale headscale nodes list-routes, puis
+   docker exec headscale headscale nodes approve-routes --identifier NUMERO --routes 192.168.10.0/24
+""" % (HEADSCALE, domaine, domaine))
+    return d

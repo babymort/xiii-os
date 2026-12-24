@@ -18,6 +18,7 @@ firmware-atheros
 firmware-brcm80211
 # Réseau
 network-manager
+dnsmasq-base
 wpasupplicant
 # Outils de base
 nano

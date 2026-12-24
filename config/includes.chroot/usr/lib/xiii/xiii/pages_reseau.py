@@ -261,10 +261,49 @@ class PagesReseau:
             except ValueError: self.toast("Réseau ou passerelle invalide"); return
             S.en_fond(R.ajouter_route, lambda x: (self.toast("Route ajoutée" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), dev, en.get_text().strip(), eg.get_text().strip())
         r.append(en); r.append(eg); r.append(bouton("Ajouter", "plus", "pilule", rappel=route)); c.append(r)
+        nat = next(i["nature"] for i in L if i["dev"] == dev) if dev else ""
+        if nat != "wifi":
+            c.append(groupe_titre("Réseau autonome, sans box"))
+            la = R.autonome(dev); ea = Gtk.Entry(text=la or "192.168.10.1/24", sensitive=not la, width_chars=18); ea.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse de ce PC"])
+            def autonome(on):
+                adr = ea.get_text().strip()
+                try: ipaddress.ip_interface(adr)
+                except ValueError: self.toast("Adresse invalide (ex. 192.168.10.1/24)"); self.aller("plateau", False); return
+                S.en_fond(R.demarrer_autonome if on else R.arreter_autonome, lambda r: (self.toast(("Ce PC distribue les adresses" if on else "Réseau autonome arrêté") if not isinstance(r, Exception) and r[0] else "Impossible : %s" % (r if isinstance(r, Exception) else r[1])), self.aller("plateau", False)), *((dev, adr) if on else (dev,)))
+            c.append(reglage("router" if os.path.exists(theme.LUCIDE + "/router.svg") else "network", "Ce PC donne une adresse à chaque appareil",
+                             "Branchez-le à un simple switch : caméras, ATEM et tablettes reçoivent leur adresse, et Internet si ce PC en a par ailleurs. À rallumer après chaque démarrage.", droite=interrupteur(bool(la), autonome)))
+            c.append(reglage("hash", "Adresse de ce PC sur ce réseau", "Les appareils reçoivent la suite : .10 à .254", droite=ea))
+            RES = R.reserves()
+            def ecrire(L2): S.en_fond(R.reserver, lambda r: (self.toast(("Enregistré" + (" : rallumez le réseau autonome pour l'appliquer" if la else "")) if not isinstance(r, Exception) and r[0] else "Échec : %s" % (r if isinstance(r, Exception) else r[1])), self.aller("plateau", False)), L2)
+            for x in RES:
+                c.append(reglage("lock", "%s : toujours %s" % (x[2], x[1]), x[0].upper(), droite=bouton("Retirer", None, "fantome", rappel=lambda x=x: ecrire([y for y in RES if y != x]))))
+            r = boite(False, 8, "reglage"); er = []
+            for ph, lib in (("Nom (ex. atem)", "Nom de l'appareil"), ("Adresse MAC (étiquette, ou Scanner IP)", "Adresse MAC"), ("Adresse à garder", "Adresse à garder")):
+                x = Gtk.Entry(placeholder_text=ph, hexpand=True); x.update_property([Gtk.AccessibleProperty.LABEL], [lib]); r.append(x); er.append(x)
+            def garder():
+                n_, m_, i_ = (x.get_text().strip() for x in er)
+                try: ipaddress.ip_address(i_)
+                except ValueError: self.toast("Adresse invalide (ex. 192.168.10.240)"); return
+                ecrire([y for y in RES if y[0].lower() != m_.lower()] + [(m_.replace("-", ":"), i_, n_ or "appareil")])
+            r.append(bouton("Réserver", "plus", "pilule", rappel=garder)); c.append(r)
+            c.append(groupe_titre("VLAN sur cette prise"))
+            for v_ in [v_ for v_ in R.vlans() if v_["parent"] == dev]:
+                c.append(reglage("tag", "%s · n° %d" % (v_["nom"], v_["id"]), v_["adresse"] or ("sans adresse : le VLAN ne répond pas" if v_["actif"] else "inactif"),
+                                 droite=bouton("Retirer", None, "fantome", rappel=lambda u=v_["uuid"]: S.en_fond(R.retirer_vlan, lambda x: (self.toast("VLAN retiré" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), u))))
+            r = boite(False, 8, "reglage"); ev = []
+            for ph, lib in (("N° (ex. 20)", "Numéro du VLAN"), ("Nom (ex. Intercom)", "Nom du VLAN"), ("Adresse, vide : automatique", "Adresse sur ce VLAN")):
+                x = Gtk.Entry(placeholder_text=ph, hexpand=True); x.update_property([Gtk.AccessibleProperty.LABEL], [lib]); r.append(x); ev.append(x)
+            def vlan():
+                n_, m_, a_ = (x.get_text().strip() for x in ev)
+                if not n_.isdigit(): self.toast("Numéro du VLAN : un nombre entre 1 et 4094, celui réglé dans le switch"); return
+                S.en_fond(R.ajouter_vlan, lambda x: (self.toast("VLAN ajouté" if not isinstance(x, Exception) and x[0] else "Échec : %s" % (x if isinstance(x, Exception) else x[1])), self.aller("plateau", False)), dev, n_, m_, a_)
+            r.append(bouton("Ajouter", "plus", "pilule", rappel=vlan)); c.append(r)
+            c.append(label("Le port du switch doit laisser passer ce VLAN avec son étiquette (« tagged » ou « trunk »).", "petit", "attenue", wrap=True))
         c.append(groupe_titre("Depuis un autre lieu"))
         c.append(reglage("shield", "Accéder à ce réseau depuis la maison", "Par Tailscale : ce PC partage ses réseaux de tournage avec vos autres appareils",
                          clic=lambda: self.aller("tailscale")))
         c.append(reglage("search", "Trouver les appareils et leurs services", "ATEM, vMix, HyperDeck, NDI, Companion, PTZ…", clic=lambda: self.aller("interfaces")))
+        c.append(reglage("network", "Plan du réseau et surveillance", "Qui est branché où ; une notification quand un appareil choisi ne répond plus", clic=lambda: S.detacher(["xiii-scanip", "--plan"])))
 
     def _etiquette_trafic(self, dev):
         l = label("", "petit", "attenue"); self._lab_trafic[dev] = l; return l
@@ -421,8 +460,9 @@ class PagesReseau:
             def t():
                 # le service ne tourne pas tant qu'on ne s'en sert pas (vieux PC) : il est allumé et gardé au démarrage ici
                 S.admin(["sh", "-c", "systemctl enable --now tailscaled && sleep 2 && tailscale set --operator=" + shlex.quote(u)])
-                p = subprocess.run(["tailscale", "up", "--timeout=8s"], capture_output=True, text=True, timeout=20)
-                m = re.search(r"https://login\.tailscale\.com/\S+", p.stdout + p.stderr)
+                srv = (self.cfg.get("tailscale_serveur") or "").strip()          # Headscale : « login » ouvre un second compte, sans toucher au premier
+                p = subprocess.run(["tailscale", "login", "--login-server=" + srv, "--timeout=8s"] if srv else ["tailscale", "up", "--timeout=8s"], capture_output=True, text=True, timeout=20)
+                m = re.search(re.escape(srv.rstrip("/")) + r"/\S+" if srv else r"https://login\.tailscale\.com/\S+", p.stdout + p.stderr)
                 return m.group(0) if m else None
             S.en_fond(t, lambda url: (S.detacher(["xdg-open", url]) if isinstance(url, str) else None, GLib.timeout_add_seconds(8, lambda: (self.aller("tailscale", False), False)[1])))
         if etat == "Running":
@@ -454,4 +494,19 @@ class PagesReseau:
                           "Sous Windows et macOS, les réseaux partagés sont utilisés sans réglage."))
         else:
             c.append(reglage("log-in", "Se connecter à Tailscale", "Le navigateur s'ouvre pour vous connecter (Google, Microsoft, GitHub, Apple…)", droite=bouton("Connecter", None, "pilule", rappel=connecter)))
+        c.append(groupe_titre("Votre propre serveur (Headscale)"))
+        es = Gtk.Entry(text=self.cfg.get("tailscale_serveur") or "", placeholder_text="https://reseau.exemple.fr", width_chars=28); es.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse de votre serveur Headscale"])
+        def serveur(*_):
+            v_ = es.get_text().strip()
+            if v_ and not re.fullmatch(r"https?://[A-Za-z0-9.:-]+/?", v_): self.toast("Adresse invalide (ex. https://reseau.exemple.fr)"); return
+            self.regler(tailscale_serveur=v_); self.toast("Enregistré : cliquez sur Connecter" if v_ else "Retour au compte Tailscale")
+        es.connect("activate", serveur); b_ = boite(False, 6); b_.append(es); b_.append(bouton("Garder", None, "fantome", rappel=serveur))
+        c.append(reglage("server", "Serveur de connexion", "Vide : le compte Tailscale habituel", droite=b_))
+        def kit():
+            def go(dom):
+                try: d = __import__("xiii.reseau", fromlist=["x"]).kit_headscale(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~"), dom)
+                except (ValueError, OSError) as e: self.toast(str(e).capitalize()); return
+                self.toast("Dossier prêt : suivez LISEZ-MOI.txt"); S.detacher(["xiii-fichiers", d])
+            demander(self.win, "Préparer un serveur Headscale", "Nom de domaine du serveur (ex. reseau.exemple.fr)", "", go)
+        c.append(reglage("package", "Préparer ce serveur", "Écrit un dossier à copier sur un petit serveur joignable depuis Internet, avec son mode d'emploi", droite=bouton("Préparer", None, "fantome", rappel=kit)))
         c.append(reglage("external-link", "Console Tailscale", "Gérer les appareils et les accès", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://login.tailscale.com/admin/machines"]))))

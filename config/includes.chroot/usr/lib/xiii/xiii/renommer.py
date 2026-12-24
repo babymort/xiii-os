@@ -1,5 +1,5 @@
 # OS XIII — Renommer en lot (mode Backup, Fichiers) : réglages à gauche, aperçu ancien → nouveau à droite, annulation.
-# xiii-renommer [dossier]
+# xiii-renommer [dossier | fichiers…]   (plusieurs fichiers choisis : eux seuls sont renommés)
 # Application développée par Matthieu Lamotte.
 import os, sys
 import gi
@@ -13,9 +13,9 @@ REGLAGES = "renommer_regles"          # dernières règles, gardées dans la con
 
 
 class Renommer(Gtk.Application):
-    def __init__(self, dossier):
+    def __init__(self, dossier, choisis=()):
         super().__init__(application_id="fr.xiii.Renommer", flags=Gio.ApplicationFlags.NON_UNIQUE)
-        self.dossier = dossier; self.P = []; self._src = 0
+        self.dossier = dossier; self.P = []; self._src = 0; self.choisis = set(choisis); self._tour = 0
 
     def do_activate(self):
         from .appli import preparer
@@ -31,6 +31,8 @@ class Renommer(Gtk.Application):
         g.append(label("Rushes, sons, photos : un nouveau nom pour chaque fichier, vérifié avant de toucher à quoi que ce soit.", "attenue", wrap=True))
         r = boite(False, 6); self.l_dos = label("", "petit", ellipsize=True, hexpand=True); r.append(self.l_dos)
         r.append(bouton("Changer…", "folder-open", "fantome", rappel=self.choisir)); g.append(self.section("Dossier", r))
+        if self.choisis:
+            self.c_choix = Gtk.CheckButton(label="Seulement les %d fichiers choisis" % len(self.choisis), active=True); self.c_choix.connect("toggled", lambda *_: self.regler()); g.append(self.c_choix)
         self.e_ext = self.entree("extensions", "mov, mp4, braw, wav (vide : tous)")
         sw = self.interrupteur("sous_dossiers", "Inclure les sous-dossiers")
         tri = Gtk.DropDown.new_from_strings(["Par nom", "Par date de tournage"]); tri.set_selected(1 if self.r["tri"] == "date" else 0)
@@ -81,11 +83,21 @@ class Renommer(Gtk.Application):
 
     # --- calcul et affichage de l'aperçu
     def calculer(self):
-        self._src = 0
-        m = os.path.expanduser("~"); self.l_dos.set_text(self.dossier.replace(m, "~"))
-        try: F = R.lister(self.dossier, self.r)
-        except OSError: F = []
-        self.P = R.plan(F, self.r, self.cfg.get("projet_actif") or "")
+        """Le plan se calcule à côté quand il faut ouvrir les fichiers (timecode, bobine) : la fenêtre reste vive."""
+        self._src = 0; self._tour += 1; tour = self._tour
+        m = os.path.expanduser("~"); self.l_dos.set_text(self.dossier.replace(m, "~")); r = dict(self.r); d = self.dossier; projet = self.cfg.get("projet_actif") or ""
+        seuls = self.choisis if self.choisis and self.c_choix.get_active() else None
+        def plan():
+            try: F = R.lister(d, dict(r, extensions="") if seuls else r)
+            except OSError: F = []
+            return R.plan([f for f in F if not seuls or f in seuls], r, projet)
+        if not R.besoin_meta(r): self.afficher(plan()); return False
+        self.l_res.set_text("Lecture des fichiers…"); self.b_go.set_sensitive(False)
+        S.en_fond(plan, lambda P: self.afficher(P) if tour == self._tour and isinstance(P, list) else None)
+        return False
+
+    def afficher(self, P):
+        self.P = P
         vider(self.liste)
         ch = [x for x in self.P if x[0] != x[1] and not x[2]]; pb = [x for x in self.P if x[2]]
         for a, n, p in self.P[:800]:
@@ -100,17 +112,17 @@ class Renommer(Gtk.Application):
         self.l_res.set_text("%d fichier%s, %d à renommer" % (len(self.P), "s" if len(self.P) > 1 else "", len(ch)) + (" · %d conflit%s" % (len(pb), "s" if len(pb) > 1 else "") if pb else ""))
         self.b_go.set_sensitive(bool(ch) and not pb)
         self.b_go.get_child().get_last_child().set_text("Renommer %d fichier%s" % (len(ch), "s" if len(ch) > 1 else "") if ch else "Renommer")
-        rapports = any(f.endswith((".mhl", ".xiii.json", ".xiii-somme.txt")) for f in os.listdir(self.dossier)) if os.path.isdir(self.dossier) else False
-        self.l_note.set_text(("Ce dossier contient des rapports de vérification : ils gardent les anciens noms. " if rapports else "") +
+        n_ = len(R.rapports(self.dossier))
+        self.l_note.set_text(("%s de copie (MHL) : les nouveaux noms y seront reportés. " % ("1 rapport" if n_ == 1 else "%d rapports" % n_) if n_ else "") +
                              "Un tableau ancien → nouveau (renommage-….csv) est ajouté au dossier, et le renommage peut être annulé.")
         self.b_annuler.set_sensitive(R.peut_annuler(self.dossier))
-        return False
 
     def appliquer(self):
         config.modifier(_histo=False, **{REGLAGES: self.r})
         try: n, csv = R.appliquer(self.dossier, self.P)
         except OSError as e:
             S.detacher(["notify-send", "-a", "Renommer en lot", "Renommage interrompu", str(e)]); self.calculer(); return
+        self.choisis = {dict((a, b) for a, b, _p in self.P).get(x, x) for x in self.choisis}
         S.detacher(["notify-send", "-a", "Renommer en lot", "-i", "edit-rename", "%d fichiers renommés" % n, "Correspondance : " + os.path.basename(csv or "")])
         self.calculer()
 
@@ -129,6 +141,6 @@ class Renommer(Gtk.Application):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("-")]
     a = [Gio.File.new_for_uri(x).get_path() if x.startswith("file://") else x for x in a]
-    d = a[0] if a else ""
-    if d and os.path.isfile(d): d = os.path.dirname(d)
-    Renommer(d).run(sys.argv[:1])
+    a = [os.path.abspath(x) for x in a]; F = [x for x in a if os.path.isfile(x)]
+    d = os.path.dirname(F[0]) if F else a[0] if a else ""
+    Renommer(d, [f for f in F if os.path.dirname(f) == d] if len(F) > 1 else ()).run(sys.argv[:1])
