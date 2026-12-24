@@ -3,7 +3,7 @@ name: Pack conseillé (sources encore valables)
 on:
   push:
     branches: [beta]
-    paths: ['config/includes.chroot/usr/lib/xiii/xiii/pack.py', 'config/includes.chroot/usr/lib/xiii/xiii/conteneurs.py', 'config/includes.chroot/usr/lib/xiii/xiii/separer.py', 'outils/verif-pack.py', '.github/workflows/pack.yml']
+    paths: ['config/includes.chroot/usr/lib/xiii/xiii/pack.py', 'config/includes.chroot/usr/lib/xiii/xiii/conteneurs.py', 'config/includes.chroot/usr/lib/xiii/xiii/separer.py', 'config/includes.chroot/usr/lib/xiii/xiii/config.py', 'outils/verif-pack.py', '.github/workflows/pack.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,3 +49,24 @@ jobs:
             echo "$c : $s après $((i*3)) s, titre $(grep -o '<title>[^<]*' /tmp/p | head -1)"; [ "$s" = 200 ] || { sudo podman logs xiii-$c | tail -20; KO=1; }
             sudo podman rm -f xiii-$c >/dev/null; sudo podman system prune -af >/dev/null
           done; [ -z "$KO" ]
+  kando:            # Kando ouvre-t-il son menu sous labwc avec le réglage « niri » posé à l'installation ? (capture à regarder)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 15
+    steps:
+      - run: |
+          apt-get update -qq; export DEBIAN_FRONTEND=noninteractive; apt-get install -y -qq --no-install-recommends ca-certificates curl python3 labwc grim foot dbus-x11 libgl1-mesa-dri fonts-dejavu-core git >/dev/null
+          u=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/kando-menu/kando/releases/latest | python3 -c 'import json,sys; print(next(a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith("amd64.deb")))'); echo $u
+          curl -fsSL -o /tmp/k.deb "$u"; apt-get install -y -qq --no-install-recommends /tmp/k.deb >/dev/null 2>&1; k=$(ls /usr/bin/kando /usr/lib/kando/kando 2>/dev/null | head -1); echo "programme : $k"
+          useradd -m u; mkdir -p /tmp/r /tmp/o; chown u /tmp/r /tmp/o; chmod 700 /tmp/r
+          cat > /tmp/e.sh <<'EOS'
+          export XDG_RUNTIME_DIR=/tmp/r WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 XDG_SESSION_TYPE=wayland
+          mkdir -p ~/.config/labwc; labwc >/tmp/o/labwc.log 2>&1 & sleep 3; export WAYLAND_DISPLAY=$(cd /tmp/r; ls wayland-? | head -1)
+          foot >/dev/null 2>&1 & sleep 1
+          XDG_CURRENT_DESKTOP=labwc timeout 12 dbus-run-session $1 --no-sandbox --ozone-platform=wayland > /tmp/o/labwc-brut.log 2>&1
+          export XDG_CURRENT_DESKTOP=niri; dbus-run-session sh -c "$1 --no-sandbox --ozone-platform=wayland --settings > /tmp/o/kando.log 2>&1 & sleep 12; grim /tmp/o/reglages.png; grep -rho '\"name\": *\"[^\"]*\"' ~/.config/kando/menus.json | head -3; $1 --no-sandbox --ozone-platform=wayland --menu 'Example Menu' >> /tmp/o/kando.log 2>&1; sleep 4; grim /tmp/o/menu.png"
+          EOS
+          su u -c "sh /tmp/e.sh $k" || true; grep -i "unsupported\|error\|running on" /tmp/o/*.log | head -30; ls -la /tmp/o
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kando, path: /tmp/o }
