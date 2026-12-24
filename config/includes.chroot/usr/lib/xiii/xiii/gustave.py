@@ -262,11 +262,11 @@ def chauffer(consignes=None, outils=None):
     PC et par modèle : la suivante repart du fichier. Un moteur trop ancien ne sait pas le faire (« reprise » reste vide) : il relit à chaque session."""
     from . import cerveau as C, majordome as M
     e = lire_etat(); t0 = time.time(); v = version_moteur()
-    if consignes is None: L = [(M.DISCUTER, [], 0), (M.CLASSER, [], 1)] if e.get("places") == 2 else [(C.systeme(), C.OUTILS, 0)]
-    else: L = [(consignes, outils, 0)]
+    if consignes is None: L = [([{"role": "system", "content": M.DISCUTER}] + M.EXEMPLES, [], 0), ([{"role": "system", "content": M.CLASSER}], [], 1)] if e.get("places") == 2 else [([{"role": "system", "content": C.systeme()}], C.OUTILS, 0)]
+    else: L = [([{"role": "system", "content": consignes}], outils, 0)]
     try:
         for c, o, place in L:
-            f = fichier_lu(c, o); lire = lambda: C.appel(API, [{"role": "system", "content": c}, {"role": "user", "content": "Bonjour"}], "gustave", outils=o, max_tokens=1, plus={"id_slot": place}).get("timings", {}).get("prompt_n", 9999)
+            f = fichier_lu(c, o); lire = lambda: C.appel(API, c + [{"role": "user", "content": "Bonjour"}], "gustave", outils=o, max_tokens=1, plus={"id_slot": place}).get("timings", {}).get("prompt_n", 9999)
             reprendre(c, o, place); n = lire()
             if n > 300 and lire_etat().get("sans_reprise") != v:
                 try: memoire("save", f, place); memoire("restore", f, place); ok = lire() < 300

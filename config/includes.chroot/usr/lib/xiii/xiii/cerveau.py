@@ -172,7 +172,7 @@ class Dialogue:
             self.messages.append({"role": "assistant", "content": r}); return self.ecran.reponse(r)
         if len(self.messages) == 2 and self.moteur()[1] == "gustave":
             from . import gustave as G
-            G.reprendre(self.messages[0]["content"], self.outils)
+            G.reprendre(self.messages[:1], self.outils)
         local = self.moteur()[1] == "gustave"; self.sans = local and sans_outil(texte); self.redites = 0
         if local and self.ouvrir_direct(texte): return
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
