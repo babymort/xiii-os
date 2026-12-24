@@ -74,3 +74,13 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Le bureau (`shell.py`) ne relit jamais `gtk.css` : ses couleurs GTK de base viennent de `theme.css_couleurs()` et de `ui.couleurs()` (clair ou nuit). Dans ZZ, la fonction `lisible` lui fait contrôler l'écran affiché.
 - Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.
+
+## Sécurité (24/12, Z1) : règles à garder
+- Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
+- Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.
+- Moteur local de GUSTAVE : clé dans `~/.local/share/xiii/gustave/cle-api`, en-têtes par `gustave.entetes()`.
+- `cerveau.a_confirmer()` : adresse web jamais écrite par la personne, fichier caché ou hors du dossier personnel = accord redemandé, même après « Ne plus demander ». `outils_gustave.SECRET` : fichiers jamais lus ; y ajouter tout nouveau fichier de jetons.
+- Service ouvert sur le réseau : un code ou une clé dans l'adresse, une taille maximale, et son exception dans `xiii-parefeu` (sinon il est bloqué).
+- Écrire un JSON : `config.ecrire_json()`. Télécharger : `config.telecharger()` (jamais `urlretrieve`).
+- Deux réglages différents ne partagent jamais une clé de `config.DEFAUTS` : l'audit le vérifie.
+- Accepté tel quel : mises à jour fiées au dépôt GitHub (HTTPS, sans signature) ; code d'Assistance à 6 chiffres, valable tant que la fenêtre est ouverte ; `/api/forcer` du tally sans clé (protocole ouvert pour boîtiers).

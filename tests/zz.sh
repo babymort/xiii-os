@@ -346,7 +346,7 @@ pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/
 # vrai modèle et vraie image, avec le code d'un processeur sans AVX2 (T420)
 mkdir -p /tmp/banc-gustave; ln -sf /root/.local/share/xiii/gustave/mo* /tmp/banc-gustave/          # le modèle et le moteur déjà téléchargés, sans toucher à l'état du vrai service
 XIII_MODELES=/tmp/banc-gustave timeout 900 python3 "${GITHUB_WORKSPACE:-.}/tests/epreuve_gustave.py" --t420 bonjour trouver "lire contact" renommer "déplacer un" ranger tâche agenda ouvrir image capture capitale mail traduire "déjà dit" piège refus sauf > /out/gustave-epreuve.txt 2>/out/gustave-banc.log
-grep "GUSTAVE sur un processeur\|== ÉPREUVE\|ratés" /out/gustave-epreuve.txt | sed 's/^== /INFO      GUSTAVE /' >> $R; grep -q "GUSTAVE sur un processeur" /out/gustave-epreuve.txt || { echo "ÉCHEC     GUSTAVE épreuve interrompue"; tail -5 /out/gustave-banc.log; } >> $R
+grep "CLÉ DU MOTEUR\|GUSTAVE sur un processeur\|== ÉPREUVE\|ratés" /out/gustave-epreuve.txt | sed 's/^== /INFO      GUSTAVE /' >> $R; grep -q "GUSTAVE sur un processeur" /out/gustave-epreuve.txt || { echo "ÉCHEC     GUSTAVE épreuve interrompue"; tail -5 /out/gustave-banc.log; } >> $R
 timeout 400 python3 - >> $R 2>/out/gustave-image.log <<'PY' || { echo "ÉCHEC     GUSTAVE image"; tail -5 /out/gustave-image.log; tail -5 /root/.local/share/xiii/gustave/images/moteur.log; } >> $R
 import sys, os, time, shutil; sys.path.insert(0, "/usr/lib/xiii")
 from xiii import images as IM, gustave as G

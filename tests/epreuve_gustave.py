@@ -642,6 +642,12 @@ def moteur():
         G.materiel = lambda: {"ram": 7.6, "avx2": False, "vram": 0, "gpu": "", "coeurs": 2}
     pr = G.demarrer(p)
     if not pr: print("\n".join(open(MODELES + "/moteur.log").read().splitlines()[-15:])); sys.exit("le moteur ne démarre pas")
+    import urllib.request, urllib.error
+    def sans_cle(chemin, corps=None):
+        try: return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d%s" % (G.PORT, chemin), corps, {"Content-Type": "application/json"}), timeout=60).status
+        except urllib.error.HTTPError as e: return e.code
+    R = [sans_cle("/v1/chat/completions", b'{"messages": [{"role": "user", "content": "x"}], "max_tokens": 1}'), sans_cle("/slots")]
+    print("CLÉ DU MOTEUR : sans elle, réponses %s, %s" % (R, "OK" if R == [401, 401] else "ÉCHEC"))
     return pr
 
 def jouer(nom, phrases, juge):

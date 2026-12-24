@@ -993,6 +993,7 @@ class Majordome:
         c = self.extreme_csv(f, p)
         if c: return self.dire(c)
         r = self.modele(LIRE, [{"role": "user", "content": "Document « %s » :\n<<<\n%s\n>>>\n\n%s" % (os.path.basename(f), t, demande)}], temperature=.1, max_tokens=350)
+        if re.search(r"pas (?:ecrit|indique|precise|mentionne)", plat(r)) and len(t) < 700: return self.dire("Je n'y vois pas de réponse directe. Voici **%s** en entier :\n%s" % (os.path.basename(f), t))          # petit document : le petit modèle passe parfois à côté
         return self.dire(r + self.citer(t, demande, r))
 
     def citer(self, t, demande, r):
