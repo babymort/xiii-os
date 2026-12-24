@@ -67,7 +67,8 @@ class Codeur:
         from .majordome import PETITS
         return self.d.moteur()[1] == "gustave" and (G.lire_etat().get("actif") or G.palier()[0]) in PETITS and any(o[0] == "ecrire_programme" for o in self.d.outils)
     def outil(self, nom, **a):
-        self.d.ecran.outil(self.d.resume(nom, a)); r = str(next(o for o in self.d.outils if o[0] == nom)[4](**a)); self.d.ecran.resultat(nom, r); return r
+        from . import registre as J
+        r = J.executer(next(o for o in self.d.outils if o[0] == nom), a, self.d.resume(nom, a), None, self.d.ecran.outil, self.d.lot)[0]; self.d.ecran.resultat(nom, r); return r
     def modele(self, consignes, texte, flux, maxi):
         from . import cerveau as C
         url, modele, cle = self.d.moteur(); fiche = getattr(self.d, "fiche_code", lambda: "")()

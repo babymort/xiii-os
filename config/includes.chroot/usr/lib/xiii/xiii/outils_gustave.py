@@ -3,7 +3,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, json, glob, time, shutil, datetime, functools, subprocess
 from gi.repository import GLib
-from . import systeme as S, francais as F
+from . import systeme as S, francais as F, registre as J
 
 MAISON = os.path.expanduser("~")
 
@@ -24,12 +24,12 @@ def plusieurs(source):
     """Liste de chemins : une liste, un motif (Téléchargements/*.pdf) ou un nom approximatif."""
     if isinstance(source, (list, tuple)): return [chemin(x) for x in source]
     c = chemin(source)
-    if any(x in c for x in "*?") and not os.path.exists(c): return sorted(glob.glob(c)) or sorted(glob.glob(os.path.join(existant(os.path.dirname(c), True), os.path.basename(c))))
+    if any(x in c for x in "*?") and not os.path.exists(c): return [x for x in sorted(glob.glob(c)) or sorted(glob.glob(os.path.join(existant(os.path.dirname(c), True), os.path.basename(c)))) if not J.interdit(x)]
     return [existant(source)]
 
 # --- outils : (nom, description, paramètres, à confirmer, fonction) ---
 def o_lister(dossier="~"):
-    d = existant(dossier, True); L = sorted((x for x in os.listdir(d) if not x.startswith(".")), key=F.plat)
+    d = existant(dossier, True); L = sorted((x for x in os.listdir(d) if not x.startswith(".") and not J.interdit(os.path.join(d, x))), key=F.plat)
     return "\n".join(x + ("/" if os.path.isdir(os.path.join(d, x)) else " (%s)" % S.humain(os.path.getsize(os.path.join(d, x)))) for x in L[:150] if os.path.exists(os.path.join(d, x))) + ("\n… %d autres" % (len(L) - 150) if len(L) > 150 else "") or "(dossier vide)"
 
 # clés, mots de passe, sessions : GUSTAVE ne les lit pas, même si un fichier ou un message piégé le lui demande
@@ -50,11 +50,13 @@ def o_lire(fichier):
 def o_chercher(dossier="~", motif="*"):
     d = existant(dossier, True)
     L = glob.glob(os.path.join(d, "**", motif), recursive=True)[:200] if any(x in motif for x in "*?[") else F.trouver(motif, racine=d) + F.trouver(motif, True, racine=d)
-    return "\n".join(L) or "Aucun fichier trouvé"
+    return "\n".join(x for x in L if not J.interdit(x)) or "Aucun fichier trouvé"
 
 def o_ecrire(fichier, contenu):
     p = chemin(fichier); os.makedirs(os.path.dirname(p), exist_ok=True)
-    open(p, "w").write(contenu); return "Écrit : %s (%d caractères)" % (p, len(contenu))
+    la = os.path.exists(p); c = J.copie_avant(p)
+    with open(p, "w") as s: s.write(contenu)
+    J.trace("ecrit", p, c or ("trop gros" if la else ""), J.empreinte(p)); return "Écrit : %s (%d caractères)" % (p, len(contenu))
 
 def _arrivee(source, dossier):
     """Chemin libre dans le dossier : rien n'est jamais écrasé."""
@@ -63,24 +65,34 @@ def _arrivee(source, dossier):
     return c
 
 def o_deplacer(source, destination, copie=False):
-    L = plusieurs(source); vers = str(destination); d = chemin(vers)
+    L = plusieurs(source); vers = str(destination); d = chemin(vers); P = []; N = []
     if not L or not all(os.path.exists(x) for x in L): return "Erreur : « %s » n'existe pas" % (source if isinstance(source, str) else L[0])
     if not os.path.isdir(d) and "/" not in vers.strip("/") and F.dossier_dit(vers): d = F.dossier_dit(vers)
-    if len(L) > 1 or vers.endswith("/"): os.makedirs(d, exist_ok=True)
-    for x in L:
-        c = _arrivee(x, d) if os.path.isdir(d) else d
-        if os.path.exists(c): return "Erreur : %s existe déjà" % F.court(c)
-        if os.path.isdir(x) and (c + "/").startswith(x + "/"): return "Erreur : un dossier ne peut pas aller dans lui-même"
-        os.makedirs(os.path.dirname(c), exist_ok=True); (shutil.copytree if os.path.isdir(x) else shutil.copy2)(x, c) if copie else shutil.move(x, c)
+    if len(L) > 1 or vers.endswith("/"): N += _creer(d)
+    try:
+        for x in L:
+            c = _arrivee(x, d) if os.path.isdir(d) else d
+            if os.path.exists(c): return "Erreur : %s existe déjà" % F.court(c)
+            if os.path.isdir(x) and (c + "/").startswith(x + "/"): return "Erreur : un dossier ne peut pas aller dans lui-même"
+            N += _creer(os.path.dirname(c)); (shutil.copytree if os.path.isdir(x) else shutil.copy2)(x, c) if copie else shutil.move(x, c); P.append((x, c))
+    finally:                                                         # arrêté en route : ce qui est déjà fait peut quand même s'annuler
+        if P and copie: [J.trace("dossier", y) for y in N]; J.trace("cree", [b for _a, b in P])
+        elif P: J.trace("deplace", P, N)
     return "%s vers %s" % (("Copié" if copie else "Déplacé") if len(L) == 1 else "%d fichiers %s" % (len(L), "copiés" if copie else "déplacés"), F.court(c if len(L) == 1 else d))
 
-def o_remettre(paires):
-    """Défait un déplacement ou un renommage : chaque fichier reprend sa place d'avant."""
+def _creer(d):
+    """Crée un dossier et ses parents ; rend ceux qui n'existaient pas, du plus haut au plus profond."""
+    N = []; p = d
+    while p and not os.path.isdir(p): N.insert(0, p); p = os.path.dirname(p)
+    os.makedirs(d, exist_ok=True); return N
+
+def o_remettre(paires, dossiers=()):
+    """Défait un déplacement ou un renommage : chaque fichier reprend sa place d'avant ; les dossiers créés pour l'occasion disparaissent s'ils sont vides."""
     T = []
     for i, (avant, apres) in enumerate(paires):                       # en deux temps : les noms peuvent se croiser
         if os.path.exists(apres): t = apres + ".xiii-%d" % i; os.rename(apres, t); T.append((t, avant))
     for t, avant in T: os.makedirs(os.path.dirname(avant), exist_ok=True); shutil.move(t, avant if not os.path.exists(avant) else _arrivee(avant, os.path.dirname(avant)))
-    for d in {os.path.dirname(p) for _a, p in paires}:
+    for d in reversed(dossiers):
         if os.path.isdir(d) and not os.listdir(d): os.rmdir(d)
     return "%d remis en place" % len(T) if T else "Erreur : ces fichiers ont bougé depuis"
 
@@ -101,15 +113,17 @@ def o_creer_dossier(dossier):
     d = chemin(dossier)
     if "/" in dossier and not os.path.isdir(os.path.dirname(d)): d = os.path.join(existant(os.path.dirname(dossier), True), os.path.basename(d))
     if os.path.isdir(d): return "Le dossier existe déjà : " + F.court(d)
-    os.makedirs(d); return "Dossier créé : " + F.court(d)
+    for x in _creer(d): J.trace("dossier", x)
+    return "Dossier créé : " + F.court(d)
 
 RANGER = (("Vidéos", "vidéo"), ("Images", "photo"), ("Sons", "son"), ("Archives", "archive"), ("Programmes", "programme"), ("Documents", "document"))
 def o_ranger(dossier):
     """Trie les fichiers d'un dossier dans des sous-dossiers par type."""
-    d = existant(dossier, True); n = {}
+    d = existant(dossier, True); n = {}; P = []; N = []
     for x in F.fichiers(d):
         g = next((nom for nom, k in RANGER if os.path.splitext(x)[1].lower() in F.EXT[k]), "Autres")
-        os.makedirs(os.path.join(d, g), exist_ok=True); shutil.move(x, _arrivee(x, os.path.join(d, g))); n[g] = n.get(g, 0) + 1
+        N += _creer(os.path.join(d, g)); c = _arrivee(x, os.path.join(d, g)); shutil.move(x, c); P.append((x, c)); n[g] = n.get(g, 0) + 1
+    if P: J.trace("deplace", P, N)
     return "Rangé : " + F.liste(["%s (%d)" % x for x in n.items()]) if n else "Aucun fichier à ranger"
 
 def o_corbeille(cible):
@@ -117,10 +131,14 @@ def o_corbeille(cible):
     if not L or not all(os.path.exists(x) for x in L): return "Erreur : « %s » n'existe pas" % cible
     if any(os.path.realpath(x) in (MAISON, "/") or os.path.dirname(os.path.realpath(x)) == "/" for x in L): return "Erreur : je ne supprime pas un dossier entier du système"
     r = subprocess.run(["gio", "trash"] + L, capture_output=True, text=True)
+    if r.returncode == 0: J.trace("corbeille", [os.path.realpath(x) if not os.path.islink(x) else x for x in L])
     return "Mis à la corbeille : " + F.liste([F.court(x) for x in L[:5]]) + (" et %d autres" % (len(L) - 5) if len(L) > 5 else "") if r.returncode == 0 else "Échec : " + r.stderr.strip()
 
 def o_commande(commande):
-    r = subprocess.run(["bash", "-lc", commande], capture_output=True, text=True, timeout=300, cwd=MAISON)
+    I = [d for d in J.interdits() if os.path.isdir(d)]; cache = []
+    if I and not shutil.which("bwrap"): return "Erreur : des dossiers me sont interdits et je ne peux pas les cacher à une commande (bubblewrap est absent)"
+    if I: cache = ["bwrap", "--dev-bind", "/", "/", "--die-with-parent"] + [y for d in I for y in ("--tmpfs", d)] + ["--"]          # pour la commande, ces dossiers sont vides
+    r = subprocess.run(cache + ["bash", "-lc", commande], capture_output=True, text=True, timeout=300, cwd=MAISON)
     return ("code %d\n" % r.returncode + (r.stdout + r.stderr)[-6000:]).strip()
 
 SUITE = {"syno": "synopsis, note d'intention, traitement", "dossier": "dossier de production en PDF", "documents": "contrats, autorisations, modèles", "deviso": "devis et budget", "plano": "plan de travail et planning", "planno": "plans de feu et implantation",
@@ -154,7 +172,7 @@ def o_renommer(dossier, modele="", chercher="", remplacer="", casse="", extensio
     pb = [x for x in P if x[2]]
     if not appliquer:
         return "Aperçu (%d fichiers, %d conflits) :\n" % (len(P), len(pb)) + "\n".join("%s → %s%s" % (os.path.basename(a), os.path.basename(n), " ⚠ " + p if p else "") for a, n, p in P[:12])
-    n, csv = R.appliquer(d, P); return "%d fichiers renommés (annulable dans Renommer en lot). Correspondance : %s" % (n, csv)
+    n, csv = R.appliquer(d, P); J.trace("deplace", [(a, b) for a, b, x in P if not x and a != b], []); return "%d fichiers renommés (annulable dans Renommer en lot). Correspondance : %s" % (n, csv)
 
 def o_melangeur(type="atem-mini-pro", ip="", nom="Mélangeur XIII", arreter=False):
     if arreter: return o_commande("xiii-melangeur --stop")
@@ -173,7 +191,7 @@ def o_taches(toutes=False):
 def o_ajouter_tache(titre, echeance="", priorite="moyenne"):
     import time
     from .studio import Donnees, nid
-    d = Donnees(); d.taches().append({"id": nid(), "titre": titre, "priorite": priorite, "statut": "a_faire", "echeance": _date(echeance), "cree": time.time()})
+    d = Donnees(); i = nid(); J.trace("fiche", "taches", d.projet, i, None); d.taches().append({"id": i, "titre": titre, "priorite": priorite, "statut": "a_faire", "echeance": _date(echeance), "cree": time.time()})
     d.ecrire("taches"); return "Tâche ajoutée dans Organiser : " + titre
 
 def _date(t, heure=False):
@@ -191,20 +209,21 @@ def _ressemble(L, titre):
 
 def o_memo(texte):
     from .studio import Donnees, nid
-    d = Donnees(); d.memos().insert(0, {"id": nid(), "titre": texte[:60], "texte": texte, "liste": [], "epingle": False}); d.ecrire("memos"); return "Mémo gardé : " + texte
+    d = Donnees(); i = nid(); J.trace("fiche", "memos", d.projet, i, None); d.memos().insert(0, {"id": i, "titre": texte[:60], "texte": texte, "liste": [], "epingle": False}); d.ecrire("memos"); return "Mémo gardé : " + texte
 
 def o_retenir(texte):
     from . import souvenirs as M
     if M.SENSIBLE.search(F.plat(texte)): return "Erreur : un code ou un mot de passe ne va pas dans la mémoire"
-    N = M.retenir(M.dit(texte, force=True)); return "Retenu : " + " ; ".join(M.phrase(x) for x in N) if N else "Déjà retenu"
+    a = M.lire(); N = M.retenir(M.dit(texte, force=True)); J.trace("souvenirs", N, [x for x in a if x not in M.lire()]); return "Retenu : " + " ; ".join(M.phrase(x) for x in N) if N else "Déjà retenu"
 def o_oublier(texte):
     from . import souvenirs as M
-    L = M.cherche(texte, partout=True); M.retirer(L); return "Oublié : " + " ; ".join(M.phrase(x) for x in L) if L else "Rien là-dessus dans la mémoire"
+    L = M.cherche(texte, partout=True); M.retirer(L); J.trace("souvenirs", [], L); return "Oublié : " + " ; ".join(M.phrase(x) for x in L) if L else "Rien là-dessus dans la mémoire"
 
 def o_modifier_tache(titre, statut="", echeance=""):
     from .studio import Donnees
     d = Donnees(); x = _ressemble([t for t in d.taches() if t.get("statut") != "fait"] or d.taches(), titre)
     if not x: return "Erreur : aucune tâche ne ressemble à « %s »" % titre
+    J.trace("fiche", "taches", d.projet, x["id"], dict(x))
     if statut == "supprimer": d.taches().remove(x)
     else: x.update({k: v for k, v in (("statut", statut), ("echeance", _date(echeance))) if v})
     d.ecrire("taches"); return "Tâche « %s » : %s" % (x["titre"], {"fait": "terminée", "supprimer": "supprimée"}.get(statut, "modifiée"))
@@ -214,6 +233,7 @@ def o_modifier_evenement(titre, debut="", annuler=False):
     import datetime as dt
     L = AG.locaux(); x = _ressemble(L, titre)
     if not x: return "Erreur : aucun rendez-vous ne ressemble à « %s »" % titre
+    J.trace("fiche", "agenda", "", x["id"], dict(x))
     if annuler: L.remove(x); AG.sauver(L); return "Rendez-vous retiré : " + x["titre"]
     a, b = dt.datetime.fromisoformat(x["debut"]), dt.datetime.fromisoformat(x["fin"]); n = dt.datetime.fromisoformat(_date(debut, True)); n = n if n.tzinfo else n.replace(tzinfo=a.tzinfo or AG.ICI)
     x.update(debut=n.isoformat(), fin=(n + (b - a)).isoformat()); AG.sauver(L); return "Rendez-vous « %s » : %s" % (x["titre"], n.strftime("le %d/%m à %H:%M"))
@@ -284,7 +304,7 @@ def o_ajouter_evenement(titre, debut, fin="", lieu="", notes=""):
     import datetime as dt
     d0 = dt.datetime.fromisoformat(_date(debut, True)); d1 = dt.datetime.fromisoformat(_date(fin, True)) if fin else d0 + dt.timedelta(hours=1)
     if d0.tzinfo is None: d0, d1 = d0.replace(tzinfo=AG.ICI), d1.replace(tzinfo=AG.ICI)
-    L = AG.locaux(); L.append({"id": studio.nid(), "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False})
+    i = studio.nid(); J.trace("fiche", "agenda", "", i, None); L = AG.locaux(); L.append({"id": i, "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False})
     AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s" % (titre, d0.strftime("%d/%m à %H:%M"))
 
 def o_boite():
@@ -299,7 +319,9 @@ def o_boite():
 def o_reglage(nom, valeur):
     """theme (clair / nuit), ne_pas_deranger (oui / non), volume (0-100), luminosite (0-100)."""
     from . import config
-    v = str(valeur).strip().lower()
+    v = str(valeur).strip().lower(); c = config.charger()
+    avant = {"theme": lambda: "nuit" if c.get("theme") == "studionuit" else "clair", "ne_pas_deranger": lambda: "oui" if c.get("ne_pas_deranger") else "non", "volume": lambda: S.volume()[0], "luminosite": S.luminosite}.get(nom, lambda: None)()
+    if avant is not None: J.trace("reglage", nom, avant)
     if nom == "theme":
         config.modifier(theme="studionuit" if v in ("nuit", "sombre", "studionuit", "dark") else "studio"); return "Thème : " + ("Studio nuit" if "nuit" in v or "sombre" in v else "Studio clair")
     if nom == "ne_pas_deranger":
@@ -312,11 +334,12 @@ def o_capture():
     d = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or MAISON, "Captures"); os.makedirs(d, exist_ok=True)
     f = os.path.join(d, datetime.datetime.now().strftime("Capture %Y-%m-%d %H.%M.%S.png"))
     r = subprocess.run(["grim", f], capture_output=True, text=True)
+    if r.returncode == 0: J.trace("cree", [f])
     return ("Capture enregistrée : " + f) if r.returncode == 0 else "Échec de la capture : " + r.stderr.strip()
 
 def o_creer_image(description, format="carre"):
     from . import images
-    return "Image créée : " + images.creer(description, format, DIRE[0])
+    f = images.creer(description, format, DIRE[0]); J.trace("cree", [f]); return "Image créée : " + f
 
 def o_ouvrir(cible):
     if re.match(r"\w+://", cible): S.detacher(["xdg-open", cible]); return "Ouvert : " + cible
@@ -360,6 +383,7 @@ OUTILS = [
     ("modifier_tache", "Termine une tâche, la supprime ou change son échéance.", P_("titre", titre="string", statut=CHOIX("fait", "a_faire", "en_cours", "supprimer"), echeance="string"), True, o_modifier_tache),
     ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
     ("modifier_evenement", "Déplace un rendez-vous de l'agenda (debut : AAAA-MM-JJTHH:MM) ou l'annule.", P_("titre", titre="string", debut="string", annuler="boolean"), True, o_modifier_evenement),
+    ("annuler_action", "Annule ce que tu as fait à la demande précédente (fichiers, tâches, rendez-vous, réglages).", P_(), False, lambda: J.annuler(J.dernier_lot())),
     ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), Wi-Fi, système (version, processeur, carte graphique), mises à jour, météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "wifi", "systeme", "mises_a_jour", "applications", "meteo")), False, o_etat_du_pc),
     ("alimentation", "Éteint, redémarre, met en veille ou verrouille le PC.", P_("action", action=CHOIX("eteindre", "redemarrer", "veille", "verrouiller")), "chaque", o_alimentation),
     ("imprimer", "Imprime un fichier.", P_("fichier", fichier="string"), "chaque", o_imprimer),
@@ -388,7 +412,7 @@ def resume(nom, args):
     a = args
     return {"ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
             "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
-            "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
+            "annuler_action": "Annuler la dernière action", "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),

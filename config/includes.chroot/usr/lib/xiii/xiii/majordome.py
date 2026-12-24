@@ -6,7 +6,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, ast, csv, json, difflib, random, datetime, operator, subprocess, zipfile
 from gi.repository import GLib
-from . import francais as F, souvenirs as MEM, systeme as S
+from . import francais as F, registre as J, souvenirs as MEM, systeme as S
 from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_heure
 
 PETITS = ("essai", "mini", "leger")
@@ -161,6 +161,7 @@ def joli(x):
 
 def contenu(p, maxi=7000):
     """Texte d'un fichier (texte, PDF, Word, tableur CSV), ou None s'il ne se lit pas."""
+    if J.interdit(p): return None
     e = os.path.splitext(p)[1].lower()
     try:
         if e == ".pdf": t = subprocess.run(["pdftotext", "-layout", p, "-"], capture_output=True, text=True, timeout=30).stdout
@@ -197,13 +198,13 @@ class Majordome:
         """Lance un outil après accord s'il modifie quelque chose. Son résultat, ou None si l'utilisateur refuse."""
         from .outils_gustave import CACHES
         o = next(x for x in list(self.d.outils) + CACHES if x[0] == outil); phrase = self.d.resume(outil, a)
-        if not libre and self.d.a_confirmer(o, a) and not self.d.ecran.autoriser(phrase): self.refus = True; return None
-        self.d.ecran.outil(phrase)
-        try: r = str(o[4](**a))
-        except Exception as e: r = "Erreur : %s" % e
+        r, i = J.executer(o, a, phrase, None if libre or not self.d.a_confirmer(o, a) else self.d.ecran.autoriser, self.d.ecran.outil, self.d.lot)
+        if r is None: self.refus = True; return None
+        if i: self.journal.append((self.d.lot, i))
         self.d.ecran.resultat(outil, r); return r
     def suite(self, r, bon):
         """La phrase de fin selon ce qui s'est passé : refusé, raté, ou réussi."""
+        if r and re.match(r"Erreur : (?:je suis en lecture seule|ce dossier m'est interdit|.{1,80} contient un dossier qui m'est)", r): return r[9].upper() + r[10:] + "."
         return "D'accord, je n'ai rien fait." if r is None else "Ça n'a pas marché : %s" % re.sub(r"^(Erreur|Échec)\s*(de la capture)?\s*:\s*", "", r) if re.match(r"Erreur|Échec", r) else bon
     def demande(self, question, geste, manque, **a):
         """Pose une question, une seule fois : la réponse suivante remplit « manque » et relance le geste."""
@@ -284,6 +285,8 @@ class Majordome:
 
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
+        x = self.g_droits(p0.strip(" ?!."), texte.strip(" ?!."))
+        if x: return x
         x = self.g_memoire(o, p, p0, der)                                # ce que la personne dit d'elle, ou ce qu'elle veut qu'on lui rappelle
         if x: return x
 
@@ -573,7 +576,7 @@ class Majordome:
             b = os.path.join(os.path.dirname(f), nu(o[m.start(2):]) + ("" if os.path.splitext(m.group(2))[1] else os.path.splitext(f)[1])); r_ = self.faire("copier", source=f, destination=b); self.note("deplacer", fichiers=[b], source=[f]); return self.dire(self.suite(r_, "C'est fait : copie **%s** créée %s." % (os.path.basename(b), self.dans(os.path.dirname(b)))))
         if re.match(r"vide[rz]?\b.*\b(?:corbeille|poubelle)", p): r_ = self.faire("vider_corbeille"); return self.dire(self.suite(r_, "La corbeille est vide."))
         if re.match(r"(?:vide[rz]?|fais le vide dans|nettoie completement|supprime tout (?:dans|de|le contenu))\b", p) and dd:
-            L = [os.path.join(dd, x) for x in sorted(os.listdir(dd)) if not x.startswith(".")]; return self.g_supprimer(L) if L else self.dire("%s est déjà vide." % court(dd).capitalize())
+            L = [os.path.join(dd, x) for x in sorted(os.listdir(dd)) if not x.startswith(".") and not J.interdit(os.path.join(dd, x))]; return self.g_supprimer(L) if L else self.dire("%s est déjà vide." % court(dd).capitalize())
         m = re.match(r"(?:%s)\s+(?:la |les )?(?:lignes?|phrases?|passages?) (?:qui (?:parlent?|disent?|contient) (?:de |du |que )?|de |du |des |sur |avec |« ?)?(.+?)\s+(?:dans|de|du|sur)\s+(.+)$" % SUPPRIME, p)
         if m and self.cibles(o[m.start(2):])[0]:
             f, r_ = self.un(o[m.start(2):], "lire", "quoi")
@@ -782,7 +785,7 @@ class Majordome:
         d = F.dossier_dit(dossier) or (self.dernier.get("dossier") if not mots(dossier) else None)
         if not d or not os.path.isdir(d): return self.dire("Je ne trouve pas le dossier « %s »." % nu(dossier))
         self.faire("lister_dossier", dossier=d); g = F.genre(re.sub(r"\b(?:images|photos|videos|musique|documents)\b", "", plat(dossier)))
-        D = sorted((x for x in os.listdir(d) if not x.startswith(".") and os.path.isdir(os.path.join(d, x))), key=plat); L = F.fichiers(d, g); self.note("lister", dossier=d, fichiers=L)
+        D = sorted((x for x in os.listdir(d) if not x.startswith(".") and os.path.isdir(os.path.join(d, x)) and not J.interdit(os.path.join(d, x))), key=plat); L = F.fichiers(d, g); self.note("lister", dossier=d, fichiers=L)
         ou = {"Bureau": "Sur ton bureau"}.get(os.path.basename(d), "Dans %s" % court(d))
         if not D and not L: return self.dire("%s, il n'y a rien." % ou)
         t = [pluriel(len(D), "dossier")] if D else []
@@ -902,7 +905,7 @@ class Majordome:
             ext = "" if len(L) == len(F.fichiers(d)) else ",".join(sorted({os.path.splitext(x)[1].lstrip(".").lower() for x in L}))
             avant = {os.stat(x).st_ino: x for x in L}; r = self.faire("renommer_en_lot", dossier=d, modele=modele, extensions=ext, chiffres=max(chiffres, len(str(len(L)))))
             if r and re.match(r"\d", r):
-                P = [(avant[os.stat(x).st_ino], x) for x in F.fichiers(d) if os.stat(x).st_ino in avant]; self.journal.append(P); self.note("renommer", fichiers=[b for _a, b in P])
+                P = [(avant[os.stat(x).st_ino], x) for x in F.fichiers(d) if os.stat(x).st_ino in avant]; self.note("renommer", fichiers=[b for _a, b in P])
                 P = [(a, b) for a, b in P if a != b]; return self.dire("%s dans %s :\n%s%s" % (pluriel(len(P), "fichier renommé"), court(d), "\n".join("- %s → **%s**" % (os.path.basename(a), os.path.basename(b)) for a, b in P[:6]), "\n…" if len(P) > 6 else ""))
             return self.dire(self.suite(r, r))
         f = L[0]; n = nu(nom)
@@ -911,7 +914,7 @@ class Majordome:
         b = os.path.join(os.path.dirname(f), n.replace("/", "-"))
         if os.path.exists(b): return self.dire("**%s** existe déjà à cet endroit, je n'ai rien changé." % os.path.basename(b))
         r = self.faire("deplacer", source=f, destination=b)
-        if r and not r.startswith("Erreur"): self.journal.append([(f, b)]); self.note("renommer", fichiers=[b])
+        if r and not r.startswith("Erreur"): self.note("renommer", fichiers=[b])
         return self.dire(self.suite(r, "C'est fait : %s s'appelle maintenant **%s**." % (os.path.basename(f), os.path.basename(b))))
 
     def g_deplacer(self, quoi, ou="", copie=False):
@@ -941,7 +944,6 @@ class Majordome:
         r = self.faire("copier" if copie else "deplacer", source=L if len(L) > 1 else L[0], destination=d + "/")
         if r and not r.startswith("Erreur"):
             B = [os.path.join(d, os.path.basename(x)) for x in L]; self.note("deplacer", fichiers=B, source=L)
-            if not copie: self.journal.append(list(zip(L, B)))
         n = "**%s**" % os.path.basename(L[0]) if len(L) == 1 else pluriel(len(L), "fichier"); return self.dire(self.suite(r, "C'est fait : %s %s %s." % (n, ("copié" if copie else "déplacé") + ("s" if len(L) > 1 else ""), self.dans(d))))
 
     def g_deplacer_cle(self, nom, quoi, copie, choisir):
@@ -957,7 +959,7 @@ class Majordome:
         if not P: return self.dire("Il n'y a aucun fichier à ranger dans %s." % court(d))
         r = self.faire("ranger_dossier", dossier=d); n = {}
         for x, g in P: n[g] = n.get(g, 0) + 1
-        if r and not r.startswith("Erreur"): self.journal.append([(x, os.path.join(d, g, os.path.basename(x))) for x, g in P]); self.note("ranger", dossier=d)
+        if r and not r.startswith("Erreur"): self.note("ranger", dossier=d)
         return self.dire(self.suite(r, "%s, dans %s : %s. Dis « annule » pour tout remettre." % (pluriel(len(P), "fichier rangé"), court(d), liste(["%s (%d)" % x for x in n.items()]))))
 
     def g_supprimer(self, quoi):
@@ -966,13 +968,36 @@ class Majordome:
         if len(L) > 1 and not tout:
             e = [x for x in L if plat(nu(quoi)) in plat(os.path.basename(x))]; L = e if len(e) == 1 else L
             if len(L) > 1: return self.lequel(L, "supprimer", "quoi")
-        r = self.faire("mettre_a_la_corbeille", cible=L if len(L) > 1 else L[0]); self.note("supprimer", fichiers=[]); self.journal += [("corbeille", L)] if r and r.startswith("Mis") else []
+        r = self.faire("mettre_a_la_corbeille", cible=L if len(L) > 1 else L[0]); self.note("supprimer", fichiers=[])
         return self.dire(self.suite(r, "%s à la corbeille. Tu peux encore %s récupérer." % ("**%s** est" % os.path.basename(L[0]) if len(L) == 1 else pluriel(len(L), "fichier") + " mis", "le" if len(L) == 1 else "les")))
 
     def g_defaire(self):
-        P = self.journal.pop()
-        if P[0] == "corbeille": r = self.faire("recuperer", chemins=P[1]); self.note("recuperer", fichiers=P[1]); return self.dire(self.suite(r, "C'est récupéré : %s à sa place." % liste(["**%s**" % os.path.basename(x) for x in P[1][:4]])))
-        r = self.faire("remettre", libre=True, paires=P); return self.dire(self.suite(r, "C'est annulé : %s à sa place d'avant." % pluriel(len(P), "fichier remis") if len(P) == 1 else "C'est annulé : %s à leur place d'avant." % pluriel(len(P), "fichier remis")))
+        """Défait tout ce qu'a fait la dernière demande de cette conversation qui a changé quelque chose."""
+        lot = self.journal[-1][0]; I = [i for l, i in self.journal if l == lot]; self.journal = [x for x in self.journal if x[0] != lot]; self.note("defaire")
+        r = J.refus(("annuler_action", "", {}, True), {}) and "Erreur : " + J.refus(("annuler_action", "", {}, True), {}) or J.annuler(I); self.d.ecran.outil("Annuler la dernière action"); self.d.ecran.resultat("annuler_action", r)
+        return self.dire(self.suite(r, r + "."))
+
+    def g_droits(self, p, texte):
+        """« Passe en lecture seule », « ne touche jamais au dossier Compta », « qu'as-tu fait aujourd'hui ? »."""
+        if re.search(r"\b(?:lecture seule|ne (?:modifie|change|touche) (?:plus )?(?:a )?rien(?: du tout)?$|(?:touche|modifie) (?:plus )?a rien(?: du tout)?$)", p) and not re.search(r"\b(?:sors|quitte|arrete|enleve|desactive|fin|plus en|fichier|dossier|c'est quoi)\b", p):
+            from . import gustave as G
+            G.regler(lecture_seule=True); return self.dire("Je passe en lecture seule : je peux chercher, lire et ouvrir, mais je ne change plus rien. Dis « tu peux modifier » pour revenir.")
+        if J.lecture_seule() and re.search(r"\btu (?:peux|as le droit de) (?:tout |de nouveau |a nouveau )?(?:modifier|changer|toucher)|\b(?:sors|quitte|arrete|enleve|desactive|fin)\w*\b.{0,12}\blecture seule", p):
+            if not self.d.ecran.autoriser("Sortir de la lecture seule : je pourrai de nouveau modifier des fichiers, avec ton accord"): self.refus = True; return self.dire("D'accord, je reste en lecture seule.")
+            from . import gustave as G
+            G.regler(lecture_seule=False); return self.dire("C'est bon, je peux de nouveau modifier, avec ton accord à chaque fois.")
+        m = re.search(r"\b(?:ne (?:touche|va|regarde|ouvre|fouille|lis)[a-z]*|(?:je t')?interdi[st]?|interdire|n'(?:ouvre|entre|accede))\b.{0,14}?\b(?:jamais|plus|pas|acces|d'aller|de toucher)?\s*(?:a |au |dans |sur |l')?(?:mon |le |la |ce |mes |l')?dossier\s+(.+)$", p)
+        if m and re.search(r"jamais|plus|interdi", p):
+            d = self.dossier_nomme(texte[-len(m.group(1)):]) or F.dossier_dit(texte[-len(m.group(1)):])
+            if not d: return self.dire("Je ne trouve pas de dossier « %s »." % nu(m.group(1)))
+            try: J.interdire(d)
+            except ValueError as e: return self.dire(str(e)[:1].upper() + str(e)[1:] + ".")
+            return self.dire("C'est noté : **%s** m'est interdit, je n'y lis et n'y change plus rien. Pour me le rouvrir : Paramètres › Journal de GUSTAVE." % court(d))
+        if re.search(r"\b(?:qu'est-ce que tu as|qu'as[- ]tu|t'as|tu as) (?:deja )?(?:fait|modifie|change|touche)(?: quoi)?\b(?!.*\b(?:pour|avec)\b)|\b(?:montre|affiche|ouvre|donne)\b.{0,12}\b(?:ton (?:journal|historique)|tes (?:dernieres )?actions)\b", p):
+            j = quand(texte)[0]; L = [x for x in J.lire(n=400) if x["etat"] == "fait" and (not j or datetime.date.fromtimestamp(x["t"]) == j)]
+            if not L: return self.dire("Rien%s : je n'ai rien changé." % (" " + dire_date(j) if j else ""))
+            return self.dire("\n".join("- %s, %s%s" % (datetime.datetime.fromtimestamp(x["t"]).strftime("%d/%m à %H:%M"), x["phrase"].split("\n")[0], " (annulé)" if x["annule"] else "") for x in L[:12]) + ("\n… et %d autres, dans Paramètres › Journal de GUSTAVE." % (len(L) - 12) if len(L) > 12 else ""))
+        return None
 
     def g_lire(self, quoi, demande=""):
         L = self.cibles(quoi)[0]

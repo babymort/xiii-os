@@ -3,9 +3,9 @@
 # Règles : lire et chercher se font sans demander ; tout ce qui modifie quelque chose passe par écran.autoriser().
 # Moteur : API compatible OpenAI (llama-server en local ; Claude, ChatGPT ou Gemini avec la clé de l'utilisateur, s'il le choisit).
 # Application développée par Matthieu Lamotte.
-import os, re, json, glob, time, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
+import os, re, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
-from . import systeme as S
+from . import registre as J, systeme as S
 from .outils_gustave import *
 from .outils_gustave import resume, SECRET, ADRESSE
 
@@ -168,7 +168,7 @@ class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
-        self.arret = Arret(); self.toujours = False; self.precedente = None; self.vider()
+        self.arret = Arret(); self.toujours = False; self.precedente = None; self.lot = ""; self.vider()
 
     def vider(self):
         from . import majordome, codeur
@@ -181,7 +181,7 @@ class Dialogue:
             from . import souvenirs
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
+        self.lot = uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
         guide = next((g for g in self.guides if g.convient()), None)
         if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
             r = guide.repondre(texte, contexte)
@@ -212,9 +212,8 @@ class Dialogue:
         """« Ouvre la Boîte » : fait tout de suite, sans le modèle, si une appli porte ce nom."""
         m = OUVRIR.fullmatch(texte.strip()); o = next((x for x in self.outils if x[0] == "ouvrir"), None)
         if not m or not o or re.search(r" et |\bmes\b", texte): return False
-        try: r = str(o[4](cible=m.group(1)))
-        except Exception: return False
-        if r.startswith("Aucune"): return False
+        r = J.executer(o, {"cible": m.group(1)}, self.resume("ouvrir", {"cible": m.group(1)}), lot=self.lot)[0]
+        if r.startswith(("Aucune", "Erreur")): return False
         self.ecran.outil(self.resume("ouvrir", {"cible": m.group(1)})); self.ecran.resultat("ouvrir", r)
         self.messages.append({"role": "assistant", "content": "C'est ouvert."}); self.ecran.reponse("C'est ouvert."); return True
 
@@ -253,10 +252,8 @@ class Dialogue:
         if f["name"] == "mettre_a_la_corbeille" and not SUPPRIMER.search(" ".join(m["content"] for m in self.messages if m["role"] == "user")):
             return "L'utilisateur n'a pas demandé de supprimer quoi que ce soit. Réponds à sa demande."
         phrase = self.resume(f["name"], args)
-        if self.a_confirmer(o, args) and not self.ecran.autoriser(phrase): return "L'utilisateur a refusé cette action. N'insiste pas."
-        self.ecran.outil(phrase)
-        try: res = str(o[4](**args))
-        except Exception as e: res = "Erreur : %s" % e
+        res = J.executer(o, args, phrase, self.ecran.autoriser if self.a_confirmer(o, args) else None, self.ecran.outil, self.lot)[0]
+        if res is None: return "L'utilisateur a refusé cette action. N'insiste pas."
         self.ecran.resultat(f["name"], res)
         if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: self.redites += 1; return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
         self.vus.add((f["name"], res)); return res

@@ -100,9 +100,11 @@ def mots(t): return [m for m in re.findall(r"[a-z0-9]+", plat(t)) if m not in VI
 
 def parcourir(racine=None, profondeur=6, maxi=30000):
     """(chemin, est_un_dossier) de tout ce qui est visible, les plus proches d'abord."""
-    racine = racine or MAISON; n = 0; base = racine.count(os.sep)
+    from .registre import interdits, interdit
+    racine = racine or MAISON; n = 0; base = racine.count(os.sep); I = interdits()                 # dossiers interdits à GUSTAVE : ni ouverts, ni cités
+    if I and interdit(racine, I): return
     for d, ds, fs in os.walk(racine):
-        ds[:] = [] if d.count(os.sep) - base >= profondeur else sorted(x for x in ds if not x.startswith(".") and x not in ("node_modules", "__pycache__", "venv"))
+        ds[:] = [] if d.count(os.sep) - base >= profondeur else sorted(x for x in ds if not x.startswith(".") and x not in ("node_modules", "__pycache__", "venv") and not (I and interdit(os.path.join(d, x), I)))
         for x in ds: yield os.path.join(d, x), True
         for x in fs:
             if x.startswith("."): continue
@@ -115,7 +117,9 @@ def trouver(texte, dossiers=False, racine=None):
     """Fichiers (ou dossiers) dont le nom ressemble à ce qui est dit, les plus ressemblants d'abord : « le contrat avec léa » → « contrat Lea.pdf »."""
     t = texte.strip(" «»\"'`.,;:!?"); direct = os.path.expanduser(t)
     for p in (direct if os.path.isabs(direct) else os.path.join(racine or MAISON, direct),):
-        if t and os.path.exists(p) and os.path.isdir(p) == dossiers: return [p]
+        if t and os.path.exists(p) and os.path.isdir(p) == dossiers:
+            from .registre import interdit
+            return [] if interdit(p) else [p]
     M = mots(t); g = genre(t); generiques = {x for x in M if g and re.fullmatch("|".join(r for _g, r in GENRES), x)}; vrais = [x for x in M if x not in generiques]
     if not vrais and not generiques: return []
     R = []
@@ -140,6 +144,8 @@ def dossier_dit(texte, defaut=None):
 
 def fichiers(dossier, g=None, sous=False):
     """Fichiers visibles d'un dossier, d'un genre donné (« vidéo ») ou d'extensions données ({".mp4"}) si demandé."""
+    from .registre import interdit
+    if interdit(dossier): return []
     L = [p for p, d in parcourir(dossier) if not d] if sous else [os.path.join(dossier, x) for x in sorted(os.listdir(dossier), key=plat) if not x.startswith(".") and os.path.isfile(os.path.join(dossier, x))]
     return [p for p in L if not g or os.path.splitext(p)[1].lower() in (EXT[g] if isinstance(g, str) else g)]
 

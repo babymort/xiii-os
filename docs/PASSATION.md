@@ -80,6 +80,12 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Codes, mots de passe, numéros de carte : `SENSIBLE`, jamais en mémoire. Les outils `retenir` et `oublier` demandent l'accord : un document piégé ne doit rien y écrire.
 - Nouvelle tournure : l'ajouter à l'épreuve (`m·`), et une phrase ordinaire proche dans `mn·`. « /// » y ouvre une nouvelle conversation.
 
+## Journal et droits de GUSTAVE (GU18)
+- `registre.executer()` est le seul chemin vers ses outils (panneau, guide du PC, Atelier) : lecture seule et dossiers interdits, puis accord, puis action, puis une ligne dans `~/.local/share/xiii/gustave/journal.jsonl`. Ne jamais appeler `o[4](...)` ailleurs.
+- Nouvel outil qui modifie quelque chose : lui donner une phrase d'accord, ou l'ajouter à `registre.ECRIT` ; appeler `J.trace(genre, …)` pour qu'il puisse s'annuler, avec le retour en arrière dans `_defaire()`. Un argument qui contient un chemin doit porter un nom de `registre.CHEMINS`.
+- Annuler ne passe jamais par-dessus un changement plus récent (empreinte du fichier). Ne s'annulent pas : commandes, impression, corbeille vidée, envoi à une carte.
+- Commandes : un dossier interdit y est remplacé par un dossier vide (`bwrap --tmpfs`) ; sans bubblewrap, la commande est refusée. Limite connue : une commande acceptée peut demander à un autre programme déjà ouvert de lire le dossier.
+
 ## Sécurité (24/12, Z1) : règles à garder
 - Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
 - Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.

@@ -137,6 +137,7 @@ class PagesSuite:
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
+        c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
         c.append(groupe_titre("Autres logiciels"))
         c.append(reglage("plug", "Adresse et clé", "Adresse compatible OpenAI : %s, modèle « gustave ». La clé protège GUSTAVE des pages web et des autres comptes." % G.API,
@@ -150,6 +151,45 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def p_gustavejournal(self, c, cle):
+        """Ce que GUSTAVE a le droit de faire, puis tout ce qu'il a fait, avec de quoi revenir en arrière."""
+        from . import gustave as G, registre as J
+        import datetime
+        ici = lambda: self.aller("gustavejournal", False)
+        c.append(groupe_titre("Ce qu'il a le droit de faire"))
+        c.append(reglage("eye", "Lecture seule", "GUSTAVE cherche, lit et ouvre, mais ne change plus rien",
+                         droite=interrupteur(J.lecture_seule(), lambda on: (G.regler(lecture_seule=on), self.toast("GUSTAVE ne change plus rien" if on else "GUSTAVE peut de nouveau modifier, avec votre accord")))))
+        def choisir():
+            d = Gtk.FileDialog(title="Dossier interdit à GUSTAVE")
+            def fin(_d, res):
+                f = self._fichier_ou_rien(d.select_folder_finish, res)
+                if not f: return
+                try: J.interdire(f.get_path()); ici()
+                except ValueError as e: self.toast(str(e)[:1].upper() + str(e)[1:])
+            d.select_folder(c.get_root(), None, fin)
+        c.append(reglage("lock", "Dossiers interdits", "Il ne les ouvre pas, ne les cite pas et n'y change rien, même pour une commande", droite=bouton("Ajouter", "plus", "fantome", rappel=choisir)))
+        for d in J.interdits():
+            c.append(reglage("folder", os.path.basename(d) or d, d.replace(os.path.expanduser("~"), "~", 1), droite=bouton(None, "x", "plat", tip="Autoriser de nouveau", rappel=lambda d=d: (J.permettre(d), ici()))))
+        c.append(groupe_titre("Ce qu'il a fait"))
+        L = J.lire(n=100)
+        if not L: c.append(info("Rien pour l'instant. Chaque fichier déplacé, chaque tâche ajoutée ou réglage changé par GUSTAVE apparaîtra ici.")); return
+        ETATS = {"refuse": "Vous avez refusé", "bloque": "Bloqué", "rate": "N'a pas marché"}; hier = datetime.date.today() - datetime.timedelta(days=1); jour = None
+        def defaire(x):
+            def fini(r): self.toast(str(r).replace("**", "").replace("Erreur : ", "")[:160]); ici()
+            S.en_fond(lambda: J.annuler([x["id"]]), fini)
+        for x in L:
+            t = datetime.datetime.fromtimestamp(x["t"])
+            if t.date() != jour:
+                jour = t.date(); c.append(label("Aujourd'hui" if jour == datetime.date.today() else "Hier" if jour == hier else t.strftime("%d/%m/%Y"), "petit", "attenue", xalign=0, margin_start=2))
+            etat = "Annulé" if x["annule"] else ETATS.get(x["etat"], "")
+            c.append(reglage("circle-check" if x["etat"] == "fait" and not x["annule"] else "circle-x" if x["etat"] != "fait" else "undo-2", x["phrase"].split("\n")[0], t.strftime("%H:%M") + (" · " + etat if etat else ""),
+                             droite=bouton("Annuler", "undo-2", "fantome", rappel=lambda x=x: defaire(x)) if J.annulable(x) else None))
+        h = boite(False, 8, halign=Gtk.Align.END); b = bouton("Effacer le journal", "trash-2", "fantome")
+        def vider_(_b):
+            if b.get_child().get_last_child().get_text() != "Confirmer": b.get_child().get_last_child().set_text("Confirmer"); self.toast("Vous ne pourrez plus rien annuler"); return
+            J.vider(); ici()
+        b.connect("clicked", vider_); h.append(b); c.append(h)
 
     def _memoire(self, c):
         """Ce que GUSTAVE retient : tout se lit, chaque ligne se retire."""

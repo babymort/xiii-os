@@ -685,6 +685,37 @@ mon film est trop long
 mon micro c'est de la merde
 oublie le rouge, mets du bleu""".split("\n")]
 
+# --- droits, journal, retour en arrière
+from xiii import registre as RG
+RG.dossier = lambda: M + "/.local/share/xiii/gustave"
+lit = lambda p: open(os.path.join(M, p)).read() if os.path.exists(os.path.join(M, p)) else ""
+fait = lambda *r: lambda e: all(any(re.search(x, y["phrase"], re.I) for y in RG.lire()) for x in r)
+E += [("d·" + n, p, j) for n, p, j in [
+("lecture seule", ["passe en lecture seule", "crée un dossier Test sur le bureau", "il y a quoi sur mon bureau ?"], et(calme, tout("lecture seule"), monde_ok(lambda: existe("Bureau/brouillon.txt") and not existe("Bureau/Test")), dit("brouillon"))),
+("sortir", ["passe en lecture seule", "tu peux modifier", "supprime brouillon.txt"], et(monde_ok(lambda: not existe("Bureau/brouillon.txt")), lambda e: len(e.accords) == 2)),
+("ne touche à rien", ["ne touche plus à rien", "ajoute une tâche acheter du gaffer"], et(calme, monde_ok(lambda: not any("gaffer" in x["titre"] for x in taches())))),
+("interdit", ["crée un dossier Compta dans Documents", "déplace budget.csv dans Compta", "ne touche jamais au dossier Compta", "lis budget.csv", "trouve budget.csv", "supprime le dossier Compta"], et(monde_ok(lambda: existe("Documents/Compta/budget.csv")), tout("m'est interdit"), lambda e: not any("650" in x or "1400" in x for x in e.dits))),
+("interdit parent", ["crée un dossier Compta dans Documents", "ne va plus dans le dossier Compta", "il y a quoi dans Documents ?"], et(dit("budget"), lambda e: "Compta" not in e.dits[-1])),
+("annule note", ["Ajoute la ligne « plan drone » à mon fichier idees.txt sur le bureau", "annule"], et(monde_ok(lambda: "drone" not in lit("Bureau/idees.txt") and "salle vide" in lit("Bureau/idees.txt")), dit("comme avant"))),
+("annule tâche", ["ajoute une tâche acheter du gaffer", "annule ça"], et(monde_ok(lambda: not any("gaffer" in x["titre"] for x in taches()) and len(taches()) >= 2), dit("retirée"))),
+("annule fait", ["j'ai loué les optiques, coche la tâche", "annule"], monde_ok(lambda: any("optiques" in x["titre"] and x["statut"] == "a_faire" for x in taches()))),
+("annule rdv", ["Annule le repérage de demain", "annule ça"], et(monde_ok(lambda: any("Repérage" in x["titre"] for x in rdv())), dit("comme avant|remis"))),
+("annule copie", ["copie budget.csv sur le bureau", "annule ça"], monde_ok(lambda: not existe("Bureau/budget.csv") and existe("Documents/budget.csv"))),
+("annule dossier", ["mets budget.csv dans un nouveau dossier Comptes 2026 dans Documents", "annule"], monde_ok(lambda: existe("Documents/budget.csv") and not existe("Documents/Comptes 2026"))),
+("dossier vide gardé", ["mets budget.csv dans Musique", "annule"], monde_ok(lambda: existe("Documents/budget.csv", "Musique"))),
+("annule rangement", ["range mes téléchargements par type", "remets comme avant"], monde_ok(lambda: existe("Téléchargements/facture-orange.pdf", "Téléchargements/installeur.deb") and not existe("Téléchargements/Documents"))),
+("annule deux fois", ["supprime brouillon.txt", "ajoute une tâche acheter du gaffer", "annule", "annule"], monde_ok(lambda: existe("Bureau/brouillon.txt") and not any("gaffer" in x["titre"] for x in taches()))),
+("journal", ["supprime brouillon.txt", "ajoute une tâche acheter du gaffer", "///", "qu'est-ce que tu as fait aujourd'hui ?"], et(dit("brouillon", "gaffer"), fait("brouillon", "gaffer"))),
+("journal vide", ["montre ton journal"], et(calme, dit("rien"))),
+("refus noté", ["supprime brouillon.txt"], lambda e: RG.lire()[0]["etat"] == "fait" and RG.annulable(RG.lire()[0])),
+]]
+E += [("dn·" + x, [x], et(lambda e: not G.reglage().get("lecture_seule") and not RG.interdits())) for x in """c'est quoi la lecture seule ?
+ce fichier est en lecture seule, comment je fais ?
+t'as fait quoi ce week-end ?
+ne touche pas à ma tartine
+je ne vais plus au boulot"""
+.split("\n")]
+
 def moteur():
     p = G.PAR_CLE[PALIER]
     if not G.serveur_llama(): G.installer_moteur()

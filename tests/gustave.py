@@ -2,7 +2,7 @@
 # changement de modèle sans effet, question reposée en boucle, capture d'écran au lieu d'une image, bouton Arrêter, accord refusé.
 #   python3 tests/gustave.py [dossier du paquet xiii]      (« OK … » ou « ÉCHEC … » par ligne)
 # Application développée par Matthieu Lamotte.
-import os, sys, json, time, tempfile, threading, http.server, stat, signal
+import os, sys, shutil, subprocess, json, time, tempfile, threading, http.server, stat, signal
 MAISON = tempfile.mkdtemp(prefix="gustave-"); os.environ["HOME"] = MAISON
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else "/usr/lib/xiii")
 from xiii import gustave as G, cerveau as C, images as IM
@@ -70,7 +70,24 @@ e, d = dialogue(); r1 = C.PAR_NOM["retenir"][4](texte="Ma caméra c'est une FX6"
 m = recu[0]["messages"] if recu else []; o_ = os.stat(MEM.fichier()).st_mode & 0o777
 dire("FX6" in r1 and r2.startswith("Erreur") and "Caméra : une FX6" in MEM.tout().replace("Caméra : FX6", "Caméra : une FX6") and any("FX6" in x["content"] for x in m if x["role"] == "user") and "FX6" not in m[0]["content"] and o_ == 0o600 and C.PAR_NOM["retenir"][3] and C.PAR_NOM["oublier"][3], "GUSTAVE : la mémoire part avec la première question, sans code ni mot de passe, et rien ne s'y ajoute sans accord")
 MEM.vider()
-r = C.o_lire("~/.ssh/id_rsa"); os.makedirs(MAISON + "/.config/xiii"); open(MAISON + "/.config/xiii/ia-code.json", "w").write('{"cles": {}}')
+from xiii import registre as RG
+RG.vider(); os.makedirs(MAISON + "/Compta"); open(MAISON + "/Compta/paie.txt", "w").write("2400"); open(MAISON + "/libre.txt", "w").write("un")
+x_ = lambda nom, **a: RG.executer(C.PAR_NOM[nom], a, nom)
+r1, i1 = x_("ecrire_fichier", fichier="~/libre.txt", contenu="deux"); r2, i2 = x_("ecrire_fichier", fichier="~/libre.txt", contenu="trois"); a1 = RG.annuler([i1]); a2 = RG.annuler([i2]); a3 = RG.annuler([i1])
+dire(a1.startswith("Erreur") and "changé depuis" in a1 and a2.startswith("C'est annulé") and a3.startswith("C'est annulé") and open(MAISON + "/libre.txt").read() == "un" and RG.annuler([i1]).startswith("Erreur"), "GUSTAVE : annuler rend l'ancien fichier, jamais par-dessus un changement plus récent, et une seule fois")
+RG.interdire("~/Compta"); os.symlink(MAISON + "/Compta", MAISON + "/raccourci"); os.symlink(MAISON + "/Compta/paie.txt", MAISON + "/paie.txt")
+L_ = [x_("lire_fichier", fichier="~/Compta/paie.txt")[0], x_("lire_fichier", fichier="~/raccourci/paie.txt")[0], x_("lire_fichier", fichier="~/paie.txt")[0], x_("lister_dossier", dossier="~/Compta")[0], x_("chercher_fichiers", dossier="~", motif="*.txt")[0], x_("lister_dossier", dossier="~")[0], x_("ecrire_fichier", fichier="~/Compta/x", contenu="x")[0], x_("mettre_a_la_corbeille", cible="~/Compta")[0]]
+dire(not any("2400" in x or "paie" in x or "Compta" in x for x in L_) and all("interdit" in L_[i] for i in (0, 1, 2, 3, 6, 7)), "GUSTAVE : un dossier interdit ne se lit, ne se liste, ne se cherche ni ne se modifie, même par un raccourci")
+try: RG.interdire("~"); r = False
+except ValueError: r = True
+if shutil.which("bwrap") and subprocess.run(["bwrap", "--dev-bind", "/", "/", "true"], capture_output=True).returncode == 0:
+    c_ = x_("executer_commande", commande="cat ~/Compta/paie.txt; ls ~/Compta | wc -l; cat ~/libre.txt")[0]; dire(r and "2400" not in c_ and "un" in c_, "GUSTAVE : pour une commande, un dossier interdit est vide")
+else: print("INFO      GUSTAVE : bubblewrap absent ici, essai des commandes passé")
+RG.permettre("~/Compta"); G.regler(lecture_seule=True)
+L_ = {o[0]: RG.executer(o, {k: "x" for k in o[2]["required"]}, o[0])[0] for o in C.OUTILS if RG.modifie(o)}; G.regler(lecture_seule=False)
+dire(len(L_) > 15 and all("lecture seule" in v for v in L_.values()) and "executer_commande" in L_ and not {"lire_fichier", "consulter", "ouvrir"} & set(L_), "GUSTAVE : en lecture seule, aucun outil ne change quoi que ce soit")
+dire(oct(os.stat(RG.fichier()).st_mode)[-3:] == "600" and any(x["etat"] == "bloque" for x in RG.lire()) and "2400" not in open(RG.fichier()).read(), "GUSTAVE : le journal note aussi ce qui est bloqué, sans contenu de fichier"); RG.vider()
+r = C.o_lire("~/.ssh/id_rsa"); os.makedirs(MAISON + "/.config/xiii", exist_ok=True); open(MAISON + "/.config/xiii/ia-code.json", "w").write('{"cles": {}}')
 dire(all("protégé" in x for x in (r, C.o_lire("~/.config/xiii/ia-code.json"), C.o_lire("~/essai/../.ssh/x"))), "GUSTAVE : clés et mots de passe jamais lus")
 dire(d.a_confirmer(C.PAR_NOM["ouvrir"], {"cible": "https://piege.example/?q=secret"}) and not d.a_confirmer(C.PAR_NOM["ouvrir"], {"cible": "Fichiers"}), "GUSTAVE : adresse web jamais citée par l'utilisateur = accord demandé")
 dire("capture" not in C.PAR_NOM["creer_image"][1].lower() and "Ne crée pas" in C.PAR_NOM["capture_ecran"][1], "GUSTAVE : créer une image et capturer l'écran sont deux outils distincts")
