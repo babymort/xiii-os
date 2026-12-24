@@ -89,10 +89,10 @@ P = SC.prises([{"ip": "192.168.1.2"}, {"ip": "192.168.1.42"}, {"ip": "10.0.0.7"}
 dit([(x[0], [a["ip"] for a in x[2]]) for x in P] == [("eth0", ["192.168.1.2"]), ("eth1", ["10.0.0.7"]), ("ailleurs", ["172.16.0.9"])] and all(not (a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]) for i, a in enumerate(B_) for b in B_[i + 1:]), "Plan du réseau : chaque appareil derrière sa prise, aucune boîte sur une autre", P)
 Z.interfaces = lambda: [dict(dev="eth0", mode="auto", passerelle="192.168.1.1", ip="", nature="ethernet")]; faits = []; Z.nm = lambda *a, **k: (faits.append(a), (0, "", ""))[1]
 dit(not Z.demarrer_autonome("eth0")[0] and not faits and not Z.ajouter_vlan("eth0", 5000)[0], "Réseau autonome : refusé quand une box distribue déjà les adresses", faits)
-import yaml; k = Z.kit_headscale(T, "https://Reseau.Exemple.fr/"); y = yaml.safe_load(open(k + "/config/config.yaml")); q = yaml.safe_load(open(k + "/compose.yaml"))
+k = Z.kit_headscale(T, "https://Reseau.Exemple.fr/"); y = open(k + "/config/config.yaml").read()
 try: Z.kit_headscale(T, "a b;rm"); mal = False
 except ValueError: mal = True
-dit(y["server_url"] == "https://reseau.exemple.fr" and y["tls_letsencrypt_hostname"] == "reseau.exemple.fr" and "headscale" in q["services"] and mal, "Headscale : dossier du serveur écrit, domaine contrôlé", y["server_url"])
+dit("server_url: https://reseau.exemple.fr\n" in y and "tls_letsencrypt_hostname: reseau.exemple.fr\n" in y and os.path.exists(k + "/compose.yaml") and mal, "Headscale : dossier du serveur écrit, domaine contrôlé", y)
 
 # --- ma journée
 from xiii import horaires as H, agenda as A

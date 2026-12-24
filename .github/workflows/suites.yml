@@ -15,10 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: |
-          sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq network-manager dnsmasq-base ufw python3-gi gir1.2-glib-2.0 udhcpc linux-modules-extra-$(uname -r) >/dev/null || true
+          sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq network-manager dnsmasq-base ufw python3-gi gir1.2-glib-2.0 udhcpc >/dev/null; sudo modprobe 8021q || true
           sudo mkdir -p /etc/xiii; sudo cp -r config/includes.chroot/etc/NetworkManager/conf.d/. /etc/NetworkManager/conf.d/
           printf '[keyfile]\nunmanaged-devices=interface-name:eth0;interface-name:docker*\n' | sudo tee /etc/NetworkManager/conf.d/00-essai.conf >/dev/null
-          printf 'network: {version: 2, renderer: networkd}\n' >/dev/null
           sudo ip netns add camera; sudo ip link add vA type veth peer name vB; sudo ip link set vB netns camera; sudo ip -n camera link set vB up; sudo ip -n camera link set lo up
           sudo ufw allow 22/tcp >/dev/null; sudo XIII_PAREFEU_BAVARD=1 python3 config/includes.chroot/usr/local/sbin/xiii-parefeu init; sudo ufw status | head -3
           sudo systemctl restart NetworkManager; sleep 3; sudo nmcli dev set vA managed yes; sleep 1; nmcli dev
@@ -62,7 +61,7 @@ jobs:
           for f in (PC.creer(C, "Écran d'été", "cpp"), PC.creer(C, "Sans fil", "cpp", True, ('Wi"Fi é', "s\\x"))):
               r = subprocess.run([cli, "compile", "--fqbn", fq, os.path.dirname(f)], capture_output=True, text=True); print(f, r.returncode, (r.stdout + r.stderr)[-400:]); assert r.returncode == 0
           s = "/tmp/sortie"; os.makedirs(s); c = PC.envoi_sans_fil(cli, fq, os.path.dirname(f), "127.0.0.1:3232", "", s); r = subprocess.run(c, capture_output=True, text=True, env=dict(os.environ, XIII_OTA="x")); print("envoi", r.returncode, (r.stdout + r.stderr)[-500:])
-          assert os.path.exists(s + "/Sans_fil.ino.bin") and "No Answer" in r.stdout + r.stderr or "not respond" in r.stdout + r.stderr          # aucune carte : l'outil doit être arrivé jusqu'à l'appel
+          assert os.path.exists(s + "/Sans_fil.ino.bin") and "No response from the ESP" in r.stdout + r.stderr          # aucune carte : l'outil doit être arrivé jusqu'à l'appel
           open(C + "/m.ino", "w").write("#include <Adafruit_SSD1306.h>\nvoid setup(){}\nvoid loop(){}\n"); os.makedirs(C + "/m"); os.rename(C + "/m.ino", C + "/m/m.ino")
           r = subprocess.run([cli, "compile", "--fqbn", fq, C + "/m"], capture_output=True, text=True); m = PC.bibliotheque_manquante(r.stdout + r.stderr); print("manque", m); assert m == "Adafruit_SSD1306.h"
           P
