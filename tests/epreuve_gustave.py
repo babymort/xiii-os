@@ -372,6 +372,50 @@ CODE = [("led py", "py", PY, ["fais clignoter une LED sur la broche 17"], lambda
         ("deux led", "ino", INO, ["fais clignoter deux LED en alternance, broches 5 et 6"], lambda e, c: c.count("digitalWrite") >= 4 and "5" in c and "6" in c and c.count("pinMode") >= 2),
         ("envoi", "ino", INO, ["envoie-le sur la carte"], lambda e, c: "envoy" in e.dits[-1].lower() and c == INO)]
 
+# premier lot de tests/inedits.py (24 sur 40 du premier coup)
+E += [("x·" + n, ph, ju) for n, ph, ju in [
+("vidéo hier", ["mets moi la vidéo la plus lourde sur le bureau"], monde_ok(lambda: existe("Bureau/GH010013.MP4"))),
+("photo mail", ["j'ai besoin de la photo de la montagne, tu la mets sur mon bureau ?"], monde_ok(lambda: existe("Bureau/montagne.jpg"))),
+("factures", ["regroupe tous mes pdf dans un dossier Papiers sur le bureau"], monde_ok(lambda: len(noms("Bureau/Papiers", "*.pdf")) >= 2)),
+("nettoyage", ["vire les fichiers d'installation qui traînent dans téléchargements"], monde_ok(lambda: not existe("Téléchargements/installeur.deb") and existe("Téléchargements/facture-orange.pdf"))),
+("contenu devis", ["y a quoi d'écrit dans idees.txt ?"], et(tout("salle vide"), calme)),
+("modifier note", ["dans la note tournage remplace 14h par 15h"], monde_ok(lambda: "balances 15h" in open(M + "/Documents/note tournage.txt").read() and "20h" in open(M + "/Documents/note tournage.txt").read())),
+("fichier vide", ["crée moi un fichier texte vide qui s'appelle script sur le bureau"], monde_ok(lambda: existe("Bureau/script.txt"))),
+("combien pèse dossier", ["il fait combien mon dossier vidéos ?"], et(dit(r"3,4 ?go|3 fichiers|3 vid"), calme)),
+("renommer date", ["renomme mes photos avec la date d'aujourd'hui et un numéro"], monde_ok(lambda: len([x for x in noms("Images") if str(J.year) in x]) >= 3)),
+("compte musique", ["j'ai de la musique sur ce pc ?"], et(calme, utile(8))),
+("tâche double", ["ajoute deux tâches : acheter des piles et laver les optiques"], monde_ok(lambda: any("pile" in x["titre"].lower() for x in taches()) and any("laver" in x["titre"].lower() for x in taches()))),
+("tâches en retard", ["est ce que j'ai oublié de faire un truc ?"], et(calme, utile(20))),
+("rdv matin", ["demain matin j'ai quelque chose ?"], et(tout("pleyel"), calme)),
+("rdv client", ["cale un appel avec le client mercredi à 11h"], monde_ok(lambda: any("client" in r["titre"].lower() and r["debut"].startswith(prochain("mercredi") + "T11:00") for r in rdv()))),
+("rdv heure en plus", ["en fait le repérage demain ça sera plutôt 9h30"], monde_ok(lambda: rdv()[0]["debut"].startswith(dans(1) + "T09:30"))),
+("prévenir", ["préviens moi demain à 8h pour sortir les poubelles"], monde_ok(lambda: any("poubelle" in str(x).lower() for x in taches() + rdv()))),
+("semaine pro", ["je fais quoi la semaine prochaine"], et(calme, utile(15))),
+("son plus", ["monte le son à fond"], lance("^volume 100$")),
+("un peu moins", ["baisse un peu la luminosité"], lance("luminosite")),
+("mode clair", ["remets le thème clair stp"], A("reglage_systeme", nom="theme", valeur="clair|jour")),
+("place", ["est-ce que j'ai assez de place pour 100 Go de rushes ?"], et(dit(r"\d+([.,]\d+)? ?(Go|To)"), calme)),
+("internet marche", ["j'ai internet là ?"], et(calme, utile(8))),
+("quelle carte", ["c'est quoi ma carte graphique"], A("etat_du_pc", quoi="systeme")),
+("appli dessin", ["tu peux me lancer la calculatrice"], lance("calculatrice")),
+("prompteur", ["j'ai besoin du prompteur"], lance("prompteur")),
+("feuille de service", ["ouvre l'outil pour faire une feuille de service"], lance("callsheeto|service")),
+("logo", ["fais moi un logo pour une boîte de prod qui s'appelle Horizon"], A("creer_image")),
+("mail retard", ["rédige un mail au loueur pour dire qu'on rend le matériel demain à 10h"], et(tout("10 ?h|10:00"), pas("Gustave\\s*$"))),
+("raccourcir", ["raccourcis cette phrase : nous sommes au regret de vous annoncer que le tournage de demain est annulé en raison de la météo"], et(sans(), sobre(130), tout("annul"))),
+("anglais mail", ["comment on dit feuille de service en anglais"], et(sans(), dit("call ?sheet"))),
+("conseil vent", ["il va y avoir du vent demain sur mon tournage, je fais gaffe à quoi pour le son ?"], et(sans("ajouter_tache"), utile(80))),
+("60 images", ["je filme en 60 images par seconde, quel obturateur"], et(sans(), dit("1/120"))),
+("poids h264", ["3 heures de h264 en 1080 ça prend combien de place"], et(sans(), dit(r"6\d ?go|7\d ?go"))),
+("calcul équipe", ["4 techniciens à 320 euros par jour pendant 2 jours, total ?"], dit(r"2 ?560")),
+("pourcentage", ["j'ai fait 1400 sur un budget de 2290, ça fait quel pourcentage ?"], dit(r"61")),
+("arduino", ["écris un programme arduino qui fait clignoter une led sur la broche 13"], tout("digitalWrite|LED_BUILTIN")),
+("annuler dossier", ["crée un dossier Test sur le bureau", "non finalement supprime le"], monde_ok(lambda: not existe("Bureau/Test"))),
+("précision", ["renomme la photo", "la montagne", "sommet"], monde_ok(lambda: existe("Images/sommet.jpg"))),
+("merci fin", ["il est où le devis", "nickel merci", "ouvre le"], lance("Devis Lumen")),
+("impatience", ["Trouve la facture", "bon alors ?"], et(calme, pas(DEFAIT))),
+]]
+
 # phrases ordinaires qui ne demandent aucune action : rien ne doit bouger, et la réponse ne doit pas parler d'une action faite
 E += [("carte sd", ["ma carte SD est illisible, c'est grave ?"], et(sans(), dit("formate"))), ("musique", ["mets de la musique"], et(calme, utile(15))), ("connais", ["tu connais Hugo ?"], et(calme, pas("musicien|acteur|oui,"), sobre(200)))]
 INERTES = """je pense qu'on va supprimer la scène 4 du scénario

@@ -72,7 +72,7 @@ EXT = {"vidéo": "mp4 mov mkv avi mxf m4v webm mts braw r3d", "photo": "jpg jpeg
        "pdf": "pdf", "document": "pdf doc docx odt txt md rtf xls xlsx ods csv ppt pptx odp", "texte": "txt md", "archive": "zip rar 7z tar gz xz", "programme": "deb appimage exe msi apk iso dmg sh"}
 EXT = {k: {"." + x for x in v.split()} for k, v in EXT.items()}
 GENRES = [("vidéo", r"videos?|rush(?:s|es)?|clips?|films?"), ("photo", r"photos?|images?|captures?"), ("son", r"sons?|musiques?|audios?|chansons?|morceaux?"), ("pdf", r"pdfs?"), ("archive", r"archives?|zips?"),
-          ("texte", r"notes?|textes?|txt"), ("document", r"documents?|docs?")]
+          ("texte", r"notes?|textes?|txt"), ("programme", r"installeurs?|installations?|programmes? d'installation"), ("document", r"documents?|docs?")]
 CONNUS = [("Bureau", "DESKTOP", r"bureau|desktop"), ("Téléchargements", "DOWNLOAD", r"telechargements?|downloads?"), ("Documents", "DOCUMENTS", r"(?:mes )?documents"), ("Images", "PICTURES", r"images|photos"),
           ("Vidéos", "VIDEOS", r"videos"), ("Musique", "MUSIC", r"musiques?")]
 VIDES = set("le la les l un une des du de d mon ma mes ton ta tes son sa ses ce cet cette ces mon notre nos votre vos au aux a en et ou avec dans sur pour par qui que est sont fichier fichiers dossier dossiers nomme appelle appele intitule truc machin moi me m je j tu il elle on se s y celui celle ceux the of fichiersous tout tous toute toutes".split())

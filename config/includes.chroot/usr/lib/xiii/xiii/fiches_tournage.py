@@ -223,11 +223,18 @@ def poids(p):
     nom = NOMS.get(c) or c.upper().replace("PRORES", "ProRes").replace("PROXY", "Proxy").replace("DNXHR", "DNxHR").replace("DNXHD", "DNxHD").replace("H265", "H.265").replace("H264", "H.264")
     return "Environ **%s** pour %s de %s en %s à %d i/s (%d Mb/s).%s" % ("%.1f To" % (go / 1000) if go >= 1000 else "%d Go" % round(go), "%d heure%s" % (n, "s" if n > 1 else "") if n >= 1 else "%d minutes" % round(n * 60), nom, "UHD" if uhd else "Full HD", i, d, "" if "h26" not in c and "h.26" not in c and c != "hevc" else " C'est un débit courant, vérifie celui de ta caméra.")
 
+ANGLAIS = {"feuille de service": "call sheet", "perchman|perchiste": "boom operator", "perche": "boom pole", "chef operateur|directeur de la photo(?:graphie)?": "director of photography (DP)", "cadreur|cadreuse": "camera operator", "realisateur|realisatrice": "director", "scripte|script": "script supervisor",
+           "etalonnage": "color grading", "montage": "editing", "monteur|monteuse": "editor", "plan de travail": "shooting schedule", "decoupage(?: technique)?": "shot list", "reperages?": "location scouting", "tournage": "shoot", "prise": "take", "gros plan": "close-up", "plan large": "wide shot", "plan taille": "medium shot", "raccord": "continuity",
+           "clap": "clapperboard", "trepied|pied": "tripod", "contre-?jour": "backlight", "ingenieur du son|ingenieur son": "sound engineer", "conducteur": "rundown", "regie": "control room", "regisseur": "location manager", "melangeur": "switcher", "devis": "quote", "cachet": "fee", "droit a l'image|autorisation de droit a l'image": "image release form"}
+def en_anglais(p):
+    m = re.search(r"(?:comment (?:on dit|dit-on|tu dis|se dit)|c'est quoi|traduction de|traduis)\s+(?:l'|le |la |les |un |une |du |de |« ?|\"|:)*(.{2,40}?)(?: ?»|\")? en anglais", p)
+    v = m and next((v for k, v in ANGLAIS.items() if re.fullmatch(k, m.group(1).strip())), None); return "On dit **%s**." % v if v else None
+
 CONSEIL = re.compile(r"\b(?:comment|quels?|quelles?|pourquoi|c'est quoi|qu'est-ce qu|explique\w*|conseils?|astuces?|difference|regle\w*|combien|faut|mieux|ou|parle|filmer|rappelle|aide|grave|solution|probleme|tient pas|trop sombre|trop clair|illisible)\b")
 def fiche(question, suite=""):
     """Réponse sûre à une question de tournage, ou None. suite : le sujet dont on vient de parler."""
     p = plat(question)
-    if mot(p): return mot(p)
+    if en_anglais(p) or mot(p): return en_anglais(p) or mot(p)
     if re.search(r"\b(?:coute|coutent|prix|achete\w*|loue\w*|marque|budget)\b", p): return None
     if not CONSEIL.search(p) and not suite and len(p.split()) > 3: return None
     r = poids(p)
