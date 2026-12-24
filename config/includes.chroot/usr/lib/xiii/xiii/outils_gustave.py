@@ -92,6 +92,9 @@ def o_recuperer(chemins):
             if m and unquote(m.group(1)) == c and os.path.exists(f) and not os.path.exists(c): os.makedirs(os.path.dirname(c), exist_ok=True); shutil.move(f, c); os.remove(i); n += 1; break
     return "%d récupéré" % n if n == len(chemins) else "Erreur : je n'ai retrouvé que %d fichiers sur %d dans la corbeille" % (n, len(chemins)) if n else "Erreur : je ne le retrouve pas dans la corbeille"
 
+def o_vider_corbeille():
+    r = subprocess.run(["gio", "trash", "--empty"], capture_output=True, text=True); return "Corbeille vidée" if r.returncode == 0 else "Échec : " + r.stderr.strip()
+
 def o_creer_dossier(dossier):
     d = chemin(dossier)
     if "/" in dossier and not os.path.isdir(os.path.dirname(d)): d = os.path.join(existant(os.path.dirname(dossier), True), os.path.basename(d))
@@ -126,7 +129,7 @@ def applis():
     for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications")):
         for f in sorted(glob.glob(d + "/*.desktop")):
             t = open(f, errors="ignore").read(); v = lambda k: (re.search(r"^%s=(.+)$" % k, t, re.M) or [0, ""])[1]
-            L[os.path.basename(f)[:-8]] = (os.path.basename(f)[:-8], v("Name") or os.path.basename(f)[:-8], v("Comment") + " " + v("Keywords").replace(";", " "))
+            L[os.path.basename(f)[:-8]] = (os.path.basename(f)[:-8], v("Name") or os.path.basename(f)[:-8], v("Comment") + " | " + v("Keywords").replace(";", " "))
     return list(L.values())
 
 def o_appli(nom):
@@ -323,6 +326,7 @@ def CHOIX(*v): return {"type": "string", "enum": list(v)}
 
 # (nom, description, paramètres, à confirmer, fonction). « chaque » = accord redemandé même après « Ne plus demander ». Descriptions courtes : le modèle les relit à chaque démarrage, et un vieux PC lit lentement.
 OUTILS = [
+    ("vider_corbeille", "Vide la corbeille, définitivement.", P_(), "chaque", o_vider_corbeille),
     ("lister_dossier", "Contenu d'un dossier.", P_("dossier", dossier="string"), False, o_lister),
     ("lire_fichier", "Lit un fichier texte.", P_("fichier", fichier="string"), False, o_lire),
     ("chercher_fichiers", "Cherche des fichiers dans un dossier et ses sous-dossiers : un nom approximatif ou un motif (*.pdf).", P_("motif", dossier="string", motif="string"), False, o_chercher),
@@ -371,7 +375,7 @@ def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
     return {"ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
-            "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
+            "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),

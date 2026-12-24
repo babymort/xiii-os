@@ -163,6 +163,11 @@ Vérifie les règles à jour sur le site de la DGAC, elles changent."""),
 - Un diaph se rattrape bien, deux avec du bruit, trois seulement en RAW ou en log.
 - Ajoute une réduction de bruit légère avant l'étalonnage, et garde un peu de noir vrai pour ne pas voiler l'image.
 - La prochaine fois : contrôle à l'histogramme ou au zébra, pas à l'écran, qui trompe en plein soleil."""),
+(r"(?:interview\w*|personne|sujet|visage).*(?:dans (?:l'image|le cadre)|cadre\w*|place\w*)|regle des tiers|composition|comment cadrer", """**Cadrer une interview :**
+- Place les yeux sur la ligne du tiers supérieur, et la personne sur le tiers gauche ou droit, jamais pile au milieu si elle ne regarde pas la caméra.
+- Laisse de l'air du côté où elle regarde. L'intervieweur s'assoit juste à côté de l'objectif, à la même hauteur.
+- Caméra à hauteur des yeux. Un peu d'air au-dessus de la tête, pas trop.
+- Regard caméra (message, présentation) : là, centre-la."""),
 (r"checklist|on tourne demain|check-?list|(?:rien|ne pas) oublier|veille (?:de|du) tournage", """**La veille d'un tournage :**
 - Batteries chargées et cartes formatées dans la caméra, après double sauvegarde.
 - Date, timecode, cadence et profil identiques sur toutes les caméras.
