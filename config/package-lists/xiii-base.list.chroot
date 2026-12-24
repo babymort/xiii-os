@@ -23,6 +23,7 @@ wpasupplicant
 nano
 curl
 git
+python3-venv
 ca-certificates
 htop
 #if ARCHITECTURES amd64

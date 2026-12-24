@@ -718,7 +718,7 @@ class Fichiers(Gtk.Application):
 
     def menu_fichiers(self, L):
         try: return grouper(self._menu_fichiers(L), [("app-window", "Ouvrir avec", ("Ouvrir avec ",)), ("send", "Envoyer", ("Envoyer ",)),
-            ("wand-sparkles", "Convertir et modifier", ("Convertir", "Redimensionner", "Agrandir par", "Créer un petit film", "Annoter", "Fusionner", "Résumer", "Compresser", "Lire en vignette", "Transcrire")),
+            ("wand-sparkles", "Convertir et modifier", ("Convertir", "Redimensionner", "Agrandir par", "Créer un petit film", "Annoter", "Fusionner", "Résumer", "Compresser", "Lire en vignette", "Transcrire", "Séparer")),
             ("ellipsis", "Plus", ("Copier le chemin", "Ouvrir dans le terminal", "Étiquette", "Versions"))])
         except Exception as ex:           # le clic droit ne doit jamais rester sans menu : version réduite + journal
             import traceback
@@ -781,7 +781,7 @@ class Fichiers(Gtk.Application):
             items += [("picture-in-picture", "Lire en vignette flottante", lambda: S.detacher(["xiii-outil", "pip", p]))]
         VID, SON = r"\.(mp4|mkv|mov|webm|avi|m4v|mxf|mts)$", r"\.(wav|mp3|m4a|flac|ogg|opus|aac)$"
         if 2 <= len(L) <= 4 and all(re.search(VID, q, re.I) for q in L): items += [("columns-2", "Comparer côte à côte", lambda: S.detacher(["xiii-rushes", "--comparer"] + L))]
-        if all(re.search(VID, q, re.I) or re.search(SON, q, re.I) for q in L): items += [("captions", "Transcrire (texte et sous-titres)", lambda: S.detacher(["xiii-rushes", "--transcrire"] + L))]
+        if all(re.search(VID, q, re.I) or re.search(SON, q, re.I) for q in L): items += [("captions", "Transcrire (texte et sous-titres)", lambda: S.detacher(["xiii-rushes", "--transcrire"] + L)), ("mic-vocal", "Séparer voix et musique…", lambda: S.detacher(["xiii-separer"] + L))]
         if len(L) == 1 and os.path.isfile(p): items += [("history", "Versions du fichier…", lambda: S.detacher(["xiii-versions", p]))]
         if len(L) == 1 and os.path.isdir(p) and os.path.dirname(os.path.realpath(p)) == os.path.realpath(os.path.expanduser("~/XIII")): items += [("archive", "Archiver le projet…", lambda: S.detacher(["xiii-archivage", os.path.basename(p)]))]
         items += [("tag", "Étiquette de couleur…", lambda: self.menu_etiquette(L))]

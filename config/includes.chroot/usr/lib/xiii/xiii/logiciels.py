@@ -110,6 +110,10 @@ def installe(src):
             return v in suivi() or any(nom in p.lower() for p in os.listdir("/usr/share/applications") if not p.startswith("xiii-pack-"))      # pas les raccourcis du pack
         if src == "plexserver": return os.path.exists("/usr/lib/plexmediaserver")
         if src == "steam": return bool(shutil.which("steam"))
+        if src == "droidcam": return bool(shutil.which("droidcam"))
+        if src == "satellite": 
+            from .blackmagic import satellite_bin
+            return bool(satellite_bin())
         if src == "companion":
             from .blackmagic import companion_bin
             return bool(companion_bin())
@@ -147,6 +151,8 @@ def _installer(src, progres):
             m = re.search(r"(\d+)%", l)
             if m: progres("Installation : %s %%" % m.group(1))
         if p.wait(): raise RuntimeError("installation impossible (connexion Internet ?)")
+        # Kando refuse les bureaux qu'il ne connaît pas ; son mode « niri » n'emploie que des protocoles que labwc comprend aussi
+        if v == "menu.kando.Kando": subprocess.run(["flatpak", "override", "--user", "--env=XDG_CURRENT_DESKTOP=niri", v])
     elif t == "github":
         from .store_github import installer as gh
         gh(v, lambda f, txt: progres(txt))
@@ -158,6 +164,12 @@ def _installer(src, progres):
     elif t == "conteneur":
         from . import conteneurs
         conteneurs.installer(v, progres)
+    elif src == "droidcam":
+        from .miroir import installer_droidcam
+        installer_droidcam(progres)
+    elif src == "satellite":
+        from .blackmagic import installer_satellite
+        installer_satellite(progres)
     elif src == "companion":
         from .blackmagic import installer_companion
         installer_companion(lambda f, t: progres(t))
@@ -179,6 +191,10 @@ def retirer(src):
     if t == "flatpak": return subprocess.run(["flatpak", "uninstall", "--user", "-y", "--noninteractive", v]).returncode == 0 or subprocess.run(["pkexec", "flatpak", "uninstall", "-y", v]).returncode == 0
     if t == "deb": return subprocess.run(["pkexec", "apt-get", "remove", "-y", v.split("|")[1]]).returncode == 0
     if src == "plexserver": return subprocess.run(["pkexec", "apt-get", "remove", "-y", "plexmediaserver"]).returncode == 0
+    if src == "satellite":
+        from .blackmagic import SATELLITE
+        shutil.rmtree(SATELLITE, ignore_errors=True); return True
+    if src == "droidcam": return subprocess.run(["pkexec", "rm", "-f", "/usr/local/bin/droidcam", "/usr/local/bin/droidcam-cli"]).returncode == 0
     if t == "conteneur":
         from . import conteneurs
         return conteneurs.retirer(v)
@@ -191,7 +207,10 @@ def retirer(src):
 def lancer(src, cmd):
     t, _, v = src.partition(":")
     if t == "web": S.detacher(["xdg-open", v]); return
-    if t == "flatpak": S.detacher(["flatpak", "run", v]); return
+    if src == "satellite":
+        from .blackmagic import satellite_bin
+        S.detacher([satellite_bin()]); return
+    if t == "flatpak": S.detacher(["flatpak", "run", v] + (cmd or "").split()); return
     if t == "conteneur":
         from . import conteneurs
         import threading; threading.Thread(target=conteneurs.lancer, args=(v,), daemon=True).start(); return
@@ -340,7 +359,7 @@ class Centre(Gtk.Application):
         bn.set_tooltip_text("Fiche détaillée : captures, taille, version")
         if not src.startswith(("web:", "inclus")) and src not in ("steam", "companion", "plexserver"): bn.connect("clicked", lambda *_: self.fiche(nom, desc, src, cmd, ic))
         col.append(bn)
-        orig = {"apt": "Debian", "flatpak": "Flathub", "github": "GitHub", "web": "Site web", "deb": "Éditeur", "inclus": "OS XIII", "plexserver": "Plex", "steam": "Valve", "companion": "Bitfocus"}.get(src.split(":")[0], "OS XIII")
+        orig = {"apt": "Debian", "flatpak": "Flathub", "github": "GitHub", "web": "Site web", "deb": "Éditeur", "inclus": "OS XIII", "plexserver": "Plex", "steam": "Valve", "companion": "Bitfocus", "satellite": "Bitfocus", "droidcam": "GitHub", "conteneur": "Conteneur"}.get(src.split(":")[0], "OS XIII")
         col.append(label(orig + (" · %s installations ce mois-ci" % format(popularite, ",").replace(",", " ") if isinstance(popularite, int) and src.startswith("flatpak") else
                                  " · ★ %s" % popularite if isinstance(popularite, int) else ""), "petit", "attenue")); h.append(col)
         zone = boite(False, 6, valign=Gtk.Align.CENTER); h.append(zone); c.append(h)

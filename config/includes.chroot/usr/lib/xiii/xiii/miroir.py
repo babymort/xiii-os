@@ -15,6 +15,24 @@ WEBCAM = "/dev/video42"
 LABEL = "Téléphone XIII"
 
 
+# caméra virtuelle /dev/video42, partagée par le miroir (Android) et DroidCam (iPhone, Android)
+PREPARER_WEBCAM = ("modprobe v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1 2>/dev/null || { export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; "
+       "apt-get install -y v4l2loopback-dkms linux-headers-$(uname -r) && modprobe v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1; }; "
+       "echo v4l2loopback > /etc/modules-load.d/xiii-webcam.conf; echo \"options v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1\" > /etc/modprobe.d/xiii-webcam.conf") % (LABEL, LABEL, LABEL)
+DROIDCAM = "https://github.com/dev47apps/droidcam-linux-client/releases/download/v2.2.0/droidcam_2.2.0.zip"
+
+def installer_droidcam(progres=lambda t: None):
+    """Client DroidCam (dev47apps, GPL) : deux programmes à poser, sans paquet Debian."""
+    import tempfile, zipfile
+    from . import config
+    with tempfile.TemporaryDirectory() as d:
+        progres("Téléchargement…"); zipfile.ZipFile(config.telecharger(DROIDCAM, d + "/d.zip")).extractall(d)
+        progres("Installation (mot de passe administrateur)…")
+        r = subprocess.run(["pkexec", "sh", "-c", "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y libgtk-3-0t64 libayatana-appindicator3-1 libusbmuxd-2.0-7 usbmuxd adb; "
+                            "install -m 755 \"$0/droidcam\" \"$0/droidcam-cli\" /usr/local/bin/ && { " + PREPARER_WEBCAM + "; }", d], capture_output=True, text=True)
+    if r.returncode or not webcam_prete(): raise RuntimeError(((r.stderr or "").strip().splitlines() or ["installation annulée"])[-1][:160] if r.returncode else "caméra virtuelle impossible à préparer (redémarrez le PC)")
+
+
 def appareils():
     """[(série, modèle)] des téléphones vus par adb (autorisés)."""
     if not shutil.which("adb"): return []
@@ -93,13 +111,10 @@ class Miroir(Gtk.Application):
     def webcam(self, serie):
         if not webcam_prete():
             self.l.set_text("Préparation de la webcam virtuelle (une fois, mot de passe administrateur)…")
-            cmd = ("modprobe v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1 2>/dev/null || { export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; "
-                   "apt-get install -y v4l2loopback-dkms linux-headers-$(uname -r) && modprobe v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1; }; "
-                   "echo v4l2loopback > /etc/modules-load.d/xiii-webcam.conf; echo \"options v4l2loopback devices=1 video_nr=42 card_label='%s' exclusive_caps=1\" > /etc/modprobe.d/xiii-webcam.conf") % (LABEL, LABEL, LABEL)
             def fini(r):
                 if webcam_prete(): self.webcam(serie)
                 else: self.l.set_text("Webcam virtuelle impossible à préparer (connexion Internet ? noyau ?).")
-            S.en_fond(lambda: subprocess.run(["pkexec", "sh", "-c", cmd]).returncode, fini); return
+            S.en_fond(lambda: subprocess.run(["pkexec", "sh", "-c", PREPARER_WEBCAM]).returncode, fini); return
         self.lancer(serie, ["--video-source=camera", "--camera-facing=back", "--no-audio", "--v4l2-sink=" + WEBCAM, "--no-video-playback"])
         self.l.set_text("La caméra du téléphone est la webcam « %s » : choisissez-la dans OBS, Firefox, Meet, Teams… Fermez cette fenêtre pour arrêter." % LABEL)
 

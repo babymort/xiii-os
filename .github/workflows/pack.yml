@@ -18,30 +18,34 @@ jobs:
       - name: Toutes les sources
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: python3 outils/verif-pack.py
-      - name: Repérage
+      - name: Paquets hors Debian (installation réelle)
         if: always()
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
-        run: |
-          cat > /tmp/rep.py <<'EOF'
-          import os,sys,json,urllib.request,urllib.parse,subprocess
-          def g(u,**h):
-              return urllib.request.urlopen(urllib.request.Request(u,headers=dict({"User-Agent":"OS-XIII"},**h)),timeout=40).read()
-          def L(r):
-              try: return json.loads(g("https://api.github.com/repos/%s/releases?per_page=6"%r,Authorization="Bearer "+os.environ["GITHUB_TOKEN"]))
-              except Exception as e: print("  ",r,e); return []
-          for r in ("dev47apps/droidcam","dev47apps/droidcam-linux-client","dev47apps/droidcam-obs-plugin","royshil/obs-backgroundremoval","occ-ai/obs-backgroundremoval","bitfocus/companion-satellite","feschber/lan-mouse","gyroflow/gyroflow","linuxmint/warpinator","nwg-piotr/nwg-dock"):
-              print("==",r)
-              for d in L(r)[:4]: print("  ",d["tag_name"],d["published_at"][:10],d["prerelease"],[a["name"] for a in d["assets"] if not any(x in a["name"].lower() for x in ("windows","mac",".exe",".pkg","dmg","sha256",".msi"))][:14])
-          for q in ("lan mouse","gyroflow","warpinator","droidcam","nwg"):
-              try:
-                  d=json.loads(g("https://flathub.org/api/v2/search",)) if 0 else json.load(urllib.request.urlopen(urllib.request.Request("https://flathub.org/api/v2/search",data=json.dumps({"query":q,"filters":[]}).encode(),headers={"Content-Type":"application/json","User-Agent":"OS-XIII"}),timeout=40))
-                  print("flathub",q,[h["app_id"] for h in d["hits"][:5]])
-              except Exception as e: print("flathub",q,e)
-          for v in ("2.1.2","2.1.3","2.1.4","2.2.0"):
-              try: r=urllib.request.urlopen(urllib.request.Request("https://files.dev47apps.net/linux/droidcam_%s.zip"%v,headers={"User-Agent":"OS-XIII"}),timeout=30); print("droidcam",v,r.status,r.headers.get("Content-Length"))
-              except Exception as e: print("droidcam",v,e)
-          EOF
-          python3 /tmp/rep.py
-          for v in 1.1.13 1.2.2 1.3.6 1.3.7 1.4.2 1.4.3; do echo "== fond OBS $v"; ok=; for n in obs-backgroundremoval-$v-x86_64-linux-gnu.deb obs-backgroundremoval_${v}_amd64.deb; do curl -fsSL -o /tmp/f.deb "https://github.com/royshil/obs-backgroundremoval/releases/download/$v/$n" && ok=$n && break; done; [ "$ok" ] || { echo absent; continue; }
-            echo $ok; dpkg -I /tmp/f.deb | grep -i "package\|depends"; if apt-get install -y -qq --no-install-recommends /tmp/f.deb >/tmp/l 2>&1; then echo installé; for l in $(dpkg -L obs-backgroundremoval | grep "\.so"); do ldd $l | grep "not found" || echo "$l liens OK"; done; apt-get remove -y -qq obs-backgroundremoval >/dev/null 2>&1; else tail -4 /tmp/l; fi; done
-          true
+        run: python3 outils/verif-pack.py --installer
+  separer:          # Demucs pour de vrai : installation puis séparation d'un son de synthèse
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      - run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-venv ffmpeg >/dev/null
+      - uses: actions/checkout@v5
+      - run: |
+          ffmpeg -v error -f lavfi -i "sine=440:d=12" -f lavfi -i "anoisesrc=d=12:a=0.1" -filter_complex amix -y "/tmp/essai son.mov" -c:a pcm_s16le
+          time PYTHONPATH=config/includes.chroot/usr/lib/xiii python3 -c 'from xiii.separer import main; main()' --cli "/tmp/essai son.mov"
+          ls -la /tmp/*.wav; test $(ls "/tmp/essai son (voix).wav" "/tmp/essai son (sans voix).wav" | wc -l) = 2
+          du -sh ~/.local/share/xiii/demucs
+  conteneurs:       # chaque service neuf démarre avec la commande exacte d'OS XIII et répond à son adresse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq podman python3-gi >/dev/null; mkdir -p ~/Vidéos
+          cd config/includes.chroot/usr/lib/xiii
+          KO=; for c in excalidraw jellyfin openwebui; do
+            /usr/bin/python3 -c "import sys; from xiii.conteneurs import *; print(*commande_run(sys.argv[1], SERVICES[sys.argv[1]]), sep=chr(10))" $c > /tmp/cmd; mapfile -t A < /tmp/cmd; sudo "${A[@]}" >/dev/null 2>/tmp/err || cat /tmp/err
+            u=$(/usr/bin/python3 -c "import sys; from xiii.conteneurs import SERVICES; print(SERVICES[sys.argv[1]]['url'])" $c)
+            for i in $(seq 60); do s=$(curl -sL -o /tmp/p -w '%{http_code}' $u || true); [ "$s" = 200 ] && break; sleep 3; done
+            echo "$c : $s après $((i*3)) s, titre $(grep -o '<title>[^<]*' /tmp/p | head -1)"; [ "$s" = 200 ] || { sudo podman logs xiii-$c | tail -20; KO=1; }
+            sudo podman rm -f xiii-$c >/dev/null; sudo podman system prune -af >/dev/null
+          done; [ -z "$KO" ]

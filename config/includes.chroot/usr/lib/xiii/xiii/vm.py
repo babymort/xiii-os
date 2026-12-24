@@ -103,8 +103,41 @@ class VM(Gtk.Application):
             S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Windows 11 est prêt : cliquez sur « Démarrer »."), self.rendu()))
         b = bouton("Créer Windows 11", "plus", "pilule", rappel=creer); b.set_halign(Gtk.Align.START); b.set_sensitive(d["quickemu"] and d["virt"]); c2.append(b)
         self.v.append(pb); self.v.append(e)
+        self.winapps(d)
         self.v.append(label("Conseil : essayez d'abord le double-clic sur le .exe (Wine, plus léger). La machine virtuelle sert pour ce qui refuse de fonctionner autrement. "
                             "Les cartes d'acquisition et les périphériques USB spéciaux peuvent être transmis à Windows depuis le menu de la fenêtre.", "petit", "attenue", wrap=True, margin_top=8))
+
+    def winapps(self, d):
+        """Second Windows, sans fenêtre à lui : ses applis s'ouvrent une par une au milieu des autres."""
+        from . import winapps as W
+        c = boite(True, 6, "carte", margin_top=8); self.v.append(c)
+        c.append(label("Applis Windows dans leurs propres fenêtres (WinApps)", "gras"))
+        c.append(label("Word, Excel ou Photoshop s'ouvrent depuis le menu XIII, chacun dans sa fenêtre. Ce Windows est distinct de la machine ci-dessus : 64 Go de disque au plus, "
+                       "la moitié de la mémoire (8 Go au plus) tant qu'il est allumé, et sa propre licence. Il voit votre dossier personnel, pour ouvrir vos fichiers.", "petit", "attenue", wrap=True))
+        etat = label("", "petit", "attenue", wrap=True); r = boite(False, 8); c.append(r); c.append(etat)
+        def faire(attente, f, dit):
+            def go():
+                r.set_sensitive(False); etat.set_text(attente)
+                S.en_fond(f, lambda x: (self.rendu() if dit is None and x is True else (r.set_sensitive(True), etat.set_text("Échec : %s." % x if isinstance(x, Exception) else dit(x) if dit else "Annulé, rien n'a changé."))))
+            return go
+        if not W.installe():
+            def poser(): W.installer(d["ram_go"], lambda t: GLib.idle_add(etat.set_text, t)); S.detacher(["xdg-open", W.ECRAN]); return True
+            b = bouton("Installer", "download", "pilule", rappel=faire("Préparation…", poser, None)); b.set_sensitive(d["virt"] and d["ram_go"] >= 7.5 and d["libre_go"] >= 40); r.append(b)
+            if not b.get_sensitive(): etat.set_text("Il faut la virtualisation, 8 Go de mémoire et 40 Go libres.")
+            return
+        if W.allume():
+            r.append(bouton("Ajouter ses applis au menu", "plus", "pilule", rappel=faire("Recherche des logiciels installés dans Windows…", W.ajouter_applis,
+                            lambda L: "%d raccourci%s dans le menu : %s" % (len(L), "s" if len(L) > 1 else "", ", ".join(L)))))
+            r.append(bouton("Voir son écran", "monitor", "fantome", rappel=lambda: S.detacher(["xdg-open", W.ECRAN])))
+            r.append(bouton("Éteindre", "power", "fantome", rappel=faire("Arrêt de Windows…", W.arreter, None)))
+            etat.set_text("Allumé. La première installation prend une demi-heure environ : attendez de voir le bureau de Windows avant d'ajouter ses applis.")
+        else:
+            r.append(bouton("Allumer", "play", "pilule", rappel=faire("Démarrage…", W.demarrer, None)))
+            L = W.applis(); etat.set_text("Éteint." + (" Allumez-le avant d'ouvrir %s." % ", ".join(L[:4]) if L else ""))
+        def oter():
+            q = Gtk.AlertDialog(message="Supprimer ce Windows ?", detail="Ses logiciels et les fichiers gardés sur son disque seront effacés définitivement. Votre dossier personnel ne bouge pas.", buttons=["Annuler", "Supprimer"], cancel_button=0)
+            q.choose(self.win, None, lambda q_, res: faire("Suppression…", W.supprimer, None)() if q_.choose_finish(res) == 1 else None)
+        r.append(bouton(None, "trash-2", "plat", tip="Supprimer ce Windows", rappel=oter))
 
     def supprimer(self, f):
         nom = os.path.basename(f)[:-5]

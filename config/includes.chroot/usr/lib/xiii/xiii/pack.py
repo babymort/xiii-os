@@ -26,13 +26,17 @@ PACK = [
      ["subtitleedit", "subtitle-edit", "subtitleeditor"], "#4a90d9", "captions"),
     ("companion", "Bitfocus Companion", "Stream Deck et boutons de régie (ATEM, vMix, OBS…)", "companion", "xiii-blackmagic", "AudioVideo;",
      ["companion", "bitfocus-companion"], "#d50215", "layout-grid"),
+    ("fondobs", "Fond virtuel pour OBS", "Retirer ou flouter l'arrière-plan dans OBS, sans fond vert", "deb:https://github.com/royshil/obs-backgroundremoval/releases/download/1.3.7/obs-backgroundremoval-1.3.7-x86_64-linux-gnu.deb|obs-backgroundremoval", "obs", "AudioVideo;",
+     ["obs-backgroundremoval"], "#3b6ea5", "person-standing"),
+    ("droidcam", "DroidCam", "iPhone ou Android en webcam, par le Wi-Fi ou le câble (appli DroidCam sur le téléphone)", "droidcam", "droidcam -dev=/dev/video42", "AudioVideo;Video;",
+     ["droidcam"], "#4caf50", "webcam"),
     ("distroav", "NDI pour OBS (DistroAV)", "Sources et sorties NDI dans OBS Studio", "github:DistroAV/DistroAV", "obs", "AudioVideo;",
      ["distroav", "ndi"], "#6b2bd9", "cast"),
     ("sunshine", "Sunshine", "Diffuser ce PC vers Moonlight (jeux, bureau à distance)", "github:LizardByte/Sunshine", "sunshine", "Network;RemoteAccess;",
      ["sunshine", "dev.lizardbyte.app.Sunshine"], "#f4a71d", "sun"),
     ("rustdesk", "RustDesk", "Assistance et bureau à distance par Internet (comme TeamViewer)", "flatpak:com.rustdesk.RustDesk", None, "Network;RemoteAccess;",
      ["com.rustdesk.RustDesk", "rustdesk"], "#024eff", "life-buoy"),
-    ("lanmouse", "Lan Mouse", "Une souris et un clavier pour plusieurs ordinateurs (Windows, macOS, Linux), par le réseau", "flatpak:de.feschber.LanMouse", None, "Network;Utility;",
+    ("lanmouse", "Lan Mouse", "Une souris et un clavier pour plusieurs ordinateurs (Windows, macOS, Linux), par le réseau", "github:feschber/lan-mouse", None, "Network;Utility;",
      ["de.feschber.LanMouse", "lan-mouse"], "#3b82f6", "mouse-pointer-2"),
     ("localsend", "LocalSend", "Envoyer des fichiers entre téléphones et PC du même réseau", "github:localsend/localsend", "localsend_app", "Network;FileTransfer;",
      ["localsend", "org.localsend.localsend_app", "localsend_app"], "#008080", "share-2"),
@@ -52,7 +56,7 @@ PACK = [
      ["org.upscayl.Upscayl", "upscayl"], "#6f3cff", "image-up"),
     ("thunderbird", "Thunderbird", "Courriel, agenda et contacts", "apt:thunderbird thunderbird-l10n-fr", "thunderbird", "Network;Email;",
      ["thunderbird", "org.mozilla.Thunderbird"], "#0a84ff", "mail"),
-    ("gyroflow", "Gyroflow", "Stabiliser les rushes avec les données gyroscopiques de la caméra", "flatpak:xyz.gyroflow", None, "AudioVideo;Video;",
+    ("gyroflow", "Gyroflow", "Stabiliser les rushes avec les données gyroscopiques de la caméra", "github:gyroflow/gyroflow", None, "AudioVideo;Video;",
      ["xyz.gyroflow", "gyroflow"], "#1c9bd7", "move-3d"),
     ("buzz", "Buzz (Whisper)", "Transcrire et sous-titrer audio et vidéo, hors ligne (Whisper)", "flatpak:io.github.chidiwilliams.Buzz", None, "AudioVideo;Audio;",
      ["io.github.chidiwilliams.Buzz", "buzz"], "#4b3f9e", "captions"),
@@ -102,14 +106,12 @@ PACK = [
      ["qlcplus"], "#2f5fa7", "lightbulb"),
     ("ardour", "Ardour", "Enregistrement et mixage multipiste du son de captation", "apt:ardour", "ardour", "AudioVideo;Audio;",
      ["ardour", "ardour8"], "#c0392b", "audio-lines"),
-    ("satellite", "Companion Satellite", "Boutons Stream Deck à distance (tablette, autre PC) reliés à Companion", "github:bitfocus/companion-satellite", None, "AudioVideo;",
+    ("satellite", "Companion Satellite", "Boutons Stream Deck à distance (tablette, autre PC) reliés à Companion", "satellite", None, "AudioVideo;",
      ["companion-satellite", "companion"], "#d50215", "layout-grid"),
     ("mediamtx", "Serveur de flux (MediaMTX)", "Recevoir et renvoyer des flux SRT, RTMP, WebRTC pour le direct", "github:bluenviron/mediamtx", "xiii-service-web mediamtx http://127.0.0.1:9997/v3/paths/list", "AudioVideo;Network;",
      ["mediamtx"], "#0f766e", "radio-tower"),
     ("flameshot", "Flameshot", "Capture avec annotations (flèches, flou, texte)", "apt:flameshot", "flameshot gui", "Graphics;",
      ["flameshot", "org.flameshot.Flameshot"], "#c62f3a", "scan"),
-    ("nwgdock", "nwg-dock", "Dock alternatif (pour essayer une autre barre)", "apt:nwg-dock", "nwg-dock", "Utility;",
-     ["nwg-dock"], "#334155", "panel-bottom"),
     ("bleachbit", "BleachBit", "Nettoyer caches, historiques et fichiers temporaires", "apt:bleachbit", "bleachbit", "System;",
      ["bleachbit", "org.bleachbit.BleachBit"], "#c2410c", "brush-cleaning"),
     ("missioncenter", "Mission Center", "Moniteur système détaillé : processeur, carte graphique, disques, réseau", "flatpak:io.missioncenter.MissionCenter", None, "System;Monitor;",
@@ -124,7 +126,7 @@ PACK = [
      ["net.cozic.joplin_desktop", "joplin"], "#1071d3", "notebook-pen"),
     ("kopia", "Kopia", "Sauvegardes chiffrées avec interface (disque, NAS, cloud)", "github:kopia/kopia", None, "System;",
      ["kopia-ui", "kopia"], "#2c3e50", "database-backup"),
-    ("warpinator", "Warpinator", "Transferts entre PC Linux du réseau", "apt:warpinator", "warpinator", "Network;FileTransfer;",
+    ("warpinator", "Warpinator", "Transferts entre PC Linux du réseau", "flatpak:org.x.Warpinator", None, "Network;FileTransfer;",
      ["warpinator", "org.x.Warpinator"], "#3a7d44", "send"),
     ("pinta", "Pinta", "Retouche rapide (calques, recadrage, effets), comme Paint.NET", "flatpak:com.github.PintaProject.Pinta", None, "Graphics;",
      ["com.github.PintaProject.Pinta", "pinta"], "#5b3c88", "paintbrush"),
@@ -148,7 +150,7 @@ PACK = [
      ["io.appflowy.AppFlowy", "appflowy"], "#8427e0", "layout-list"),
     ("calibre", "Calibre", "Bibliothèque de livres numériques, conversion et envoi vers une liseuse", "apt:calibre", "calibre", "Office;",
      ["calibre-gui", "calibre"], "#8b5a2b", "library"),
-    ("kando", "Kando", "Menu en cercle autour de la souris pour lancer applis et raccourcis", "flatpak:menu.kando.Kando", None, "Utility;",
+    ("kando", "Kando", "Menu en cercle autour de la souris pour lancer applis et raccourcis", "flatpak:menu.kando.Kando", "--settings", "Utility;",
      ["menu.kando.Kando", "kando"], "#e0662f", "circle-dot-dashed"),
     ("openwebui", "Open WebUI et Ollama", "Discuter avec des modèles d'IA libres dans le navigateur, tout reste sur ce PC", "conteneur:openwebui", None, "Office;Network;",
      ["open-webui", "openwebui"], "#111111", "bot-message-square"),
@@ -233,7 +235,7 @@ def lancer(src, cmd, fichiers=()):
             S.detacher(["gtk-launch", os.path.basename(e["lanceur"])] + list(fichiers)); return
         if e.get("flatpak_id"):
             S.detacher(["flatpak", "run", e["flatpak_id"]] + list(fichiers)); return
-    if t == "flatpak": S.detacher(["flatpak", "run", v] + list(fichiers)); return
+    if t == "flatpak": S.detacher(["flatpak", "run", v] + (list(fichiers) or (cmd or "").split())); return
     L.lancer(src, cmd)
 
 

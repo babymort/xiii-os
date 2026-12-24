@@ -1253,6 +1253,8 @@ for o2 in "plateau xiii-tally" "plateau xiii-timecode" "plateau xiii-pack-mumble
   else echo "OK        espace $1 › $2 : une seule fenêtre, l'outil dedans (voir espace-dans-$2.png)" >> $R; fi
   pkill -f "from xiii.espaces import"; pkill -f xiii.blackmagic; sleep 0.5
 done
+echo "== Logiciels GitHub validés le 02/12" >> $R
+timeout 100 python3 "${GITHUB_WORKSPACE:-.}/tests/logiciels_github.py" >> $R 2>/out/logiciels-github.log || { echo "PLANTAGE  tests/logiciels_github.py"; tail -8 /out/logiciels-github.log; } >> $R
 echo "== Améliorations de l'existant" >> $R
 timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
 place_facturo() {          # position de la fenêtre FACTURO, lue auprès de labwc-XIII

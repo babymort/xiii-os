@@ -1,6 +1,7 @@
 # OS XIII — services auto-hébergés en conteneurs (Podman, sans Docker Desktop), installés à la demande depuis le Pack conseillé :
 #   Stirling PDF (boîte à outils PDF dans le navigateur), Pi-hole (bloqueur de pubs pour tout le réseau de la maison),
-#   Chatwoot (messagerie clients), Paperless-ngx (archives de documents avec OCR), Immich (photothèque façon Google Photos).
+#   Chatwoot (messagerie clients), Paperless-ngx (archives de documents avec OCR), Immich (photothèque façon Google Photos),
+#   Excalidraw (schémas), Open WebUI avec Ollama (modèles d'IA libres), Jellyfin (films et musiques pour la télé de la maison).
 # Rien ne tourne avant le premier clic ; ensuite le service redémarre avec le PC (podman-restart.service) et s'ouvre dans
 # une fenêtre d'application (Firefox en mode app). Source dans les listes : « conteneur:CLÉ ».
 # Application développée par Matthieu Lamotte.
@@ -16,7 +17,7 @@ SERVICES = {
     "openwebui": {"nom": "Open WebUI", "image": "ghcr.io/open-webui/open-webui:ollama", "ports": ["127.0.0.1:8797:8080"], "url": "http://127.0.0.1:8797",
                   "volumes": ["openwebui:/app/backend/data", "ollama:/root/.ollama"], "env": {"DEFAULT_LOCALE": "fr"}, "secret": "WEBUI_SECRET_KEY", "place": 12},
     # ouvert au réseau : la télé et les téléphones s'y connectent. Vos dossiers y sont en lecture seule.
-    "jellyfin": {"nom": "Jellyfin", "image": "docker.io/jellyfin/jellyfin:latest", "ports": ["8096:8096"], "url": "http://127.0.0.1:8096", "volumes": ["jellyfin-config:/config", "jellyfin-cache:/cache"],
+    "jellyfin": {"nom": "Jellyfin", "image": "docker.io/jellyfin/jellyfin:latest", "reseau": True, "ports": ["8096:8096"], "url": "http://127.0.0.1:8096", "volumes": ["jellyfin-config:/config", "jellyfin-cache:/cache"],
                  "dossiers": ["VIDEOS", "MUSIC", "PICTURES"], "place": 3, "note": "Créez tout de suite le compte administrateur : tant qu'il n'existe pas, n'importe qui sur le réseau peut le créer."},
     "chatwoot": {"nom": "Chatwoot", "compose": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/docker-compose.production.yaml",
                  "env_modele": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/.env.example", "env": ".env", "url": "http://127.0.0.1:3000",
@@ -50,16 +51,26 @@ def installe(cle):
     return bool(shutil.which("podman")) and os.path.exists(os.path.join(MARQUES, cle))
 
 
+def dossiers(s):
+    """Dossiers personnels montrés au service, en lecture seule. Un dossier absent vaut « dossier personnel » chez GLib : on ne donne jamais tout le compte."""
+    from gi.repository import GLib
+    D = [GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + n)) for n in s.get("dossiers", [])]
+    return [d for d in D if d and ":" not in d and os.path.isdir(d) and os.path.realpath(d) != os.path.realpath(os.path.expanduser("~"))]
+
+
 def commande_run(cle, s, mdp=None):
     c = ["podman", "run", "-d", "--name", "xiii-" + cle, "--restart=always"]
     for p in s.get("ports", []): c += ["-p", p]
     for k, v in dict(s.get("env", {}), **({s["mdp"]: mdp} if s.get("mdp") and mdp else {})).items(): c += ["-e", "%s=%s" % (k, v)]
+    if s.get("secret"): c += ["-e", "%s=%s" % (s["secret"], secrets.token_hex(32))]
     for v in s.get("volumes", []): c += ["-v", "xiii-" + v]
+    for d in dossiers(s): c += ["-v", "%s:/media/%s:ro" % (d, os.path.basename(d))]
     return c + [s["image"]]
 
 
 def installer(cle, progres=lambda t: None):
     s = SERVICES[cle]; q = lambda a: "'" + str(a).replace("'", "'\\''") + "'"
+    if (libre := shutil.disk_usage("/var").free / 1e9) < s.get("place", 0): raise RuntimeError("il faut %d Go libres, il en reste %d" % (s["place"], libre))
     progres("Installation de Podman et téléchargement de %s (mot de passe administrateur)…" % s["nom"])
     pre = "command -v podman >/dev/null || (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y podman%s); systemctl enable --now podman-restart.service 2>/dev/null; " % (
         " podman-compose" if "compose" in s else "")
@@ -87,6 +98,7 @@ def installer(cle, progres=lambda t: None):
     if "compose" in s and "@JETON@" in s.get("sed", ""):          # jeton MCP gardé côté utilisateur (pont vers Claude, Gemini, Codex)
         f = os.path.expanduser("~/.config/xiii/%s-mcp" % cle); os.makedirs(os.path.dirname(f), exist_ok=True)
         open(f, "w").write(json.dumps({"url": s["url"] + "/api/mcp", "jeton": jeton})); os.chmod(f, 0o600)
+    if s.get("note"): subprocess.Popen(["notify-send", "-u", "critical", "-a", s["nom"], s["nom"], s["note"]], stderr=subprocess.DEVNULL)
     if s.get("apres") == "ia_liens":
         from . import ia_liens
         progres("Branchement de Design XIII aux IA installées… " + ia_liens.resume(ia_liens.brancher()))

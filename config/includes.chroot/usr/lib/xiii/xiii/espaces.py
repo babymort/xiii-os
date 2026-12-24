@@ -23,22 +23,23 @@ ESPACES = {
         ("Réseau", [("app", "xiii-debit", "Test de débit"), ("app", "xiii-scanip", "Appareils du réseau"), ("app", "xiii-qrwifi", "QR code Wi-Fi")])]),
     "image": ("Photo, dessin et 3D", "image", "Voir, retoucher, dessiner, modéliser en 3D, agrandir, convertir", [
         ("Créer avec l'IA", [("pack", "canvix", "Design XIII")]),
-        ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "darktable", None), ("pack", "gimp", None), ("pack", "pinta", None),
+        ("Voir et retoucher", [("app", "xiii-photos", "Photos XIII (retouche : touche E)"), ("pack", "digikam", None), ("pack", "darktable", None), ("pack", "gimp", None), ("pack", "pinta", None),
                                ("pack", "flameshot", None)]),
         ("Dessin et 3D", [("pack", "krita", None), ("pack", "inkscape", None), ("pack", "synfig", None), ("pack", "blender", None), ("pack", "solidcraft", None),
-                          ("pack", "freecad", None), ("pack", "godot", None)]),
+                          ("pack", "freecad", None), ("pack", "orcaslicer", None), ("pack", "godot", None)]),
         ("Agrandir et convertir", [("app", "xiii-agrandir", "Agrandir (IA)"), ("pack", "upscayl", None), ("app", "xiii-convertir", "Convertir")]),
         ("Couleur et logos", [("app", "xiii-pipette", "Pipette"), ("app", "xiii-icones", "Icônes des applis"), ("app", "xiii-fonds", "Fonds d'écran"), ("app", "xiii-polices", "Polices"),
-                              ("app", "xiii-demarrage", "Animation de démarrage"), ("pack", "nwgdock", None)]),
+                              ("app", "xiii-demarrage", "Animation de démarrage")]),
         ("Effets visuels", [("pack", "natron", None)])]),
     "video": ("Vidéo et son", "clapperboard", "Lire, enregistrer, monter, stabiliser, mesurer, transcrire", [
         ("Lire et contrôler", [("app", "xiii-lecteur", "Lecteur XIII"), ("app", "xiii-lut", "LUT"), ("app", "xiii-mires", "Mires"), ("app", "xiii-mesure-audio", "Mesure audio"),
-                              ("app", "xiii-vignette", "Vignette flottante"), ("app", "xiii-plex", "Plex")]),
-        ("Enregistrer", [("app", "xiii-enregistreur", "Écran et webcam"), ("app", "xiii-dictaphone", "Dictaphone"), ("pack", "obs", None), ("pack", "ardour", None)]),
+                              ("app", "xiii-vignette", "Vignette flottante"), ("app", "xiii-plex", "Plex"), ("pack", "jellyfin", None)]),
+        ("Enregistrer", [("app", "xiii-enregistreur", "Écran et webcam"), ("app", "xiii-dictaphone", "Dictaphone"), ("pack", "obs", None), ("pack", "fondobs", None), ("pack", "droidcam", None), ("pack", "ardour", None)]),
         ("Monter et traiter", [("pack", "shotcut", None), ("pack", "kdenlive", None), ("pack", "losslesscut", None), ("pack", "handbrake", None),
-                               ("pack", "gyroflow", None), ("pack", "audacity", None), ("app", "xiii-resolve", "DaVinci Resolve")]),
+                               ("pack", "gyroflow", None), ("app", "xiii-resolve", "DaVinci Resolve")]),
+        ("Son", [("app", "xiii-separer", "Séparer voix et musique"), ("pack", "audacity", None), ("pack", "easyeffects", None), ("pack", "qpwgraph", None)]),
         ("Texte et voix", [("app", "xiii-soustitres", "Sous-titres en direct"), ("app", "xiii-synthese", "Transcrire et résumer"), ("pack", "buzz", None),
-                           ("pack", "subtitleedit", None), ("pack", "voicestudio", None)])]),
+                           ("pack", "subtitleedit", None), ("pack", "aegisub", None), ("pack", "voicestudio", None)])]),
     "plateau": ("Plateau et direct", "radio-tower", "Régie, tally, NDI, intercom, lumière, flux, prompteur", [
         ("Régie", [("app", "xiii-regie", "Écran de régie"), ("app", "xiii-antenne", "Horloge d'antenne"), ("app", "xiii-journal", "Journal de tournage"), ("app", "xiii-tally", "Tally"), ("app", "xiii-timecode", "Timecode LTC"),
                    ("app", "xiii-prompteur", "Prompteur")]),
@@ -50,12 +51,12 @@ ESPACES = {
     "organisation": ("Projets et agenda", "calendar-check", "Projets, factures, agenda, heure, calculs et notes : le bureau de production", [
         ("Projets", [("app", "xiii-studio", "Studio XIII"), ("app", "xiii-facturo", "FACTURO (factures)")]),
         ("Temps", [("app", "xiii-calendrier", "Calendrier"), ("app", "xiii-horloge", "Horloge, alarmes, minuteurs")]),
-        ("Notes et calculs", [("app", "xiii-notes", "Notes XIII"), ("app", "xiii-memos", "Mémos"), ("app", "xiii-calculatrice", "Calculatrice")])]),
+        ("Notes et calculs", [("app", "xiii-notes", "Notes XIII"), ("app", "xiii-memos", "Mémos"), ("app", "xiii-calculatrice", "Calculatrice"), ("pack", "appflowy", None), ("pack", "excalidraw", None)])]),
     "documents": ("Documents et PDF", "file-text", "Écrire, numériser, archiver, signer, garder ses mots de passe", [
         ("Écrire", [("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
         ("PDF et numérisation", [("pack", "stirling", None), ("pack", "xournalpp", None), ("app", "xiii-scanner", "Numériser"), ("pack", "gimagereader", None),
                                  ("app", "xiii-archives", "Archives (.zip…)")]),
-        ("Classer", [("pack", "paperless", None), ("pack", "immich", None)]),
+        ("Classer", [("pack", "paperless", None), ("pack", "immich", None), ("pack", "calibre", None)]),
         ("Mots de passe", [("app", "xiii-coffre", "Coffre XIII"), ("pack", "keepassxc", None), ("pack", "bitwarden", None)]),
         ("Équipe", [("pack", "thunderbird", None), ("pack", "chatwoot", None)])]),
     "entretien": ("Entretien du PC", "heart-pulse", "Santé, sauvegardes, nettoyage, pilotes, dépannage", [
@@ -63,7 +64,7 @@ ESPACES = {
                         ("app", "xiii-webcam", "Test webcam")]),
         ("Sauvegarder", [("app", "xiii-sauvegarde", "Sauvegarde XIII"), ("pack", "kopia", None), ("app", "xiii-recuperer", "Récupérer un ancien PC"), ("app", "xiii-cle", "Clé OS XIII")]),
         ("Nettoyer", [("pack", "bleachbit", None), ("pack", "czkawka", None)]),
-        ("Commander le PC", [("app", "xiii-controle-vocal", "Contrôle vocal")]),
+        ("Commander le PC", [("app", "xiii-controle-vocal", "Contrôle vocal"), ("pack", "kando", None)]),
         ("Dépanner", [("app", "xiii-diagnostic", "Diagnostic"), ("app", "xiii-reparer", "Réparer OS XIII"), ("app", "xiii-pilotes", "Pilotes"), ("pack", "pihole", None)]),
         ("Clés USB", [("pack", "ventoy", None), ("pack", "etcher", None)])]),
     "jeux": ("Jeux", "gamepad-2", "Consoles, boutiques et émulateurs, à la manette", [
@@ -72,9 +73,10 @@ ESPACES = {
     "suite": ("Suite XIII", "layout-grid", "Tous les outils de production de la Suite XIII, hors ligne", [
         ("Outils", [("glob", "xiii-suite-", None)])]),
     "ailleurs": ("Applis d'ailleurs", "boxes", "Windows, Android, Mac, machines virtuelles, paquets", [
-        ("Systèmes", [("app", "xiii-windows", "Applis Windows"), ("app", "xiii-android", "Applis Android"), ("app", "xiii-mac", "Applis Mac"), ("app", "xiii-vm", "Windows en machine virtuelle"),
+        ("Systèmes", [("app", "xiii-windows", "Applis Windows"), ("app", "xiii-android", "Applis Android"), ("app", "xiii-mac", "Applis Mac"), ("app", "xiii-vm", "Windows complet et WinApps"),
                       ("pack", "boxes", None)]),
-        ("Installer", [("app", "xiii-store-github", "Store GitHub"), ("app", "xiii-paquets", "Fichier .deb"), ("pack", "dyad", None)])]),
+        ("Installer", [("app", "xiii-store-github", "Store GitHub"), ("app", "xiii-paquets", "Fichier .deb"), ("pack", "dyad", None)]),
+        ("Intelligence artificielle", [("pack", "openwebui", None)])]),
 }
 
 

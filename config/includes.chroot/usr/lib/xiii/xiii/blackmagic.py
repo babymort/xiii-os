@@ -67,24 +67,32 @@ def resolve():
         if os.path.exists(p): return p
     return None
 
-def installer_companion(progres=lambda f, t: None):
-    """Companion 4 et plus : les versions Linux sont publiées par l'API de Bitfocus (plus sur GitHub)."""
+def _bitfocus(produit, dossier, progres):
+    """Companion et Satellite : les versions Linux sont publiées par l'API de Bitfocus (plus sur GitHub)."""
     import json
     arm = os.uname().machine in ("aarch64", "arm64")
     cible, motif = ("linux-arm64-tgz", "arm64") if arm else ("linux-tgz", "x64")
-    req = urllib.request.Request("https://api.bitfocus.io/v1/product/companion/packages?limit=20", headers={"User-Agent": "OS-XIII"})
+    req = urllib.request.Request("https://api.bitfocus.io/v1/product/%s/packages?limit=20" % produit, headers={"User-Agent": "OS-XIII"})
     d = json.load(urllib.request.urlopen(req, timeout=30))
     L = d if isinstance(d, list) else d.get("packages", [])
     p = next((x for x in L if x.get("target") == cible and motif in (x.get("uri") or "")), None)
     if not p: raise RuntimeError("pas de version Linux publiée par Bitfocus")
-    tmp = os.path.join(GLib.get_tmp_dir(), "companion.tar.gz")
-    config.telecharger(p["uri"], tmp, lambda x: progres(x * .9, "Téléchargement de Companion %s : %d %%" % (p.get("version", ""), 100 * x)))
+    tmp = os.path.join(GLib.get_tmp_dir(), produit + ".tar.gz")
+    config.telecharger(p["uri"], tmp, lambda x: progres(x * .9, "Téléchargement de %s %s : %d %%" % (produit.replace("-", " ").title(), p.get("version", ""), 100 * x)))
     progres(.95, "Installation…")
-    shutil.rmtree(COMPANION, ignore_errors=True); os.makedirs(COMPANION)
-    subprocess.run(["tar", "-xf", tmp, "-C", COMPANION], check=True); os.unlink(tmp)
-    c = conf(); c["companion_version"] = p.get("version", ""); sauver(c)
-    S.progres("xiii-blackmagic.desktop", None)
+    shutil.rmtree(dossier, ignore_errors=True); os.makedirs(dossier)
+    subprocess.run(["tar", "-xf", tmp, "-C", dossier], check=True); os.unlink(tmp)
     return p.get("version", "")
+
+def installer_companion(progres=lambda f, t: None):
+    v = _bitfocus("companion", COMPANION, progres)
+    c = conf(); c["companion_version"] = v; sauver(c)
+    S.progres("xiii-blackmagic.desktop", None)
+    return v
+
+SATELLITE = os.path.expanduser("~/.local/share/xiii/companion-satellite")
+def installer_satellite(progres=lambda t: None): return _bitfocus("companion-satellite", SATELLITE, lambda f, t: progres(t))
+def satellite_bin(): return next(iter(glob.glob(SATELLITE + "/**/companion-satellite", recursive=True)), None)
 
 def companion_bin():
     for p in glob.glob(COMPANION + "/**/companion-launcher", recursive=True) + glob.glob(COMPANION + "/**/companion_headless.sh", recursive=True):
