@@ -23,6 +23,7 @@ EXCEPTIONS = {
     "presse": ("Presse-papiers partagé", "Copier sur un PC ou un téléphone, coller sur l'autre (ports 8742 à 8751)", [("8742:8751", "tcp"), ("8743", "udp")], True),
     "assistance": ("Assistance XIII", "La personne qui vous aide voit l'écran, avec le code, tant que la fenêtre est ouverte (port 5900)", [("5900", "tcp")], True),
     "melangeur": ("Mélangeur réseau virtuel", "Companion, tablettes et pupitres voient le mélangeur XIII (ATEM et vMix)", [("9910", "udp"), ("8088", "tcp"), ("8099", "tcp")], True),
+    "gustav0": ("Gustav0 (boîtier GUSTAVE)", "Le boîtier de bureau pose ses questions au GUSTAVE de ce PC (port 8016, seulement s'il est associé)", [("8016", "tcp")], True),
     "sunshine": ("Sunshine (jeu à distance)", "Diffuser ce PC vers Moonlight", [("47984:47990", "tcp"), ("48010", "tcp"), ("47998:48000", "udp")], False),
     "ssh": ("Connexion à distance (SSH)", "Prendre la main sur ce PC en ligne de commande", [("22", "tcp")], False),
     "debit": ("Test de débit (iperf3)", "Être le PC de réception d'un test de débit", [("5201", "tcp"), ("5201", "udp")], False),

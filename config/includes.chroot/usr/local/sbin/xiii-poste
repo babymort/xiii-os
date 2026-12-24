@@ -5,6 +5,7 @@
 R=${XIII_RACINE:-}                                                     # essais seulement : pkexec vide l'environnement
 CONF=$R/etc/systemd/logind.conf.d/zz-xiii-poste.conf                   # lu après xiii.conf : le choix du capot revient quand on arrête
 F=$R/etc/xiii/poste
+NM=$R/etc/NetworkManager/conf.d/zz-xiii-reveil.conf                    # le PC éteint se réveille par sa prise réseau (GD4), si sa carte mère le permet
 U=$(id -nu "${PKEXEC_UID:-0}" 2>/dev/null)
 case "$1" in on|off) ;; *) echo "usage : xiii-poste on | off"; exit 2 ;; esac
 [ -n "$U" ] && [ "$U" != root ] || { echo "À lancer par pkexec depuis un compte."; exit 2; }
@@ -32,9 +33,11 @@ if [ "$1" = on ]; then
   grep -qx "$U" "$F" 2>/dev/null || { [ -e "$R/var/lib/systemd/linger/$U" ] || loginctl enable-linger "$U" || exit 1; echo "$U" >> "$F"; }
   usermod -aG render "$U" 2>/dev/null                                 # sans session ouverte, la carte graphique n'est prêtée qu'à ce groupe
   courant on
+  mkdir -p "${NM%/*}" && printf '[connection-xiii-reveil]\nmatch-device=type:ethernet\nethernet.wake-on-lan=64\n' > "$NM"          # 64 : « paquet magique » seulement
 else
   grep -qx "$U" "$F" 2>/dev/null && { loginctl disable-linger "$U"; sed -i "/^$U\$/d" "$F"; }
-  if [ ! -s "$F" ]; then rm -f "$F" "$CONF"; courant off; fi          # un autre compte peut encore en avoir besoin
+  if [ ! -s "$F" ]; then rm -f "$F" "$CONF" "$NM"; courant off; fi          # un autre compte peut encore en avoir besoin
 fi
 systemctl kill -s HUP systemd-logind 2>/dev/null
+if [ -z "$R" ] && command -v nmcli >/dev/null; then nmcli general reload conf; nmcli -t -f DEVICE,TYPE,STATE device | while IFS=: read -r d t e; do [ "$t" = ethernet ] && [ "$e" = connected ] && nmcli device reapply "$d"; done; fi >/dev/null 2>&1
 exit 0

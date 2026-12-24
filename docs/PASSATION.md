@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -120,6 +120,20 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - « Tout arrêter » : le fichier `arret`. Tant qu'il existe, `registre.refus` bloque toute modification, `programmes.a_lancer` ne rend rien et chaque conversation s'arrête. Les commandes passent par `accords.courir` pour pouvoir être coupées.
 - `pousser.py` : Web Push écrit ici avec pycryptodome (déjà dans l'OS), vérifié avec l'exemple de la RFC 8291. Le contenu est chiffré pour l'appareil ; Google, Apple ou Mozilla ne font que le transporter.
 - Pas de bouton « Autoriser » dans la notification elle-même : il contournerait le code d'ouverture.
+
+### Plusieurs PC, travaux, Drive (GD4, GD6, GD7)
+- `ordis.py` : deux PC liés sont l'un pour l'autre un appareil de genre « pc », dont le jeton ne vaut que depuis son adresse Tailscale (`X-Forwarded-For`, posé par `tailscale serve`) et seulement pour `ordis.PERMIS`. Une nouvelle route de `distance.py` est donc fermée aux autres PC tant qu'on ne l'y ajoute pas. La page passe par `/pc/ID/api/…`, relayé par le PC qui la sert ; `voie()` dans `page.js` choisit.
+- Réveil : adresses des prises réseau gardées quand le PC est vu allumé ; `xiii-poste on` règle NetworkManager sur le paquet magique.
+- `travaux.py` : un travail est un `Fil` dont `origine` vaut `trav-ID-` ; le bilan relit le journal avec ce préfixe. Ne pas demander le bilan au modèle.
+- `drive.py` : API Drive avec le jeton des Comptes en ligne (GOA), pas rclone. Le trousseau doit être ouvert : rien ne marche avant la première ouverture de session.
+- Courrier : enveloppe ECDH P-256, HKDF, AES-GCM, signée ECDSA par une clé non exportable du navigateur ; elle contient le code d'ouverture, vérifié et compté comme dans la page. Même format dans `page.js` (`enveloppe`), `drive.ouvrir` et `tests/travaux.py` : changer les trois.
+- **À voir côté OS** : l'identifiant Google partagé de rclone, utilisé par « Lecteurs réseau » pour Drive, est en cours de retrait par Google. Le lecteur Google Drive risque de ne plus se connecter ; le jeton des Comptes en ligne est une voie possible.
+
+### Gustav0, le boîtier (GS1)
+- `boitier.py` : porte à part, TLS, port 8016, réseau local (`xiii-parefeu`, clé « gustav0 »), ouverte seulement s'il y a un boîtier ou un code affiché, annoncée en mDNS (`_gustave._tcp`). Le code prouve des deux côtés le certificat vu. Appareil de genre « boitier » : refusé par `distance.py`.
+- Sans `perso`, le dialogue n'a que `chercher_web` : le guide des petits modèles lit des fichiers sans passer par les outils, il ne doit pas s'activer.
+- L'autre côté est dans babymort/gustavo, `appli/cerveau.py`. Protocole : `/lier`, `/etat`, `/demander` (une ligne JSON par phrase : `dit`, `fait`, `attend`, `erreur`, `fin`). Changer l'un oblige à changer l'autre.
+- Essais : `tests/travaux.py`, `tests/boitier.py`.
 
 - Limites : la même conversation ouverte en même temps sur le PC et sur le téléphone, la dernière qui répond gagne ; sur iPhone, l'appli ajoutée à l'écran d'accueil demande un nouveau code. Essais : `tests/distance.py` (`--garder` laisse la page ouverte).
 

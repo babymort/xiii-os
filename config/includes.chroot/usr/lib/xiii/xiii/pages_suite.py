@@ -142,6 +142,7 @@ class PagesSuite:
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
         c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))
+        c.append(reglage("list-checks", "Travaux", "Plusieurs demandes à la suite, avec leur avancement et leur bilan", clic=lambda: self.aller("gustavetravaux")))
         c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
         c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
@@ -179,13 +180,13 @@ class PagesSuite:
 
     def p_gustavedistance(self, c, cle):
         """Liaison privée par Tailscale (GD2) et appareils associés à GUSTAVE Web (GD3)."""
-        from . import liaison as LI, distance as DI, accords as AC
+        from . import liaison as LI, distance as DI, accords as AC, ordis as OR
         css = Gtk.CssProvider(); css.load_from_string(".qr-cadre { background: white; border-radius: 12px; padding: 12px; }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 700)
         c.append(info("Vos appareils se rejoignent par Tailscale, une liaison chiffrée entre eux. Aucun port ouvert sur la box, rien de visible sur Internet. Le compte Tailscale est gratuit."))
         ici = lambda: self.aller("gustavedistance", False)
         c.append(reglage("octagon-x", "Tout arrêter" if not AC.arrete() else "Tout est arrêté", "Coupe ce que GUSTAVE fait, ici et à distance. Il ne change plus rien jusqu'à la reprise." if not AC.arrete() else "GUSTAVE ne change rien sur ce PC, et les tâches programmées attendent.",
                             droite=bouton("Tout arrêter" if not AC.arrete() else "Reprendre", None, "fantome" if not AC.arrete() else "pilule", rappel=lambda: ((AC.reprendre if AC.arrete() else AC.arreter_tout)(), ici()))))
-        zone = boite(True, 12); c.append(zone)
+        zone = boite(True, 12); c.append(zone); c.append(groupe_titre("Gustav0")); bz = boite(True, 12); c.append(bz); self._gu_boitiers(bz, ici)
         def suite(r):
             """Une étape se finit sur le site de Tailscale : on l'ouvre, puis on regarde toutes les 4 secondes si c'est fait."""
             if isinstance(r, Exception): self.toast(str(r)); return dessiner(LI.etape())
@@ -227,7 +228,9 @@ class PagesSuite:
             a = AC.absence()
             if a: zone.append(reglage("plane", "Autorisation d'absence", "Dans %s, sans redemander : %s. Jusqu'au %s." % (a["dossier"].replace(os.path.expanduser("~"), "~", 1), ", ".join(AC.GESTES[k][0].lower() for k in a["gestes"]), time.strftime("%d/%m à %H:%M", time.localtime(a["fin"]))),
                                       droite=bouton("Retirer", "x", "fantome", rappel=lambda: (AC.finir_absence(), ici()))))
-            L = DI.appareils()
+            zone.append(groupe_titre("Mes ordinateurs")); lies = boite(True, 12); zone.append(lies); self._gu_ordis(lies, ici, OR)
+            zone.append(groupe_titre("Google Drive")); self._gu_drive(zone, ici)
+            L = [x for x in DI.appareils() if not x.get("genre")]
             if L: zone.append(groupe_titre("Appareils associés"))
             for x in L:
                 zone.append(reglage("smartphone" if re.search(r"phone|pad|android|téléphone", x["nom"], re.I) else "laptop", x["nom"], "Associé le %s. Vu le %s." % (time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), time.strftime("%d/%m à %H:%M", time.localtime(x["vu"]))),
@@ -236,6 +239,98 @@ class PagesSuite:
             if L: zone.append(groupe_titre("Demandes reçues"))
             for x in L: zone.append(reglage({"Accord donné": "circle-check", "Accord refusé": "circle-x"}.get(x["genre"], "shield-alert" if "faux" in x["genre"] else "message-circle"), x["texte"] or x["genre"], "%s · %s%s" % (time.strftime("%d/%m à %H:%M", time.localtime(x["t"])), x["appareil"] or "Appareil inconnu", " · " + x["genre"] if x["texte"] else "")))
         zone.append(label("Lecture de l'état de Tailscale…", "attenue")); S.en_fond(LI.etape, dessiner)
+
+    def _gu_ordis(self, z, ici, OR):
+        """Les PC liés : la page du téléphone choisit entre eux (GD4)."""
+        def lier():
+            vider(z); z.append(label("1. Sur l'autre ordinateur, ouvrez cette même page et appuyez sur « Afficher le code ».\n2. Choisissez-le ici, puis recopiez son code. Les deux seront liés, dans les deux sens.", "attenue", wrap=True, xalign=0))
+            H = []; choix = Gtk.DropDown.new_from_strings(["Recherche…"]); choix.set_sensitive(False); choix.update_property([Gtk.AccessibleProperty.LABEL], ["Ordinateur à lier"])
+            code = Gtk.Entry(placeholder_text="ABCD 2345", max_length=9); code.update_property([Gtk.AccessibleProperty.LABEL], ["Code affiché par l'autre ordinateur"]); dit = label("", "attenue", "petit", wrap=True, xalign=0)
+            def trouves(L):
+                H[:] = L if isinstance(L, list) else []; choix.set_model(Gtk.StringList.new([h.split(".")[0] for h in H] or ["Aucun autre ordinateur trouvé"])); choix.set_sensitive(bool(H))
+                if not H: dit.set_text("Il doit être allumé, sous OS XIII, et connecté au même compte Tailscale.")
+            def go():
+                if not H or not code.get_text().strip(): code.grab_focus(); return
+                dit.set_text("Liaison en cours…"); S.en_fond(OR.lier, lambda r: dit.set_text(str(r)) if isinstance(r, Exception) else (self.toast("%s est lié" % r), ici()), H[choix.get_selected()] , code.get_text())
+            z.append(reglage("laptop", "Ordinateur", "", droite=choix)); z.append(reglage("key-round", "Son code", "", droite=code)); z.append(dit); code.connect("activate", lambda _e: go())
+            b = boite(False, 8, halign=Gtk.Align.END); b.append(bouton("Annuler", None, "fantome", rappel=ici)); b.append(bouton("Lier", None, "pilule", rappel=go)); z.append(b); S.en_fond(OR.candidats, trouves)
+        def montrer(L):
+            if z.get_root() is None: return
+            vider(z)
+            for e in (L if isinstance(L, list) else [])[1:]:
+                dit = ("Allumé, modèle %s, %d Go libres" % (e.get("modele") or "en préparation", e.get("libre", 0))) if e["en_ligne"] else "À lier de nouveau : il ne reconnaît plus ce PC" if e.get("delie") else "Éteint ou hors ligne. Vu le %s." % time.strftime("%d/%m à %H:%M", time.localtime(e.get("vu") or 0))
+                d = boite(False, 8)
+                if e.get("reveil"): d.append(bouton("Réveiller", None, "fantome", rappel=lambda e=e: (OR.reveiller(e["id"]), self.toast("Réveil envoyé. Il lui faut une à deux minutes, s'il est branché par câble."))))
+                d.append(bouton("Retirer", "x", "fantome", rappel=lambda e=e: (OR.retirer(e["id"]), ici()))); z.append(reglage("laptop", e["nom"], dit, droite=d))
+            z.append(reglage("plus", "Lier un ordinateur", "Depuis le téléphone, choisir lequel de vos PC travaille. Un PC allumé peut réveiller les autres.", droite=bouton("Lier", None, "fantome", rappel=lier)))
+        S.en_fond(OR.liste, montrer)
+
+    def _gu_boitiers(self, z, ici):
+        """Gustav0, le boîtier de bureau : sur le réseau de la maison, sans Tailscale."""
+        from . import boitier as B, distance as DI
+        for a in B.boitiers():
+            z.append(reglage("speaker", a["nom"], "Relié le %s. Ce qui modifie quelque chose demande votre accord sur un écran." % time.strftime("%d/%m/%Y", time.localtime(a["depuis"])), droite=bouton("Retirer", "x", "fantome", rappel=lambda a=a: (DI.retirer(a["id"]), ici()))))
+            z.append(reglage("eye", "Messages, agenda et fichiers", "Activé : %s peut les lire à voix haute, à toute personne présente dans la pièce qui le demande." % a["nom"], droite=interrupteur(bool(a.get("perso")), lambda on, a=a: DI.changer(a["id"], perso=on))))
+        def ajouter():
+            code = B.nouveau_code(); avant = {a["id"] for a in B.boitiers()}; vider(z); z.append(label(code[:4] + " " + code[4:], "page-titre", xalign=.5, selectable=True))
+            z.append(label("Ouvrez la page de Gustav0 (gustavo.local), menu Gustave, choisissez « %s », puis recopiez ce code. Il sert une fois, pendant dix minutes." % GLib.get_host_name(), "attenue", wrap=True, xalign=0)); b = bouton("Terminé", None, "fantome", rappel=ici); b.set_halign(Gtk.Align.CENTER); z.append(b)
+            def guetter():
+                if z.get_root() is None: return False
+                n = next((a for a in B.boitiers() if a["id"] not in avant), None)
+                if n: self.toast("%s est relié" % n["nom"]); ici()
+                return not n
+            GLib.timeout_add_seconds(2, guetter)
+        z.append(reglage("plus", "Relier Gustav0", "Le boîtier de bureau écoute et parle, ce PC réfléchit. Sur le réseau de la maison seulement.", droite=bouton("Afficher le code", None, "fantome", rappel=ajouter)))
+
+    def _gu_drive(self, z, ici):
+        """Le dossier GUSTAVE de Google Drive (GD7)."""
+        from . import drive as DR
+        r = boite(True, 0); z.append(r); d = DR.lire()
+        def montrer(C):
+            if r.get_root() is None: return
+            C = C if isinstance(C, list) else []; vider(r); v = G_.reglage().get("drive"); c = next((c for c in C if c[1] == v), None)
+            if v:
+                dit = "Reconnectez ce compte dans les Comptes en ligne." if c and c[2] else d.get("erreur") or ("%s. Déposez vos fichiers dans GUSTAVE, puis « Pour GUSTAVE ». Dernière visite : %s." % (v, time.strftime("%d/%m à %H:%M", time.localtime(d["vu"]))) if d.get("vu") else "%s. Première visite en cours…" % v)
+                x = interrupteur(True, lambda on: None if on else (G_.regler(drive=""), ici())); r.append(reglage("cloud", "Dossier GUSTAVE dans Drive", dit, droite=x))
+            elif C:
+                b = boite(True, 6)
+                for c in C[:4]: b.append(bouton(c[1] or "Compte Google", None, "fantome", rappel=lambda c=c: (G_.regler(drive=c[1]), self.toast("Le dossier GUSTAVE arrive dans votre Drive"), ici())))
+                r.append(reglage("cloud", "Dossier GUSTAVE dans Drive", "Vos fichiers y arrivent et les résultats y reviennent. Si la liaison directe est coupée, vos demandes passent par là. Avec quel compte ?", droite=b))
+            else: r.append(reglage("cloud", "Dossier GUSTAVE dans Drive", "Ajoutez votre compte Google dans les Comptes en ligne, en laissant « Fichiers » activé. Il servira aussi à la Boîte.", droite=bouton("Ajouter mon compte", None, "fantome", rappel=lambda: S.detacher(["gnome-online-accounts-gtk"]))))
+        from . import gustave as G_
+        S.en_fond(DR.comptes, montrer)
+
+    def p_gustavetravaux(self, c, cle):
+        """La file de travaux (GD6) : la même que dans la page du téléphone."""
+        from . import travaux as T
+        ici = lambda: self.aller("gustavetravaux", False); d = T.lire(); L = d["L"]; vifs = [x for x in L if x["etat"] not in T.FINIS]
+        t = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, height_request=90, left_margin=12, right_margin=12, top_margin=10, bottom_margin=10); t.update_property([Gtk.AccessibleProperty.LABEL], ["Demandes, une par ligne"]); t.set_accepts_tab(False); t.set_overflow(Gtk.Overflow.HIDDEN); t.add_css_class("gu-saisie")
+        css = Gtk.CssProvider(); css.load_from_string(".gu-saisie { border-radius: 12px; border: 1px solid alpha(currentColor, .18); }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 700)
+        c.append(label("Une demande par ligne. GUSTAVE les fait dans l'ordre, et la suivante commence si l'une attend votre accord.", "attenue", wrap=True, xalign=0)); c.append(t)
+        def ajouter():
+            b = t.get_buffer()
+            try: T.ajouter(b.get_text(*b.get_bounds(), False).split("\n")); ici()
+            except ValueError as e: self.toast(str(e))
+        b = boite(False, 8, halign=Gtk.Align.END)
+        if any(x["etat"] in T.FINIS for x in L): b.append(bouton("Effacer les finis", None, "fantome", rappel=lambda: (T.ordonner("vider"), ici())))
+        if vifs: b.append(bouton("Reprendre la file" if d["pause"] else "Mettre en pause", None, "fantome", rappel=lambda: (T.ordonner("reprendre" if d["pause"] else "pause"), ici())))
+        b.append(bouton("Ajouter à la file", "plus", "pilule", rappel=ajouter)); c.append(b)
+        noms = {"attente": "En attente", "encours": "En cours", "pause": "En pause", "coupe": "Coupé en route", "fait": "Fait", "rate": "N'a pas abouti", "annule": "Annulé"}; icones = {"fait": "circle-check", "rate": "circle-x", "annule": "circle-x", "encours": "loader", "pause": "pause", "coupe": "pause"}
+        gestes = {"attente": [("Passer devant", "monter"), ("Annuler", "annuler")], "encours": [("Pause", "pause"), ("Annuler", "annuler")], "pause": [("Reprendre", "reprendre"), ("Annuler", "annuler")], "coupe": [("Reprendre", "reprendre"), ("Annuler", "annuler")], "rate": [("Refaire", "refaire")], "annule": [("Refaire", "refaire")]}
+        for x in vifs + [x for x in reversed(L) if x["etat"] in T.FINIS]:
+            a, B = x.get("avance") or {}, x.get("bilan") or {}
+            dit = ["A une question" if B.get("question") else "Attend votre accord" if x["etat"] == "encours" and a.get("accord") else noms[x["etat"]] + (", étape %d : %s" % (a["n"], a["dit"]) if x["etat"] == "encours" and a.get("n") else "") + (", " + x["source"] if x["source"] else "")]
+            if x["etat"] in T.FINIS + ("coupe",): dit += [B.get("texte", "").replace("**", "")[:200]] + ["Raté : " + y for y in B.get("rates", [])[:3]]
+            z = boite(False, 8); [z.append(bouton(n, None, "fantome", rappel=lambda o=o, x=x: (T.ordonner(o, x["id"]), ici()))) for n, o in gestes.get(x["etat"], [])]
+            if x["cid"]: z.append(bouton("Voir", None, "fantome", rappel=lambda x=x: S.detacher(["xiii-gustave", "fenetre", "--conversation", x["cid"]])))
+            c.append(reglage(icones.get(x["etat"], "clock"), x["texte"].split("\n")[0][:120], "\n".join(y for y in dit if y), droite=z))
+        if vifs:
+            avant = json.dumps(L, sort_keys=True)
+            def suivre():
+                if t.get_root() is None: return False
+                if json.dumps(T.lire()["L"], sort_keys=True) == avant or t.get_buffer().get_char_count(): return True      # ne pas effacer ce qui est en train d'être écrit
+                ici(); return False
+            GLib.timeout_add_seconds(3, suivre)
 
     def p_gustaveprog(self, c, cle):
         """Les tâches que GUSTAVE fait seul : en écrire une, la mettre en pause, l'essayer, la retirer."""

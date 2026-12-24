@@ -1,9 +1,12 @@
 /* GUSTAVE Web — application développée par Matthieu Lamotte. Aucun texte reçu n'est jamais interprété comme du HTML. */
 "use strict";
 const $ = i => document.getElementById(i), H = (n, p = {}, ...e) => { const x = Object.assign(document.createElement(n), p); x.append(...e.filter(y => y != null)); return x; };
-let ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
+let pcId = "", noms = {}, auto = false, conseil = "", ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
+/* Le PC choisi (GD4) : les demandes passent par celui qui sert la page. Ce qui touche à cet appareil reste chez lui. */
+const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
+const lien = id => "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
 async function api(u, d) {
-  const r = await fetch(u, d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }), j = await r.json().catch(() => ({}));
+  const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
   if (r.status === 401) { porte(); throw Error(""); } if (r.status === 423) { fermer(j); throw Error(""); } if (!r.ok) throw Error(j.erreur || "Le PC ne répond pas"); return j;
 }
 const etat = t => { $("etat").textContent = t; };
@@ -63,7 +66,7 @@ function montrer(e) {
   if (brouillon) { brouillon.remove(); brouillon = null; }
   if (e.t === "moi") { poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }))); $("fil").scrollTop = 1e9; if (occupe) etat("Réfléchit"); }
   else if (e.t === "reponse") poser(mise(e.texte)); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); } else if (e.t === "etat") etat(e.texte);
-  else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: `/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}` }, H("img", { alt: "Image de GUSTAVE", src: `/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}` })));
+  else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}`) }, H("img", { alt: "Image de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}`) })));
   else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); etat("Travaille"); }
   else if (e.t === "fin") finir();
 }
@@ -82,11 +85,11 @@ function attente(e) {
 }
 async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); } catch (x) { etat(x.message); } fermerVolet(); pc(); }
 $("arret").onclick = () => { if ($("arret").dataset.on) return arreter(false); if (confirm("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
-function occuper(on) { occupe = on; document.body.classList.toggle("occupe", on); $("envoyer").ariaLabel = on ? "Arrêter" : "Envoyer"; }
+function occuper(on) { occupe = on; document.body.classList.toggle("occupe", on); taille(); }
 function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); }
 /* Suit la réponse. Réseau coupé ou téléphone en veille : on reprend au numéro suivant, rien n'est perdu. */
 function suivre() {
-  flux?.close(); clearTimeout(attend); const id = ici, s = flux = new EventSource(`/api/suivre?id=${id}&depuis=${suite}`);
+  flux?.close(); clearTimeout(attend); const id = ici, s = flux = new EventSource(voie(`/api/suivre?id=${id}&depuis=${suite}`));
   s.onmessage = m => { if (id !== ici) return s.close(); const e = JSON.parse(m.data); essai = 0; if (e.i !== undefined) suite = e.i + 1; montrer(e); };
   s.onerror = () => { s.close(); if (id !== ici || !occupe || flux !== s) return; etat("Liaison coupée, nouvel essai"); attend = setTimeout(reprendre, Math.min(15000, 1000 * 2 ** essai++)); };
 }
@@ -94,18 +97,20 @@ async function reprendre() { const id = ici; try { const c = await api("/api/con
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tout").hidden) { if (occupe) reprendre(); else pc(); } });
 
 const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce PC ?"];
-function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", "/"); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." }), ...IDEES.map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
+function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." }), ...IDEES.map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
-  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", "/#" + id); $("fil").replaceChildren(); occuper(c.occupe); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
+  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
-  t = (t ?? $("texte").value).trim(); if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
-  occuper(true); try { const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", "/#" + ici); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); }
+  t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length) {                             /* pendant qu'il répond : la suite attend son tour (GD6) */
+    try { await api("/api/travaux", { ajouter: [t] }); $("texte").value = ""; taille(); etat("Ajouté aux travaux"); pc(); } catch (x) { etat(x.message); } return; }
+  if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
+  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); }
 }
 $("ecrire").onsubmit = e => { e.preventDefault(); envoyer(); };
-const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
-$("texte").oninput = taille; $("texte").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); if (!occupe) envoyer(); } };
+const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Ajouter aux travaux" : "Arrêter"; };
+$("texte").oninput = taille; $("texte").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); envoyer(); } };
 
 /* --- fichiers joints --- */
 $("joindre").onclick = () => $("fichiers").click();
@@ -113,7 +118,7 @@ $("fichiers").onchange = e => { for (const f of e.target.files) joindre(f); e.ta
 document.addEventListener("dragover", e => e.preventDefault()); document.addEventListener("drop", e => { e.preventDefault(); if (!$("tout").hidden) for (const f of e.dataTransfer.files) joindre(f); });
 async function joindre(f) {
   const j = { nom: f.name || "photo.jpg" }; joints.push(j); dessinerJoints();
-  try { const r = await fetch("/api/fichier?nom=" + encodeURIComponent(j.nom), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), d = await r.json(); if (!r.ok) throw Error(d.erreur); j.chemin = d.chemin; }
+  try { const r = await fetch(voie("/api/fichier?nom=" + encodeURIComponent(j.nom)), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), d = await r.json(); if (!r.ok) throw Error(d.erreur); j.chemin = d.chemin; }
   catch (x) { joints = joints.filter(y => y !== j); etat(x.message || "Le fichier n'est pas parti"); } dessinerJoints();
 }
 function dessinerJoints() { $("joints").replaceChildren(...joints.map(j => H("button", { type: "button", textContent: j.nom + (j.chemin ? "  ×" : "  envoi…"), ariaLabel: "Enlever " + j.nom, onclick: () => { joints = joints.filter(y => y !== j); dessinerJoints(); } }))); }
@@ -121,7 +126,7 @@ function dessinerJoints() { $("joints").replaceChildren(...joints.map(j => H("bu
 /* --- liste et état --- */
 async function lister() { const r = await api("/api/conversations").catch(() => null); if (!r) return; $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
 function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (!occupe) etat(x.message ? "Le PC ne répond pas" : ""); } }
+async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
 const fermerVolet = () => document.body.classList.remove("volet");
 $("menu").onclick = () => { document.body.classList.add("volet"); lister(); $("fermer").focus(); }; $("fermer").onclick = $("voile").onclick = fermerVolet; addEventListener("keydown", e => { if (e.key === "Escape") fermerVolet(); });
 $("nouvelle").onclick = $("nouvelle2").onclick = () => { neuve(); pc(); $("texte").focus(); };
@@ -148,8 +153,73 @@ $("cle").onclick = tenter(async () => {
   await api("/api/cle", { id: c.id, der: b64(c.response.getPublicKey()), client: b64(c.response.clientDataJSON), donnees: b64(c.response.getAuthenticatorData()) });
 });
 $("fabs").onsubmit = tenter(() => api("/api/absence", { dossier: $("dossier").value, gestes: [...$("gestes").querySelectorAll(":checked")].map(x => x.value), heures: +$("heures").value })); $("absfin").onclick = tenter(() => api("/api/absence", { fin: true }));
-navigator.serviceWorker?.addEventListener("message", e => { const h = e.data?.lien?.slice(1); if (h && h !== "accords" && /^[\w-]+$/.test(h)) ouvrir(h); else pc(); });
+/* --- choix de l'ordinateur --- */
+const garde = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+async function choisirPc(id, muet) { if (id === pcId) return; pcId = id; montres = ""; $("ntravaux").textContent = ""; if (!muet) { neuve(); lister(); pc(); } }
+const ditPc = e => e.en_ligne ? [e.arret ? "Tout est arrêté" : e.occupe ? "Occupé" : e.pret ? "Libre" : e.message || "Pas prêt", e.file ? e.file + (e.file > 1 ? " travaux en attente" : " travail en attente") : "", e.accords ? "attend ton accord" : "", e.modele && "modèle " + e.modele, e.libre !== undefined && e.libre + " Go libres"].filter(Boolean).join(", ") : e.delie ? "À lier de nouveau dans ses Paramètres" : "Éteint ou hors ligne" + (e.vu ? ", vu " + new Date(e.vu * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+async function pcs(frais) {
+  const r = await api("/api/pcs" + (frais ? "?frais=1" : "")), ligne = (nom, dit, on, clic, ...plus) => { const l = H("div", { className: "pc" }, H("button", { onclick: clic }, H("span", { textContent: nom }), H("small", { textContent: dit })), ...plus); if (on) l.setAttribute("aria-current", "true"); return l; }; conseil = r.conseil; noms = Object.fromEntries(r.liste.map(e => [e.id, e.nom]));
+  const prendre = (id, a) => () => { auto = a; garde("pc", a ? "auto" : id); $("pcs").close(); choisirPc(id); };
+  $("lpcs").replaceChildren(...r.liste.length > 1 ? [ligne("GUSTAVE choisit", "Pour chaque nouvelle conversation, le plus capable de ceux qui sont libres. En ce moment : " + noms[conseil], auto, prendre(conseil, true))] : [], ...r.liste.map(e => ligne(e.nom, ditPc(e), !auto && e.id === pcId, e.en_ligne ? prendre(e.id, false) : () => { $("pcdit").textContent = e.nom + " ne répond pas."; },
+    e.reveil ? H("button", { textContent: "Réveiller", onclick: async v => { v.target.disabled = true; try { await api("/api/reveil", { pc: e.id }); $("pcdit").textContent = `Réveil envoyé à ${e.nom}. Il lui faut une à deux minutes, s'il est branché par câble et si sa carte mère l'autorise.`; } catch (x) { $("pcdit").textContent = x.message; } } }) : null)));
+  $("pcdit").textContent = r.liste.length > 1 ? "" : "Pour en ajouter un : sur ce PC, Paramètres, GUSTAVE, Accès à distance, « Lier un ordinateur ».";
+}
+$("qui").onclick = async () => { $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
+for (const b of document.querySelectorAll("dialog .ferme")) b.onclick = () => b.closest("dialog").close();
 
-async function demarrer() { const r = await api("/api/etat").catch(x => x); if (r instanceof Error && !r.message) return; $("tout").hidden = false; const id = location.hash.slice(1); lister(); if (/^[\w-]+$/.test(id) && id !== "accords") await ouvrir(id); else neuve(); pc(); }
+/* --- file de travaux --- */
+const ETATS = { attente: "En attente", encours: "En cours", pause: "En pause", coupe: "Coupé en route", fait: "Fait", rate: "N'a pas abouti", annule: "Annulé" };
+async function travaux() {
+  const r = await api("/api/travaux"), L = r.liste, vifs = L.filter(x => !["fait", "rate", "annule"].includes(x.etat)), ouverts = new Set([...$("ltravaux").querySelectorAll("details[open]")].map(d => d.dataset.id)), faits = L.filter(x => x.etat === "fait").length;
+  $("tbilan").textContent = L.length ? `${faits} fait${faits > 1 ? "s" : ""}, ${vifs.length} à venir${r.pause ? ". La file est en pause" : ""}` : ""; $("tbouton").hidden = !vifs.length; $("tbouton").textContent = r.pause ? "Reprendre" : "Mettre en pause"; $("tbouton").dataset.o = r.pause ? "reprendre" : "pause"; $("tvider").hidden = vifs.length === L.length;
+  const un = x => {
+    const b = (t, o) => H("button", { textContent: t, onclick: () => ordre(o, x.id) }), a = x.avance || {}, B = x.bilan, h = t => new Date(t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), liste = (t, L, c = "") => L?.length ? [H("small", { textContent: t }), H("ul", { className: c }, ...L.map(y => H("li", { textContent: y })))] : [];
+    const d = B && (B.texte || B.faits.length || B.rates.length) ? H("details", { open: ouverts.has(x.id) }, H("summary", { textContent: "Bilan" }), mise(B.texte || ""), ...liste("Fait", B.faits), ...liste("Raté ou refusé", B.rates, "rate"), ...liste("Fichiers", B.fichiers.map(f => f.split("/").pop()))) : null; if (d) d.dataset.id = x.id;
+    return H("div", { className: "travail" }, H("div", {}, H("span", { textContent: x.texte.split("\n")[0] }), H("small", { textContent: [B?.question ? "A une question" : x.etat === "encours" && a.accord ? "Attend ton accord" : ETATS[x.etat], x.etat === "encours" && a.n ? `étape ${a.n} : ${a.dit}` : x.fin ? "à " + h(x.fin) : "", x.source].filter(Boolean).join(", ") })), d,
+      H("div", { className: "b" }, x.cid ? H("button", { textContent: B?.question ? "Répondre" : "Voir", onclick: () => { $("travaux").close(); ouvrir(x.cid); } }) : null, ...{ attente: [b("Passer devant", "monter"), b("Annuler", "annuler")], encours: [b("Pause", "pause"), b("Annuler", "annuler")], pause: [b("Reprendre", "reprendre"), b("Annuler", "annuler")], coupe: [b("Reprendre", "reprendre"), b("Annuler", "annuler")], rate: [b("Refaire", "refaire")], annule: [b("Refaire", "refaire")] }[x.etat] || []));
+  };
+  $("ltravaux").replaceChildren(...vifs.map(un), ...L.filter(x => !vifs.includes(x)).reverse().map(un));
+}
+async function ordre(o, id = "") { $("tdit").textContent = ""; try { await api("/api/travaux", { ordre: o, travail: id }); } catch (x) { $("tdit").textContent = x.message; } travaux().catch(() => {}); }
+async function montrerTravaux() { try { $("tdit").textContent = ""; await travaux(); fermerVolet(); if (!$("travaux").open) $("travaux").showModal(); } catch (x) { etat(x.message); } }
+$("ouvrirtravaux").onclick = montrerTravaux; $("tbouton").onclick = () => ordre($("tbouton").dataset.o); $("tvider").onclick = () => ordre("vider");
+$("ftravaux").onsubmit = async e => { e.preventDefault(); $("tdit").textContent = ""; try { await api("/api/travaux", { ajouter: $("ttexte").value.split("\n") }); $("ttexte").value = ""; await travaux(); } catch (x) { $("tdit").textContent = x.message; } };
+setInterval(() => { if (!document.hidden && $("travaux").open) travaux().catch(() => {}); }, 3000);
+
+/* --- liaison coupée : la demande passe par Google Drive (GD7) --- */
+const rangement = (m, f) => new Promise((ok, non) => { const o = indexedDB.open("gustave", 1); o.onupgradeneeded = () => o.result.createObjectStore("c"); o.onerror = () => non(o.error); o.onsuccess = () => { const q = f(o.result.transaction("c", m).objectStore("c")); q.onsuccess = () => { o.result.close(); ok(q.result); }; q.onerror = () => non(q.error); }; });
+const P256 = n => ({ name: n, namedCurve: "P-256" }), INFO = "GUSTAVE courrier 1", octets = t => new TextEncoder().encode(t); let pretCourrier = false;
+/* La clé qui signe ne peut pas sortir de ce navigateur, même lue par cette page. */
+async function preparerCourrier(c) {
+  if (pretCourrier) return; pretCourrier = true; const v = await rangement("readonly", s => s.get("courrier")).catch(() => null);
+  if (!(v && c.connu && v.cle === c.cle && v.app === c.app)) { const k = await crypto.subtle.generateKey(P256("ECDSA"), false, ["sign", "verify"]); await rangement("readwrite", s => s.put({ k, cle: c.cle, app: c.app, nom: $("pc").textContent }, "courrier")); await api("/api/courrier", { cle: b64(await crypto.subtle.exportKey("spki", k.publicKey)) }); }
+  await navigator.serviceWorker?.register("/veilleur.js");
+}
+async function enveloppe(texte, code) {
+  const S = crypto.subtle, c = await rangement("readonly", s => s.get("courrier")), e = await S.generateKey(P256("ECDH"), false, ["deriveBits"]), eph = await S.exportKey("raw", e.publicKey), z = await S.deriveBits({ name: "ECDH", public: await S.importKey("raw", un64(c.cle), P256("ECDH"), false, []) }, e.privateKey, 256);
+  const k = await S.deriveKey({ name: "HKDF", hash: "SHA-256", salt: eph, info: octets(INFO) }, await S.importKey("raw", z, "HKDF", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+  const m = { v: 1, app: c.app, pc: c.cle, eph: b64(eph), iv: b64(iv), c: b64(await S.encrypt({ name: "AES-GCM", iv }, k, octets(JSON.stringify({ texte, code, t: Date.now() / 1000, n: b64(crypto.getRandomValues(new Uint8Array(16))) })))) };
+  m.s = b64(await S.sign({ name: "ECDSA", hash: "SHA-256" }, c.k.privateKey, octets([INFO, m.app, m.pc, m.eph, m.iv, m.c].join("|")))); return JSON.stringify(m);
+}
+const secours = () => rangement("readonly", s => s.get("courrier")).catch(() => null);
+async function couper() { if (!$("tout").hidden && await secours() && !$("fbandeau")) { montres = ""; $("attente").replaceChildren(H("div", { className: "bandeau", id: "fbandeau" }, H("span", { textContent: "Liaison coupée." }), H("button", { textContent: "Passer par Drive", onclick: ouvrirSecours }))); } }
+async function ouvrirSecours() { const c = await secours(); if (!c) return false; $("tout").hidden = $("verrou").hidden = $("porte").hidden = true; $("secours").hidden = false; $("srefus").textContent = ""; $("secdit").textContent = `${c.nom} ne répond pas en direct. Ta demande peut l'attendre dans ton Google Drive : elle est chiffrée, et il la relève chaque minute s'il est allumé.`; if ($("texte").value) $("stexte").value = $("texte").value; return true; }
+let pretes = null; $("stexte").oninput = $("scode").oninput = () => { pretes = null; };
+$("fsecours").onsubmit = async e => {
+  e.preventDefault(); $("srefus").textContent = ""; try {
+    pretes ||= new File([await enveloppe($("stexte").value.trim(), $("scode").value)], `gustave-demande-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`, { type: "text/plain" });
+    if (navigator.canShare?.({ files: [pretes] })) await navigator.share({ files: [pretes] }); else { const u = URL.createObjectURL(pretes); H("a", { href: u, download: pretes.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+    $("secdit").textContent = "Enregistre ce fichier dans ton Drive, à n'importe quel endroit. La réponse viendra dans le dossier GUSTAVE, puis Résultats."; $("stexte").value = $("scode").value = $("texte").value = ""; pretes = null;
+  } catch (x) { $("srefus").textContent = x.name === "NotAllowedError" ? "Appuie encore une fois : la demande est prête." : x.name === "AbortError" ? "Pas enregistré. Appuie encore pour recommencer." : "Ce navigateur ne sait pas préparer la demande."; }
+};
+$("sretour").onclick = () => { $("secours").hidden = true; demarrer(); };
+
+async function aller(h) { const l = lireLien(h); if (l.pc !== pcId && (l.pc || l.id)) await choisirPc(l.pc, true); lister(); if (l.id === "travaux") { neuve(); montrerTravaux(); } else if (l.id && l.id !== "accords") await ouvrir(l.id); else neuve(); pc(); }
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.lien && !$("tout").hidden) aller(e.data.lien.slice(1)); else pc(); });
+
+async function demarrer() {
+  const h = location.hash, g = garde("pc"); auto = g === "auto"; pcId = ""; const r = await api("/api/etat").catch(x => x); if (r instanceof Error && !r.message) return; if (r.coupe && await ouvrirSecours()) return;
+  $("secours").hidden = true; $("tout").hidden = false; if (/^[0-9a-f]{8}$/.test(g || "") && !lireLien(h).id) { pcId = g; if (await api("/api/etat").then(() => false, x => !!x.message)) { pcId = ""; etat("L'autre PC ne répond pas"); } } await aller(h);
+}
 /* Arrivée par le QR code : le code est après le #, il ne part donc dans aucun journal. */
 const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();

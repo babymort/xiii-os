@@ -56,11 +56,16 @@ def abonnement(d):
 def poster(adresse, corps, entetes):
     with urllib.request.urlopen(urllib.request.Request(adresse, corps, entetes), timeout=20) as r: return r.status
 
-def envoyer(titre, texte="", lien="/", sauf="", attendre=False):
+def envoyer(titre, texte="", lien="/", sauf="", attendre=False, relais=True):
     """À tous les appareils abonnés, en arrière-plan. Ne lève jamais d'erreur : une notification perdue n'arrête pas GUSTAVE."""
     from . import distance as D
     if not G.reglage().get("distance") or not possible(): return 0
     L = [x for x in D.appareils() if x.get("push") and x["id"] != sauf]; m = json.dumps({"titre": titre[:80], "texte": texte[:300], "lien": lien}, ensure_ascii=False).encode()
+    if not L and relais:                                             # aucun téléphone ici : ceux d'un PC lié sont prévenus par lui (GD4)
+        from . import ordis
+        T = ordis.avertir(titre, texte, lien)
+        if attendre: [t.join(12) for t in T]
+        return 0
     def un(x):
         p = x["push"]
         try: poster(p["endpoint"], chiffrer(m, p["p256dh"], p["auth"]), {"Authorization": _signe(p["endpoint"]), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "43200", "Urgency": "high"})

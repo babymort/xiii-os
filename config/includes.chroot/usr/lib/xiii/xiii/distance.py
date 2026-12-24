@@ -2,10 +2,11 @@
 # La porte n'écoute que sur ce PC (127.0.0.1:8015) ; seul Tailscale y amène les autres appareils (liaison.py). Elle n'est ouverte que si l'accès à distance l'est.
 # Il faut en plus être un appareil associé : le code affiché par ce PC sert une fois, dix minutes ; seule l'empreinte du jeton est gardée ici.
 # Puis ouvrir la page avec son code, ou l'empreinte (GD10) : un téléphone volé ne suffit pas.
+# Depuis la page, on choisit le PC (ordis.py, GD4), on enchaîne des travaux (travaux.py, GD6), et on passe par Drive si la liaison est coupée (drive.py, GD7).
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import accords as A, config, gustave as G, liaison, pousser
+from . import accords as A, config, gustave as G, liaison, ordis, pousser
 
 PAGES = "/usr/share/xiii/gustave-web"
 FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
@@ -51,6 +52,8 @@ def rate(a):
     if n % RATES == 0: G.notifier("Codes faux depuis " + a["nom"], "GUSTAVE à distance reste fermé cinq minutes sur cet appareil."); return "Trop de codes faux. Réessayez dans cinq minutes."
     return "Ce n'est pas le bon code"
 
+def bon_code(a, c): return bool(a.get("code")) and hmac.compare_digest(a["code"]["h"], _brouille(c[:64], a["code"]["sel"]))
+
 def defi(a): d = pousser.b64(secrets.token_bytes(32)); _defis[a["id"]] = (d, time.time() + 180); return d
 def relever(a): d, fin = _defis.pop(a["id"], ("", 0)); return d if time.time() < fin else ""
 
@@ -65,15 +68,24 @@ def dossiers():
     for d in ("/media/" + os.path.basename(m), "/run/media/" + os.path.basename(m)): voir(d, 2)
     return [x.replace(m, "~", 1) if x.startswith(m + "/") else x for x in R[:400]]
 
-def associer(code, nom):
-    """Le jeton de ce nouvel appareil, ou None."""
+def nettoyer_nom(n): return re.sub(r"[^\w .'()-]", "", str(n)).strip()[:40] or "Appareil"
+
+def utiliser_code(code):
+    """Vrai si c'est le code affiché par ce PC : il ne sert qu'une fois."""
     with _verrou:
         d = _lire(_f_code(), None); c = re.sub(r"[^A-Z0-9]", "", str(code).upper())
-        if not d or time.time() > d["fin"] or d["essais"] < 1: return None
-        if not hmac.compare_digest(d["code"], _empreinte(c)): d["essais"] -= 1; config.ecrire_json(_f_code(), d, 0o600); return None
-        os.remove(_f_code()); j = secrets.token_urlsafe(32); nom = re.sub(r"[^\w .'()-]", "", str(nom)).strip()[:40] or "Appareil"
-        _ecrire((appareils() + [{"id": secrets.token_hex(4), "nom": nom, "depuis": int(time.time()), "vu": int(time.time()), "jeton": _empreinte(j)}])[-20:])
-    G.notifier("Nouvel appareil : " + nom, "Il peut parler à GUSTAVE à distance. Ce n'est pas vous ? Retirez-le dans Paramètres › GUSTAVE › Accès à distance."); return j
+        if not d or time.time() > d["fin"] or d["essais"] < 1: return False
+        if not hmac.compare_digest(d["code"], _empreinte(c)): d["essais"] -= 1; config.ecrire_json(_f_code(), d, 0o600); return False
+        os.remove(_f_code()); return True
+
+def inscrire(nom, jeton, **plus):
+    with _verrou: _ecrire((appareils() + [dict({"id": secrets.token_hex(4), "nom": nettoyer_nom(nom), "depuis": int(time.time()), "vu": int(time.time()), "jeton": _empreinte(jeton)}, **plus)])[-30:])
+
+def associer(code, nom):
+    """Le jeton de ce nouvel appareil, ou None."""
+    if not utiliser_code(code): return None
+    j = secrets.token_urlsafe(32); inscrire(nom, j)
+    G.notifier("Nouvel appareil : " + nettoyer_nom(nom), "Il peut parler à GUSTAVE à distance. Ce n'est pas vous ? Retirez-le dans Paramètres › GUSTAVE › Accès à distance."); return j
 
 def appareil(jeton):
     e = _empreinte(jeton or "")
@@ -100,7 +112,7 @@ class Fil:
     """Une conversation suivie depuis la page. Sert d'« écran » au dialogue : ce qu'il dit part en événements numérotés, qu'on peut reprendre après une coupure."""
     def __init__(self, cid):
         from . import cerveau as C
-        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.vus = 0; self.lu = 0
+        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.attend = self.erreur = False; self.vus = 0; self.lu = 0
         self.fichier = os.path.join(C.HISTO, cid + ".json"); self.relire()
 
     def relire(self):
@@ -129,18 +141,21 @@ class Fil:
         n = A.deposer(texte, "À distance", self.id); self.dire("accord", n=n, texte=texte)
         def prevenir():                                              # page fermée ou téléphone en veille
             if not self.vus: pousser.envoyer("GUSTAVE attend ton accord", texte.split("\n")[0], "/#" + self.id)
-        ok = A.attendre(n, self.d.arret.is_set, prevenir, 5) and not self.d.arret.is_set(); self.dire("choix", n=n, ok=ok); return ok
+        self.attend = True
+        try: ok = A.attendre(n, self.d.arret.is_set, prevenir, 5) and not self.d.arret.is_set()
+        finally: self.attend = False
+        self.dire("choix", n=n, ok=ok); return ok
 
-    def demander(self, texte):
-        t0 = time.time(); self.relire(); self.base = len(self.d.messages); self.occupe = True; self.E.clear(); self.dire("moi", texte=texte)
+    def demander(self, texte, travail=False):
+        """« travail » : la file (travaux.py) préviendra elle-même."""
+        t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.E.clear(); self.dire("moi", texte=texte)
         def travail():
             try: self.d.demander(texte)
-            except Exception as e: print("distance :", e, file=sys.stderr); self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
-            self.occupe = False
+            except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
             try: self.garder()
             except OSError as e: print("distance :", e, file=sys.stderr)
-            self.dire("fin")
-            if not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
+            with self.c: self.occupe = False; self.dire("fin")
+            if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
 
 def fil(cid, creer=False):
@@ -196,7 +211,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def lie(self, ferme=False):
         """L'appareil associé, page ouverte par son code. « ferme » : accepte aussi une page encore fermée."""
         m = re.search(r"(?:^|;\s*)%s=([\w-]+)" % BISCUIT, self.headers.get("Cookie", "")); a = appareil(m.group(1)) if m else None
-        if not a: self.rendre(401, {"erreur": "Cet appareil n'est pas associé"}); return None
+        if not a or a.get("genre", "pc") != "pc": self.rendre(401, {"erreur": "Cet appareil n'est pas associé"}); return None       # Gustav0 a sa propre porte (boitier.py)
+        self.nom_appareil = a["nom"]
+        if a.get("genre") == "pc":                                    # un PC lié (GD4) : son jeton ne vaut que depuis son adresse, et pour peu de choses. Le code d'ouverture a été demandé là-bas.
+            if urllib.parse.urlsplit(self.path).path not in ordis.PERMIS or not ordis.vient_de(a["hote"], self.headers.get("X-Forwarded-For", "")): self.rendre(403, {"erreur": "Refusé"}); return None
+            pour = self.headers.get("X-Appareil", ""); self.nom_appareil = nettoyer_nom(pour + " par " + a["nom"] if pour else a["nom"]); return a
         if ferme or ouvert(a): return a
         self.rendre(423, {"erreur": "", "code": bool(a.get("code")), "empreinte": [x["id"] for x in a.get("cles", [])] if pousser.possible() else [], "attente": max(0, round(a.get("bloque", 0) - time.time()))}); return None
 
@@ -209,10 +228,17 @@ class Porte(http.server.BaseHTTPRequestHandler):
             except OSError: return self.rendre(404)
         a = self.lie()
         if not a: return
+        if u.path.startswith("/pc/"): return self.vers_pc(a, u)
+        if u.path == "/api/pc": return self.rendre(200, ordis.ici())
+        if u.path == "/api/pcs":
+            L = ordis.liste("frais" in q); return self.rendre(200, {"liste": L, "conseil": ordis.conseil(L)})
+        if u.path == "/api/travaux":
+            from . import travaux
+            d = travaux.lire(); return self.rendre(200, {"pause": d["pause"], "liste": [{k: v for k, v in x.items() if k not in ("ordre", "suite", "reprises")} for x in d["L"]]})
         if u.path == "/api/etat":
-            from . import cerveau as C
+            from . import cerveau as C, drive
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -227,6 +253,18 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/image": return self.image(f, q)
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
+
+    @staticmethod
+    def compte():
+        from . import travaux
+        return sum(x["etat"] not in travaux.FINIS for x in travaux.lire()["L"])
+
+    def vers_pc(self, a, u, n=None):
+        """/pc/ID/api/… : la même demande, faite à un PC lié. Seulement depuis une page, jamais d'un PC à un autre par un troisième."""
+        m = re.fullmatch(r"/pc/([0-9a-f]{8})(/api/[a-z]+)", u.path); o = ordis.trouver(m.group(1)) if m else None
+        if not o or a.get("genre") == "pc" or m.group(2) not in ordis.PERMIS: return self.rendre(404, {"erreur": "Ce PC n'est plus lié"})
+        if m.group(2) == "/api/suivre": _ouverts[a["id"]] = time.time() + 3600     # la page reste ouverte tant qu'elle suit une réponse
+        ordis.relayer(self, o, m.group(2) + ("?" + u.query if u.query else ""), n); m.group(2) == "/api/suivre" and _ouverts.update({a["id"]: time.time()})
 
     def avant(self, f):
         """Réponse en cours : la suite vient par /api/suivre, elle ne doit pas paraître deux fois."""
@@ -246,7 +284,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         try:
             f.vus += 1
             while True:
-                _ouverts[a["id"]] = time.time()
+                if a.get("genre") != "pc": _ouverts[a["id"]] = time.time()
                 with f.c:
                     if i >= len(f.E) and f.brouillon in (None, vu) and f.occupe: f.c.wait(15)
                     L = [dict(e, i=k) for k, e in enumerate(f.E[i:], i)]; b = f.brouillon; fini = not f.occupe
@@ -265,6 +303,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
         try: n = int(self.headers.get("Content-Length", "")); assert n >= 0
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
         u = urllib.parse.urlsplit(self.path)
+        if u.path.startswith("/pc/"):
+            a = self.lie()
+            if a and n > (FICHIER if u.path.endswith("/api/fichier") else TEXTE): return self.rendre(413, {"erreur": "Fichier de plus de 200 Mo"})
+            return self.vers_pc(a, u, n) if a else None
         if u.path == "/api/fichier":
             if not self.lie(): return
             if not 0 < n <= FICHIER: return self.rendre(413, {"erreur": "Fichier vide ou de plus de 200 Mo"})
@@ -279,16 +321,23 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if j: poser_code(a["id"], c["ouverture"]); A.noter(a["nom"], "Appareil associé")
             if not j: A.noter(self.headers.get("X-Forwarded-For", "")[:45], "Code d'association faux"); time.sleep(.5); return self.rendre(403, {"erreur": "Ce code n'est pas bon, ou il n'est plus valable. Affichez-en un autre sur le PC."})
             return self.rendre(200, {}, Set_Cookie="%s=%s; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict" % (BISCUIT, j))
+        if u.path == "/api/lier":                                     # un autre PC du même compte, avec le code affiché ici (GD4)
+            ip = self.headers.get("X-Forwarded-For", "")
+            if not ordis.qui(ip) or not utiliser_code(c.get("code", "")): A.noter(ordis.qui(ip) or ip[:45], "Code d'association faux"); time.sleep(.5); return self.rendre(403, {"erreur": "Ce code n'est pas bon, ou il n'est plus valable. Affichez-en un autre sur le PC à lier."})
+            try: d = ordis.accepter(c, ip)
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+            G.notifier("PC lié : " + nettoyer_nom(c.get("nom")), "Il peut parler au GUSTAVE de ce PC, et l'inverse. Ce n'est pas vous ? Retirez-le dans Paramètres › GUSTAVE › Accès à distance."); A.noter(nettoyer_nom(c.get("nom")), "PC lié"); return self.rendre(200, d)
         if u.path in ("/api/defi", "/api/ouvrir", "/api/code", "/api/quitter"): return self.porte(u.path, c)
         a = self.lie()
         if not a: return
         if u.path == "/api/verrouiller": _ouverts.pop(a["id"], None); return self.rendre(200)
-        if u.path in ("/api/push", "/api/cle", "/api/absence", "/api/arret"): return self.regler(u.path, a, c)
+        if u.path in ("/api/push", "/api/cle", "/api/absence", "/api/arret", "/api/courrier"): return self.regler(u.path, a, c)
         if u.path == "/api/accord":
             if not A.repondre(c.get("n"), c.get("ok") is True): return self.rendre(404, {"erreur": "Cette demande n'attend plus de réponse"})
-            A.noter(a["nom"], "Accord donné" if c.get("ok") is True else "Accord refusé", (A._lire(A._f("accords", c["n"] + ".json")) or {}).get("texte", "").split("\n")[0]); return self.rendre(200)
+            A.noter(self.nom_appareil, "Accord donné" if c.get("ok") is True else "Accord refusé", (A._lire(A._f("accords", c["n"] + ".json")) or {}).get("texte", "").split("\n")[0]); return self.rendre(200)
+        if u.path in ("/api/travaux", "/api/reveil", "/api/avis"): return self.confier(u.path, a, c)
         cid = str(c.get("id") or "")
-        if u.path == "/api/demander": A.noter(a["nom"], "Demande", str(c.get("texte") or "")); return self.demander(cid, c)
+        if u.path == "/api/demander": A.noter(self.nom_appareil, "Demande", str(c.get("texte") or "")); return self.demander(cid, c)
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/arreter": f.d.arret.arreter(); return self.rendre(200)
@@ -308,14 +357,17 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if "signature" in c:
             k = next((x for x in a.get("cles", []) if x["id"] == c.get("cle")), None); d = relever(a)
             if not k or not d or not pousser.verifier(k["der"], c.get("client"), c.get("donnees"), c["signature"], "webauthn.get", d, self.headers["Origin"]): return self.rendre(403, {"erreur": "Empreinte non reconnue. Tapez le code."})
-        elif not a.get("code") or not isinstance(c.get("code"), str) or not hmac.compare_digest(a["code"]["h"], _brouille(c["code"][:64], a["code"]["sel"])): return self.rendre(403, {"erreur": rate(a)})
+        elif not isinstance(c.get("code"), str) or not bon_code(a, c["code"]): return self.rendre(403, {"erreur": rate(a)})
         _ouverts[a["id"]] = time.time()
         if a.get("rates"): changer(a["id"], rates=0, bloque=0)
         self.rendre(200)
 
     def regler(self, u, a, c):
         try:
-            if u == "/api/push": changer(a["id"], push=pousser.abonnement(c["abonnement"]) if c.get("abonnement") else None)
+            if u == "/api/courrier":
+                from . import drive
+                changer(a["id"], courrier=drive.cle_appareil(c.get("cle")))
+            elif u == "/api/push": changer(a["id"], push=pousser.abonnement(c["abonnement"]) if c.get("abonnement") else None)
             elif u == "/api/cle":
                 if c.get("retirer"): changer(a["id"], cles=[]); return self.rendre(200)
                 d = relever(a)
@@ -326,9 +378,28 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 else:
                     A.autoriser_absence(c.get("dossier", ""), c.get("gestes") or [], float(c.get("heures", 0))); x = A.absence(); A.noter(a["nom"], "Autorisation d'absence", x["dossier"])
                     G.notifier("Autorisation d'absence", "%s peut changer des fichiers dans %s sans redemander, jusqu'au %s." % ("GUSTAVE", os.path.basename(x["dossier"]), time.strftime("%d/%m à %H:%M", time.localtime(x["fin"]))))
-            elif c.get("reprendre"): A.reprendre(); A.noter(a["nom"], "Reprise")
-            else: A.arreter_tout(); arreter_fils(); A.noter(a["nom"], "Tout arrêter"); G.notifier("GUSTAVE est arrêté", "Demandé depuis %s." % a["nom"])
+            elif c.get("reprendre"): A.reprendre(); A.noter(self.nom_appareil, "Reprise")
+            else: A.arreter_tout(); arreter_fils(); A.noter(self.nom_appareil, "Tout arrêter"); G.notifier("GUSTAVE est arrêté", "Demandé depuis %s." % self.nom_appareil)
         except (ValueError, TypeError, KeyError) as e: return self.rendre(400, {"erreur": str(e) if type(e) is ValueError and " " in str(e) and "float" not in str(e) else "Réglage refusé"})
+        self.rendre(200)
+
+    def confier(self, u, a, c):
+        """La file de travaux (GD6), le réveil d'un PC (GD4), et les avis d'un PC lié pour les téléphones de celui-ci."""
+        from . import travaux as T
+        try:
+            if u == "/api/reveil":
+                if a.get("genre") == "pc": ordis.appel_reveil(c.get("cartes") or [])
+                else: ordis.reveiller(str(c.get("pc"))); A.noter(a["nom"], "Réveil", ordis.trouver(str(c.get("pc")))["nom"])
+            elif u == "/api/avis":
+                o = next((o for o in ordis.lire() if o["hote"] == a.get("hote")), None)
+                if not o: return self.rendre(404)
+                m = re.fullmatch(r"/#([\w-]{1,40})", str(c.get("lien"))); pousser.envoyer("%s : %s" % (o["nom"], str(c.get("titre"))[:60]), str(c.get("texte"))[:300], "/#pc." + o["id"] + ("." + m.group(1) if m else ""), relais=False)
+            elif "ajouter" in c:
+                J = c.get("fichiers") or []
+                if not isinstance(c["ajouter"], list) or not isinstance(J, list) or len(J) > 10 or not all(isinstance(x, str) for x in J): raise ValueError("Écrivez une demande")
+                I = T.ajouter(c["ajouter"], self.nom_appareil, J); A.noter(self.nom_appareil, "Travail ajouté", " ; ".join(str(x) for x in c["ajouter"])); return self.rendre(200, {"ids": I})
+            elif not T.ordonner(str(c.get("ordre")), str(c.get("travail") or "")): return self.rendre(409, {"erreur": "Ce travail a changé entre-temps"})
+        except (ValueError, TypeError) as e: return self.rendre(400, {"erreur": str(e) if " " in str(e) else "Demande refusée"})
         self.rendre(200)
 
     def demander(self, cid, c):
@@ -343,7 +414,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             f = fil(cid) if cid else fil(datetime.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2), True)
             if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
             if f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond déjà ici"})
-            if sum(x.occupe for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
+            if sum(x.occupe and not x.attend for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
             f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})
 
