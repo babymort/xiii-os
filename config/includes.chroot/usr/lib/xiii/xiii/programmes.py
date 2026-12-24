@@ -153,18 +153,28 @@ def _tolerance(x):
     if x["regle"]["type"] == "toutes": return datetime.timedelta(minutes=x["regle"]["minutes"])
     return datetime.timedelta(minutes=10) if SUR_LE_MOMENT & set(x["droits"]) or re.match(r"(?:ouvre|lance|demarre)", plat(x["texte"])) else datetime.timedelta(hours=12)
 
+def _demarrage():
+    try: return open("/proc/sys/kernel/random/boot_id").read().strip()
+    except OSError: return ""
+
+def _coupee(x):
+    """Commencée puis jamais finie : le PC s'est arrêté au milieu. Reprise une seule fois, et jamais ce qui éteint le PC."""
+    e = x.get("encours")
+    return bool(e) and e["pc"] != _demarrage() and not e.get("reprise") and time.time() - e["t"] < 12 * 3600 and not SUR_LE_MOMENT & set(x["droits"])
+
 def a_lancer(n=None):
     """Les tâches dont l'heure est venue ; chacune n'est rendue qu'une fois par passage. Appelé chaque minute par la barre."""
     n = n or datetime.datetime.now(); R = []
     def f(L):
         for x in L:
+            if _coupee(x): x["encours"]["reprise"] = True; R.append(x["id"]); continue
             q = passage(x["regle"], n) if x["on"] else None
             if not q or q <= datetime.datetime.fromisoformat(x["vu"]): continue
             x["vu"] = n.isoformat(timespec="seconds"); bon = n - q <= _tolerance(x)
             if x["regle"]["type"] == "une": x["on"] = False
             if bon: R.append(x["id"])
             else: x["dernier"] = {"t": time.time(), "etat": "manque", "texte": "Le PC était éteint ou en veille à l'heure prévue."}
-    if any(x["on"] and (q := passage(x["regle"], n)) and q > datetime.datetime.fromisoformat(x["vu"]) for x in lire()): modifier(f)
+    if any(_coupee(x) or x["on"] and (q := passage(x["regle"], n)) and q > datetime.datetime.fromisoformat(x["vu"]) for x in lire()): modifier(f)
     return R
 
 class Ecran:
@@ -195,6 +205,7 @@ def executer(i, permis=(), **k):
     from . import gustave as G
     x = trouver_id(i)
     if not x: return "absente", "", []
+    changer(i, encours={"t": time.time(), "pc": _demarrage(), "reprise": bool((x.get("encours") or {}).get("reprise"))})
     m = RAPPEL.match(plat(x["texte"])); e = Ecran(); voulues = []
     if m and m.end() < len(x["texte"]): t = x["texte"][m.end():]; etat, texte = "fait", t[:1].upper() + t[1:]
     else:
@@ -206,7 +217,7 @@ def executer(i, permis=(), **k):
         voulues = d.voulues; question = any(getattr(g, "attente", None) for g in d.guides)
         texte = "\n".join(e.dits[-1:]).strip() or "Terminé."; etat = "accord" if e.attend else "question" if question else "rate" if RATE.match(texte) else "fait"
         if e.attend: texte = "J'ai besoin de ton accord : %s" % F.liste(e.attend[:3])
-    changer(i, dernier={"t": time.time(), "etat": etat, "texte": texte[:2000]}); garder(x, texte); return etat, texte, voulues
+    changer(i, dernier={"t": time.time(), "etat": etat, "texte": texte[:2000]}, encours=None); garder(x, texte); return etat, texte, voulues
 
 def garder(x, texte):
     """Une seule conversation par tâche dans l'historique, avec ses dix derniers passages."""

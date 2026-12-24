@@ -3,6 +3,7 @@
 # si la connexion coupe), puis sert une API compatible OpenAI sur 127.0.0.1:8013. L'Atelier de code, la Boîte et le chat s'y branchent.
 #   xiii-gustave serveur            prépare puis lance le moteur (appelé par le bureau ; une seule instance)
 #   xiii-gustave tache ID          joue une tâche programmée (appelé par la barre, voir programmes.py)
+#   xiii-gustave poste            garde GUSTAVE en marche sans session ouverte (service xiii-poste, voir poste.py)
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
@@ -354,6 +355,9 @@ def main():
     a = sys.argv[1:] or ["etat"]
     if a[0] == "serveur": servir()
     elif a[0] == "fenetre": fenetre(*(a[a.index(o) + 1] if o in a[:-1] else None for o in ("--demander", "--conversation")))
+    elif a[0] == "poste":
+        from . import poste
+        poste.servir()
     elif a[0] == "tache" and len(a) > 1:
         from . import programmes
         programmes.main(a[1])

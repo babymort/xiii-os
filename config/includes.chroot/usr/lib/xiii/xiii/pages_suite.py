@@ -140,6 +140,7 @@ class PagesSuite:
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
+        self._poste(c)
         c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
         c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
@@ -160,6 +161,20 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def _poste(self, c):
+        """« Laisser ce PC travailler » (GD1)."""
+        from . import poste as PO
+        on = PO.actif()
+        def basculer(v):
+            S.en_fond(PO.regler, lambda r: (self.toast((r if isinstance(r, str) else str(r)) or ("GUSTAVE reste en marche, capot fermé et session fermée" if v else "Ce PC se met de nouveau en veille")), self.aller("gustave", False)), v)
+        c.append(reglage("server", "Laisser ce PC travailler", "GUSTAVE et ses tâches continuent capot fermé ou session fermée, et reprennent après une coupure de courant.", droite=interrupteur(on, basculer)))
+        if not on: return
+        r = PO.rallume()
+        c.append(reglage("zap", "Après une coupure de courant", ("Ce PC se rallume tout seul." if r else "Au démarrage du PC, ouvrez les réglages de la carte mère (BIOS) et activez « Power on after power loss » ou « Restore on AC ».")
+                         + (" Le disque est chiffré : il attendra votre phrase secrète avant de reprendre." if PO.chiffre() else "")))
+        A = PO.lire().get("alertes", [])
+        if A: c.append(reglage("triangle-alert", A[-1]["titre"], "%s · %s" % (time.strftime("%d/%m à %H:%M", time.localtime(A[-1]["t"])), A[-1]["texte"])))
 
     def p_gustaveprog(self, c, cle):
         """Les tâches que GUSTAVE fait seul : en écrire une, la mettre en pause, l'essayer, la retirer."""
@@ -195,7 +210,7 @@ class PagesSuite:
             d.append(bouton(None, "trash-2", "plat", tip="Retirer", rappel=lambda x=x: (P.retirer(x["id"]), ici())))
             if not passe: d.append(interrupteur(x["on"], lambda on, x=x: P.activer(x["id"], on)))
             c.append(reglage(ETATS[z["etat"]][0] if z else "alarm-clock", x["texte"], detail, droite=d))
-        c.append(info("Elles se lancent tant que votre session est ouverte. Si le PC était éteint à l'heure prévue, GUSTAVE rattrape au retour, jusqu'à 12 heures après."))
+        c.append(info("Elles se lancent tant que votre session est ouverte, ou tout le temps avec « Laisser ce PC travailler ». Si le PC était éteint à l'heure prévue, GUSTAVE rattrape au retour, jusqu'à 12 heures après."))
 
     def p_gustavejournal(self, c, cle):
         """Ce que GUSTAVE a le droit de faire, puis tout ce qu'il a fait, avec de quoi revenir en arrière."""

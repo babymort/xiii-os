@@ -280,6 +280,7 @@ echo "== Boîte XIII (étape 3 : une seule liste, lue dans les pages et par IMAP
 timeout 280 dbus-run-session -- python3 "${GITHUB_WORKSPACE:-.}/tests/boite.py" >> $R 2>/out/boite-tests.log || { echo "PLANTAGE  tests/boite.py"; tail -8 /out/boite-tests.log; } >> $R
 apt-cache show gnome-online-accounts-gtk > /dev/null 2>&1 && echo "OK        Boîte XIII : comptes en ligne de Linux disponibles dans Debian" >> $R || echo "ÉCHEC     Boîte XIII : gnome-online-accounts-gtk introuvable dans Debian" >> $R
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/poste.py" >> $R 2>/out/poste.log || { echo "PLANTAGE  tests/poste.py"; tail -8 /out/poste.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/pont.py" >> $R 2>/out/pont.log || { echo "PLANTAGE  tests/pont.py"; tail -8 /out/pont.log; } >> $R
 timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/paysage.py" >> $R 2>/out/paysage-tests.log || { echo "PLANTAGE  tests/paysage.py"; tail -8 /out/paysage-tests.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/documents.py" >> $R 2>/out/documents-tests.log || { echo "PLANTAGE  tests/documents.py"; tail -8 /out/documents-tests.log; } >> $R

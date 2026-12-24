@@ -1,0 +1,10 @@
+[Unit]
+Description=GUSTAVE toujours allumé (OS XIII)
+
+[Service]
+ExecStart=/usr/local/bin/xiii-gustave poste
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

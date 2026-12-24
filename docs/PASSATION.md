@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -98,7 +98,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - La barre appelle `a_lancer()` à chaque minute et lance `xiii-gustave tache ID`, qui rejoue la demande dans un `Dialogue` sans écran. Rattrapage : 12 h ; 10 min pour éteindre, régler ou ouvrir.
 - Droits : `droits(texte)`, déduits de la demande et montrés sur la carte d'accord. Tout le reste attend ; « Autoriser » dans la notification vaut pour l'action exacte (outil et arguments). Nouvel outil qui modifie : l'ajouter à `DROITS` s'il doit pouvoir tourner seul. Jamais `executer_commande`.
 - Épreuve : `p·` (l'étape « ⏰ » joue la tâche tout de suite) et `pn·` (phrases ordinaires qui ne programment rien).
-- Limites : session ouverte obligatoire (GD1 lèvera ça) ; l'agenda ne sait pas répéter un rendez-vous ; les mails se limitent à ce que la Boîte connaît tant que M3 n'est pas fait.
+- Limites : session ouverte obligatoire, sauf avec « Laisser ce PC travailler » (GD1) ; l'agenda ne sait pas répéter un rendez-vous ; les mails se limitent à ce que la Boîte connaît tant que M3 n'est pas fait.
+
+## Poste toujours allumé (GD1)
+- `poste.py` (sans GTK) et `xiii-gustave poste`, lancé par le service de compte `xiii-poste.service`. Partie administrateur : `/usr/local/sbin/xiii-poste on|off` (capot, `loginctl enable-linger`, groupe `render`, réglage de la carte mère par `firmware-attributes`). Tout est défait à l'arrêt, sauf le groupe.
+- Bureau ouvert : la barre joue les tâches. Session fermée (aucune prise Wayland qui répond) : c'est le poste. Jamais les deux.
+- Le moteur garde son verrou : « serveur » rend la main s'il tourne déjà, et le poste retente toutes les 10 s.
+- `programmes.py` : `encours` note la tâche commencée et le démarrage du PC ; coupée, elle est reprise une seule fois, jamais si elle éteint le PC.
+- Limites : une tâche qui attend un accord sans session n'est visible que dans Paramètres (GD5 lèvera ça) ; disque chiffré = phrase secrète à taper après une coupure. Essais : `tests/poste.py`.
 
 ## Boîte XIII : fil unifié (M3)
 - Deux sources, une seule liste (`~/.local/share/xiii/boite/conversations.json`) :

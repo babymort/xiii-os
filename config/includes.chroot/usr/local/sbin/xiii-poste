@@ -1,0 +1,40 @@
+#!/bin/bash
+# OS XIII — « Laisser ce PC travailler » (administrateur) : le capot ne met plus en veille, GUSTAVE tourne sans session ouverte,
+# et le PC se rallume quand le courant revient, si sa carte mère laisse Linux régler ça.
+#   xiii-poste on | off        (par pkexec : le compte est celui qui l'a demandé)
+R=${XIII_RACINE:-}                                                     # essais seulement : pkexec vide l'environnement
+CONF=$R/etc/systemd/logind.conf.d/zz-xiii-poste.conf                   # lu après xiii.conf : le choix du capot revient quand on arrête
+F=$R/etc/xiii/poste
+U=$(id -nu "${PKEXEC_UID:-0}" 2>/dev/null)
+case "$1" in on|off) ;; *) echo "usage : xiii-poste on | off"; exit 2 ;; esac
+[ -n "$U" ] && [ "$U" != root ] || { echo "À lancer par pkexec depuis un compte."; exit 2; }
+
+courant() { # retour du courant : chaque marque a son nom de réglage et ses valeurs
+  for d in "$R"/sys/class/firmware-attributes/*/attributes/{OnByAcAttach,AfterPowerLoss,AcPwrRcvry,"After Power Loss"}; do
+    [ -w "$d/current_value" ] || continue
+    avant=$(cat "$d/current_value")
+    if [ "$1" = on ]; then
+      veut=$(tr ';,' '\n\n' < "$d/possible_values" | grep -ixE 'Enable|Enabled|On|Power On' | head -1)
+      [ -n "$veut" ] || continue
+      [ "$avant" = "$veut" ] && continue
+      echo "$veut" > "$d/current_value" 2>/dev/null && printf '%s\t%s\n' "$d" "$avant" >> "$F.carte"
+    fi
+  done
+  if [ "$1" = off ] && [ -f "$F.carte" ]; then
+    while IFS=$'\t' read -r d avant; do echo "$avant" > "$d/current_value"; done < "$F.carte" 2>/dev/null
+    rm -f "$F.carte"
+  fi
+}
+
+if [ "$1" = on ]; then
+  mkdir -p "${CONF%/*}" "${F%/*}"
+  printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandleLidSwitchDocked=ignore\nIdleAction=ignore\n' > "$CONF" || exit 1
+  grep -qx "$U" "$F" 2>/dev/null || { [ -e "$R/var/lib/systemd/linger/$U" ] || loginctl enable-linger "$U" || exit 1; echo "$U" >> "$F"; }
+  usermod -aG render "$U" 2>/dev/null                                 # sans session ouverte, la carte graphique n'est prêtée qu'à ce groupe
+  courant on
+else
+  grep -qx "$U" "$F" 2>/dev/null && { loginctl disable-linger "$U"; sed -i "/^$U\$/d" "$F"; }
+  if [ ! -s "$F" ]; then rm -f "$F" "$CONF"; courant off; fi          # un autre compte peut encore en avoir besoin
+fi
+systemctl kill -s HUP systemd-logind 2>/dev/null
+exit 0
