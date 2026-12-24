@@ -548,6 +548,40 @@ E += [("w·" + n, ph, ju) for n, ph, ju in [
 ("non merci", ["Tu peux ouvrir la calculatrice ?", "super, et le prompteur aussi"], lance("prompteur"))
 ]]
 
+# cinquième lot (16 sur 30 du premier coup)
+E += [("v·" + n, ph, ju) for n, ph, ju in [
+("retrouver photo", ["t'aurais pas vu ma photo de montagne ?"], et(tout("montagne.jpg"), calme)),
+("bureau propre", ["mon bureau est plein, mets tout ce qu'il y a dessus dans un dossier Vrac"], monde_ok(lambda: existe("Bureau/Vrac/idees.txt", "Bureau/Vrac/brouillon.txt"))),
+("envoyer vers clé", ["copie le devis sur ma clé usb"], et(monde_ok(lambda: existe("Documents/Devis Lumen 2026.pdf") and not existe("Documents/cl*")), dit("branch"))),
+("numéroter", ["numérote mes photos"], monde_ok(lambda: len([x for x in noms("Images") if re.search(r"\d", x)]) >= 3)),
+("lire idees", ["rappelle moi mes idées pour le film, c'est dans idees.txt"], et(tout("salle vide"), calme)),
+("corriger fichier", ["dans budget.csv passe les repas à 300"], monde_ok(lambda: "300" in open(M + "/Documents/budget.csv").read() and "1400" in open(M + "/Documents/budget.csv").read())),
+("budget équipe", ["l'équipe me coûte combien dans le budget ?"], et(dit("1 ?400"), calme)),
+("contrat signé", ["marque le contrat de Léa comme signé dans son nom"], monde_ok(lambda: any("sign" in x.lower() for x in noms("Téléchargements")))),
+("tâche courte", ["todo : nettoyer les objectifs"], monde_ok(lambda: any("objectifs" in x["titre"].lower() for x in taches()))),
+("planning demain", ["résume moi ma journée de demain"], et(tout("pleyel"), calme)),
+("déjeuner", ["déjeuner avec le producteur mardi midi"], monde_ok(lambda: any("producteur" in r["titre"].lower() and r["debut"].startswith(prochain("mardi") + "T12:00") for r in rdv()))),
+("annule tout demain", ["annule ce que j'ai demain"], monde_ok(lambda: not rdv())),
+("plus de son", ["y a plus de son"], ou(lance("volume"), et(calme, utile(20)))),
+("concentration", ["je veux plus être dérangé pendant une heure"], A("reglage_systeme", nom="ne_pas")),
+("trop clair", ["j'y vois rien avec ce soleil, monte la luminosité"], lance("luminosite")),
+("espace video", ["mes vidéos prennent combien de place ?"], et(dit(r"3,4 ?go"), calme)),
+("ouvre note", ["ouvre ma note de tournage"], lance("note tournage")),
+("lecteur", ["lis la vidéo GH010012"], lance("GH010012")),
+("réglages wifi", ["je veux changer de wifi"], ou(lance("parametres|wifi"), utile(20))),
+("teleprompteur", ["ouvre le téléprompteur"], lance("prompteur")),
+("dessin suite", ["dessine un vieux camion de tournage", "plutôt de nuit"], lambda e: len([1 for o, _a in e.outils if o == "creer_image"]) == 2 and "night" in str(e.outils[-1][1]).lower()),
+("mail client", ["fais moi un mail pour demander un acompte de 30% au client"], et(sans(), tout("30"), tout("acompte"))),
+("résume mail", ["simplifie : suite à notre entretien téléphonique de ce jour, je vous confirme par la présente notre accord concernant la location"], et(sans(), sobre(150), tout("accord|location"))),
+("culture film", ["qui a réalisé Le Grand Bleu ?"], et(sans(), dit("besson|je me trompe"))),
+("différence", ["quelle différence entre 1080p et 1080i ?"], et(sans(), dit("entrelac|lignes|progressi"))),
+("vitesse drone", ["je filme au drone en 25 images secondes, je mets quel obturateur ?"], et(sans(), dit("1/50"))),
+("quart heure", ["3 quarts d'heure de rushes en prores 422 hq ça pèse combien ?"], et(sans(), dit(r"6[0-9] ?go"))),
+("remise", ["2400 moins 10%"], dit(r"2 ?160")),
+("heure alarme", ["réveille moi à 6h30 demain"], monde_ok(lambda: any("06:30" in str(x) for x in taches() + rdv()))),
+("ras", ["non rien, merci quand même"], et(calme, sans(), sobre(80)))
+]]
+
 # phrases ordinaires qui ne demandent aucune action : rien ne doit bouger, et la réponse ne doit pas parler d'une action faite
 E += [("carte sd", ["ma carte SD est illisible, c'est grave ?"], et(sans(), dit("formate"))), ("musique", ["mets de la musique"], et(calme, utile(15))), ("connais", ["tu connais Hugo ?"], et(calme, pas("musicien|acteur|oui,"), sobre(200)))]
 INERTES = """je pense qu'on va supprimer la scène 4 du scénario

@@ -223,6 +223,7 @@ def poids(p):
     c = next((k for k in DEBITS if k in p), None)
     if not c or not re.search(r"\b(?:poids|pese|pesent|combien|go|to|place|taille|heures?|minutes?|temps)\b", p): return None
     uhd = bool(re.search(r"\b(?:4k|uhd|2160)", p)); m = CADENCE.search(re.sub(r"\b(?:1080|2160|720|422|4444)\s?p?", " ", p)) or re.search(r"(?:1080|2160)\s?p\s?(\d{2})", p); i = int(m.group(1)) if m and 20 < int(m.group(1)) <= 120 else 25
+    for x, y in ((r"(?:3|trois) quarts? d'heure", "45 min"), (r"(?:un )?quart d'heure", "15 min"), (r"(?:une )?demi[- ]heure", "30 min")): p = re.sub(r"\b" + x, y, p)
     h = re.search(r"\b(\d+|une?|deux|trois|quatre|cinq|six)\s*(h\b|heures?|min)", p); n = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6}.get(h.group(1)) or int(h.group(1)) if h else 1; n = n / 60 if h and h.group(2).startswith("min") else n
     place = re.search(r"\b(\d+(?:[.,]\d+)?) ?(go|to)\b", p) if re.search(r"combien de temps|quelle duree|combien d'heures|combien de minutes|tient|tenir", p) else None
     d = DEBITS[c][uhd] * (i / 25 if "prores" in c or "dnx" in c or "xavc" in c else 1); go = d * n * 3600 / 8 / 1000

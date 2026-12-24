@@ -65,6 +65,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 
 ## Essais (tests/)
 - `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `epreuve_gustave.py` : vraies conversations dans un ordinateur d'essai, jugées sur ce qui s'est passé sur le disque. `--sans-modele` : 2 secondes, ce que le code comprend seul. Workflow « Épreuve de GUSTAVE » : tout, avec le vrai modèle, en 3 minutes. `--t420` : la version courte de ZZ.
+- `inedits.py` : un lot de demandes jamais vues, pour mesurer honnêtement. Une fois joué et corrigé, il rejoint l'épreuve et on en écrit un autre.
 - Toute phrase mal comprise signalée par Matthieu : l'ajouter à l'épreuve d'abord, corriger ensuite, puis relire les réponses à l'œil. Un essai « réussi » peut cacher une réponse bête.
 - `noms.py` : noms employés mais jamais définis (cachés par `from .ui import *`) et messages d'erreur perdus. À lancer après chaque modification, il prend 2 secondes.
 - Erreurs muettes : `rapport.py` note (sys.monitoring) les fautes de programme avalées par un `except` large dans `~/.local/state/xiii/erreurs-muettes.log`. ZZ échoue s'il y en a.
