@@ -5,8 +5,10 @@
 # Les non lus sont lus dans le titre de la page, comme les recettes de Ferdium (ferdium-recipes, MIT).
 # Étape 3 : une seule liste. Les pages connectées sont lues sur place par /usr/share/xiii/boite-pages.js (aucune appli à faire valider) ; les mails
 # reliés par « Comptes en ligne » ou par mot de passe d'application passent par courrier.py. La réponse part du même endroit.
+# Étape 4 : plusieurs comptes par service, chacun avec sa session (« gmail », « gmail-2 »…) et son nom.
+# Étape 5 : étiquettes, attribution à quelqu'un de l'équipe, rappels, conversation reliée à un projet, une seule notification pour plusieurs messages.
 # Application développée par Matthieu Lamotte.
-import os, re, sys, json, copy, time, fcntl, datetime, urllib.parse
+import os, re, sys, json, copy, time, fcntl, shutil, datetime, urllib.parse
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
@@ -14,7 +16,7 @@ from . import appli, courrier, systeme as S
 from .ui import *
 
 DOSSIER = os.path.expanduser("~/.local/share/xiii/boite")
-RESERVE = DOSSIER + "/conversations.json"; COMPTEURS = DOSSIER + "/compteurs.json"; COMPTES = os.path.expanduser("~/.config/xiii/boite-comptes.json")
+RESERVE = DOSSIER + "/conversations.json"; COMPTEURS = DOSSIER + "/compteurs.json"; COMPTES = os.path.expanduser("~/.config/xiii/boite-comptes.json"); NOMS = os.path.expanduser("~/.config/xiii/boite-noms.json")
 WEB = {"gmail": "https://mail.google.com/mail/u/0/", "outlook": "https://outlook.office.com/mail/",
        "whatsapp": "https://web.whatsapp.com/", "teams": "https://teams.microsoft.com/v2/"}
 # domaines de connexion et des services : ils restent dans la Boîte ; les autres liens s'ouvrent dans le navigateur
@@ -46,6 +48,18 @@ def ecrire_json(f, v):
 def comptes():
     return lire_json(COMPTES, [])
 
+def canal_de(cle): return cle.split("-")[0]
+def nom_compte(cle):
+    """« Gmail » s'il n'y en a qu'un ; sinon son nom, ou « Gmail 2 »."""
+    n = lire_json(NOMS, {}).get(cle); s = CANAUX[canal_de(cle)][0]
+    return "%s · %s" % (s, n) if n else s + (" " + cle.split("-")[1] if "-" in cle else "")
+def nommer(cle, nom):
+    N = lire_json(NOMS, {}); N.pop(cle, None); N.update({cle: nom.strip()} if nom.strip() else {}); ecrire_json(NOMS, N)
+def cle_neuve(canal):
+    """« gmail », puis « gmail-2 »… : le premier garde son nom d'avant, sa session aussi."""
+    L = comptes(); return next(k for k in [canal] + ["%s-%d" % (canal, i) for i in range(2, 99)] if k not in L)
+def source(c): return c.get("compte") or c.get("web") or c["canal"]           # d'où vient une conversation : courrier relié, ou page connectée
+
 def compteurs():
     """Non lus des comptes web, notés par la Boîte pendant qu'elle est ouverte (carte du tableau de bord)."""
     return {k: v for k, v in lire_json(COMPTEURS, {}).items() if k in comptes()}
@@ -59,27 +73,74 @@ def chez_soi(u):
     return any(h == d or h.endswith("." + d) for d in CHEZ_SOI)
 
 def non_lues(L=None):
-    """Pour la carte du tableau de bord : nombre de conversations non lues par canal."""
+    """Nombre de conversations non lues par compte."""
     n = {}
     for c in (charger() if L is None else L):
-        if c.get("non_lu"): n[c["canal"]] = n.get(c["canal"], 0) + 1
+        if c.get("non_lu"): n[source(c)] = n.get(source(c), 0) + 1
     return n
 
 def non_lus(L=None):
-    """Non lus par canal : le compteur de la page ou les conversations connues, sans compter deux fois."""
+    """Non lus par service, tous comptes réunis (carte du tableau de bord, GUSTAVE)."""
+    L = charger() if L is None else L; S_ = {source(c): c["canal"] for c in L}; R = {}
+    for k, n in non_lus_comptes(L).items(): c = S_.get(k) or canal_de(k); R[c] = R.get(c, 0) + n
+    return R
+def non_lus_comptes(L):
+    """Non lus par compte : le compteur de la page ou les conversations connues, sans compter deux fois."""
     a, b = non_lues(L), compteurs(); return {k: max(a.get(k, 0), b.get(k, 0)) for k in set(a) | set(b) if a.get(k) or b.get(k)}
+
+# --- travail d'équipe
+ETIQUETTES = ("Devis", "Planning", "Matériel", "Urgent")
+def etiquettes(L): return sorted({e for c in L for e in c.get("etiquettes") or []}, key=str.lower)
+def equipe(L, projet=""):
+    """Les personnes à qui confier une conversation : les contacts du projet (Studio › Contacts, importés du CALL SHEETO), puis celles déjà choisies."""
+    try:
+        from .studio import Donnees
+        E = [x.get("nom", "").strip() for x in Donnees(projet or None).lire("contacts", []) if x.get("categorie") != "Lieu"]
+    except Exception as e: print("équipe :", e, file=sys.stderr); E = []
+    return list(dict.fromkeys([x for x in E if x] + sorted({c["pour"] for c in L if c.get("pour")})))
+def moments(n=None):
+    """Choix de rappel : [(libellé, date et heure)]."""
+    n = (n or datetime.datetime.now()).replace(second=0, microsecond=0); j = lambda d, h: (n + datetime.timedelta(d)).replace(hour=h, minute=0)
+    return [("Dans une heure", n + datetime.timedelta(hours=1))] + ([("Ce soir à 18 h", j(0, 18))] if n.hour < 17 else []) + [("Demain à 9 h", j(1, 9))] + ([("Lundi à 9 h", j(7 - n.weekday(), 9))] if n.weekday() != 6 else []) + [("Dans une semaine", j(7, 9))]
+def rappels_dus(L, n=None):
+    """Rouvre les conversations dont l'heure est venue et les rend."""
+    n = (n or datetime.datetime.now()).isoformat(); R = [c for c in L if c.get("rappel") and c["rappel"] <= n]
+    for c in R: del c["rappel"]; c.update(statut="ouverte", non_lu=True)
+    return R
+def notifier(titre, texte): S.detacher(["notify-send", "-a", "Boîte XIII", "-i", "xiii-boite", titre, texte])
+def dire_rappels(R):
+    if R: notifier("Rappel : " + R[0]["contact"] if len(R) == 1 else "%d conversations à reprendre" % len(R), (R[0].get("sujet") or (R[0]["messages"][-1]["texte"] if R[0]["messages"] else ""))[:120] if len(R) == 1 else ", ".join(c["contact"] for c in R[:5]))
+def veiller():
+    """Appelé chaque minute par la barre : les rappels arrivent même quand la Boîte est fermée."""
+    try:
+        if '"rappel"' not in open(RESERVE).read(): return
+    except OSError: return
+    with open(DOSSIER + "/.ouverte", "w") as v:
+        try: fcntl.flock(v, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError: return                                        # la fenêtre est ouverte : elle s'en charge
+        L = charger(); R = rappels_dus(L)
+        if R: enregistrer(L); dire_rappels(R)
+def resume_nouveaux(N):
+    """Une notification pour plusieurs messages : [(contact, texte)] → (titre, texte)."""
+    if len(N) == 1: return N[0][0], re.sub(r"\s+", " ", N[0][1])[:140]
+    q = list(dict.fromkeys(c for c, _t in N)); return "%d nouveaux messages" % len(N), ", ".join(q[:4]) + (" et %d autre%s" % (len(q) - 4, "s" if len(q) > 5 else "") if len(q) > 4 else "")
+def documents_projet(nom):
+    """Les documents du projet, du plus récent au plus ancien."""
+    d = os.path.expanduser("~/XIII/%s/03_Documents" % nom)
+    try: return sorted((e.path for e in os.scandir(d) if e.is_file() and not e.name.startswith(".") and not e.name.endswith((".json", ".xiii"))), key=os.path.getmtime, reverse=True)[:8]
+    except OSError: return []
 
 # --- ce que les pages disent, posé dans la liste commune
 VOUS = re.compile(r"^(?:vous|you|moi|me) ?: ?", re.I)
 def _pareil(a, b):
     a, b = (re.sub(r"[\s…]+", "", x).lower() for x in (a, b)); n = min(len(a), len(b), 60); return a == b or n > 12 and a[:n] == b[:n]
-def poser_liste(L, canal, fils):
+def poser_liste(L, cle, fils):
     """Met à jour les conversations d'un compte web d'après sa liste. La liste ne donne qu'un aperçu du dernier message : le reste vient à l'ouverture."""
-    P = {c["id"]: c for c in L}; ici = datetime.datetime.now().replace(microsecond=0)
+    canal = canal_de(cle); P = {c["id"]: c for c in L}; ici = datetime.datetime.now().replace(microsecond=0)
     for i, f in enumerate(fils):
-        k = "%s:%s" % (canal, f["cle"]); c = P.get(k); q = f.get("quand") or (ici - datetime.timedelta(seconds=i)).isoformat(); t = VOUS.sub("", f.get("texte") or "")
+        k = "%s:%s" % (cle, f["cle"]); c = P.get(k); q = f.get("quand") or (ici - datetime.timedelta(seconds=i)).isoformat(); t = VOUS.sub("", f.get("texte") or "")
         x = {"de": "moi" if VOUS.match(f.get("texte") or "") else "eux", "texte": t or f.get("sujet") or "", "quand": q, "apercu": True}
-        if not c: c = P[k] = {"id": k, "page": f["cle"], "canal": canal, "contact": f["contact"], "adresse": f.get("adresse", ""), "sujet": f.get("sujet", ""), "statut": "ouverte", "messages": [x]}; L.append(c)
+        if not c: c = P[k] = {"id": k, "page": f["cle"], "web": cle, "canal": canal, "contact": f["contact"], "adresse": f.get("adresse", ""), "sujet": f.get("sujet", ""), "statut": "ouverte", "messages": [x]}; L.append(c)
         else:
             d = c["messages"][-1] if c["messages"] else None; c.update(contact=f["contact"], adresse=f.get("adresse") or c.get("adresse", ""), sujet=f.get("sujet") or c.get("sujet", ""))
             if x["texte"] and not (d and _pareil(d["texte"], x["texte"])):
@@ -122,6 +183,7 @@ def jour_dit(iso):
     try: return dire_date(iso).capitalize()
     except ValueError: return ""
 
+def rappel_dit(iso): j = jour_dit(iso).lower(); return "%s %s" % ("" if j == "aujourd'hui" else j, iso[11:16]) if j else iso[11:16]
 def initiales(t):
     m = [x for x in t.replace("·", " ").split() if x[:1].isalnum()]
     return ((m[0][:1] + (m[1][:1] if len(m) > 1 else "")) if m else "?").upper()
@@ -133,6 +195,9 @@ CSS = """
 .bt-liste row:selected .bt-ligne { background: alpha(currentColor, .07); }
 .bt-avatar { min-width: 36px; min-height: 36px; border-radius: 999px; background: alpha(currentColor, .08); font-weight: 600; }
 .bt-pastille { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: alpha(currentColor, .07); }
+.bt-etiquette { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid alpha(currentColor, .2); }
+menubutton.plat > button { background: none; border: none; box-shadow: none; }
+menubutton.plat > button:hover { background: alpha(currentColor, .07); }
 .bt-point { min-width: 8px; min-height: 8px; border-radius: 999px; background: @accent_bg_color; }
 .bt-bulle { padding: 10px 14px; border-radius: 16px; background: alpha(currentColor, .06); }
 .bt-bulle.moi { background: @accent_bg_color; color: @accent_fg_color; }
@@ -146,7 +211,7 @@ class Boite(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.Boite", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.L = []; self.filtre = "toutes"; self.cherche = ""; self.choisie = None
-        self.compte_bt = {}; self.badges = {}; self.vues = {}; self.nb = {}
+        self.badges = {}; self.par_cle = {}; self.connues = None; self.a_dire = []; self.minuterie = 0; self.vues = {}; self.nb = {}
         self.etats = {}; self.releves = {}; self.courriers = []; self.occupe = set(); self.en_page = None; self.erreur = None
         self.ouvrir_compte = sys.argv[sys.argv.index("--compte") + 1] if "--compte" in sys.argv[:-1] else None
 
@@ -159,19 +224,15 @@ class Boite(Gtk.Application):
         self.w = Gtk.ApplicationWindow(application=self, title="Boîte XIII", default_width=1180, default_height=760); self.w.add_css_class("parametres")
         V = self.volet = appli.Volet("Boîte XIII", "Mails, WhatsApp et Teams au même endroit")
         for cle, ic, nom, sec in (("toutes", "inbox", "Toutes", None), ("non_lues", "mail-warning", "Non lues", None), ("attente", "clock", "En attente", None),
-                                  ("resolue", "circle-check", "Résolues", None), ("gmail", "mail", "Gmail", "Comptes"), ("outlook", "mail-open", "Outlook", None),
-                                  ("whatsapp", "message-circle", "WhatsApp", None), ("teams", "users", "Teams", None), ("mail", "at-sign", "Autre adresse", None)):
-            if cle in CANAUX: self.compte_bt[cle] = V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.page_compte(c), section=sec)
-            else: V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
-        for cle, b in self.compte_bt.items():
-            l = label("", "petit", "attenue"); b.get_child().append(l); self.badges[cle] = l
-        V.pied.prepend(bouton("Connecter un compte", "plus", "fantome", rappel=lambda: self.volet.aller(next((k for k in CANAUX if k not in comptes() and not self.courrier_de(k)), "gmail"))))
+                                  ("resolue", "circle-check", "Résolues", None)): V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
+        self.b_plus = boite(True, 2); V.liste.append(self.b_plus); V.rappels["comptes"] = self.page_comptes
+        V.pied.prepend(bouton("Gérer les comptes", "plus", "fantome", rappel=lambda: V.aller("comptes")))
         V.pile.add_named(self.principal(), "boite"); self.w.set_child(V.racine)
         V.racine.remove(V.pile); self.toile = Gtk.Overlay(child=V.pile); V.racine.append(self.toile)      # les pages web vivent par-dessus, transparentes : une page masquée ne dessine plus sa liste
-        V.aller("toutes")
+        self.menu_comptes(); V.aller("toutes")
         for k in comptes(): self.vue_web(k)
-        if not os.environ.get("XIII_DEMO"): self.lire_courriers(); GLib.timeout_add_seconds(180, lambda: (self.lire_courriers(), True)[1]); GLib.timeout_add_seconds(60, self.tour_pages)
-        if self.ouvrir_compte in WEB: V.aller(self.ouvrir_compte)          # xiii-boite --compte whatsapp
+        if not os.environ.get("XIII_DEMO"): self.lire_courriers(); GLib.timeout_add_seconds(180, lambda: (self.lire_courriers(), True)[1]); GLib.timeout_add_seconds(60, self.tour_pages); self.rappeler(); GLib.timeout_add_seconds(30, lambda: (self.rappeler(), True)[1])
+        if self.ouvrir_compte in V.rappels: V.aller(self.ouvrir_compte)          # xiii-boite --compte whatsapp
         if os.environ.get("XIII_DEMO"): self.liste.select_row(self.liste.get_row_at_index(1))     # aperçu : une conversation ouverte
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); self.w.add_controller(k)
         self.w.present()
@@ -188,6 +249,59 @@ class Boite(Gtk.Application):
         self.fil = boite(True, 0, hexpand=True); p.set_end_child(self.fil)
         return p
 
+    def menu_comptes(self):
+        """Le bas du volet : une ligne par compte, puis les étiquettes et les personnes qui ont des conversations."""
+        V = self.volet; L = [] if any(c.get("exemple") for c in self.L) and not os.environ.get("XIII_DEMO") else self.L; T = []
+        for canal, (nom, ic) in CANAUX.items():
+            K_ = [(k, nom_compte(k)) for k in comptes() if canal_de(k) == canal]; I = self.courrier_de(canal)
+            T += [(k, ic, n) for k, n in K_] + [(c["id"], ic, c["adresse"] if canal == "mail" or K_ or len(I) > 1 else nom) for c in I] + ([(canal, ic, "Autre adresse" if canal == "mail" else nom)] if not K_ and not I else [])
+        T = [("compte", *x) for x in T] + [("etiquette", "e:" + e, "tag", e) for e in etiquettes(L)] + [("pour", "p:" + p, "user", p) for p in sorted({c["pour"] for c in L if c.get("pour") and c["statut"] != "resolue"})]
+        if T == self.menu: return
+        actif = next((k for k, b in V.boutons.items() if b.has_css_class("actif")), None); self.menu = T; vider(self.b_plus)
+        for k in self.badges: V.boutons.pop(k, None); V.rappels.pop(k, None)
+        self.badges = {}; liste, V.liste = V.liste, self.b_plus; avant = None
+        for sorte, cle, ic, nom in T:
+            b = V.ajouter(cle, ic, nom, rappel=(lambda c=cle: self.page_compte(c)) if sorte == "compte" else (lambda c=cle: self.filtrer(c)), section={"compte": "Comptes", "etiquette": "Étiquettes", "pour": "Confiées à"}[sorte] if sorte != avant else None); avant = sorte
+            l = label("", "petit", "attenue"); b.get_child().append(l); self.badges[cle] = l
+        V.liste = liste
+        if actif in V.boutons: V.boutons[actif].add_css_class("actif")
+    menu = None
+
+    def page_comptes(self):
+        """Tous les comptes au même endroit : les nommer, les retirer, en ajouter un autre du même service."""
+        self.montrer(None); V = self.volet; a = V.pile.get_child_by_name("comptes")
+        if a: V.pile.remove(a)
+        sc, v = appli.page("Comptes", "Plusieurs comptes par service, chacun avec sa propre session.")
+        c = boite(True, 0, "carte-liste"); v.append(c)
+        for k, ic, nom, web in [(k, CANAUX[canal_de(k)][1], CANAUX[canal_de(k)][0], True) for k in comptes()] + [(x["id"], CANAUX[x["canal"]][1], x["adresse"], False) for x in self.courriers]:
+            h = boite(False, 12, margin_top=8, margin_bottom=8, margin_start=4, margin_end=4); h.append(ico(ic, 18, "d")); h.append(label(nom, "gras", hexpand=True, ellipsize=True)); goa = k.startswith("goa:")
+            if web:
+                e = Gtk.Entry(text=lire_json(NOMS, {}).get(k, ""), placeholder_text="Nom, ex. Pro", width_chars=16); e.update_property([Gtk.AccessibleProperty.LABEL], ["Nom du compte " + nom_compte(k)])
+                e.connect("changed", lambda e, k=k: (nommer(k, e.get_text()), self.menu_comptes())); h.append(e); h.append(bouton("Ouvrir", None, "plat", rappel=lambda k=k: V.aller(k)))
+            if goa: h.append(bouton("Comptes en ligne", None, "plat", rappel=lambda: S.detacher(["gnome-online-accounts-gtk"])))
+            else:
+                b = bouton("Retirer", "x", "plat"); b.connect("clicked", lambda b, k=k, w=web: self.retirer(k, w) if getattr(b, "sur", False) else (setattr(b, "sur", True), b.set_label("Retirer et effacer d'ici ?"))); h.append(b)
+            c.append(h); c.append(Gtk.Separator())
+        if not c.get_first_child(): c.append(label("Aucun compte pour l'instant.", "attenue"))
+        v.append(label("Ajouter", "section", margin_top=12)); f = boite(False, 8); v.append(f)
+        for k, (nom, ic) in CANAUX.items(): f.append(bouton("Autre adresse" if k == "mail" else nom, ic, "fantome", rappel=lambda k=k: self.accueillir(k)))
+        V.pile.add_named(sc, "comptes")
+
+    def accueillir(self, canal):
+        a = self.volet.pile.get_child_by_name("accueil")
+        if a: self.volet.pile.remove(a)
+        self.volet.pile.add_named(self.accueil_compte(canal), "accueil"); self.volet.pile.set_visible_child_name("accueil")
+
+    def retirer(self, k, web):
+        """Efface la session et les conversations d'ici ; rien ne change chez le service."""
+        if web:
+            ecrire_json(COMPTES, [x for x in comptes() if x != k]); nommer(k, ""); v = self.vues.pop(k, None); self.etats.pop(k, None); self.nb.pop(k, None)
+            if self.releves.get(k): GLib.source_remove(self.releves.pop(k))
+            if v: self.toile.remove_overlay(v)
+            GLib.timeout_add_seconds(2, lambda: (shutil.rmtree(os.path.join(DOSSIER, "web", k), ignore_errors=True), False)[1])     # le temps que WebKit lâche ses fichiers
+        else: courrier.retirer(k); self.courriers = [c for c in self.courriers if c["id"] != k]
+        self.L[:] = [c for c in self.L if source(c) != k]; enregistrer(self.L); self.dire_etats(); self.menu_comptes(); self.remplir(); self.page_comptes(); self.volet.pile.set_visible_child_name("comptes")
+
     def filtrer(self, cle):
         self.montrer(None); self.filtre = cle; self.volet.pile.set_visible_child_name("boite"); self.remplir()
 
@@ -197,13 +311,12 @@ class Boite(Gtk.Application):
     def page_compte(self, cle):
         if cle in comptes(): self.vue_web(cle); self.montrer(cle); return
         self.montrer(None)
-        if self.courrier_de(cle): self.filtrer(cle); return
-        a = self.volet.pile.get_child_by_name(cle)
-        if a: self.volet.pile.remove(a)
-        self.volet.pile.add_named(self.accueil_compte(cle), cle)
+        if any(c["id"] == cle for c in self.courriers): self.filtrer(cle); return
+        self.accueillir(cle)
 
     def montrer(self, cle):
         """Met une page web au premier plan (None : aucune). Les autres restent dessinées mais transparentes, pour que leur liste se tienne à jour."""
+        if self.en_page and self.en_page != cle and self.en_page in self.vues: self.bientot(self.en_page, 1)       # on quitte la page : sa liste rejoint la Boîte tout de suite
         self.en_page = cle
         for k, v in self.vues.items(): v.set_opacity(1 if k == cle else 0); v.set_can_target(k == cle); v.set_can_focus(k == cle)
         if cle: self.vues[cle].grab_focus()
@@ -219,7 +332,9 @@ class Boite(Gtk.Application):
             "et garde seulement la session ouverte, comme un navigateur. Vos conversations rejoignent ensuite la liste commune." % nom)
         if cle == "whatsapp": dit("Sur votre téléphone : WhatsApp › Appareils connectés › Connecter un appareil, puis scannez le code.", "petit", "attenue")
         if cle in ("outlook", "teams"): dit("Compte pro ou perso. Si votre entreprise limite l'accès aux appareils qu'elle gère, la page de Microsoft vous le dira.", "petit", "attenue")
-        v.append(bouton("Se connecter", "log-in", "pilule", rappel=lambda: self.connecter(cle)))
+        e = Gtk.Entry(placeholder_text="Nom du compte, ex. Pro (facultatif)", halign=Gtk.Align.CENTER, width_chars=30); e.update_property([Gtk.AccessibleProperty.LABEL], ["Nom du compte"])
+        if any(canal_de(k) == cle for k in comptes()): v.append(e)
+        v.append(bouton("Se connecter", "log-in", "pilule", rappel=lambda: self.connecter(cle, e.get_text())))
         if cle in ("gmail", "outlook") and courrier.goa_possible():
             v.append(Gtk.Separator(margin_top=8, margin_bottom=8))
             dit("%s ? Passez par votre navigateur : les mails arrivent en entier, sans garder la page ouverte. "
@@ -256,10 +371,8 @@ class Boite(Gtk.Application):
             b.set_sensitive(False); dit.set_text("Essai de la connexion…"); S.en_fond(lambda: courrier.ajouter(a.get_text().strip(), m.get_text(), i.get_text().strip(), s.get_text().strip()), fini)
         b = bouton("Ajouter", "plus", "pilule", rappel=aller); b.set_halign(Gtk.Align.CENTER); m.connect("activate", lambda _e: aller()); v.append(b); v.append(dit)
 
-    def connecter(self, cle):
-        L = comptes()
-        if cle not in L: L.append(cle); ecrire_json(COMPTES, L)
-        self.vue_web(cle); self.montrer(cle)
+    def connecter(self, canal, nom=""):
+        cle = cle_neuve(canal); ecrire_json(COMPTES, comptes() + [cle]); nommer(cle, nom); self.menu_comptes(); self.vue_web(cle); self.volet.aller(cle)
 
     def vue_web(self, cle):
         if cle in self.vues: return
@@ -284,21 +397,23 @@ class Boite(Gtk.Application):
         v.connect("decide-policy", politique)
         # notifications du service autorisées ; caméra et micro seulement pour les appels, demandés par la page officielle
         v.connect("permission-request", lambda _v, req: (req.allow(), True)[1] if isinstance(req, (WebKit.NotificationPermissionRequest, WebKit.UserMediaPermissionRequest)) else False)
+        v.connect("show-notification", lambda _v, _n: True)                # une seule notification, celle de la Boîte
         v.connect("load-changed", lambda _v, e: self.bientot(cle, 4) if e == WebKit.LoadEvent.FINISHED else None)
-        v.set_opacity(0); v.set_can_target(False); v.set_can_focus(False); self.vues[cle] = v; self.toile.add_overlay(v); v.load_uri(WEB[cle])
+        v.set_opacity(0); v.set_can_target(False); v.set_can_focus(False); self.vues[cle] = v; self.toile.add_overlay(v); v.load_uri(WEB[canal_de(cle)])
 
     def compter(self, cle, titre):
         n = non_lus_titre(titre); neuf = n > self.nb.get(cle, 0); self.nb[cle] = n
         if neuf: self.bientot(cle, 2)
         try: ecrire_json(COMPTEURS, {**lire_json(COMPTEURS, {}), cle: n})
         except OSError: pass
-        self.badges[cle].set_text(str(non_lus(self.L).get(cle) or ""))
+        if cle in self.badges: self.badges[cle].set_text(str(non_lus_comptes(self.L).get(cle) or ""))
 
     # --- lecture des pages ---
     def demander(self, cle, fonction, args, rappel):
         """Appelle xiii.<fonction>(…) dans la page et rend sa réponse à rappel(dict)."""
         from gi.repository import WebKit
-        v = self.vues[cle]
+        v = self.vues.get(cle)
+        if v is None: rappel({"etat": "charge"}); return
         def fini(w, res):
             try: x = json.loads(w.call_async_javascript_function_finish(res).to_string())
             except (GLib.Error, ValueError, AttributeError) as e: x = {"etat": "charge", "erreur": str(e)}
@@ -317,10 +432,11 @@ class Boite(Gtk.Application):
 
     def relever(self, cle):
         """Lit la liste d'une page, sans y toucher. Une page que la personne est en train d'utiliser est laissée tranquille si elle n'est pas sur sa liste."""
-        if cle in self.occupe or cle == self.en_page and cle == "gmail": return
+        if cle in self.occupe or cle == self.en_page and canal_de(cle) == "gmail": return
         def recu(r):
+            if cle not in self.vues: return                             # compte retiré entre-temps
             e = r.get("etat"); n = self.essais.get(cle, 0) + 1 if e in ("charge", "illisible") else 0; self.essais[cle] = n
-            if e == "ok" and cle not in self.occupe: poser_liste(self.L, cle, r.get("fils") or []); enregistrer(self.L); self.remplir()
+            if e == "ok" and cle not in self.occupe: poser_liste(self.L, cle, r.get("fils") or []); self.nouveaux(cle); enregistrer(self.L); self.remplir()
             if e in ("charge", "illisible") and n < 12: self.bientot(cle, 5); e = "charge"         # une minute pour se charger avant d'en parler
             if self.etats.get(cle) != e: self.etats[cle] = e; self.dire_etats()
         self.demander(cle, "lister", [], recu)
@@ -330,7 +446,7 @@ class Boite(Gtk.Application):
         vider(self.alertes)
         for k, e in self.etats.items():
             if e not in ("connexion", "illisible", "coupe"): continue
-            nom = CANAUX[k][0] if k in CANAUX else k; h = boite(False, 8, "bt-alerte"); h.append(ico("triangle-alert", 14, "d"))
+            nom = nom_compte(k) if canal_de(k) in CANAUX else k; h = boite(False, 8, "bt-alerte"); h.append(ico("triangle-alert", 14, "d"))
             h.append(label({"connexion": "%s attend votre connexion", "illisible": "%s a changé sa page, la liste ne se remplit plus", "coupe": "%s ne répond pas"}[e] % nom, "petit", hexpand=True, wrap=True))
             if e == "illisible": h.append(bouton(None, "copy", "plat", taille=13, tip="Copier de quoi réparer (sans aucun message)", rappel=lambda k=k: self.diagnostic(k)))
             if k in self.vues: h.append(bouton("Ouvrir", None, "plat", rappel=lambda k=k: self.volet.aller(k)))
@@ -367,17 +483,36 @@ class Boite(Gtk.Application):
                         c.update(messages=sorted(n["messages"] + [m for m in c["messages"] if not any(m.get("mid") == y.get("mid") for y in n["messages"])], key=lambda m: m["quand"]), non_lu=n["non_lu"] and c is not self.choisie, statut=n["statut"] if n["non_lu"] else c["statut"])
             for a in [a for a in self.etats if "@" in a and a not in E]: del self.etats[a]
             ici = {c["id"] for c in self.courriers}; self.L[:] = [c for c in self.L if not c.get("compte") or c["compte"] in ici]        # compte retiré : ses conversations partent avec lui
-            enregistrer(self.L); self.dire_etats(); self.remplir()
+            self.nouveaux("courrier"); enregistrer(self.L); self.dire_etats(); self.menu_comptes(); self.remplir()
         S.en_fond(fond, fini)
+
+    # --- prévenir ---
+    def nouveaux(self, cle):
+        """Garde ce qui vient d'arriver ; quinze secondes plus tard, une seule notification pour tout. La première lecture d'un compte ne prévient pas."""
+        ici = {c["id"]: (c, c["messages"][-1]) for c in self.L if c["messages"] and (bool(c.get("compte")) if cle == "courrier" else source(c) == cle)}; vus = self.par_cle.get(cle); self.par_cle[cle] = {i: (m["quand"], m["texte"]) for i, (_c, m) in ici.items()}
+        if vus is None: return
+        N = [(c["contact"], m["texte"]) for i, (c, m) in ici.items() if c.get("non_lu") and m["de"] == "eux" and (i not in vus or vus[i][1] != m["texte"] and m["quand"] >= vus[i][0]) and not (self.w.is_active() and c is self.choisie)]
+        self.a_dire += N
+        if self.a_dire and not self.minuterie: self.minuterie = GLib.timeout_add_seconds(self.ATTENTE, self.prevenir)
+    ATTENTE = 15
+    def prevenir(self):
+        N, self.a_dire, self.minuterie = self.a_dire, [], 0
+        if N: notifier(*resume_nouveaux(N))
+        return False
+    def rappeler(self):
+        R = rappels_dus(self.L)
+        if R: enregistrer(self.L); dire_rappels(R); self.remplir()
+
 
     def visibles(self):
         f, q = self.filtre, self.cherche
-        L = [c for c in self.L if (f == "toutes" and c["statut"] != "resolue") or (f == "non_lues" and c.get("non_lu")) or c["statut"] == f or c["canal"] == f]
-        if q: L = [c for c in L if q in (c["contact"] + " " + c.get("sujet", "") + " " + c["adresse"] + " " + " ".join(m["texte"] for m in c["messages"])).lower()]
+        L = [c for c in self.L if (f == "toutes" and c["statut"] != "resolue") or (f == "non_lues" and c.get("non_lu")) or c["statut"] == f or source(c) == f or f == "p:" + (c.get("pour") or " ") and c["statut"] != "resolue" or f[:2] == "e:" and f[2:] in (c.get("etiquettes") or [])]
+        if q: L = [c for c in L if q in (c["contact"] + " " + c.get("sujet", "") + " " + c["adresse"] + " " + " ".join([c.get("pour") or "", c.get("projet") or ""] + (c.get("etiquettes") or [])) + " " + " ".join(m["texte"] for m in c["messages"])).lower()]
         return sorted(L, key=lambda c: c["messages"][-1]["quand"] if c["messages"] else "", reverse=True)
 
     def remplir(self):
-        vider(self.liste); L = self.visibles(); n = {} if any(c.get("exemple") for c in self.L) else non_lus(self.L)
+        vider(self.liste); L = self.visibles(); n = {} if any(c.get("exemple") for c in self.L) else non_lus_comptes(self.L); self.menu_comptes()
+        n.update({k: sum(k == "p:" + (c.get("pour") or " ") or k[2:] in (c.get("etiquettes") or []) and k[0] == "e" for c in L_) for L_ in [[c for c in self.L if c["statut"] != "resolue"]] for k in self.badges if k[1:2] == ":" and k[0] in "ep"})
         for k, l in self.badges.items(): l.set_text(str(n.get(k) or ""))
         for c in L:
             r = Gtk.ListBoxRow(); r.conv = c; r.set_child(self.ligne(c)); self.liste.append(r)
@@ -397,7 +532,11 @@ class Boite(Gtk.Application):
         l3 = boite(False, 6); l3.append(label(("Vous : " if der.get("de") == "moi" else "") + re.sub(r"\s+", " ", der["texte"]), "petit", "attenue", hexpand=True, ellipsize=True))
         if c.get("non_lu"): l3.append(Gtk.Box(css_classes=["bt-point"], valign=Gtk.Align.CENTER))
         v.append(l3)
-        p = boite(False, 4, "bt-pastille", halign=Gtk.Align.START); p.append(ico(ic, 12, "d")); p.append(label(nom, "petit")); v.append(p)
+        w = c.get("web") or c["canal"]; nom = nom_compte(w) if w in comptes() else nom; l4 = boite(False, 4); v.append(l4)
+        p = boite(False, 4, "bt-pastille"); p.append(ico(ic, 12, "d")); l4.append(p); p.set_tooltip_text(nom); plus = c.get("rappel") or c.get("pour") or c.get("projet") or c.get("etiquettes")
+        if not plus or " · " in nom: p.append(label(nom.split(" · ")[-1] if plus else nom, "petit"))         # la place va d'abord au suivi, l'icône dit le service
+        for i, t in ([("alarm-clock", rappel_dit(c["rappel"]))] if c.get("rappel") else []) + ([("user", c["pour"])] if c.get("pour") else []) + ([("folder", c["projet"])] if c.get("projet") else []) + [("tag", e) for e in (c.get("etiquettes") or [])[:2]]:
+            p = boite(False, 4, "bt-etiquette"); p.append(ico(i, 11, "d")); p.append(label(t if len(t) < 13 else t[:12].rstrip() + "…", "petit")); p.set_tooltip_text(t); l4.append(p)
         return h
 
     def vide(self):
@@ -406,7 +545,7 @@ class Boite(Gtk.Application):
         if comptes() and not self.L:
             v.append(label("Les conversations arrivent dès que la page du compte est chargée.", "petit", "attenue", xalign=.5, wrap=True, largeur=32))
             for k in comptes():
-                v.append(bouton("%s%s" % (CANAUX[k][0], " · %d non lus" % self.nb[k] if self.nb.get(k) else ""), CANAUX[k][1], "fantome", rappel=lambda k=k: self.volet.aller(k)))
+                v.append(bouton("%s%s" % (nom_compte(k), " · %d non lus" % self.nb[k] if self.nb.get(k) else ""), CANAUX[canal_de(k)][1], "fantome", rappel=lambda k=k: self.volet.aller(k)))
         elif not self.L:
             v.append(label("Aucun compte n'est encore connecté. Les mails, WhatsApp et Teams arriveront ici.", "petit", "attenue", xalign=.5, wrap=True, largeur=32))
             v.append(bouton("Voir un exemple", None, "fantome", rappel=lambda: (setattr(self, "L", exemple()), self.remplir())))
@@ -418,12 +557,12 @@ class Boite(Gtk.Application):
         c = r.conv; nl = c.get("non_lu")
         if nl: c["non_lu"] = False; enregistrer(self.L); GLib.idle_add(lambda: (self.rafraichir_ligne(r), False)[1])
         self.erreur = None; self.afficher(c)
-        if c.get("page") and c["canal"] in self.vues: self.lire_fil(c)
+        if c.get("page") and source(c) in self.vues: self.lire_fil(c)
         elif c.get("compte") and nl: self.marquer(c, True)
 
     def lire_fil(self, c):
         """Ouvre la conversation dans la page du service, ce qui la marque lue là-bas aussi, et en rapporte les messages."""
-        k = c["canal"]
+        k = source(c)
         if k in self.occupe: self.apres = c; return
         self.occupe.add(k); self.l_etat.set_text("Lecture de la conversation…")
         def recu(r):
@@ -454,12 +593,33 @@ class Boite(Gtk.Application):
         dd = Gtk.DropDown.new_from_strings([n for _, n in STATUTS]); dd.set_selected([k for k, _ in STATUTS].index(c["statut"])); dd.set_tooltip_text("Statut de la conversation")
         dd.connect("notify::selected", lambda d, _p: self.statut(c, STATUTS[d.get_selected()][0])); t.append(dd)
         t.append(bouton(None, "mail-warning", "plat", tip="Marquer comme non lue", rappel=lambda: (c.__setitem__("non_lu", True), self.marquer(c, False), enregistrer(self.L), self.remplir())))
-        if c.get("page"): t.append(bouton(None, "external-link", "plat", tip="Ouvrir dans la page de " + nom, rappel=lambda: self.volet.aller(c["canal"])))
-        self.fil.append(t); self.fil.append(Gtk.Separator())
+        if c.get("page"): t.append(bouton(None, "external-link", "plat", tip="Ouvrir dans la page de " + nom, rappel=lambda: self.volet.aller(source(c))))
+        self.fil.append(t); self.b_suivi = boite(False, 6, margin_start=16, margin_end=16, margin_bottom=8); self.fil.append(self.b_suivi); self.suivi(c); self.fil.append(Gtk.Separator())
         self.fil_m = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         self.sc_m = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); self.sc_m.set_child(self.fil_m); self.fil.append(self.sc_m)
         self.l_etat = label("", "petit", "attenue", margin_start=20, margin_end=20, margin_bottom=6, wrap=True); self.fil.append(self.l_etat)
         self.messages(c); self.fil.append(self.saisie(c)); GLib.idle_add(lambda: (self.tv.grab_focus(), False)[1])
+
+    def suivi(self, c):
+        """Étiquettes, personne, rappel et projet : un bouton chacun, son état écrit dessus."""
+        vider(self.b_suivi)
+        def noter(**k):
+            c.update(k); [c.pop(x) for x in k if not k[x]]; enregistrer(self.L); self.suivi(c); self.remplir(); return False
+        def menu(ic, texte, tip, choix, saisie=None):
+            """choix : [(libellé, coché, action)] ; saisie : (invite, action(texte))."""
+            pop = Gtk.Popover(); pl = boite(True, 2, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6); fait = lambda f: (pop.popdown(), GLib.idle_add(f))
+            for t, oui, f in choix:
+                h = boite(False, 8); h.append(ico("check", 14, "d") if oui else Gtk.Box(width_request=14)); h.append(label(t, ellipsize=True, largeur=30)); b = Gtk.Button(child=h); b.add_css_class("plat"); b.connect("clicked", lambda _b, f=f: fait(f)); pl.append(b)
+            if saisie: e = Gtk.Entry(placeholder_text=saisie[0], margin_top=4); e.update_property([Gtk.AccessibleProperty.LABEL], [saisie[0]]); e.connect("activate", lambda e: e.get_text().strip() and fait(lambda t=e.get_text().strip(): saisie[1](t))); pl.append(e)
+            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, max_content_height=320); sc.set_child(pl); pop.set_child(sc)
+            h = boite(False, 6); h.append(ico(ic, 14, "d")); h.append(label(texte, "petit", ellipsize=True)); m = Gtk.MenuButton(popover=pop, child=h, tooltip_text=tip); m.add_css_class("plat"); m.update_property([Gtk.AccessibleProperty.LABEL], ["%s : %s" % (tip, texte)]); self.b_suivi.append(m)
+        E = c.get("etiquettes") or []; bascule = lambda e: noter(etiquettes=[x for x in E if x != e] if e in E else E + [e])
+        menu("tag", ", ".join(E) or "Étiquette", "Étiquettes", [(e, e in E, lambda e=e: bascule(e)) for e in dict.fromkeys(etiquettes(self.L) + list(ETIQUETTES))], ("Nouvelle étiquette", lambda t: t in E or bascule(t[:24])))
+        p = c.get("pour"); menu("user", p or "Confier", "Confier à quelqu'un de l'équipe", [(x, x == p, lambda x=x: noter(pour=x)) for x in equipe(self.L, c.get("projet") or "")] + ([("Personne", False, lambda: noter(pour=""))] if p else []), ("Autre personne", lambda t: noter(pour=t[:40])))
+        r = c.get("rappel"); menu("alarm-clock", rappel_dit(r) if r else "Rappel", "Me le rappeler", [(t, False, lambda d=d: noter(rappel=d.isoformat(), statut="attente")) for t, d in moments()] + ([("Annuler le rappel", False, lambda: noter(rappel="", statut="ouverte"))] if r else []))
+        from . import projets
+        j = c.get("projet"); menu("folder", j or "Projet", "Relier à un projet", [(x, x == j, lambda x=x: noter(projet=x)) for x in projets.liste()] + ([("Aucun projet", False, lambda: noter(projet=""))] if j else []))
+        if j: menu("file-text", "Documents", "Documents du projet", [(os.path.basename(f), False, lambda f=f: S.detacher(["xdg-open", f]) and False) for f in documents_projet(j)] + [("Ouvrir le dossier du projet", False, lambda: S.detacher(["xdg-open", os.path.expanduser("~/XIII/" + j)]) and False)])
 
     def messages(self, c):
         """Les bulles seulement : la réponse en cours de frappe reste en place."""
@@ -495,8 +655,8 @@ class Boite(Gtk.Application):
         if not t or c["id"] in self.envois: return
         a = next((x for x in self.courriers if x["id"] == c.get("compte")), None)
         if c.get("double"): self.l_etat.set_text("Deux conversations portent ce nom. Répondez dans la page, pour ne pas vous tromper de personne."); return
-        if not c.get("exemple") and not a and not (c.get("page") and c["canal"] in self.vues): self.l_etat.set_text("Le compte de cette conversation n'est pas connecté : rien n'est parti."); return
-        if c.get("page") and c["canal"] in self.occupe: self.l_etat.set_text("Un instant, la page est encore en lecture."); return
+        if not c.get("exemple") and not a and not (c.get("page") and source(c) in self.vues): self.l_etat.set_text("Le compte de cette conversation n'est pas connecté : rien n'est parti."); return
+        if c.get("page") and source(c) in self.occupe: self.l_etat.set_text("Un instant, la page est encore en lecture."); return
         x = {"de": "moi", "texte": t, "quand": datetime.datetime.now().replace(microsecond=0).isoformat(), "attente": not c.get("exemple")}
         c["messages"].append(x); buf.set_text(""); self.l_etat.set_text(""); self.remplir()
         if c.get("exemple"): return
@@ -517,10 +677,10 @@ class Boite(Gtk.Application):
                 if isinstance(r, dict): x.update({k: v for k, v in r.items() if k != "texte"})
                 fini("La réponse n'est pas partie : %s." % r if isinstance(r, Exception) else None)
             S.en_fond(lambda: courrier.repondre(a, f, t), recu); return
-        k = c["canal"]; self.occupe.add(k)
+        k = source(c); self.occupe.add(k)
         def page(r):
             self.occupe.discard(k)
-            fini(None if r.get("etat") == "ok" else (r["erreur"] + "." if r.get("etat") == "erreur" else "La conversation est introuvable dans la page de %s, rien n'est parti." % CANAUX[k][0] if r.get("etat") == "introuvable" else "La page de %s n'est pas prête, rien n'est parti." % CANAUX[k][0]))
+            fini(None if r.get("etat") == "ok" else (r["erreur"] + "." if r.get("etat") == "erreur" else "La conversation est introuvable dans la page de %s, rien n'est parti." % nom_compte(k) if r.get("etat") == "introuvable" else "La page de %s n'est pas prête, rien n'est parti." % nom_compte(k)))
         self.demander(k, "repondre", [c["page"], c["contact"], t], page)
     envois = set()
 

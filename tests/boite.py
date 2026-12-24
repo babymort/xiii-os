@@ -111,6 +111,19 @@ B.poser_liste(L, "whatsapp", [f]); B.poser_liste(L, "whatsapp", [f]); L[0]["stat
 dire(len(L) == 1 and [(m["de"], m["texte"]) for m in L[0]["messages"]] == [("eux", "Salut"), ("eux", "Tu es là ?"), ("moi", "oui")] and L[0]["statut"] == "ouverte" and not L[0]["non_lu"], "une liste relue n'ajoute que le nouveau, un nouveau message rouvre une conversation résolue")
 B.ecrire_json(B.COMPTES, ["whatsapp"]); B.ecrire_json(B.COMPTEURS, {"whatsapp": 2}); dire(B.non_lus([dict(L[0], non_lu=True)]) == {"whatsapp": 2}, "un message non lu n'est pas compté deux fois (page et liste)")
 
+# --- plusieurs comptes, équipe, rappels
+B.ecrire_json(B.COMPTES, ["gmail"]); k2 = B.cle_neuve("gmail"); B.ecrire_json(B.COMPTES, ["gmail", k2]); B.nommer(k2, "Pro"); L2 = []
+g = {"cle": "t1", "contact": "Marc", "texte": "Bonjour", "non_lu": True}; B.poser_liste(L2, "gmail", [g]); B.poser_liste(L2, k2, [g]); B.ecrire_json(B.COMPTEURS, {"gmail": 1, k2: 3})
+dire(k2 == "gmail-2" and B.nom_compte(k2) == "Gmail · Pro" and len(L2) == 2 and {c["canal"] for c in L2} == {"gmail"} and B.non_lus(L2) == {"gmail": 4} and B.non_lus_comptes(L2) == {"gmail": 1, "gmail-2": 3}, "deux comptes du même service : conversations séparées, non lus comptés par compte et ensemble")
+n0 = datetime.datetime(2026, 12, 24, 15, 0); M_ = dict(B.moments(n0)); L2[0].update(rappel=M_["Ce soir à 18 h"].isoformat(), statut="attente", non_lu=False)
+dire(M_["Lundi à 9 h"] == datetime.datetime(2026, 12, 28, 9) and not B.rappels_dus(L2, n0) and B.rappels_dus(L2, datetime.datetime(2026, 12, 24, 18, 0, 5)) == [L2[0]] and L2[0]["statut"] == "ouverte" and L2[0]["non_lu"] and "rappel" not in L2[0], "un rappel rouvre la conversation à l'heure dite")
+AV = []; B.notifier = lambda *x: AV.append(x); L2[0]["rappel"] = "2026-01-01T09:00:00"; B.enregistrer(L2); B.veiller(); B.veiller()
+dire(len(AV) == 1 and "Marc" in AV[0][0] and B.charger()[0]["statut"] == "ouverte", "Boîte fermée : le rappel arrive quand même, une seule fois")
+dire(B.resume_nouveaux([("Léa", "a"), ("Hugo", "b"), ("Léa", "c")]) == ("3 nouveaux messages", "Léa, Hugo"), "plusieurs messages d'un coup : une seule notification")
+os.makedirs(MAISON + "/XIII/Concert Dôme/03_Documents"); open(MAISON + "/XIII/Concert Dôme/03_Documents/Devis.pdf", "w").write("x"); from xiii.studio import Donnees
+D_ = Donnees("Concert Dôme"); D_.lire("contacts", []).extend([{"nom": "Sarah", "categorie": "Équipe"}, {"nom": "Dôme de Paris", "categorie": "Lieu"}]); D_.ecrire("contacts")
+dire(B.equipe([{"pour": "Hugo"}], "Concert Dôme") == ["Sarah", "Hugo"] and [os.path.basename(x) for x in B.documents_projet("Concert Dôme")] == ["Devis.pdf"], "l'équipe et les documents viennent du projet relié"); B.nommer(k2, "")
+
 # --- les quatre pages, dans la vraie fenêtre
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), type("Q", (functools.partial(http.server.SimpleHTTPRequestHandler).func,), {"log_message": lambda *a: None, "__init__": lambda s, *a, **k: http.server.SimpleHTTPRequestHandler.__init__(s, *a, directory=ICI + "/boite", **k)}))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -162,7 +175,17 @@ def scenario():
     yield from js("teams", "(document.querySelector('[data-tid=simple-collab-dnd-rail]').innerHTML = '<p>Nouvelle version</p>', 1)"); app.essais["teams"] = 12; app.relever("teams"); ok = yield from attendre(lambda: app.etats.get("teams") == "illisible", 12)
     dire(ok and app.alertes.get_first_child() is not None and conv("Hugo Martin", "teams"), "page changée par le service : la Boîte le dit, propose de quoi réparer et garde les conversations"); app.volet.aller("toutes"); yield 600; capture("alerte")
     app.volet.aller("whatsapp"); yield 600; dire(app.vues["whatsapp"].get_opacity() == 1 and app.vues["gmail"].get_opacity() == 0 and not app.vues["gmail"].get_can_target(), "la page d'un compte passe devant, les autres ne reçoivent ni clic ni clavier")
-    capture("page"); app.volet.aller("mail"); yield 500; capture("adresse"); app.quit()
+    capture("page"); app.volet.aller("mail"); yield 500; capture("adresse")
+    # un deuxième Gmail, à côté du premier
+    app.volet.aller("comptes"); yield 300; app.accueillir("gmail"); yield 200; app.ATTENTE = 1; AV.clear(); app.connecter("gmail", "Pro"); yield 3000; app.volet.aller("toutes"); ok = yield from attendre(lambda: any(c.get("web") == "gmail-2" for c in app.L)); yield 1500
+    dire(ok and "gmail-2" in app.volet.boutons and B.nom_compte("gmail-2") == "Gmail · Pro" and len([c for c in app.L if c["canal"] == "gmail"]) == 2 * len([c for c in app.L if B.source(c) == "gmail"]) and not AV, "un deuxième Gmail s'ajoute avec sa session, sans notifier tout son passé")
+    c = next(c for c in app.L if c.get("web") == "gmail-2" and c["contact"] == "Production Lumen"); choisir(c); yield from attendre(lambda: len(c["messages"]) == 3 and not app.occupe); dicter("Depuis le compte pro."); yield from attendre(lambda: c["id"] not in app.envois); P = yield from js("gmail-2", "partis"); Q = yield from js("gmail", "partis")
+    dire(len(P) == 1 and "compte pro" in P[0][1] and not any("compte pro" in q[1] for q in Q), "la réponse part du compte qui a reçu le message")
+    c.update(etiquettes=["Devis"], pour="Sarah", projet="Concert Dôme"); app.suivi(c); app.remplir(); yield 300; capture("suivi")
+    app.volet.aller("p:Sarah"); a = app.visibles(); app.volet.aller("e:Devis"); b = app.visibles(); dire(a == b == [c] and "e:Devis" in app.badges, "étiquettes et personnes : une ligne chacune dans le volet, qui filtre la liste")
+    app.par_cle["gmail"].pop(next(i for i in app.par_cle["gmail"])); x = next(x for x in app.L if B.source(x) == "gmail" and x["id"] not in app.par_cle["gmail"]); x.update(non_lu=True); x["messages"][-1]["de"] = "eux"; app.nouveaux("gmail"); ok = yield from attendre(lambda: AV, 5); dire(ok and AV[0][0] == x["contact"], "un nouveau message prévient, la fenêtre ailleurs")
+    app.volet.aller("comptes"); yield 500; capture("comptes"); app.retirer("gmail-2", True); yield 2600
+    dire(not any(c.get("web") == "gmail-2" for c in app.L) and "gmail-2" not in B.comptes() and not os.path.exists(B.DOSSIER + "/web/gmail-2") and os.path.exists(B.DOSSIER + "/web/gmail"), "retirer un compte efface sa session et ses conversations, pas celles de l'autre"); app.quit()
 def derouler(g, _v=None):
     try: d = next(g)
     except StopIteration: return

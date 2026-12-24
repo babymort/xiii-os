@@ -110,6 +110,9 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - La fenêtre tient le verrou `.ouverte` ; sans elle, `courrier.tout_relever()` relève les mails (GUSTAVE). WhatsApp, Teams et les pages demandent la Boîte ouverte.
 - `tests/boite.py` : pages d'essai, serveur IMAP et SMTP chiffré, comptes en ligne imités. Jamais essayé ici sur de vrais comptes.
 
+- Comptes (M4) : clés « gmail », « gmail-2 »… (`boite-comptes.json`, noms dans `boite-noms.json`), une session par clé dans `web/<clé>`. `source(c)` dit d'où vient une conversation ; `non_lus` additionne par service, `non_lus_comptes` compte par compte.
+- Équipe (M5) : champs `etiquettes`, `pour`, `rappel`, `projet` de chaque conversation. `veiller()` est appelé chaque minute par la barre et ne fait rien si la fenêtre est ouverte. Les notifications des pages sont coupées, `nouveaux()` et `prevenir()` les remplacent.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

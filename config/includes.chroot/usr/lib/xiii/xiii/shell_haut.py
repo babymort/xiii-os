@@ -467,6 +467,10 @@ class Haut:
                     from . import programmes
                     for i in programmes.a_lancer(): S.detacher(["xiii-gustave", "tache", i])
                 except Exception as e: print("tâches programmées :", e, file=sys.stderr)       # un fichier abîmé ne doit pas arrêter les alarmes
+            try:                                                      # rappels de la Boîte XIII, fenêtre fermée ou non
+                from . import boite as BT
+                BT.veiller()
+            except Exception as e: print("rappels de la Boîte :", e, file=sys.stderr)
             if self.cfg.get("fond_dynamique") and n.minute % 5 == 0:
                 from . import fonds_dynamiques as FD
                 if FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)) != getattr(self, "_phase_fond", None): self.services()
