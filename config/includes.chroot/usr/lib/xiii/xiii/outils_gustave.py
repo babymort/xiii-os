@@ -225,6 +225,19 @@ def o_etat_du_pc(quoi="lenteur"):
         with urllib.request.urlopen(u, timeout=10) as r: d = json.load(r)
         j = d["daily"]; return "\n".join(["À %s, il fait %d°C%s." % (c.get("meteo_ville") or "Paris", round(d["current"]["temperature_2m"]), " et il pleut" if d["current"]["precipitation"] else "")]
                                        + ["%s : de %d à %d°C, %d %% de risque de pluie." % (n, round(j["temperature_2m_min"][i]), round(j["temperature_2m_max"][i]), j["precipitation_probability_max"][i] or 0) for i, n in enumerate(("Aujourd'hui", "Demain"))])
+    if quoi == "wifi":
+        r = S.etat_reseau()
+        if r.get("type") == "wifi": return "Tu es sur le Wi-Fi **%s**, signal %d %%." % (r["nom"], r["signal"])
+        return "Tu es branché par câble (%s), pas en Wi-Fi." % r["nom"] if r.get("type") else "Ce PC n'est connecté à aucun réseau."
+    if quoi == "systeme":
+        i = S.infos_systeme(); from . import maj
+        return "\n".join(["**%s**" % i["nom"] + (" · version %s" % maj.version()["version"] if maj.version().get("version", "inconnue") != "inconnue" else ""), "- Processeur : %s" % i["cpu"], "- Mémoire : %s" % i["ram"], "- Carte graphique : %s" % i["gpu"], "- Base : %s, noyau %s" % (i["base"], i["noyau"])])
+    if quoi == "mises_a_jour":
+        from . import maj
+        r = maj.verifier()
+        if not isinstance(r, dict): return "Je n'arrive pas à joindre le serveur de mises à jour. Réessaie depuis Paramètres › Mises à jour."
+        return "Une nouvelle version d'OS XIII est prête, avec %d nouveautés. Installe-la depuis Paramètres › Mises à jour." % len(r.get("nouveautes", [])) if r.get("dispo") else "OS XIII est à jour."
+    if quoi == "applications": return "%d applications sont installées, dont %d outils XIII." % (len(applis()), sum(i.startswith(("xiii-", "suite:")) for i, _n, _t in applis()))
     tot, util, _z, _c = S.memoire(); m = "Mémoire : %s utilisés sur %s (%d %%)." % (S.humain(util), S.humain(tot), 100 * util / max(tot, 1))
     if quoi == "memoire": return m
     charge = os.getloadavg()[0] / (os.cpu_count() or 1); P = []
@@ -233,6 +246,18 @@ def o_etat_du_pc(quoi="lenteur"):
     gros = [p for p in P if p[1] >= 5 and p[0] != "ps"][:3]; lourds = sorted(P, key=lambda p: -p[2])[:3]; d = S.disques()[0]
     cause = "Le processeur est très chargé" if charge > .8 else "La mémoire est presque pleine" if util > .85 * tot else "Le disque est presque plein" if d["libre"] < .07 * d["total"] else "Rien d'anormal en ce moment"
     return "%s.\n- Processeur : %d %% occupé%s.\n- %s Les plus gourmands : %s.\n- Disque : %s libres.%s" % (cause, min(100, charge * 100), " (surtout %s)" % F.liste(["%s, %d %%" % (n, c) for n, c, _r in gros]) if gros else "", m, F.liste(["%s (%s)" % (n, S.humain(r)) for n, _c, r in lourds]), S.humain(d["libre"]), "" if cause.startswith("Rien") else "\nOuvre le Gestionnaire des tâches (Ctrl + Maj + Échap) pour fermer ce qui bloque.")
+
+def o_alimentation(action):
+    if S.detacher({"eteindre": ["systemctl", "poweroff"], "redemarrer": ["systemctl", "reboot"], "veille": ["systemctl", "suspend"], "verrouiller": ["xiii-verrou"]}[action]) is False: return "Erreur : refusé par le système"
+    return {"eteindre": "Le PC s'éteint", "redemarrer": "Le PC redémarre", "veille": "Mise en veille", "verrouiller": "Écran verrouillé"}[action]
+
+def o_imprimer(fichier):
+    p = existant(fichier)
+    if not os.path.isfile(p): return "Erreur : « %s » n'existe pas" % fichier
+    try: d = subprocess.run(["lpstat", "-d"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError): d = ""
+    if ":" not in d: return "Erreur : aucune imprimante n'est réglée. Ajoute-la dans Paramètres › Imprimantes et scanners"
+    r = subprocess.run(["lp", "--", p], capture_output=True, text=True, timeout=30); return "Envoyé à l'imprimante %s : %s" % (d.split(":", 1)[1].strip(), os.path.basename(p)) if r.returncode == 0 else "Échec : " + r.stderr.strip()
 
 def o_agenda(jours=7):
     from . import agenda as AG
@@ -319,7 +344,9 @@ OUTILS = [
     ("modifier_tache", "Termine une tâche, la supprime ou change son échéance.", P_("titre", titre="string", statut=CHOIX("fait", "a_faire", "en_cours", "supprimer"), echeance="string"), True, o_modifier_tache),
     ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
     ("modifier_evenement", "Déplace un rendez-vous de l'agenda (debut : AAAA-MM-JJTHH:MM) ou l'annule.", P_("titre", titre="string", debut="string", annuler="boolean"), True, o_modifier_evenement),
-    ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "meteo")), False, o_etat_du_pc),
+    ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), Wi-Fi, système (version, processeur, carte graphique), mises à jour, météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "wifi", "systeme", "mises_a_jour", "applications", "meteo")), False, o_etat_du_pc),
+    ("alimentation", "Éteint, redémarre, met en veille ou verrouille le PC.", P_("action", action=CHOIX("eteindre", "redemarrer", "veille", "verrouiller")), "chaque", o_alimentation),
+    ("imprimer", "Imprime un fichier.", P_("fichier", fichier="string"), "chaque", o_imprimer),
     ("melangeur_reseau", "Crée un mélangeur vidéo virtuel (ATEM ou vMix) sur une adresse IP, ou l'arrête.",
      P_("", type=CHOIX("atem-mini-pro", "atem-mini-extreme", "atem-tvs-hd", "atem-constellation-hd", "vmix"), ip="string", arreter="boolean"), True, o_melangeur),
     ("reglage_systeme", "Change un réglage : theme (clair, nuit), ne_pas_deranger (oui, non), volume ou luminosite (0 à 100).",
@@ -348,7 +375,7 @@ def resume(nom, args):
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),
-            "etat_du_pc": "Regarder l'état du PC",
+            "etat_du_pc": "Regarder l'état du PC", "imprimer": "Imprimer %s" % _ou(a.get("fichier")), "alimentation": {"eteindre": "Éteindre le PC", "redemarrer": "Redémarrer le PC", "veille": "Mettre le PC en veille", "verrouiller": "Verrouiller l'écran"}.get(a.get("action"), ""),
             "mettre_a_la_corbeille": "Mettre à la corbeille %s" % _quoi(a.get("cible")), "executer_commande": "Lancer la commande : %s" % a.get("commande"),
             "renommer_en_lot": apercu_renommage(a) if nom == "renommer_en_lot" else "",
             "lister_dossier": "Regarder dans %s" % _ou(a.get("dossier")), "lire_fichier": "Lire %s" % _ou(a.get("fichier")),

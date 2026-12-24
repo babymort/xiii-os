@@ -29,6 +29,7 @@ EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
             ("Ma sœur vient d'emménager à Lyon", "Belle ville, elle va s'y plaire !"),
             ("Commande un taxi", "Ça, je ne peux pas le faire : je n'ai pas accès aux services de commande. Je peux t'ouvrir un site si tu me dis lequel."),
             ("J'ai un souci avec mon imprimante", "Qu'est-ce qui se passe exactement : elle ne s'allume pas, elle n'est pas trouvée, ou elle imprime mal ?"),
+            ("Il y a combien de photos sur mon téléphone ?", "Ça, je ne peux pas le voir d'ici."),
             ("Pourquoi le ciel est bleu ?", "L'air disperse davantage la lumière bleue du soleil que la rouge, et ce bleu nous arrive de toutes les directions.")]
 EXEMPLES = [m for q, r in EXEMPLES for m in ({"role": "user", "content": q}, {"role": "assistant", "content": r})]
 LIRE = """Tu réponds à une question sur un document. Réponds en une phrase, seulement avec ce qui est écrit dans le document. Si la réponse n'y est pas, dis « Ce n'est pas écrit dans ce document. » Pour un résumé : deux ou trois phrases qui ne reprennent que des informations du document, avec leurs chiffres recopiés tels quels, sans rien déduire.
@@ -40,7 +41,7 @@ ACTIONS = {"discuter": "question, conseil, explication, conversation, texte ou p
            "ranger": "trier les fichiers d'un dossier par type (objet = dossier)", "supprimer": "mettre à la corbeille (objet)", "image": "dessiner une image (valeur = description)", "capture": "photographier l'écran",
            "taches": "voir ce qu'il y a à faire", "ajouter_tache": "objet = quoi, quand = échéance", "tache_faite": "objet = tâche terminée", "supprimer_tache": "objet", "agenda": "voir les rendez-vous (quand)",
            "ajouter_rdv": "objet = titre, quand = jour et heure, ou = lieu", "deplacer_rdv": "objet = lequel, quand = nouveau moment", "annuler_rdv": "objet", "reglage": "objet = theme, volume, luminosite ou ne_pas_deranger ; valeur",
-           "etat_pc": "objet = batterie, disque, ip, memoire, lenteur, heure ou meteo", "melangeur": "créer ou arrêter un faux mélangeur ATEM ou vMix (valeur = adresse IP, ou « arreter »)", "messages": "lire les messages reçus", "calcul": "valeur = l'opération avec des chiffres, ex. 3*450+240"}
+           "etat_pc": "objet = batterie, disque, ip, wifi, memoire, lenteur, systeme, mises_a_jour, applications, heure ou meteo", "imprimer": "objet = fichier", "alimentation": "objet = eteindre, redemarrer, veille ou verrouiller", "melangeur": "créer ou arrêter un faux mélangeur ATEM ou vMix (valeur = adresse IP, ou « arreter »)", "messages": "lire les messages reçus", "calcul": "valeur = l'opération avec des chiffres, ex. 3*450+240"}
 CLASSER = ("Tu classes la demande d'un utilisateur d'ordinateur. Réponds seulement par un objet JSON {\"action\", \"objet\", \"ou\", \"quand\", \"valeur\"} ; laisse vide ce qui n'est pas dit. Recopie les mots de l'utilisateur, n'invente rien.\nActions :\n"
            + "\n".join("- %s : %s" % x for x in ACTIONS.items()) + "\nExemples :\n"
            + "\n".join("%s\n%s" % (q, json.dumps(dict({"action": "", "objet": "", "ou": "", "quand": "", "valeur": ""}, **r), ensure_ascii=False)) for q, r in (
@@ -285,11 +286,19 @@ class Majordome:
         if s("memoire|ram|processeur|cpu") and s("bouffe|prend|mange|consomme|utilise|occupe"): return self.g_etat_pc("lenteur")
         if not s("commande|comment|terminal") and (s("place|espace") and s("disque|reste|libre|dispo\\w*|stockage")) or re.search(r"\bdisque (?:est )?plein", p): return self.g_etat_pc("disque")
         if re.search(r"\b(?:mon |l'|une |quelle )?(?:adresse )?ip\b", p) and s("quoi|quelle|est|donne\\w*|mon|affiche|connaitre") and not s("atem|melangeur|vmix"): return self.g_etat_pc("ip")
+        m = r(r"(?:eteins|eteindre|arrete|coupe|redemarre[rz]?|reboot|relance|verrouille[rz]?|bloque|mets|met|passe)(?:[- ](?:le|la|moi))?(?: (?:le |la |l'|mon |ma |en |tout )*(?:pc|ordi\\w*|ordinateur|machine|systeme|session|ecran|veille|tout))+$")
+        if m and s("pc|ordi\\w*|ordinateur|machine|systeme|session|veille") or p1 in ("redemarre", "verrouille", "verrouille toi", "eteins toi", "eteins"):
+            a = "veille" if s("veille") else "redemarrer" if s("redemarre\\w*|reboot|relance") else "verrouiller" if s("verrouille\\w*|bloque") else "eteindre"
+            return self.g_alimentation(a)
+        if s("wi-?fi") and not s("mot de passe|code|connecte[- ]moi|qr") and (q or s("quel|lequel|nom|suis|etat")): return self.g_etat_pc("wifi")
+        if re.search(r"\bmises? a jour\b", p) and (q or s("cherche|verifie|y a|regarde|est-ce")) and not s("logiciel|appli"): return self.g_etat_pc("mises_a_jour")
+        if s("processeur|cpu|carte graphique|gpu|version|noyau") and s("quoi|quel|quelle|mon|ma|j'ai|systeme|os xiii") and s("systeme|pc|ordi\\w*|j'ai|mon|ma|os|linux|noyau|quel|quelle") and not s("logiciel|choisir|acheter|mieux|conseil\\w*"): return self.g_etat_pc("systeme")
+        if re.search(r"\bcombien\b.*\b(?:applis?|applications?|logiciels?)\b", p): return self.g_etat_pc("applications")
         if s("rame|lag\\w*|lent|lente|ralenti\\w*|plante|freeze") and s("pc|ordi\\w*|machine|ordinateur|ca|tout|il|pourquoi"): return self.g_etat_pc("lenteur")
         if s("memoire|ram") and s("combien|reste|utilis\\w*|libre"): return self.g_etat_pc("memoire")
         if re.search(r"\b(?:quel temps|meteo|il (?:va )?(?:pleuvoir|pleut|neige)|il fait (?:combien|froid|chaud|beau))\b", p): return self.g_etat_pc("meteo")
         if re.search(r"\b(?:(?:mets|passe|active|mettre|passer|activer|remets).{0,14}(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:passe|mets|bascule|remets)(?:[- ]\w+)? en (?:sombre|nuit|noir|clair|mode))\b", p): return self.g_reglage("theme", "clair" if s("clair|jour") else "nuit")
-        if (s("notif\w*|derange\w*") or re.search(r"\b(?:mode silen\w+|(?:mets|passe).* silen\w+)|^silence$", p1)) and not s("pourquoi|comment|c'est quoi") and len(W) < 12: return self.g_reglage("ne_pas_deranger", "non" if re.search(r"(?<!plus d')\b(?:remets|remettre|reactiver?|rallume|rends|desactive ne pas|enleve ne pas|retablis|a nouveau|de nouveau)", p) else "oui")
+        if (s(r"notif\w*|derange\w*") or re.search(r"\b(?:mode silen\w+|(?:mets|passe).* silen\w+)|^silence$", p1)) and not s("pourquoi|comment|c'est quoi") and len(W) < 12: return self.g_reglage("ne_pas_deranger", "non" if re.search(r"(?<!plus d')\b(?:remets|remettre|reactiver?|rallume|rends|desactive ne pas|enleve ne pas|retablis|a nouveau|de nouveau)", p) else "oui")
         if re.search(r"\b(?:trop fort|moins fort|baisse un peu|ca hurle)\b", p) and len(W) < 9 and not s("lumiere|ecran"): return self.g_reglage("volume", "-20")
         if re.search(r"\b(?:pas assez fort|j'entends (?:rien|pas|mal)|plus fort|on entend rien)\b", p) and len(W) < 10: return self.g_reglage("volume", "+20")
         if s("ecran|luminosite") and re.search(r"\btrop (?:lumineux|clair|fort|brillant)|(?:eblouit|pique|mal aux yeux)", p): return self.g_reglage("luminosite", "-30")
@@ -440,6 +449,10 @@ class Majordome:
             L = F.fichiers(dd, F.extensions(p)) if dd else F.fichiers(F.MAISON, F.extensions(p), True); self.faire("chercher_fichiers", motif="*" + next(iter(F.extensions(p)))); self.note("lister", fichiers=L)
             return self.dire(("%s :\n" % pluriel(len(L), "fichier") + "\n".join("- **%s**, dans %s" % (os.path.basename(x), court(os.path.dirname(x))) for x in L[:12])) if L else "Tu n'as aucun fichier de ce type.")
 
+        m = r(r"imprime[rz]?(?:[- ](?:moi|le|la|les))?\s*")
+        if m and not s("ecran"):
+            f, r_ = self.un(o[m.end():], "imprimer", "quoi"); return r_ if r_ else self.g_imprimer([f])
+
         # lire et répondre d'après un fichier
         m = re.match(r"(?:lis|lire|lit|resume[rz]?|resumer|relis|parcours|analyse[rz]?|corrige[rz]?|traduis)(?:[- ](?:moi|le|la|les))?\s*(.*)", p)
         if m and (s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau") or re.search(r"\w+\.\w{2,4}\b", p) or re.match(r"\w+[- ](?:le|la)\b", p)): return self.g_lire(re.split(r"(?i)\s*(?:,|\bet\b)\s+(?:dis|donne|explique|r[ée]sume|fais|trouve|montre)|\s+pour (?:me |savoir)|\s+en (?:une|deux|trois|\d|quelques|fran|angl|bref)", o[m.start(1):])[0], demande=o)
@@ -488,14 +501,14 @@ class Majordome:
         if self.d.arret.is_set(): return ""
         n = a.get("action", "discuter"); x, ou, qd, v = (str(a.get(k) or "").strip() for k in ("objet", "ou", "quand", "valeur"))
         dit = plat(texte); fidele = lambda t: not mots(t) or any(F._proche(m, k) for m in mots(t) for k in mots(dit))          # il doit reprendre des mots de la demande, pas en inventer
-        if n == "discuter" or not fidele(x) and n not in ("reglage", "etat_pc", "image"): return self.discuter(texte)
+        if n == "discuter" or not fidele(x) and n not in ("reglage", "etat_pc", "image", "alimentation"): return self.discuter(texte)
         def fait(f, *k, **kw): return f(*k, **kw)
         try:
             r = {"lister": lambda: self.g_lister(x or texte), "chercher": lambda: self.g_chercher(x or texte), "lire": lambda: self.g_lire(x, demande=texte), "ouvrir": lambda: self.g_ouvrir(x or texte), "creer_dossier": lambda: self.g_creer_dossier(x + (" dans " + ou if ou else "")),
                  "ecrire": lambda: self.g_ecrire(texte, sorte="note"), "deplacer": lambda: self.g_deplacer(x, ou), "copier": lambda: self.g_deplacer(x, ou, copie=True), "renommer": lambda: self.g_renommer(x, v), "ranger": lambda: self.g_ranger(x or texte), "supprimer": lambda: self.g_supprimer(x),
                  "image": lambda: self.g_image(v or x or texte), "capture": self.g_capture, "taches": self.g_taches, "ajouter_tache": lambda: self.g_ajouter_tache(quand(x)[3], next((d.isoformat() for d in (quand(qd)[0], quand(texte)[0]) if d), "")), "tache_faite": lambda: self.g_tache_faite(x), "supprimer_tache": lambda: self.g_supprimer_tache(x),
                  "agenda": lambda: self.g_agenda(qd or texte), "ajouter_rdv": lambda: self.g_ajouter_rdv(x, quand=qd if any(quand(qd)[:2]) else texte, lieu=ou), "deplacer_rdv": lambda: self.g_deplacer_rdv(x, qd), "annuler_rdv": lambda: self.g_annuler_rdv(x), "reglage": lambda: self.g_reglage(plat(x).replace(" ", "_"), v),
-                 "etat_pc": lambda: self.g_etat_pc(plat(x)), "melangeur": lambda: self.g_melangeur(v + " " + texte), "messages": self.g_messages, "calcul": lambda: self.g_calcul(v)}[n]()
+                 "etat_pc": lambda: self.g_etat_pc(plat(x).replace(" ", "_")), "imprimer": lambda: self.g_imprimer(x), "alimentation": lambda: self.g_alimentation(plat(x)), "melangeur": lambda: self.g_melangeur(v + " " + texte), "messages": self.g_messages, "calcul": lambda: self.g_calcul(v)}[n]()
         except (KeyError, ValueError): r = None
         return r if r else self.discuter(texte)
 
@@ -610,6 +623,11 @@ class Majordome:
         x = self.extreme(t); self.faire("chercher_fichiers", motif="*")
         if not x: return self.dire("Je ne trouve aucun fichier de ce type.")
         self.note("extreme", fichiers=[x]); return self.dire("C'est **%s** (%s, %s), %s." % (os.path.basename(x), S.humain(os.path.getsize(x)), datetime.date.fromtimestamp(os.path.getmtime(x)).strftime("%d/%m/%Y"), self.dans(os.path.dirname(x))))
+
+    def g_imprimer(self, quoi):
+        f, r = self.un(quoi, "imprimer", "quoi")
+        if r: return r
+        r = self.faire("imprimer", fichier=f); self.note("imprimer", fichiers=[f]); return self.dire(self.suite(r, "**%s** part à l'impression." % os.path.basename(f)))
 
     def g_poids(self, t):
         L, d, _s = self.cibles(t)
@@ -905,7 +923,10 @@ class Majordome:
         return self.dire(self.suite(r, {"volume": "Son coupé." if v == "0" else "Son à %s %%." % v, "luminosite": "Luminosité à %s %%." % v, "theme": "Mode %s activé." % ("clair" if "clair" in v or "jour" in v else "nuit"), "ne_pas_deranger": "Ne pas déranger est %s." % ("activé, plus de notifications" if v in ("oui", "true", "on", "1") else "désactivé")}[nom]))
     def g_etat_pc(self, quoi):
         if quoi in ("heure", "date"): return self.dire("Il est %s, on est %s." % (datetime.datetime.now().strftime("%Hh%M"), self.jour_long()))
-        r = self.faire("etat_du_pc", quoi=quoi if quoi in ("batterie", "disque", "ip", "memoire", "lenteur", "meteo") else "lenteur"); self.note("etat_pc"); return self.dire(self.suite(r, r))
+        r = self.faire("etat_du_pc", quoi=quoi if quoi in ("batterie", "disque", "ip", "memoire", "lenteur", "meteo", "wifi", "systeme", "mises_a_jour", "applications") else "systeme"); self.note("etat_pc"); return self.dire(self.suite(r, r))
+    def g_alimentation(self, a):
+        if a not in ("eteindre", "redemarrer", "veille", "verrouiller"): return None
+        r = self.faire("alimentation", action=a); return self.dire(self.suite(r, r and r + "."))
     def g_melangeur(self, t):
         p = plat(t); m = re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", t)
         if p.strip().startswith("arreter") or re.search(r"\b(?:arrete|stoppe|coupe)\b", p): r = self.faire("melangeur_reseau", arreter=True); self.note("melangeur"); return self.dire(self.suite(r, "Le mélangeur est arrêté."))

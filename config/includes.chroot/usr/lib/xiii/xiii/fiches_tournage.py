@@ -115,6 +115,32 @@ Vérifie les règles à jour sur le site de la DGAC, elles changent."""),
 ]
 FICHES = [(re.compile(r"\b(?:%s)" % k), t) for k, t in FICHES]
 
+# mots du métier : définition courte, servie telle quelle
+MOTS = {
+"silence plateau": "C'est l'ordre donné juste avant de tourner : tout le monde se tait et s'arrête, parce que le son va être enregistré. Suivent « moteur », « ça tourne », l'annonce au clap, puis « action ».",
+"moteur": "C'est l'ordre de lancer l'enregistrement. L'équipe son répond « ça tourne », puis la caméra, on clappe, et le réalisateur dit « action ». Le mot vient du moteur qui entraînait la pellicule.",
+"clap|claquette|clapet": "L'ardoise filmée au début de chaque prise : elle porte le numéro du plan et de la prise. Le claquement sert à recaler le son sur l'image au montage.",
+"gimbal|stabilisateur": "Un stabilisateur motorisé : des moteurs compensent les mouvements de la main sur deux ou trois axes, et l'image reste fluide même en marchant.",
+"rush|rushs|rushes": "Les images brutes du tournage, avant tout montage.", r"derush\w*": "Visionner tous les rushes, noter et garder les bonnes prises avant de monter.",
+"raccord": "La continuité entre deux plans : mêmes gestes, mêmes accessoires, même lumière. Un « faux raccord » est une erreur de continuité.",
+"etalonnage": "Le travail des couleurs après le montage : d'abord égaliser les plans entre eux, puis donner un style.", "script|scripte": "La personne qui veille à la continuité et note chaque prise pour le montage.",
+"perchman|perchiste": "La personne de l'équipe son qui tient le micro au bout d'une perche, juste hors cadre.", "champ-? ?contre-? ?champ|contre-? ?champ": "Deux plans filmés face à face, en général pour un dialogue : on voit l'un, puis l'autre, en restant du même côté de la ligne des 180 degrés.",
+"b-? ?roll|plans? de coupe": "Des images d'illustration (mains, lieu, détails) qui recouvrent les coupes d'une interview et rendent le montage plus vivant.",
+"timecode|tc": "Un compteur heures:minutes:secondes:images inscrit dans chaque fichier. Le même sur toutes les caméras, et tout se synchronise seul.",
+"genlock": "Un signal commun qui fait commencer chaque image au même instant sur toutes les caméras, indispensable en direct multicaméra.", "tally": "La lampe rouge qui indique quelle caméra est à l'antenne. En vert, celle qui est prête à passer.",
+"ndi": "Un format qui fait passer la vidéo et le son par le réseau informatique, à la place des câbles SDI ou HDMI.", "sdi": "La liaison vidéo professionnelle par câble coaxial : verrouillable, et fiable sur des dizaines de mètres, là où le HDMI s'arrête vers dix.",
+"atem": "La gamme de mélangeurs vidéo de Blackmagic Design : on y branche plusieurs caméras et on choisit celle qui passe à l'antenne.", "companion": "Bitfocus Companion, le logiciel gratuit qui relie un Stream Deck à la régie : mélangeur, OBS, vMix, lumières.",
+"proxy|proxys|proxies": "Des copies légères des rushes pour monter sans ralentir. Le logiciel reprend les originaux à l'export.", "mhl": "Un fichier d'empreintes qui prouve que chaque rush copié est identique à l'original.",
+"master": "La version finale du film dans la meilleure qualité, dont on tire toutes les autres.", "conducteur": "Le déroulé minuté d'une émission ou d'un spectacle : qui parle, quoi montrer, à quelle heure.",
+"feuille de service|call ?sheet": "Le document envoyé la veille à toute l'équipe : horaires, adresse, contacts, scènes du jour.", "decoupage(?: technique)?": "La liste de tous les plans à tourner, avec leur cadre, leur axe et leur mouvement.",
+"zebra": "Des hachures affichées sur les zones trop claires. Réglé à 95 %, il montre ce qui va brûler.", "peaking": "Un liseré de couleur sur ce qui est net, pour faire le point à la main.", "moire": "Des vagues colorées sur les tissus à motifs fins ou les écrans. Change un peu de distance, de focale ou de point.",
+"rolling shutter": "La déformation des images filmées vite, parce que le capteur est lu ligne par ligne : les verticales penchent dans un panoramique rapide."}
+MOTS = [(re.compile(r"(?:%s)" % k), v) for k, v in MOTS.items()]
+SENS = re.compile(r"(?:c'est quoi|ca veut dire quoi|que veut dire|qu'est-ce qu(?:e c'est qu)?'?(?:un|une|e)?|ca sert a quoi|definition (?:de|du)|pourquoi on dit|c'est quoi la definition de|explique[- ]moi ce qu'est)\s+(?:l'|le |la |les |un |une |du |des |de |en |ca )*(.{2,40}?)[ ?.!]*$|^\W*(.{2,30}?),? (?:ca veut dire quoi|c'est quoi|ca sert a quoi)[ ?.!]*$")
+def mot(p):
+    m = SENS.search(p); x = (m.group(1) or m.group(2)) if m else ""
+    return next((v for k, v in MOTS if x and k.fullmatch(x.strip())), None)
+
 CADENCE = re.compile(r"\b(\d{2,3})(?:[.,]\d+)?\s*(?:i/s|i\b|p\b|fps|images?(?: par seconde| ?/ ?s\w*)?)")
 def obturateur(p, suite=False):
     """« en 25 images par seconde » → 1/50 ; « et en 50 ? » juste après → 1/100."""
@@ -140,6 +166,7 @@ CONSEIL = re.compile(r"\b(?:comment|quels?|quelles?|pourquoi|c'est quoi|qu'est-c
 def fiche(question, suite=""):
     """Réponse sûre à une question de tournage, ou None. suite : le sujet dont on vient de parler."""
     p = plat(question)
+    if mot(p): return mot(p)
     if not CONSEIL.search(p) and not suite and len(p.split()) > 3: return None
     r = poids(p)
     if r: return r

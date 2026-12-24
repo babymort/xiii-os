@@ -363,6 +363,10 @@ class Atelier:
                 ("envoyer_a_la_carte", "Envoie le programme à la carte branchée.", P_(), "chaque", lambda: self.o_lancer(True)),
                 ("lire_console", "Dernières lignes de la console et du moniteur série.", P_(), False, lambda: sur_ecran(lambda: self.texte(self.console))[-3000:] or "(console vide)")]
 
+    def fiche(self):
+        """La carte et le langage, en deux phrases, pour un petit modèle."""
+        c = self.cible(); return "Carte : %s. Langage : %s. %s" % (c[1], {"cpp": "Arduino (C++), avec setup() et loop()", "python": "MicroPython" if c[2] == "mpy" else "Python 3"}[c[4]], PLUS.get(c[0], ""))
+
     def consignes(self):
         c = self.cible(); return CONSIGNE.format(cible=c[1], langage={"cpp": "Arduino (C++)", "python": "MicroPython" if c[2] == "mpy" else "Python 3"}[c[4]], plus=PLUS.get(c[0], ""))
 
@@ -376,7 +380,8 @@ class ChatAtelier(agent.Chat):
     def __init__(self, atelier):
         self.atelier = atelier
         super().__init__("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat, outils=atelier.outils(), consignes=atelier.consignes, resume=lambda n, a: RESUMES.get(n, n))
-        if C.choix("code") == "local" and G.pret(): threading.Thread(target=G.chauffer, args=(atelier.consignes(), self.d.outils), daemon=True).start()
+        self.d.fiche_code = atelier.fiche
+        if C.choix("code") == "local" and G.pret() and not self.d.guides[1].convient(): threading.Thread(target=G.chauffer, args=(atelier.consignes(), self.d.outils), daemon=True).start()
 
     def contexte(self): return self.atelier.programme()
 

@@ -157,16 +157,17 @@ class Dialogue:
         self.arret = Arret(); self.toujours = False; self.precedente = None; self.vider()
 
     def vider(self):
-        from . import majordome
-        self.majordome = majordome.Majordome(self)
+        from . import majordome, codeur
+        self.guides = (majordome.Majordome(self), codeur.Codeur(self))
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = False
 
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
         self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
-        if self.majordome.convient():                                # petit modèle : le code comprend et agit, le modèle ne fait que classer et discuter
-            r = self.majordome.repondre(texte)
+        guide = next((g for g in self.guides if g.convient()), None)
+        if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
+            r = guide.repondre(texte, contexte)
             if self.arret.is_set(): return self.ecran.etat("Arrêté")
             r = r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat."
             self.messages.append({"role": "assistant", "content": r}); return self.ecran.reponse(r)

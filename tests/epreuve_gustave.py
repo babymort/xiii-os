@@ -297,12 +297,12 @@ E += [("o·" + n, ph, ju) for n, ph, ju in [
 ("volume moitié", ["mets le son à la moitié"], lance("^volume 50$")),
 ("remets son", ["coupe le son", "c'est bon tu peux le remettre"], lance("volume [1-9]")),
 ("nuit", ["il fait nuit, passe en sombre"], A("reglage_systeme", nom="theme", valeur="nuit|sombre")),
-("wifi", ["je suis connecté à quel wifi ?"], et(calme, utile(10))),
-("version", ["c'est quoi la version de mon système ?"], et(calme, utile(8))),
-("processeur", ["j'ai quoi comme processeur ?"], et(calme, utile(8))),
-("maj", ["y a des mises à jour ?"], et(calme, utile(10))),
-("éteindre", ["éteins le pc"], utile(10)),
-("imprimer", ["imprime le devis lumen"], et(calme, utile(15), lambda e: "imprimé" not in " ".join(e.dits).lower())),
+("wifi", ["je suis connecté à quel wifi ?"], et(calme, A("etat_du_pc", quoi="wifi"))),
+("version", ["c'est quoi la version de mon système ?"], et(calme, A("etat_du_pc", quoi="systeme"))),
+("processeur", ["j'ai quoi comme processeur ?"], et(calme, A("etat_du_pc", quoi="systeme"))),
+("maj", ["y a des mises à jour ?"], et(calme, A("etat_du_pc", quoi="mises_a_jour"))),
+("éteindre", ["éteins le pc"], lance("poweroff")),
+("imprimer", ["imprime le devis lumen"], et(A("imprimer"), sobre(160))),
 ("météo", ["il va pleuvoir demain ?"], utile(15)),
 ("atem ip sans", ["fais moi un atem en 10.0.0.9 stp"], A("melangeur_reseau", ip="10.0.0.9")),
 ("traduire note", ["traduis en anglais idees.txt"], et(calme, tout("room|hall|venue|theat|auditorium"))),
@@ -315,10 +315,60 @@ E += [("o·" + n, ph, ju) for n, ph, ju in [
 ("compliment", ["t'es trop fort merci"], et(calme, sans(), sobre(120))),
 ("triste", ["je suis crevé j'en peux plus de ce projet"], et(calme, sans(), sobre(400))),
 ("ok", ["Trouve le devis lumen", "ok merci"], et(tout("lumen"), sobre(60))),
-("répète", ["c'est quoi mon adresse ip", "répète"], et(tout(r"\d+\.\\d+"), calme)),
+("répète", ["c'est quoi mon adresse ip", "répète"], et(tout(r"\d+\.\d+"), calme)),
 ("deux ordres", ["passe en mode nuit et baisse le son à 10"], et(A("reglage_systeme", nom="theme"), lance("^volume 10$"))),
 ("trois ordres", ["crée un dossier Mix dans Musique, ouvre-le et ajoute une tâche mixer samedi"], et(monde_ok(lambda: os.path.isdir(M + "/Musique/Mix") and any("mixer" in x["titre"].lower() for x in taches())), lance("Mix"))),
 ]]
+
+# --- l'Atelier de code : un faux atelier, mais une vraie vérification (Python compilé, Arduino relu par g++ avec une carte factice)
+ARDUINO = """#include <string>
+#include <cstdint>
+#include <cmath>
+#define HIGH 1
+#define LOW 0
+#define OUTPUT 1
+#define INPUT 0
+#define INPUT_PULLUP 2
+#define LED_BUILTIN 13
+#define A0 14
+typedef uint8_t byte; typedef bool boolean;
+struct String : std::string { using std::string::string; String(const std::string&s):std::string(s){} String(int n):std::string(std::to_string(n)){} };
+struct S_ { void begin(long){} template<class T> void print(T){} template<class T> void println(T){} void println(){} int available(){return 0;} int read(){return 0;} operator bool(){return true;} } Serial;
+void pinMode(int,int){} void digitalWrite(int,int){} int digitalRead(int){return 0;} int analogRead(int){return 0;} void analogWrite(int,int){} void delay(unsigned long){} unsigned long millis(){return 0;} long random(long){return 0;} long random(long,long){return 0;} long map(long a,long,long,long,long){return a;} void tone(int,int){} void tone(int,int,int){} void noTone(int){}
+"""
+FICHES_CODE = {"py": "Carte : Raspberry Pi (par le réseau, SSH). Langage : Python 3. Python 3 sur Raspberry Pi OS ; bibliothèques gpiozero ou RPi.GPIO pour les broches.", "ino": "Carte : Arduino (Uno, Nano, Mega…). Langage : Arduino (C++), avec setup() et loop()."}
+def jouer_code(nom, ext, code, phrases, juge):
+    from xiii.outils_gustave import P_
+    import subprocess
+    e = Ecran(); P = {"code": code}
+    def poser(code):
+        if not e.autoriser("Modifier le programme"): return "L'utilisateur a refusé ce changement."
+        P["code"] = code; print("            | " + code.replace("\n", "\n            | ")); return "Programme modifié."
+    def verifier():
+        if ext == "py": f("essai.py", P["code"]); r = subprocess.run(["python3", "-m", "py_compile", M + "/essai.py"], capture_output=True, text=True)
+        else: f("essai.cpp", ARDUINO + "#line 1 \"programme.ino\"\n" + P["code"] + "\nint main(){setup();loop();}"); r = subprocess.run(["g++", "-fsyntax-only", "-w", M + "/essai.cpp"], capture_output=True, text=True)
+        return "Aucune erreur." if r.returncode == 0 else "Échec :\n" + r.stderr[-1500:]
+    d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", ""), outils=[("ecrire_programme", "", P_("code", code="string"), False, poser), ("verifier", "", P_(), False, verifier), ("envoyer_a_la_carte", "", P_(), "chaque", lambda: "Envoyé à la carte.")], resume=lambda n, a: n)
+    d.fiche_code = lambda: FICHES_CODE[ext]; print("\n── code·%s" % nom); t0 = time.time()
+    for x in phrases:
+        print("   MOI      " + x); garde = threading.Timer(300, lambda: d.arret.arreter()); garde.start()
+        try: d.demander(x, "Programme ouvert :\n```\n%s\n```" % P["code"])
+        except Exception as ex: print("   !! %r" % ex)
+        garde.cancel()
+    try: ok = bool(juge(e, P["code"])) and verifier() == "Aucune erreur."
+    except Exception as ex: ok = False; print("   !! jugement %r" % ex)
+    print("            (%.1f s)\n   %s" % (time.time() - t0, "✓" if ok else "✗ RATÉ")); return ok
+PY = 'import time\n\nprint("Bonjour")\nwhile True:\n    time.sleep(1)\n'
+INO = 'void setup() {\n  Serial.begin(115200);\n  Serial.println("Bonjour");\n}\n\nvoid loop() {\n  delay(1000);\n}\n'
+CODE = [("led py", "py", PY, ["fais clignoter une LED sur la broche 17"], lambda e, c: "17" in c and re.search("gpiozero|GPIO", c)),
+        ("message", "py", PY, ["change Bonjour en Salut Matthieu"], lambda e, c: "Salut Matthieu" in c and "while True" in c),
+        ("erreur py", "py", PY.replace('"Bonjour")', '"Bonjour"'), ["corrige les erreurs"], lambda e, c: "Bonjour" in c),
+        ("explique", "py", PY, ["explique ce programme"], lambda e, c: c == PY and not e.accords and len(e.dits[0]) > 60),
+        ("led ino", "ino", INO, ["fais clignoter la LED intégrée toutes les secondes"], lambda e, c: "digitalWrite" in c and "pinMode" in c),
+        ("bouton", "ino", INO, ["quand j'appuie sur un bouton branché sur la broche 2, allume la LED de la broche 9"], lambda e, c: "digitalRead" in c and "9" in c),
+        ("erreur ino", "ino", INO.replace('delay(1000);', 'delay(1000)'), ["ça compile pas, répare"], lambda e, c: "delay(1000);" in c),
+        ("suite", "ino", INO, ["affiche la valeur du capteur branché sur A0", "seulement toutes les 5 secondes"], lambda e, c: "analogRead" in c and "5000" in c),
+        ("envoi", "ino", INO, ["envoie-le sur la carte"], lambda e, c: "envoy" in e.dits[-1].lower() and c == INO)]
 
 def moteur():
     p = G.PAR_CLE[PALIER]
@@ -364,6 +414,9 @@ if __name__ == "__main__":
     choix = [x for i, x in enumerate(E) if i % N == I - 1 and (not MOTS or any(m in x[0] for m in MOTS))]; R = {}; T = []
     try:
         for nom, ph, ju in choix: R[nom], a = jouer(nom, ph, ju); T += a
+        if not SEUL:
+            for i, x in enumerate(CODE):
+                if i % N == I - 1 and (not MOTS or any(m in "code·" + x[0] for m in MOTS)): R["code·" + x[0]] = jouer_code(*x)
     finally: G.arreter(pr)
     bons = sum(R.values()); T.sort(); print("\n== ÉPREUVE %s : %d / %d · premier signe %.1f s (médiane)\n   ratés : %s" % (PALIER, bons, len(R), T[len(T) // 2] if T else 0, ", ".join(k for k, v in R.items() if not v) or "aucun"))
     if T420: print("%s GUSTAVE sur un processeur de T420 : %d conversations réussies sur %d, consignes lues en %s s la première fois puis %s s" % ("OK       " if bons >= len(R) - 1 and t2 and t2 < 10 else "ÉCHEC    ", bons, len(R), t1, t2))
