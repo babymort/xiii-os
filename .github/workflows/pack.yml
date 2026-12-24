@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - run: |
-          apt-get update -qq; export DEBIAN_FRONTEND=noninteractive; apt-get install -y -qq --no-install-recommends ca-certificates curl python3 labwc grim foot dbus-x11 libgl1-mesa-dri fonts-dejavu-core git >/dev/null
+          apt-get update -qq; export DEBIAN_FRONTEND=noninteractive; apt-get install -y -qq --no-install-recommends ca-certificates curl python3 labwc grim foot dbus-x11 libgl1-mesa-dri fonts-dejavu-core git imagemagick >/dev/null
           u=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/kando-menu/kando/releases/latest | python3 -c 'import json,sys; print(next(a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith("amd64.deb")))'); echo $u
           curl -fsSL -o /tmp/k.deb "$u"; apt-get install -y -qq --no-install-recommends /tmp/k.deb >/dev/null 2>&1; k=$(ls /usr/bin/kando /usr/lib/kando/kando 2>/dev/null | head -1); echo "programme : $k"
           useradd -m u; mkdir -p /tmp/r /tmp/o; chown u /tmp/r /tmp/o; chmod 700 /tmp/r
@@ -66,7 +66,4 @@ jobs:
           XDG_CURRENT_DESKTOP=labwc timeout 12 dbus-run-session $1 --no-sandbox --ozone-platform=wayland > /tmp/o/labwc-brut.log 2>&1
           export XDG_CURRENT_DESKTOP=niri; dbus-run-session sh -c "$1 --no-sandbox --ozone-platform=wayland --settings > /tmp/o/kando.log 2>&1 & sleep 12; grim /tmp/o/reglages.png; grep -rho '\"name\": *\"[^\"]*\"' ~/.config/kando/menus.json | head -3; $1 --no-sandbox --ozone-platform=wayland --menu 'Example Menu' >> /tmp/o/kando.log 2>&1; sleep 4; grim /tmp/o/menu.png"
           EOS
-          su u -c "sh /tmp/e.sh $k" || true; grep -i "unsupported\|error\|running on" /tmp/o/*.log | head -30; ls -la /tmp/o
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: kando, path: /tmp/o }
+          su u -c "sh /tmp/e.sh $k" || true; grep -i "unsupported\|error\|running on" /tmp/o/*.log | head -30; for i in reglages menu; do echo "IMG $i $(convert /tmp/o/$i.png -resize 640x -quality 60 jpg:- | base64 -w0)"; done

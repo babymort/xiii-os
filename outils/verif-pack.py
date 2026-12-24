@@ -38,7 +38,7 @@ def verifier(cle, src):
 def essayer():
     """Paquets .deb et archives venus d'ailleurs que Debian : ils s'installent sur Debian 13 et ne réclament aucune bibliothèque absente."""
     import glob, re, shutil, types, zipfile
-    sys.modules.setdefault("gi", types.ModuleType("gi")); from xiii.pack import PACK
+    from xiii.pack import PACK; from xiii import config
     ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot/usr/lib/xiii/xiii/"); ko = 0
     def dire(ok, t): nonlocal ko; ko += not ok; print("OK        " if ok else "ÉCHEC     ", t, flush=True)
     apt = lambda *p: subprocess.run(["apt-get", "install", "-y", "-qq", "--no-install-recommends", *p], capture_output=True, text=True, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
@@ -49,10 +49,10 @@ def essayer():
         try:
             if t == "github": u = next((a["browser_download_url"] for a in json.load(tete("https://api.github.com/repos/%s/releases/latest" % v, **h))["assets"] if a["name"].endswith(".deb") and not re.search("arm|aarch|i386", a["name"])), None)
             if not u: continue
-            open("/tmp/p.deb", "wb").write(tete(u).read()); r = apt("/tmp/p.deb")
+            open("/tmp/p.deb", "wb").write(tete(u).read()); config.adapter_deb("/tmp/p.deb"); r = apt("/tmp/p.deb")
             if r.returncode: dire(False, "%s : %s" % (cle, " | ".join(l.strip() for l in (r.stdout + r.stderr).splitlines() if l.strip())[-1500:])); continue
             nom = subprocess.run(["dpkg-deb", "-f", "/tmp/p.deb", "Package"], capture_output=True, text=True).stdout.strip()
-            M = {m for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n") if re.search(r"/bin/|/obs-plugins/.*\.so", f) and os.path.isfile(f) for m in manque(f)}
+            M = {m + " (%s)" % f for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n") if re.search(r"/bin/|/obs-plugins/.*\.so", f) and os.path.isfile(f) for m in manque(f)}
             dire(not M, "%s : %s installé%s" % (cle, os.path.basename(u), ", manque " + " ".join(sorted(M)) if M else ""))
         except Exception as e: dire(False, "%s : %s" % (cle, e))
     m = open(ici + "miroir.py").read(); u = re.search(r'DROIDCAM = "([^"]+)"', m).group(1); P = re.search(r"apt-get install -y (libgtk[^;]+);", m).group(1).split()

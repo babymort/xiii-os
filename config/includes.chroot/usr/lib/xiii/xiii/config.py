@@ -150,6 +150,23 @@ def ecrire_json(f, d, droits=0o644, **k):
         if os.path.exists(t): os.remove(t)
 
 
+def adapter_deb(f):
+    """Paquet fait pour Ubuntu : certaines bibliothèques y portent un nom en « t64 » que Debian n'a pas pris. Même bibliothèque, on corrige le nom demandé."""
+    import re, shutil, subprocess, tempfile
+    def connu(p):
+        o = subprocess.run(["apt-cache", "policy", p], capture_output=True, text=True, env=dict(os.environ, LC_ALL="C")).stdout
+        return "Candidate:" in o and "Candidate: (none)" not in o
+    dep = subprocess.run(["dpkg-deb", "-f", f, "Depends"], capture_output=True, text=True).stdout
+    N = [n for n in set(re.findall(r"[a-z0-9.+-]+t64\b", dep)) if not connu(n) and connu(n[:-3])]
+    if not N: return f
+    d = tempfile.mkdtemp()
+    try:
+        subprocess.run(["dpkg-deb", "-R", f, d + "/p"], check=True); c = d + "/p/DEBIAN/control"; t = open(c).read()
+        for n in N: t = re.sub(r"(?<![a-z0-9.+-])%s(?![a-z0-9.+-])" % re.escape(n), n[:-3], t)
+        open(c, "w").write(t); subprocess.run(["dpkg-deb", "--root-owner-group", "-b", d + "/p", f], check=True, capture_output=True)
+    finally: shutil.rmtree(d, ignore_errors=True)
+    return f
+
 def telecharger(url, dest, avance=None, delai=60):
     """Télécharge url dans dest. Une connexion qui ne répond plus s'arrête au bout de « delai » secondes, un fichier incomplet n'est jamais gardé."""
     import urllib.request
