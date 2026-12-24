@@ -1,17 +1,19 @@
 # OS XIII — GUSTAVE Web (GD3) : la conversation de l'OS dans une page, pour le téléphone et les autres ordinateurs.
 # La porte n'écoute que sur ce PC (127.0.0.1:8015) ; seul Tailscale y amène les autres appareils (liaison.py). Elle n'est ouverte que si l'accès à distance l'est.
 # Il faut en plus être un appareil associé : le code affiché par ce PC sert une fois, dix minutes ; seule l'empreinte du jeton est gardée ici.
+# Puis ouvrir la page avec son code, ou l'empreinte (GD10) : un téléphone volé ne suffit pas.
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import config, gustave as G, liaison
+from . import accords as A, config, gustave as G, liaison, pousser
 
 PAGES = "/usr/share/xiii/gustave-web"
-FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest"}
+FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"
-_verrou = threading.RLock(); _fils = {}
+VERROU, RATES = 600, 5                                               # page refermée après dix minutes sans rien demander ; cinq codes faux : cinq minutes d'attente, quinze : appareil retiré
+_verrou = threading.RLock(); _fils = {}; _ouverts = {}; _defis = {}
 
 # --- appareils
 def _f_appareils(): return os.path.join(G.DOSSIER, "appareils.json")
@@ -25,10 +27,43 @@ def appareils(): return _lire(_f_appareils(), [])
 def _ecrire(L): os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_f_appareils(), L, 0o600, ensure_ascii=False)
 def retirer(i): _ecrire([x for x in appareils() if x["id"] != i])
 
+def changer(i, **kv):
+    with _verrou: L = appareils(); [x.update(kv) for x in L if x["id"] == i]; _ecrire(L)
+
 def nouveau_code():
     """Le code à scanner ou à recopier. Demandé par Paramètres, vérifié par le service : il passe par un fichier privé."""
     c = "".join(secrets.choice(ALPHABET) for _ in range(8)); os.makedirs(G.DOSSIER, exist_ok=True)
     config.ecrire_json(_f_code(), {"code": _empreinte(c), "fin": time.time() + VALIDE, "essais": ESSAIS}, 0o600); return c
+
+def code_faible(c): return not re.fullmatch(r"\d{6,12}", c or "") or len(set(c)) < 3 or c in "01234567890123456789" or c in "98765432109876543210"
+def _brouille(c, sel): return hashlib.pbkdf2_hmac("sha256", c.encode(), bytes.fromhex(sel), 200000).hex()
+def poser_code(i, c): sel = secrets.token_hex(16); changer(i, code={"sel": sel, "h": _brouille(c, sel)}, rates=0, bloque=0); _ouverts[i] = time.time()
+
+def ouvert(a):
+    if time.time() - _ouverts.get(a["id"], 0) > VERROU: _ouverts.pop(a["id"], None); return False
+    _ouverts[a["id"]] = time.time(); return True
+
+def rate(a):
+    """Un code faux. Rend la phrase à montrer."""
+    n = a.get("rates", 0) + 1; A.noter(a["nom"], "Code d'ouverture faux")
+    if n >= RATES * 3: retirer(a["id"]); G.notifier("Appareil retiré : " + a["nom"], "Trop de codes faux. Pour qu'il revienne, associez-le de nouveau."); return "Trop de codes faux. Cet appareil est retiré."
+    changer(a["id"], rates=n, bloque=time.time() + 300 if n % RATES == 0 else 0)
+    if n % RATES == 0: G.notifier("Codes faux depuis " + a["nom"], "GUSTAVE à distance reste fermé cinq minutes sur cet appareil."); return "Trop de codes faux. Réessayez dans cinq minutes."
+    return "Ce n'est pas le bon code"
+
+def defi(a): d = pousser.b64(secrets.token_bytes(32)); _defis[a["id"]] = (d, time.time() + 180); return d
+def relever(a): d, fin = _defis.pop(a["id"], ("", 0)); return d if time.time() < fin else ""
+
+def dossiers():
+    """Pour l'autorisation d'absence : dossiers personnels et disques branchés, sur deux niveaux."""
+    m = os.path.expanduser("~"); R = []
+    def voir(d, n):
+        try: S = sorted((e for e in os.scandir(d) if not e.name.startswith(".") and e.is_dir(follow_symlinks=False)), key=lambda e: e.name.lower())
+        except OSError: return
+        for e in S[:60]: R.append(e.path); n > 1 and voir(e.path, n - 1)
+    voir(m, 2)
+    for d in ("/media/" + os.path.basename(m), "/run/media/" + os.path.basename(m)): voir(d, 2)
+    return [x.replace(m, "~", 1) if x.startswith(m + "/") else x for x in R[:400]]
 
 def associer(code, nom):
     """Le jeton de ce nouvel appareil, ou None."""
@@ -65,7 +100,7 @@ class Fil:
     """Une conversation suivie depuis la page. Sert d'« écran » au dialogue : ce qu'il dit part en événements numérotés, qu'on peut reprendre après une coupure."""
     def __init__(self, cid):
         from . import cerveau as C
-        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.accords = {}; self.lu = 0
+        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.vus = 0; self.lu = 0
         self.fichier = os.path.join(C.HISTO, cid + ".json"); self.relire()
 
     def relire(self):
@@ -91,12 +126,13 @@ class Fil:
     def resultat(self, _n, r):
         if IMAGE.match(r): self.dire("image", n=-1, f=IMAGE.match(r).group(1))
     def autoriser(self, texte):
-        n = secrets.token_hex(4); ev = threading.Event(); self.accords[n] = [ev, False]; self.dire("accord", n=n, texte=texte); fin = time.time() + 12 * 3600
-        while not ev.wait(.3) and not self.d.arret.is_set() and time.time() < fin: pass
-        ok = self.accords.pop(n)[1] and not self.d.arret.is_set(); self.dire("choix", n=n, ok=ok); return ok
+        n = A.deposer(texte, "À distance", self.id); self.dire("accord", n=n, texte=texte)
+        def prevenir():                                              # page fermée ou téléphone en veille
+            if not self.vus: pousser.envoyer("GUSTAVE attend ton accord", texte.split("\n")[0], "/#" + self.id)
+        ok = A.attendre(n, self.d.arret.is_set, prevenir, 5) and not self.d.arret.is_set(); self.dire("choix", n=n, ok=ok); return ok
 
     def demander(self, texte):
-        self.relire(); self.base = len(self.d.messages); self.occupe = True; self.E.clear(); self.dire("moi", texte=texte)
+        t0 = time.time(); self.relire(); self.base = len(self.d.messages); self.occupe = True; self.E.clear(); self.dire("moi", texte=texte)
         def travail():
             try: self.d.demander(texte)
             except Exception as e: print("distance :", e, file=sys.stderr); self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
@@ -104,6 +140,7 @@ class Fil:
             try: self.garder()
             except OSError as e: print("distance :", e, file=sys.stderr)
             self.dire("fin")
+            if not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
 
 def fil(cid, creer=False):
@@ -152,14 +189,16 @@ class Porte(http.server.BaseHTTPRequestHandler):
         """Adresse de la liaison privée (ou ce PC) : un site piégé qui ferait pointer son nom ici est refusé. Une page d'ailleurs ne peut rien envoyer."""
         self.close_connection = True; h = self.headers.get("Host", ""); nu = h.rsplit(":", 1)[0]
         ok = nu.endswith(".ts.net") or h == "127.0.0.1:%d" % self.server.server_port
-        if ok and ecrit: ok = self.headers.get("Origin") in ("https://" + h, "http://" + h if nu == "127.0.0.1" else None)
+        if ok and ecrit: ok = self.headers.get("Origin") == ("http://" if nu == "127.0.0.1" else "https://") + h
         if not ok: self.rendre(403, {"erreur": "Refusé"})
         return ok
 
-    def lie(self):
+    def lie(self, ferme=False):
+        """L'appareil associé, page ouverte par son code. « ferme » : accepte aussi une page encore fermée."""
         m = re.search(r"(?:^|;\s*)%s=([\w-]+)" % BISCUIT, self.headers.get("Cookie", "")); a = appareil(m.group(1)) if m else None
-        if not a: self.rendre(401, {"erreur": "Cet appareil n'est pas associé"})
-        return a
+        if not a: self.rendre(401, {"erreur": "Cet appareil n'est pas associé"}); return None
+        if ferme or ouvert(a): return a
+        self.rendre(423, {"erreur": "", "code": bool(a.get("code")), "empreinte": [x["id"] for x in a.get("cles", [])] if pousser.possible() else [], "attente": max(0, round(a.get("bloque", 0) - time.time()))}); return None
 
     def do_GET(self):
         if not self.entree(): return
@@ -173,7 +212,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/etat":
             from . import cerveau as C
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "pret": not local or G.pret(), "message": G.message_etat() if local else "", "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+        if u.path == "/api/reglages":
+            x = A.absence()
+            return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
+                                     "gestes": {k: v[0] for k, v in A.GESTES.items()}, "dossiers": dossiers(), "absence": x and dict(x, dossier=x["dossier"].replace(os.path.expanduser("~") + "/", "~/", 1))})
         if u.path == "/api/conversations":
             from . import cerveau as C
             return self.rendre(200, {"liste": [{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()]})
@@ -182,7 +225,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/conversation":
             f.relire(); return self.rendre(200, {"id": f.id, "occupe": f.occupe, "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
-        if u.path == "/api/suivre": return self.suivre(f, q)
+        if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
 
     def avant(self, f):
@@ -199,9 +242,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
         """Événements au fil de l'eau. « depuis » : le numéro du prochain attendu, pour reprendre après une coupure du réseau."""
         try: i = max(0, int(q.get("depuis", 0)))
         except ValueError: i = 0
-        self.send_response(200); self.entetes("text/event-stream; charset=utf-8"); self.send_header("X-Accel-Buffering", "no"); self.end_headers(); vu = None
+        self.send_response(200); self.entetes("text/event-stream; charset=utf-8"); self.send_header("X-Accel-Buffering", "no"); self.end_headers(); vu = None; a = self.lie_suivi
         try:
+            f.vus += 1
             while True:
+                _ouverts[a["id"]] = time.time()
                 with f.c:
                     if i >= len(f.E) and f.brouillon in (None, vu) and f.occupe: f.c.wait(15)
                     L = [dict(e, i=k) for k, e in enumerate(f.E[i:], i)]; b = f.brouillon; fini = not f.occupe
@@ -213,6 +258,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 if any(e["t"] == "fin" for e in L) or (fini and not L): return
                 time.sleep(.08)
         except OSError: pass                                         # téléphone en veille : la réponse continue ici
+        finally: f.vus -= 1
 
     def do_POST(self):
         if not self.entree(True): return
@@ -228,27 +274,68 @@ class Porte(http.server.BaseHTTPRequestHandler):
             assert n <= TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
         if u.path == "/api/associer":
-            j = associer(c.get("code", ""), c.get("nom", ""))
-            if not j: time.sleep(.5); return self.rendre(403, {"erreur": "Ce code n'est pas bon, ou il n'est plus valable. Affichez-en un autre sur le PC."})
+            if code_faible(c.get("ouverture")): return self.rendre(400, {"erreur": "Choisissez un code d'ouverture de six chiffres au moins, ni répétés ni qui se suivent"})
+            j = associer(c.get("code", ""), c.get("nom", "")); a = appareil(j)
+            if j: poser_code(a["id"], c["ouverture"]); A.noter(a["nom"], "Appareil associé")
+            if not j: A.noter(self.headers.get("X-Forwarded-For", "")[:45], "Code d'association faux"); time.sleep(.5); return self.rendre(403, {"erreur": "Ce code n'est pas bon, ou il n'est plus valable. Affichez-en un autre sur le PC."})
             return self.rendre(200, {}, Set_Cookie="%s=%s; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict" % (BISCUIT, j))
+        if u.path in ("/api/defi", "/api/ouvrir", "/api/code", "/api/quitter"): return self.porte(u.path, c)
         a = self.lie()
         if not a: return
-        if u.path == "/api/quitter": retirer(a["id"]); return self.rendre(200, {}, Set_Cookie=BISCUIT + "=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict")
+        if u.path == "/api/verrouiller": _ouverts.pop(a["id"], None); return self.rendre(200)
+        if u.path in ("/api/push", "/api/cle", "/api/absence", "/api/arret"): return self.regler(u.path, a, c)
+        if u.path == "/api/accord":
+            if not A.repondre(c.get("n"), c.get("ok") is True): return self.rendre(404, {"erreur": "Cette demande n'attend plus de réponse"})
+            A.noter(a["nom"], "Accord donné" if c.get("ok") is True else "Accord refusé", (A._lire(A._f("accords", c["n"] + ".json")) or {}).get("texte", "").split("\n")[0]); return self.rendre(200)
         cid = str(c.get("id") or "")
-        if u.path == "/api/demander": return self.demander(cid, c)
+        if u.path == "/api/demander": A.noter(a["nom"], "Demande", str(c.get("texte") or "")); return self.demander(cid, c)
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/arreter": f.d.arret.arreter(); return self.rendre(200)
-        if u.path == "/api/accord":
-            x = f.accords.get(str(c.get("n")))
-            if not x: return self.rendre(404, {"erreur": "Cette demande n'attend plus de réponse"})
-            x[1] = c.get("ok") is True; x[0].set(); return self.rendre(200)
         self.rendre(404)
+
+    def porte(self, u, c):
+        """Ce qu'une page encore fermée peut faire : s'ouvrir, choisir son premier code, ou se retirer."""
+        a = self.lie(True)
+        if not a: return
+        if u == "/api/quitter": retirer(a["id"]); _ouverts.pop(a["id"], None); A.noter(a["nom"], "Appareil retiré"); return self.rendre(200, {}, Set_Cookie=BISCUIT + "=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict")
+        if u == "/api/defi": return self.rendre(200, {"defi": defi(a)})
+        if u == "/api/code":
+            if a.get("code") and not ouvert(a): return self.rendre(423, {"erreur": "", "code": True, "empreinte": [], "attente": 0})
+            if code_faible(c.get("code")): return self.rendre(400, {"erreur": "Six chiffres au moins, ni répétés ni qui se suivent"})
+            poser_code(a["id"], c["code"]); return self.rendre(200)
+        if time.time() < a.get("bloque", 0): return self.rendre(429, {"erreur": "Trop de codes faux. Réessayez dans %d min." % max(1, round((a["bloque"] - time.time()) / 60))})
+        if "signature" in c:
+            k = next((x for x in a.get("cles", []) if x["id"] == c.get("cle")), None); d = relever(a)
+            if not k or not d or not pousser.verifier(k["der"], c.get("client"), c.get("donnees"), c["signature"], "webauthn.get", d, self.headers["Origin"]): return self.rendre(403, {"erreur": "Empreinte non reconnue. Tapez le code."})
+        elif not a.get("code") or not isinstance(c.get("code"), str) or not hmac.compare_digest(a["code"]["h"], _brouille(c["code"][:64], a["code"]["sel"])): return self.rendre(403, {"erreur": rate(a)})
+        _ouverts[a["id"]] = time.time()
+        if a.get("rates"): changer(a["id"], rates=0, bloque=0)
+        self.rendre(200)
+
+    def regler(self, u, a, c):
+        try:
+            if u == "/api/push": changer(a["id"], push=pousser.abonnement(c["abonnement"]) if c.get("abonnement") else None)
+            elif u == "/api/cle":
+                if c.get("retirer"): changer(a["id"], cles=[]); return self.rendre(200)
+                d = relever(a)
+                if not d or not CID.fullmatch(str(c.get("id")).replace("=", "")[:40] or "?") or len(str(c.get("id"))) > 400 or not pousser.verifier(c.get("der"), c.get("client"), c.get("donnees"), None, "webauthn.create", d, self.headers["Origin"]): raise ValueError("Cet appareil n'a pas pu enregistrer l'empreinte")
+                changer(a["id"], cles=[{"id": c["id"], "der": c["der"]}])
+            elif u == "/api/absence":
+                if c.get("fin"): A.finir_absence(); A.noter(a["nom"], "Autorisation d'absence retirée")
+                else:
+                    A.autoriser_absence(c.get("dossier", ""), c.get("gestes") or [], float(c.get("heures", 0))); x = A.absence(); A.noter(a["nom"], "Autorisation d'absence", x["dossier"])
+                    G.notifier("Autorisation d'absence", "%s peut changer des fichiers dans %s sans redemander, jusqu'au %s." % ("GUSTAVE", os.path.basename(x["dossier"]), time.strftime("%d/%m à %H:%M", time.localtime(x["fin"]))))
+            elif c.get("reprendre"): A.reprendre(); A.noter(a["nom"], "Reprise")
+            else: A.arreter_tout(); arreter_fils(); A.noter(a["nom"], "Tout arrêter"); G.notifier("GUSTAVE est arrêté", "Demandé depuis %s." % a["nom"])
+        except (ValueError, TypeError, KeyError) as e: return self.rendre(400, {"erreur": str(e) if type(e) is ValueError and " " in str(e) and "float" not in str(e) else "Réglage refusé"})
+        self.rendre(200)
 
     def demander(self, cid, c):
         t = c.get("texte"); J = c.get("fichiers") or []
         if not isinstance(t, str) or not isinstance(J, list) or len(J) > 10 or not all(isinstance(x, str) for x in J) or not (t.strip() or J): return self.rendre(400, {"erreur": "Écrivez une demande"})
         if cid and not CID.fullmatch(cid): return self.rendre(400, {"erreur": "Conversation incorrecte"})
+        if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
         from . import cerveau as C
         if C.moteur()[1] == "gustave" and not G.pret(): return self.rendre(503, {"erreur": G.message_etat()})
         with _verrou:
@@ -259,6 +346,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if sum(x.occupe for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
             f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})
+
+def arreter_fils():
+    for f in list(_fils.values()):
+        if f.occupe: f.d.arret.arreter()
 
 class Serveur(http.server.ThreadingHTTPServer):
     daemon_threads = True; allow_reuse_address = True
@@ -275,6 +366,7 @@ def veiller():
         s = None
         while True:
             on = bool(G.reglage().get("distance"))
+            if A.arrete(): arreter_fils()                             # demandé depuis Paramètres
             if on and not s: s = ouvrir()
             elif not on and s: s.shutdown(); s.server_close(); s = None
             time.sleep(3)

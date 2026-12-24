@@ -138,7 +138,8 @@ def o_commande(commande):
     I = [d for d in J.interdits() if os.path.isdir(d)]; cache = []
     if I and not shutil.which("bwrap"): return "Erreur : des dossiers me sont interdits et je ne peux pas les cacher à une commande (bubblewrap est absent)"
     if I: cache = ["bwrap", "--dev-bind", "/", "/", "--die-with-parent"] + [y for d in I for y in ("--tmpfs", d)] + ["--"]          # pour la commande, ces dossiers sont vides
-    r = subprocess.run(cache + ["bash", "-lc", commande], capture_output=True, text=True, timeout=300, cwd=MAISON)
+    from .accords import courir
+    r = courir(cache + ["bash", "-lc", commande], 300, cwd=MAISON)
     return ("code %d\n" % r.returncode + (r.stdout + r.stderr)[-6000:]).strip()
 
 SUITE = {"syno": "synopsis, note d'intention, traitement", "dossier": "dossier de production en PDF", "documents": "contrats, autorisations, modèles", "deviso": "devis et budget", "plano": "plan de travail et planning", "planno": "plans de feu et implantation",

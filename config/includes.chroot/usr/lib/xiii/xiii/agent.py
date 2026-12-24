@@ -1,7 +1,7 @@
 # OS XIII — conversation avec GUSTAVE (et OpenJarvis) dans le volet IA et la fenêtre complète : texte au fil de l'eau, bouton Arrêter,
 # choix du modèle, cartes « Autoriser / Refuser », images dans le fil. Tout ce qui réfléchit et agit est dans cerveau.py.
 # Application développée par Matthieu Lamotte.
-import os, re, json, threading, datetime
+import os, re, json, time, threading, datetime
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Pango
@@ -187,6 +187,8 @@ class Chat(Gtk.Box):
         flux_bouton(self.b_env, ico("square", 12, self.encre), "Arrêter (Échap)")
         def compte():
             if self.occupe and self.phase: s = (GLib.get_monotonic_time() - t0) // 1000000; self.l_etat.set_text("%s %s…%s" % (self.nom, self.phase, " %d s" % s if s > 2 else ""))
+            from .accords import arrete
+            if self.occupe and arrete(): self.d.arret.arreter()
             return self.occupe
         compte(); GLib.timeout_add(1000, compte); joint = self.contexte()
         def fil():
@@ -223,16 +225,25 @@ class Chat(Gtk.Box):
 
     def autoriser(self, texte, oui="Autoriser"):
         """Carte « Autoriser / Refuser » dans la conversation ; le dialogue attend la réponse (ou le bouton Arrêter)."""
-        ev = threading.Event(); rep = {}
+        from . import accords as A
+        ev = threading.Event(); rep = {}; n = A.deposer(texte, "Sur le PC", self.id if self.USAGE == "chat" else "")
         def carte():
             self.finir_flux(); c = boite(True, 8, "ag-carte"); titre, _s, reste = texte.partition("\n"); c.append(label(titre, "gras", wrap=True, selectable=True))
             if reste: c.append(label(differences(reste), "ag-code", wrap=True, selectable=True, markup=True))
             ck = Gtk.CheckButton(label="Ne plus demander dans cette conversation"); r = boite(False, 6)
-            def choix(ok):
+            def choix(ok, ici=True):
+                if ev.is_set() or ici and not A.repondre(n, ok): return      # déjà répondu depuis le téléphone
                 rep["ok"] = ok; self.d.toujours = self.d.toujours or (ok and ck.get_active()); vider(r); r.append(label({"Autoriser": "Autorisé", "Accepter": "Accepté"}[oui] if ok else "Refusé", "petit", "attenue")); ck.set_visible(False); ev.set()
-            b = bouton(oui, None, "pilule", rappel=lambda: choix(True)); r.append(b); r.append(bouton("Refuser", None, "fantome", rappel=lambda: choix(False)))
+            rep["choix"] = choix; b = bouton(oui, None, "pilule", rappel=lambda: choix(True)); r.append(b); r.append(bouton("Refuser", None, "fantome", rappel=lambda: choix(False)))
             c.append(r); c.append(ck); self.ajouter(c); self.phase = ""; self.l_etat.set_text("En attente de votre accord"); b.grab_focus()
-        GLib.idle_add(carte)
-        while not ev.wait(0.3):
-            if self.d.arret.is_set(): return False
+        GLib.idle_add(carte); t0 = time.time(); dit = False
+        try:
+            while not ev.wait(0.3):
+                if self.d.arret.is_set(): return False
+                x = A.reponse(n)
+                if x is not None and rep.get("choix"): GLib.idle_add(lambda: (rep["choix"](x, False), False)[1]); ev.wait(3); break
+                if not dit and time.time() - t0 > 60:                # une minute sans réponse : la personne n'est plus devant l'écran
+                    from . import pousser
+                    dit = True; pousser.envoyer("GUSTAVE attend ton accord", texte.split("\n")[0], "/#accords")
+        finally: A.retirer(n)
         self.phase = "travaille"; return rep.get("ok", False)

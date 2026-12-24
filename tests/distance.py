@@ -1,11 +1,12 @@
-# OS XIII — essais de l'accès à distance de GUSTAVE : liaison privée (GD2, faux Tailscale) et GUSTAVE Web (GD3, faux modèle).
+# OS XIII — essais de l'accès à distance de GUSTAVE : liaison privée (GD2, faux Tailscale), GUSTAVE Web (GD3, faux modèle), accords, notifications et
+# autorisation d'absence (GD5, faux service de notification), code d'ouverture, empreinte et « Tout arrêter » (GD10).
 #   python3 tests/distance.py [dossier du paquet xiii] [--garder]      --garder : laisse la page ouverte pour la regarder
 # Application développée par Matthieu Lamotte.
 import os, sys, json, time, stat, tempfile, threading, http.client, http.server
 A = [a for a in sys.argv[1:] if a != "--garder"]
 M = tempfile.mkdtemp(prefix="distance-"); os.environ["HOME"] = M; os.makedirs(M + "/bin"); os.environ["PATH"] = M + "/bin:" + os.environ["PATH"]
 P = A[0] if A else "/usr/lib/xiii"; sys.path.insert(0, P)
-from xiii import gustave as G, cerveau as C, liaison as LI, distance as D
+from xiii import gustave as G, cerveau as C, liaison as LI, distance as D, accords as AC, pousser as PU, registre as RG
 rates = []
 def dire(ok, t): print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE à distance : " + t, flush=True); ok or rates.append(t)
 
@@ -60,6 +61,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(tar
 G.ecrire_etat(actif="standard", etape="pret"); C.moteur = lambda usage="chat": ("http://127.0.0.1:%d/v1" % srv.server_port, "gustave", ""); G.pret = lambda: True; dits = []; G.notifier = lambda *a: dits.append(a)
 C.Dialogue.__init__.__defaults__ = (C.moteur,) + C.Dialogue.__init__.__defaults__[1:]
 D.PAGES = os.path.join(P, "../../share/xiii/gustave-web"); s = D.ouvrir(0); PORT = s.server_address[1]; HOTE = "t420.tail1234.ts.net"
+OUV = "482913"
 def aller(m, u, d=None, b=None, hote=HOTE, origine="https://" + HOTE, brut=None):
     c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=20); h = {"Host": hote}
     if origine: h["Origin"] = origine
@@ -71,15 +73,15 @@ def aller(m, u, d=None, b=None, hote=HOTE, origine="https://" + HOTE, brut=None)
     return r.status, j, r.headers
 
 # --- entrée
-x = [aller("GET", u)[0] for u in ("/api/etat", "/api/conversations", "/api/conversation?id=a", "/api/suivre?id=a", "/api/image?id=a&n=0")] + [aller("POST", u, {})[0] for u in ("/api/demander", "/api/accord", "/api/arreter", "/api/quitter")] + [aller("POST", "/api/fichier?nom=x", brut=b"abc")[0]]
+x = [aller("GET", u)[0] for u in ("/api/etat", "/api/conversations", "/api/conversation?id=a", "/api/suivre?id=a", "/api/image?id=a&n=0")] + [aller("POST", u, {})[0] for u in ("/api/demander", "/api/accord", "/api/arreter", "/api/quitter", "/api/arret", "/api/absence", "/api/push", "/api/cle", "/api/ouvrir", "/api/defi", "/api/code")] + [aller("POST", "/api/fichier?nom=x", brut=b"abc")[0]]
 dire(set(x) == {401}, "appareil inconnu : tout est fermé sauf la page"); r = aller("GET", "/"); dire(r[0] == 200 and b"GUSTAVE" in r[1] and "default-src 'self'" in r[2]["Content-Security-Policy"], "la page s'ouvre, sans rien charger d'ailleurs")
 dire([aller("GET", "/", hote="piege.example")[0], aller("POST", "/api/associer", {}, origine="https://piege.example")[0], aller("POST", "/api/associer", {}, origine=None)[0], aller("GET", "/../../etc/passwd")[0]] == [403, 403, 403, 401], "nom piégé, page d'un autre site et chemin détourné refusés")
-dire(aller("POST", "/api/associer", {"code": "", "nom": "x"})[0] == 403, "aucun code affiché : personne n'entre")
-k = D.nouveau_code(); r = aller("POST", "/api/associer", {"code": k[:4].lower() + " " + k[4:], "nom": "Téléphone <b>de</b> Matthieu"}); bi = r[2]["Set-Cookie"]; J = bi.split("=", 1)[1].split(";")[0]
+dire(aller("POST", "/api/associer", {"code": "", "nom": "x", "ouverture": OUV})[0] == 403, "aucun code affiché : personne n'entre")
+k = D.nouveau_code(); r = aller("POST", "/api/associer", {"code": k[:4].lower() + " " + k[4:], "nom": "Téléphone <b>de</b> Matthieu", "ouverture": OUV}); bi = r[2]["Set-Cookie"]; J = bi.split("=", 1)[1].split(";")[0]
 dire(r[0] == 200 and all(x in bi for x in ("HttpOnly", "Secure", "SameSite=Strict")) and "<" not in D.appareils()[0]["nom"] and dits, "code recopié : appareil associé, et le PC le signale")
-dire(aller("POST", "/api/associer", {"code": k, "nom": "x"})[0] == 403 and J not in open(D._f_appareils()).read() and stat.S_IMODE(os.stat(D._f_appareils()).st_mode) == 0o600, "un code ne sert qu'une fois, le jeton n'est pas gardé en clair")
-k = D.nouveau_code(); time_, D.time.sleep = D.time.sleep, lambda s: None; [aller("POST", "/api/associer", {"code": "AAAAAAAA"}) for _ in range(D.ESSAIS)]; D.time.sleep = time_; dire(aller("POST", "/api/associer", {"code": k})[0] == 403, "dix mauvais codes : le bon ne marche plus non plus")
-k = D.nouveau_code(); d = json.load(open(D._f_code())); d["fin"] = 0; json.dump(d, open(D._f_code(), "w")); dire(aller("POST", "/api/associer", {"code": k})[0] == 403, "code périmé refusé")
+dire(aller("POST", "/api/associer", {"code": k, "nom": "x", "ouverture": OUV})[0] == 403 and J not in open(D._f_appareils()).read() and stat.S_IMODE(os.stat(D._f_appareils()).st_mode) == 0o600, "un code ne sert qu'une fois, le jeton n'est pas gardé en clair")
+k = D.nouveau_code(); time_, D.time.sleep = D.time.sleep, lambda s: None; [aller("POST", "/api/associer", {"code": "AAAAAAAA", "ouverture": OUV}) for _ in range(D.ESSAIS)]; D.time.sleep = time_; dire(aller("POST", "/api/associer", {"code": k, "ouverture": OUV})[0] == 403, "dix mauvais codes : le bon ne marche plus non plus")
+k = D.nouveau_code(); d = json.load(open(D._f_code())); d["fin"] = 0; json.dump(d, open(D._f_code(), "w")); dire(aller("POST", "/api/associer", {"code": k, "ouverture": OUV})[0] == 403, "code périmé refusé")
 
 # --- conversation
 def suivre(i, depuis=0): return [json.loads(l[6:]) for l in aller("GET", "/api/suivre?id=%s&depuis=%d" % (i, depuis), b=J)[1].decode().split("\n") if l.startswith("data: ")]
@@ -99,7 +101,7 @@ dire(z == 409 and E[-1]["t"] == "fin" and time.time() - t < 3, "bouton Arrêter 
 os.makedirs(M + "/Documents"); q = M + "/Documents/note.txt"
 def accord(ok):
     prevu[:] = [("ecrire_fichier", {"fichier": q, "contenu": "bonjour"}), "C'est fait."]; n = aller("POST", "/api/demander", {"texte": "Écris bonjour dans Documents/note.txt"}, b=J)[1]["id"]; F = D._fils[n]; t = time.time()
-    while not F.accords and time.time() < t + 5: time.sleep(.05)
+    while not AC.en_attente() and time.time() < t + 5: time.sleep(.05)
     a = next((e for e in F.E if e["t"] == "accord"), None); vu = os.path.exists(q); r = aller("POST", "/api/accord", {"id": n, "n": a["n"], "ok": ok}, b=J)[0]; return a, vu, r, suivre(n), aller("POST", "/api/accord", {"id": n, "n": a["n"], "ok": True}, b=J)[0]
 a, vu, r, E, z = accord("oui"); dire(a and not vu and not os.path.exists(q) and any(e["t"] == "choix" and not e["ok"] for e in E), "accord : rien ne se fait avant la réponse, et seul un vrai « oui » compte")
 a, vu, r, E, z = accord(True); dire(os.path.exists(q) and r == 200 and z == 404, "accord donné sur le téléphone : l'action se fait, une fois")
@@ -123,8 +125,87 @@ R = [aller("POST", "/api/demander", x, b=J)[0] for x in ({}, {"texte": 3}, {"tex
 dire(R == [400, 400, 400, 400, 400, 404, 400, 400], "demandes mal formées refusées")
 G.pret = lambda: False; dire(aller("POST", "/api/demander", {"texte": "a"}, b=J)[0] == 503, "modèle pas prêt : dit clairement"); G.pret = lambda: True
 
+# --- code d'ouverture et empreinte (GD10)
+A1 = D.appareils()[0]["id"]; x = [aller("POST", "/api/associer", {"code": D.nouveau_code(), "nom": "x", "ouverture": o})[0] for o in ("", "12", "111111", "123456", "987654", "abcdef")]
+dire(set(x) == {400} and OUV not in open(D._f_appareils()).read(), "code d'ouverture trop simple refusé, le bon n'est pas gardé en clair")
+def ouvrir(**c): return aller("POST", "/api/ouvrir", c, b=J)
+D._ouverts.clear(); r = aller("GET", "/api/etat", b=J); x = [aller("GET", u, b=J)[0] for u in ("/api/conversations", "/api/conversation?id=" + i, "/api/suivre?id=" + i, "/api/reglages")] + [aller("POST", u, {"texte": "a", "code": "555666"}, b=J)[0] for u in ("/api/demander", "/api/accord", "/api/absence", "/api/arret", "/api/code")] + [aller("POST", "/api/fichier?nom=x", b=J, brut=b"a")[0]]
+dire(r[0] == 423 and r[1]["code"] and set(x) == {423} and "pc" not in r[1], "page fermée : rien ne se lit et rien ne se fait sans le code")
+a = ouvrir(code="000111")[0]; b = ouvrir(code=OUV)[0]; dire((a, b, aller("GET", "/api/etat", b=J)[0]) == (403, 200, 200), "le bon code ouvre, un faux non")
+D._ouverts[A1] = time.time() - D.VERROU - 1; dire(aller("GET", "/api/etat", b=J)[0] == 423, "dix minutes sans s'en servir : la page se referme")
+dits.clear(); x = [ouvrir(code="000%03d" % n)[0] for n in range(5)] + [ouvrir(code=OUV)[0]]; dire(x == [403] * 5 + [429] and any("Codes faux" in y[0] for y in dits), "cinq codes faux : fermé cinq minutes, même pour le bon, et le PC le dit")
+D.changer(A1, bloque=0); ouvrir(code=OUV)
+from Cryptodome.PublicKey import ECC
+from Cryptodome.Hash import SHA256
+from Cryptodome.Signature import DSS
+import hashlib
+cle = ECC.generate(curve="P-256"); O = "https://" + HOTE
+def passe(genre, defi, origine=O, drapeau=5, k=cle, hote=HOTE):
+    c = json.dumps({"type": genre, "challenge": defi, "origin": origine}).encode(); a = hashlib.sha256(hote.encode()).digest() + bytes([drapeau]) + b"\0\0\0\1"
+    return {"client": PU.b64(c), "donnees": PU.b64(a), "signature": PU.b64(DSS.new(k, "fips-186-3", encoding="der").sign(SHA256.new(a + hashlib.sha256(c).digest())))}
+def defi(): return aller("POST", "/api/defi", {}, b=J)[1]["defi"]
+der = PU.b64(cle.public_key().export_key(format="DER")); d = passe("webauthn.create", defi()); r = aller("POST", "/api/cle", dict(d, id="cle_1", der=der), b=J)[0]; z = aller("POST", "/api/cle", dict(d, id="cle_2", der=der), b=J)[0]
+D._ouverts.clear(); q0 = defi(); bon = passe("webauthn.get", q0); a = ouvrir(cle="cle_1", **bon)[0]; b = ouvrir(cle="cle_1", **bon)[0]
+dire((r, z, a, b) == (200, 400, 200, 403), "empreinte : enregistrée, puis elle ouvre ; une réponse déjà servie ne resert pas")
+x = []
+for k in (dict(origine="https://piege.example"), dict(drapeau=1), dict(k=ECC.generate(curve="P-256")), dict(hote="piege.example"), dict(genre="webauthn.create")): D._ouverts.clear(); x.append(ouvrir(cle="cle_1", **passe(k.pop("genre", "webauthn.get"), defi(), **k))[0])
+dire(x == [403] * 5, "empreinte : autre site, personne non vérifiée, autre clé refusés"); ouvrir(code=OUV)
+
+# --- notifications (GD5)
+G.regler(distance=True); partis = []; tel = ECC.generate(curve="P-256"); secret = os.urandom(16); PU.poster = lambda *a: partis.append(a)
+AB = lambda u: {"abonnement": {"endpoint": u, "keys": {"p256dh": PU.b64(PU._point(tel)), "auth": PU.b64(secret)}}}
+x = [aller("POST", "/api/push", AB(u), b=J)[0] for u in ("http://fcm.googleapis.com/x", "https://192.168.1.1/x", "https://fcm.googleapis.com.piege.example/x", "https://fcm.googleapis.com:8443/x", "https://fcm.googleapis.com/fcm/send/abc")]
+dire(x == [400] * 4 + [200], "notifications : seulement vers Google, Apple, Mozilla ou Microsoft")
+def lu(c):
+    from Cryptodome.Cipher import AES
+    sel, nous, corps = c[:16], c[21:86], c[86:]; q = ECC.construct(curve="P-256", point_x=int.from_bytes(nous[1:33], "big"), point_y=int.from_bytes(nous[33:], "big"))
+    ikm = PU._hkdf(secret, int((q.pointQ * tel.d).x).to_bytes(32, "big"), b"WebPush: info\0" + PU._point(tel) + nous, 32)
+    return json.loads(AES.new(PU._hkdf(sel, ikm, b"Content-Encoding: aes128gcm\0", 16), AES.MODE_GCM, nonce=PU._hkdf(sel, ikm, b"Content-Encoding: nonce\0", 12)).decrypt_and_verify(corps[:-16], corps[-16:])[:-1])
+PU.envoyer("GUSTAVE attend ton accord", "Déplacer 3 fichiers", "/#x", attendre=True); p = partis.pop(); dire(lu(p[1]) == {"titre": "GUSTAVE attend ton accord", "texte": "Déplacer 3 fichiers", "lien": "/#x"} and b"placer" not in p[1] and p[2]["Authorization"].startswith("vapid t="), "notification lisible par le téléphone seul")
+k = ECC.construct(curve="P-256", d=int.from_bytes(PU.un64("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), "big"))
+dire(PU.b64(PU.chiffrer(b"When I grow up, I want to be a watermelon", "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "BTBZMqHH6r4Tts7J_aSIgg", PU.un64("DGv6ra1nlYgDCS1FRnbzlw"), k)).endswith("oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN"), "chiffrement conforme à l'exemple de la norme (RFC 8291)")
+import urllib.error
+def parti(*a): raise urllib.error.HTTPError(a[0], 410, "", {}, None)
+PU.poster = parti; PU.envoyer("a", attendre=True); dire(D.appareils()[0]["push"] is None, "téléphone qui n'en veut plus : l'abonnement est effacé"); PU.poster = lambda *a: partis.append(a); aller("POST", "/api/push", AB("https://fcm.googleapis.com/fcm/send/abc"), b=J)
+def attendre(f, s=9):
+    t = time.time()
+    while time.time() - t < s:
+        if f(): return True
+        time.sleep(.05)
+    return False
+os.remove(q); prevu[:] = [("ecrire_fichier", {"fichier": q, "contenu": "bonjour"}), "C'est fait."]; n = aller("POST", "/api/demander", {"texte": "Écris bonjour dans Documents/note.txt"}, b=J)[1]["id"]
+dire(attendre(lambda: partis) and lu(partis[0][1])["lien"] == "/#" + n and not os.path.exists(q), "page fermée : l'accord attendu arrive en notification"); a = aller("GET", "/api/etat", b=J)[1]["accords"][0]
+aller("POST", "/api/accord", {"n": a["n"], "ok": True}, b=J); dire(attendre(lambda: os.path.exists(q)) and not AC.en_attente(), "accord donné en ouvrant la notification")
+
+# --- tâche programmée qui attend un accord
+from xiii import programmes as PG
+script("notify-send", "#!/bin/sh\nexit 1"); G.regler(cerveau="local"); y = PG.ajouter("Range mes fichiers", {"type": "jours", "jours": list(range(7)), "heure": "08:00"}); os.makedirs(M + "/vrac", exist_ok=True); open(M + "/vrac/a.pdf", "w").close(); PG.modifier(lambda L: [z.update(droits=[]) for z in L])
+prevu[:] = [("ranger_dossier", {"dossier": "~/vrac"}), "Rangé."] * 2; partis.clear(); th = threading.Thread(target=PG.main, args=(y["id"],)); th.start(); ok = attendre(lambda: AC.en_attente()); a = (AC.en_attente() or [{"n": "", "texte": ""}])[0]; b = os.path.exists(M + "/vrac/a.pdf")
+aller("POST", "/api/accord", {"n": a["n"], "ok": True}, b=J); th.join(8); dire(ok and b and "vrac" in a["texte"] and partis and os.path.exists(M + "/vrac/Documents/a.pdf") and not th.is_alive(), "tâche programmée sans bureau ouvert : l'accord se donne sur le téléphone, puis elle finit")
+
+# --- autorisation d'absence
+R_ = M + "/Vidéos/Rushes"; os.makedirs(R_ + "/jour1"); os.symlink(M + "/Documents", R_ + "/lien")
+def absent(**k): return aller("POST", "/api/absence", dict({"dossier": "~/Vidéos/Rushes", "gestes": ["creer", "deplacer"], "heures": 24}, **k), b=J)[0]
+dire([absent(dossier=x) for x in ("~", "/", "/etc", "~/.config", "~/absent", "~/Vidéos/../.ssh")] == [400] * 6 and [absent(gestes=[]), absent(heures=0), absent(heures=9999), absent(heures="nan"), absent(gestes=["tout"])] == [400] * 5 and not AC.absence(), "absence : jamais tout le dossier personnel, ni sans limite")
+absent(); P = C.PAR_NOM; O_ = lambda n, **a: AC.couvre(P[n], a)
+dire(O_("ecrire_fichier", fichier=R_ + "/a.txt") and O_("deplacer", source=R_ + "/a", destination="~/Vidéos/Rushes/jour1"), "absence : dans le dossier choisi, il avance seul")
+dire(not any([O_("ecrire_fichier", fichier="~/Documents/a"), O_("ecrire_fichier", fichier=R_ + "/../b"), O_("ecrire_fichier", fichier=R_ + "/lien/c"), O_("ecrire_fichier", fichier=R_ + "/.cache/c"), O_("deplacer", source=R_ + "/a", destination="~/Documents"), O_("copier", source="~/Documents/a", destination=R_), O_("renommer_en_lot", dossier=R_), O_("ajouter_tache", titre="x")]), "absence : ni ailleurs, ni par un lien, ni pour un geste non choisi")
+dire({o[0] for o in C.OUTILS if o[3] == "chaque"} >= {"vider_corbeille", "mettre_a_la_corbeille", "imprimer", "alimentation", "executer_commande"} and not any(AC.couvre(o, {"cible": R_ + "/a", "fichier": R_ + "/a", "commande": "ls"}) for o in C.OUTILS if o[3] == "chaque"), "suppression, impression, commande, extinction : l'accord est demandé à chaque fois, absence ou non")
+prevu[:] = [("ecrire_fichier", {"fichier": R_ + "/fait.txt", "contenu": "x"}), "Fait."]; E = suivre(aller("POST", "/api/demander", {"texte": "Écris x dans fait.txt"}, b=J)[1]["id"]); dire(os.path.exists(R_ + "/fait.txt") and not any(e["t"] == "accord" for e in E) and any("fait.txt" in x["phrase"] for x in RG.lire()), "absence : l'action se fait sans attendre et va au journal")
+x = json.load(open(AC._f("absence.json"))); x["fin"] = time.time() - 1; json.dump(x, open(AC._f("absence.json"), "w")); dire(AC.absence() is None and not O_("ecrire_fichier", fichier=R_ + "/a.txt"), "absence : finie à l'heure dite")
+
+# --- tout arrêter
+absent(); t0 = time.time(); fin = []; th = threading.Thread(target=lambda: fin.append(RG.executer(P["executer_commande"], {"commande": "sleep 30; touch ~/trop-tard"}, "commande"))); th.start(); prevu[:] = ["LENT " + "mot " * 80]; n = aller("POST", "/api/demander", {"texte": "Explique le son direct"}, b=J)[1]["id"]; w = AC.deposer("Encore une", "essai"); time.sleep(.6)
+aller("POST", "/api/arret", {}, b=J); th.join(4); E = suivre(n); dire(time.time() - t0 < 6 and fin and "Tout arrêter" in fin[0][0] and E[-1]["t"] == "fin" and AC.reponse(w) is False and not AC.absence(), "tout arrêter : commande, réponse, accords et absence coupés"); AC.retirer(w)
+r = RG.executer(P["ecrire_fichier"], {"fichier": q + "2", "contenu": "x"}, "écrire")[0]; PG.modifier(lambda L: [z.update(vu="2026-01-01T00:00:00") for z in L]); dire("tout est arrêté" in r and not os.path.exists(q + "2") and PG.a_lancer() == [] and aller("POST", "/api/demander", {"texte": "a"}, b=J)[0] == 409 and aller("GET", "/api/etat", b=J)[1]["arret"], "tout arrêter : plus rien ne change ni ne part ensuite")
+aller("POST", "/api/arret", {"reprendre": True}, b=J); dire(not AC.arrete() and not RG.executer(P["ecrire_fichier"], {"fichier": q + "2", "contenu": "x"}, "écrire")[0].startswith("Erreur"), "reprendre : tout remarche")
+x = AC.demandes(100); dire({"Appareil associé", "Code d'association faux", "Code d'ouverture faux", "Demande", "Accord donné", "Accord refusé", "Autorisation d'absence", "Tout arrêter", "Reprise"} <= {y["genre"] for y in x} and stat.S_IMODE(os.stat(AC._f("demandes.jsonl")).st_mode) == 0o600, "chaque demande reçue est au journal, avec l'appareil")
+G.regler(distance=False)
+
 # --- retrait, interrupteur
-k = D.nouveau_code(); J2 = aller("POST", "/api/associer", {"code": k, "nom": "PC"})[2]["Set-Cookie"].split("=", 1)[1].split(";")[0]; D.retirer(D.appareils()[0]["id"])
+[D.poser_code(A1, OUV)]; D.changer(A1, rates=14); dits.clear(); r = ouvrir(code="000222"); dire("retiré" in r[1]["erreur"] and not any(z["id"] == A1 for z in D.appareils()), "quinze codes faux : l'appareil est retiré")
+k = D.nouveau_code(); J = aller("POST", "/api/associer", {"code": k, "nom": "Téléphone", "ouverture": OUV})[2]["Set-Cookie"].split("=", 1)[1].split(";")[0]
+k = D.nouveau_code(); J2 = aller("POST", "/api/associer", {"code": k, "nom": "PC", "ouverture": OUV})[2]["Set-Cookie"].split("=", 1)[1].split(";")[0]; D.retirer(D.appareils()[0]["id"])
 dire(aller("GET", "/api/etat", b=J)[0] == 401 and aller("GET", "/api/etat", b=J2)[0] == 200 and aller("POST", "/api/quitter", {}, b=J2)[0] == 200 and aller("GET", "/api/etat", b=J2)[0] == 401, "appareil retiré du PC, ou par lui-même : plus rien ne passe")
 import socket
 with socket.socket() as z: z.bind(("127.0.0.1", 0)); LI.PORT = z.getsockname()[1]

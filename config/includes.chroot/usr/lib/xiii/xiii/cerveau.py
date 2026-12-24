@@ -243,7 +243,8 @@ class Dialogue:
             if not u: return False
             h = u.netloc.lower().removeprefix("www."); nu = h.count(".") == 1 and u.path in ("", "/") and not u.query and not u.fragment
             return not re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(h), dit.replace("www.", "")) and not (nu and re.search(r"\b%s\b" % re.escape(h.split(".")[0]), dit))
-        return o[3] == "chaque" or (bool(o[3]) and (not self.toujours or reserve(args)))
+        from .accords import couvre                                  # autorisation d'absence : un dossier, des gestes, une durée
+        return o[3] == "chaque" or (bool(o[3]) and (not self.toujours or reserve(args)) and not couvre(o, args))
 
     def agir(self, f, faits):
         o = next((x for x in self.outils if x[0] == f["name"]), None)

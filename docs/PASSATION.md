@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -105,14 +105,22 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Bureau ouvert : la barre joue les tâches. Session fermée (aucune prise Wayland qui répond) : c'est le poste. Jamais les deux.
 - Le moteur garde son verrou : « serveur » rend la main s'il tourne déjà, et le poste retente toutes les 10 s.
 - `programmes.py` : `encours` note la tâche commencée et le démarrage du PC ; coupée, elle est reprise une seule fois, jamais si elle éteint le PC.
-- Limites : une tâche qui attend un accord sans session n'est visible que dans Paramètres (GD5 lèvera ça) ; disque chiffré = phrase secrète à taper après une coupure. Essais : `tests/poste.py`.
+- Limites : disque chiffré = phrase secrète à taper après une coupure. Essais : `tests/poste.py`.
 
-## GUSTAVE à distance (GD2, GD3)
+## GUSTAVE à distance (GD2, GD3, GD5, GD10)
 - `liaison.py` : Tailscale par sa ligne de commande (`etape`, `activer`, `couper`). `tailscale serve` seulement, jamais `funnel`. Port 443, sinon 8443 ou 10000 s'il est pris. `/usr/local/sbin/xiii-liaison` (pkexec) installe, allume et donne la main au compte (`--operator`).
 - `distance.py` : la porte, 127.0.0.1:8015, ouverte par `gustave.servir` tant que le réglage `distance` est vrai. Appareils dans `appareils.json` (empreinte du jeton), code dans `code-appareil.json`. Cookie `__Host-`, `Host` en `.ts.net`, `Origin` vérifiée sur chaque envoi.
 - `Fil` est l'« écran » du dialogue : événements numérotés, suivis par `/api/suivre?depuis=N`. Même dossier de conversations que la fenêtre du PC. Pas de « ne plus demander » à distance.
 - La page : `/usr/share/xiii/gustave-web/`, sans dépendance, texte jamais interprété comme du HTML.
 - Fichier joint : une ligne « Fichier joint : ~/… » à la fin de la demande ; `majordome.repondre` la lit pour que « ce document » le désigne.
+- Chaque appareil a son code d'ouverture (PBKDF2) et, s'il veut, une clé d'accès WebAuthn. Page fermée : l'API répond 423, sauf `/api/ouvrir`, `/api/defi`, `/api/code` (premier code) et `/api/quitter`. Une page ouverte le reste dix minutes sans demande (`_ouverts`, en mémoire).
+
+### Accords et arrêt (GD5, GD10)
+- `accords.py` : une demande = un fichier de `accords/`, la première réponse l'emporte. S'en servent `distance.Fil`, `agent.Chat.autoriser` et `programmes.accord`. `absence.json` : autorisation limitée, lue par `Dialogue.a_confirmer` ; jamais pour un outil « chaque ». Un nouvel outil qui achète, envoie un message ou supprime doit être « chaque ».
+- « Tout arrêter » : le fichier `arret`. Tant qu'il existe, `registre.refus` bloque toute modification, `programmes.a_lancer` ne rend rien et chaque conversation s'arrête. Les commandes passent par `accords.courir` pour pouvoir être coupées.
+- `pousser.py` : Web Push écrit ici avec pycryptodome (déjà dans l'OS), vérifié avec l'exemple de la RFC 8291. Le contenu est chiffré pour l'appareil ; Google, Apple ou Mozilla ne font que le transporter.
+- Pas de bouton « Autoriser » dans la notification elle-même : il contournerait le code d'ouverture.
+
 - Limites : la même conversation ouverte en même temps sur le PC et sur le téléphone, la dernière qui répond gagne ; sur iPhone, l'appli ajoutée à l'écran d'accueil demande un nouveau code. Essais : `tests/distance.py` (`--garder` laisse la page ouverte).
 
 ## Boîte XIII : fil unifié (M3)

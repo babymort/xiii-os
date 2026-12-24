@@ -73,6 +73,8 @@ def session():
 def alerter(titre, texte):
     e = lire(); e["alertes"] = (e.get("alertes", []) + [{"t": time.time(), "titre": titre, "texte": texte}])[-20:]
     config.ecrire_json(fichier(), e, 0o600, ensure_ascii=False); G.notifier(titre, texte)
+    from . import pousser
+    pousser.envoyer(titre, texte)
 
 class Veilleur:
     """Une alerte par événement : elle ne revient qu'après un retour à la normale."""

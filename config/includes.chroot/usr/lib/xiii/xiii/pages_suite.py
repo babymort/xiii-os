@@ -179,10 +179,13 @@ class PagesSuite:
 
     def p_gustavedistance(self, c, cle):
         """Liaison privée par Tailscale (GD2) et appareils associés à GUSTAVE Web (GD3)."""
-        from . import liaison as LI, distance as DI
+        from . import liaison as LI, distance as DI, accords as AC
         css = Gtk.CssProvider(); css.load_from_string(".qr-cadre { background: white; border-radius: 12px; padding: 12px; }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 700)
         c.append(info("Vos appareils se rejoignent par Tailscale, une liaison chiffrée entre eux. Aucun port ouvert sur la box, rien de visible sur Internet. Le compte Tailscale est gratuit."))
-        zone = boite(True, 12); c.append(zone); ici = lambda: self.aller("gustavedistance", False)
+        ici = lambda: self.aller("gustavedistance", False)
+        c.append(reglage("octagon-x", "Tout arrêter" if not AC.arrete() else "Tout est arrêté", "Coupe ce que GUSTAVE fait, ici et à distance. Il ne change plus rien jusqu'à la reprise." if not AC.arrete() else "GUSTAVE ne change rien sur ce PC, et les tâches programmées attendent.",
+                            droite=bouton("Tout arrêter" if not AC.arrete() else "Reprendre", None, "fantome" if not AC.arrete() else "pilule", rappel=lambda: ((AC.reprendre if AC.arrete() else AC.arreter_tout)(), ici()))))
+        zone = boite(True, 12); c.append(zone)
         def suite(r):
             """Une étape se finit sur le site de Tailscale : on l'ouvre, puis on regarde toutes les 4 secondes si c'est fait."""
             if isinstance(r, Exception): self.toast(str(r)); return dessiner(LI.etape())
@@ -221,11 +224,17 @@ class PagesSuite:
                 return
             zone.append(reglage("smartphone", "Accès à distance", e[1], droite=interrupteur(True, lambda on: None if on else S.en_fond(LI.couper, lambda _r: ici()))))
             zone.append(reglage("plus", "Ajouter un appareil", "Un QR code pour le téléphone, ou un code à recopier", droite=bouton("Afficher le code", None, "pilule", rappel=lambda: ajouter(e[1]))))
+            a = AC.absence()
+            if a: zone.append(reglage("plane", "Autorisation d'absence", "Dans %s, sans redemander : %s. Jusqu'au %s." % (a["dossier"].replace(os.path.expanduser("~"), "~", 1), ", ".join(AC.GESTES[k][0].lower() for k in a["gestes"]), time.strftime("%d/%m à %H:%M", time.localtime(a["fin"]))),
+                                      droite=bouton("Retirer", "x", "fantome", rappel=lambda: (AC.finir_absence(), ici()))))
             L = DI.appareils()
             if L: zone.append(groupe_titre("Appareils associés"))
             for x in L:
                 zone.append(reglage("smartphone" if re.search(r"phone|pad|android|téléphone", x["nom"], re.I) else "laptop", x["nom"], "Associé le %s. Vu le %s." % (time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), time.strftime("%d/%m à %H:%M", time.localtime(x["vu"]))),
                                     droite=bouton("Retirer", "x", "fantome", rappel=lambda x=x: (DI.retirer(x["id"]), ici()))))
+            L = AC.demandes(30)
+            if L: zone.append(groupe_titre("Demandes reçues"))
+            for x in L: zone.append(reglage({"Accord donné": "circle-check", "Accord refusé": "circle-x"}.get(x["genre"], "shield-alert" if "faux" in x["genre"] else "message-circle"), x["texte"] or x["genre"], "%s · %s%s" % (time.strftime("%d/%m à %H:%M", time.localtime(x["t"])), x["appareil"] or "Appareil inconnu", " · " + x["genre"] if x["texte"] else "")))
         zone.append(label("Lecture de l'état de Tailscale…", "attenue")); S.en_fond(LI.etape, dessiner)
 
     def p_gustaveprog(self, c, cle):

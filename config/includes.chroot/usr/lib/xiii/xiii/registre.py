@@ -30,6 +30,8 @@ def interdit(p, L=None):
 def modifie(o): return bool(o[3]) or o[0] in ECRIT
 def refus(o, args):
     """Pourquoi cette action est impossible, ou « »."""
+    from .accords import arrete
+    if (modifie(o) or o[0] == "ouvrir") and arrete(): return "tout est arrêté, je ne touche à rien. Pour reprendre : Paramètres › GUSTAVE › Accès à distance"
     if modifie(o) and lecture_seule(): return "je suis en lecture seule, je n'ai rien changé. Dis « tu peux modifier » pour me redonner la main"
     L = interdits()
     if not L: return ""

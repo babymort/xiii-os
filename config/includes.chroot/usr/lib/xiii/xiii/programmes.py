@@ -164,6 +164,8 @@ def _coupee(x):
 
 def a_lancer(n=None):
     """Les tâches dont l'heure est venue ; chacune n'est rendue qu'une fois par passage. Appelé chaque minute par la barre."""
+    from .accords import arrete
+    if arrete(): return []
     n = n or datetime.datetime.now(); R = []
     def f(L):
         for x in L:
@@ -205,7 +207,7 @@ def executer(i, permis=(), **k):
     from . import gustave as G
     x = trouver_id(i)
     if not x: return "absente", "", []
-    changer(i, encours={"t": time.time(), "pc": _demarrage(), "reprise": bool((x.get("encours") or {}).get("reprise"))})
+    changer(i, encours={"t": time.time(), "pc": _demarrage(), "pid": os.getpid(), "reprise": bool((x.get("encours") or {}).get("reprise"))})
     m = RAPPEL.match(plat(x["texte"])); e = Ecran(); voulues = []
     if m and m.end() < len(x["texte"]): t = x["texte"][m.end():]; etat, texte = "fait", t[:1].upper() + t[1:]
     else:
@@ -228,6 +230,24 @@ def garder(x, texte):
     M += [{"role": "user", "content": "%s\n%s" % (C.date_du_jour().capitalize(), x["texte"])}, {"role": "assistant", "content": texte}]
     config.ecrire_json(f, {"titre": "Programmé : " + x["texte"][:50], "messages": M[-20:]}, 0o600, ensure_ascii=False)
 
+def accord(x, texte, voulues, cmd):
+    """Attend le « oui » d'où qu'il vienne : la notification de ce PC ou un appareil associé (GD5). Rend « oui », « voir » ou « »."""
+    from . import accords as A, gustave as G, pousser
+    from .outils_gustave import resume
+    n = A.deposer(x["texte"] + "\n" + "\n".join(resume(*v) for v in voulues), "Tâche programmée"); vu = []
+    try: p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError: p = None
+    pousser.envoyer("GUSTAVE attend ton accord", x["texte"][:120], "/#accords")
+    def locale():
+        if p and p.poll() is not None and not vu:
+            a = p.stdout.read().strip(); vu.append(a)
+            if a == "oui": A.repondre(n, True)
+        if (vu or not p) and not vu[:1] == ["oui"] and not G.reglage().get("distance"): return True        # plus personne à attendre
+        return vu[:1] == ["voir"]                                   # sans bureau ouvert ou notification fermée : l'accord attend toujours sur le téléphone
+    r = A.attendre(n, locale)
+    if p and p.poll() is None: p.terminate()
+    return "voir" if vu[:1] == ["voir"] else "oui" if r else ""
+
 def main(i):
     """xiii-gustave tache ID : joue, puis montre le résultat et attend un éventuel clic."""
     from . import cerveau as C, gustave as G
@@ -240,8 +260,10 @@ def main(i):
         if not x: return
         corps = texte.replace("**", ""); corps = corps[:400] + ("…" if len(corps) > 400 else "")
         cmd = ["notify-send", "-a", "GUSTAVE", "-i", "xiii-gustave", "-u", "critical" if etat == "accord" else "normal", "--wait"] + (["-A", "oui=Autoriser"] if etat == "accord" and voulues else []) + ["-A", "voir=Ouvrir", x["texte"][:70], corps]
-        try: a = subprocess.run(cmd, capture_output=True, text=True, timeout=12 * 3600 if etat == "accord" else 300 if x["regle"]["type"] == "toutes" else 4 * 3600).stdout.strip()
-        except (OSError, subprocess.SubprocessError): return
+        if etat == "accord" and voulues: a = accord(x, texte, voulues, cmd)
+        else:
+            try: a = subprocess.run(cmd, capture_output=True, text=True, timeout=300 if x["regle"]["type"] == "toutes" else 4 * 3600).stdout.strip()
+            except (OSError, subprocess.SubprocessError): return
         if a == "voir": subprocess.Popen(["xiii-gustave", "fenetre", "--conversation", "prog-" + i], start_new_session=True); return
         if a != "oui": return
         permis = voulues
