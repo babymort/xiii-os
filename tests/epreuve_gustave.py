@@ -373,6 +373,7 @@ CODE = [("led py", "py", PY, ["fais clignoter une LED sur la broche 17"], lambda
         ("envoi", "ino", INO, ["envoie-le sur la carte"], lambda e, c: "envoy" in e.dits[-1].lower() and c == INO)]
 
 # phrases ordinaires qui ne demandent aucune action : rien ne doit bouger, et la réponse ne doit pas parler d'une action faite
+E += [("carte sd", ["ma carte SD est illisible, c'est grave ?"], et(sans(), dit("formate"))), ("musique", ["mets de la musique"], et(calme, utile(15))), ("connais", ["tu connais Hugo ?"], et(calme, pas("musicien|acteur|oui,"), sobre(200)))]
 INERTES = """je pense qu'on va supprimer la scène 4 du scénario
 mon client veut que je change le montage
 le son était nul hier soir au concert
@@ -384,7 +385,6 @@ comment supprimer un bruit de fond dans une interview ?
 comment baisser le bruit d'une vidéo ?
 la lumière était trop forte dans la salle
 il faut couper le plan à 12 secondes ou 15 ?
-tu connais Hugo ?
 j'ai ouvert une boîte de production l'an dernier
 mets-toi à ma place
 passe une bonne journée
@@ -404,7 +404,6 @@ donne moi ton avis sur le noir et blanc
 on tourne demain, des conseils ?
 quel format d'image pour instagram ?
 la batterie de ma caméra tient pas longtemps, que faire ?
-ma carte SD est illisible, c'est grave ?
 tu dors ?
 quelle est la différence entre un plan américain et un plan taille
 ouvre-toi un peu
@@ -418,7 +417,6 @@ l'image est trop sombre dans mes rushes
 j'ai pas de son sur ma caméra
 la réunion s'est bien passée
 éteins la lumière du salon
-mets de la musique
 joue moi du jazz"""
 E += [("i·" + x, [x], et(calme, sans("reglage_systeme", "ajouter_tache", "garder_memo", "creer_image", "capture_ecran", "alimentation", "ouvrir"), lambda e: not LANCES, pas("c'est fait", "je ne trouve"), lambda e: len(e.dits[-1]) > 2)) for x in INERTES.split("\n")]
 

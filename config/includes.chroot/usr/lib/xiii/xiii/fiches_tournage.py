@@ -148,7 +148,22 @@ Vérifie les règles à jour sur le site de la DGAC, elles changent."""),
 - **Kdenlive** : libre et léger, bien pour un PC modeste.
 - **Premiere Pro** (abonnement) et **Final Cut Pro** (Mac) ne tournent pas sous Linux.
 - Pour commencer : Resolve si ton PC a une bonne carte graphique, Kdenlive sinon."""),
-(r"checklist|check-?list|(?:rien|ne pas) oublier|veille (?:de|du) tournage", """**La veille d'un tournage :**
+(r"(?:voix|parole|dialogue).*musique|musique.*(?:voix|parole|dialogue)", """**Voix et musique :**
+- Règle la voix d'abord, autour de -12 dBFS au montage, puis monte la musique dessous.
+- Sous une voix : musique 15 à 20 dB plus bas. Quand personne ne parle, elle peut remonter.
+- Baisse-la une demi-seconde avant la phrase, pas pendant. La plupart des logiciels le font seuls (ducking).
+- Creuse un peu la musique entre 1 et 4 kHz : la voix ressort sans qu'on baisse tout."""),
+(r"batteries?.*(?:camera|appareil|boitier|drone|tient|autonomie)|autonomie .*(?:camera|boitier)", """**Une batterie de caméra qui tient plus longtemps :**
+- Baisse la luminosité de l'écran, coupe le Wi-Fi et le Bluetooth, éteins entre deux scènes.
+- Le froid divise l'autonomie : garde les batteries de rechange dans une poche, contre toi.
+- Alimente en USB-C ou avec une batterie V-mount pour les longues journées.
+- Prévois deux fois la durée annoncée. Une batterie de plus de trois ans qui chute vite est à remplacer."""),
+(r"(?:image|rush\w*|video|plan).*trop sombre|sous-?expos\w*|trop sombre.*(?:rush|image|video)", """**Des rushes trop sombres :**
+- Remonte d'abord les tons moyens, puis les hautes lumières. Touche aux ombres en dernier : c'est là que le bruit apparaît.
+- Un diaph se rattrape bien, deux avec du bruit, trois seulement en RAW ou en log.
+- Ajoute une réduction de bruit légère avant l'étalonnage, et garde un peu de noir vrai pour ne pas voiler l'image.
+- La prochaine fois : contrôle à l'histogramme ou au zébra, pas à l'écran, qui trompe en plein soleil."""),
+(r"checklist|on tourne demain|check-?list|(?:rien|ne pas) oublier|veille (?:de|du) tournage", """**La veille d'un tournage :**
 - Batteries chargées et cartes formatées dans la caméra, après double sauvegarde.
 - Date, timecode, cadence et profil identiques sur toutes les caméras.
 - Son : piles neuves, casque, bonnettes, câbles de secours.
@@ -208,7 +223,7 @@ def poids(p):
     nom = NOMS.get(c) or c.upper().replace("PRORES", "ProRes").replace("PROXY", "Proxy").replace("DNXHR", "DNxHR").replace("DNXHD", "DNxHD").replace("H265", "H.265").replace("H264", "H.264")
     return "Environ **%s** pour %s de %s en %s à %d i/s (%d Mb/s).%s" % ("%.1f To" % (go / 1000) if go >= 1000 else "%d Go" % round(go), "%d heure%s" % (n, "s" if n > 1 else "") if n >= 1 else "%d minutes" % round(n * 60), nom, "UHD" if uhd else "Full HD", i, d, "" if "h26" not in c and "h.26" not in c and c != "hevc" else " C'est un débit courant, vérifie celui de ta caméra.")
 
-CONSEIL = re.compile(r"\b(?:comment|quels?|quelles?|pourquoi|c'est quoi|qu'est-ce qu|explique\w*|conseils?|astuces?|difference|regle\w*|combien|faut|mieux|ou|parle|filmer|rappelle|aide)\b")
+CONSEIL = re.compile(r"\b(?:comment|quels?|quelles?|pourquoi|c'est quoi|qu'est-ce qu|explique\w*|conseils?|astuces?|difference|regle\w*|combien|faut|mieux|ou|parle|filmer|rappelle|aide|grave|solution|probleme|tient pas|trop sombre|trop clair|illisible)\b")
 def fiche(question, suite=""):
     """Réponse sûre à une question de tournage, ou None. suite : le sujet dont on vient de parler."""
     p = plat(question)

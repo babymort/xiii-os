@@ -27,6 +27,7 @@ EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
             ("corrige : je vous est envoyer les photo hier", "Je vous ai envoyé les photos hier."),
             ("reformule plus poli : tu m'as toujours pas payé", "Bonjour, sauf erreur de ma part, je n'ai pas encore reçu ton règlement. Peux-tu me dire où il en est ?"),
             ("Ma sœur vient d'emménager à Lyon", "Belle ville, elle va s'y plaire !"),
+            ("Tu connais Claire ?", "Non, je ne la connais pas. Elle est dans ton équipe ?"),
             ("Commande un taxi", "Ça, je ne peux pas le faire : je n'ai pas accès aux services de commande. Je peux t'ouvrir un site si tu me dis lequel."),
             ("J'ai un souci avec mon imprimante", "Qu'est-ce qui se passe exactement : elle ne s'allume pas, elle n'est pas trouvée, ou elle imprime mal ?"),
             ("Il y a combien de photos sur mon téléphone ?", "Ça, je ne peux pas le voir d'ici."),
@@ -81,7 +82,7 @@ VERBE = re.compile(r"(?:%s)\b" % "|".join((CREE, AJOUTE, DEPLACE, SUPPRIME, OUVR
 QUESTION = re.compile(r"(?:j'ai quoi|qu'est-ce que j|il est quelle heure|quelle heure|mes taches|on est quel jour)\b")
 SUPPR_OUVRE = re.compile("(?:%s)" % "|".join((SUPPRIME, OUVRE, DEPLACE, r"renomme[rz]?")))
 RDV = r"rdv|rendez[- ]?vous|tournages?|reunions?|reperages?|repetitions?|captations?|concerts?|evenements?|dejeuners?|diners?|appels?|visios?|interviews?|montages?|livraisons?|dentiste|medecin|train|vol|balances"
-SITES = {"internet": "https://www.google.com", "le web": "https://www.google.com", "navigateur": "https://www.google.com", "youtube": "https://www.youtube.com", "gmail": "https://mail.google.com", "google": "https://www.google.com", "outlook": "https://outlook.office.com", "whatsapp": "https://web.whatsapp.com", "netflix": "https://www.netflix.com", "instagram": "https://www.instagram.com",
+SITES = {"spotify": "https://open.spotify.com", "deezer": "https://www.deezer.com", "internet": "https://www.google.com", "le web": "https://www.google.com", "navigateur": "https://www.google.com", "youtube": "https://www.youtube.com", "gmail": "https://mail.google.com", "google": "https://www.google.com", "outlook": "https://outlook.office.com", "whatsapp": "https://web.whatsapp.com", "netflix": "https://www.netflix.com", "instagram": "https://www.instagram.com",
          "facebook": "https://www.facebook.com", "linkedin": "https://www.linkedin.com", "vimeo": "https://vimeo.com", "frame.io": "https://app.frame.io", "wetransfer": "https://wetransfer.com", "drive": "https://drive.google.com", "google drive": "https://drive.google.com", "claude": "https://claude.ai", "chatgpt": "https://chatgpt.com", "github": "https://github.com", "maps": "https://maps.google.com", "google maps": "https://maps.google.com"}
 OUI = re.compile(r"(?:oui|ouais|ok|okay|d'accord|vas[- ]y|go|fais[- ]le|c'est bon|exact(?:ement)?|parfait|yes|bien sur|allez|c'est ca|je confirme)\b")
 _NON = r"(?:non|nan|laisse(?: tomber)?|oublie(?: ca)?|annule(?: tout| ca)?|stop|rien|pas la peine|tant pis|arrete(?: tout| ca)?|c'est bon|finalement|en fait|merci|gustave)"
@@ -259,6 +260,8 @@ class Majordome:
         if re.fullmatch(r"(?:aide|aidez|help)(?:[- ]?moi)?(?: gustave)?|j'ai besoin d'aide|au secours|je (?:suis )?(?:perdu|sais pas quoi faire)", p1): return "Je suis là. Dis-moi ce que tu veux obtenir, par exemple « trouve le devis Lumen », « renomme mes vidéos en Concert » ou « j'ai quoi demain ? »."
         if re.fullmatch(r"j'ai (?:un |encore un )?(?:probleme|souci|bug)(?: avec (?:un |mon |des |mes )?(?:fichiers?|dossiers?|documents?|videos?|photos?))?", p1): return "Lequel, et qu'est-ce qui se passe : il ne s'ouvre pas, tu ne le trouves plus, ou il faut le modifier ?"
         if re.search(r"\b(?:raconte|dis|connais|fais)\b.*\b(?:blagues?|rire)\b", p0): self.dernier["blague"] = k = (self.dernier.get("blague", random.randrange(len(BLAGUES))) + 1) % len(BLAGUES); return BLAGUES[k]
+        if re.search(r"\b(?:arrete|cesse|evite) de (?:me )?tutoyer|vouvoie[- ]moi", p0): return "Je tutoie tout le monde, je ne sais pas faire autrement. Rien de familier là-dedans."
+        if re.fullmatch(r"(?:mets|mettre|lance|joue)(?:[- ]moi)?(?: (?:de la|un peu de|une|du|des))? (?:musique|son|chansons?|morceaux?)", p1): return self.g_ouvrir("musique") if F.fichiers(F.connu("Musique"), "son", True) else "Il n'y a aucun morceau dans ton dossier Musique. Dis « ouvre Spotify » ou « va sur YouTube » si tu préfères écouter en ligne."
         if NON.match(p0):
             if p1 in ("annule", "annule ca", "annule tout") and self.journal: return self.g_defaire()
             return "D'accord, je ne touche à rien."
@@ -534,6 +537,8 @@ class Majordome:
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); q = [{"role": "user", "content": date + texte}]
         o = {"max_tokens": 900 if long else 260, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
+        m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
+        if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
         if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
