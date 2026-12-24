@@ -69,6 +69,7 @@ xserver-xorg
 ffmpegthumbnailer
 libimage-exiftool-perl
 poppler-utils
+python3-pip
 orca
 at-spi2-core
 speech-dispatcher

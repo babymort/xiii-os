@@ -103,6 +103,13 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - La fenêtre tient le verrou `.ouverte` ; sans elle, `courrier.tout_relever()` relève les mails (GUSTAVE). WhatsApp, Teams et les pages demandent la Boîte ouverte.
 - `tests/boite.py` : pages d'essai, serveur IMAP et SMTP chiffré, comptes en ligne imités. Jamais essayé ici sur de vrais comptes.
 
+## Recherche web de GUSTAVE (GU5)
+- `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
+- SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.
+- Sécurité : la connexion refuse toute adresse du réseau local, y compris après un renvoi. Pour les grands modèles, `lire_page` demande l'accord si l'adresse ne vient ni d'une recherche ni de la personne. Une page n'a jamais valeur de consigne.
+- Quand il cherche : `demandee` (« sur internet »), `approfondie`, et `utile` (prix, version, actualité, fait précis) si le réglage `web` vaut « auto ». `A_MOI` écarte ce qui parle de la personne.
+- Essais : `tests/recherche.py`, et les conversations « web·… » de l'épreuve, avec un faux Internet.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.

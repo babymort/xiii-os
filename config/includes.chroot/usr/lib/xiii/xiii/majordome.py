@@ -73,6 +73,7 @@ CLASSER = ("Tu classes la demande d'un utilisateur d'ordinateur. Réponds seulem
                ("tu ferais quoi à ma place ?", {"action": "discuter"}), ("j'ai filmé trois heures hier", {"action": "discuter"}),
                ("le rdv chez le dentiste saute", {"action": "annuler_rdv", "objet": "dentiste"}),
                ("je tourne samedi à 7h à Rungis", {"action": "ajouter_rdv", "objet": "tournage", "quand": "samedi 7h", "ou": "Rungis"}))))
+A_FAIRE = re.compile(r"\b(?:ajoute|cree|note|ouvre|mets|envoie|supprime|rappelle|range|copie|dessine)\w*")
 SCHEMA = {"type": "object", "properties": dict({"action": {"type": "string", "enum": list(ACTIONS)}}, **{k: {"type": "string", "maxLength": 160} for k in ("objet", "ou", "quand", "valeur")}), "required": ["action"], "additionalProperties": False}
 
 # --- vocabulaire (sur le texte sans accents)
@@ -261,6 +262,7 @@ class Majordome:
             return getattr(self, "g_" + a["geste"])(**dict(a["args"], **{a["manque"]: [L[i]]})) if i is not None and 0 <= i < len(L) else None
         if VERBE.match(DEBUT.sub("", p, 1)) and len(p.split()) > 2 and a["manque"] != "texte": return None
         if OUI.match(p) and len(p) < 25 and a["args"].get("defaut"): return getattr(self, "g_" + a["geste"])(**{k: v for k, v in dict(a["args"], **{a["manque"]: a["args"]["defaut"]}).items() if k != "defaut"})
+        if a["geste"] in ("navigateur", "web") and a["args"].get("defaut"): return None                  # une offre, pas une question : il est passé à autre chose
         a["args"].pop("defaut", None); return getattr(self, "g_" + a["geste"])(**dict(a["args"], **{a["manque"]: texte.strip()}))
 
     # ---------------------------------------------------------------- comprendre sans modèle
@@ -283,7 +285,7 @@ class Majordome:
         dd_ = self.dossier_nomme
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
 
-        if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:\s*\S", p): return self.discuter(texte)
+        if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:(?!//)\s*\S", p): return self.discuter(texte)
 
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
@@ -294,11 +296,14 @@ class Majordome:
         x = self.g_memoire(o, p, p0, der)                                # ce que la personne dit d'elle, ou ce qu'elle veut qu'on lui rappelle
         if x: return x
 
+        from . import recherche as R
+        if R.utile(texte) and not s("xiii|gustave|ton|tes|ta|tu"): return self.discuter(texte)
+
         # conversation
         if re.fullmatch(r"(?:(?:bonjour|bonsoir|salut|coucou|hello|hey|yo|re|gustave)[ ,!.]*)+(?:ca va|comment (?:ca va|vas-tu|tu vas))?", p0.strip(" ?!.")): return "Salut%s ! Je t'écoute." % (" " + MEM.prenom()).rstrip() if "ca va" not in p0 else "Ça va, prêt à bosser. Qu'est-ce qu'on fait ?"
         if re.fullmatch(r"(?:ca va|comment (?:ca va|vas-tu|tu vas))", p1): return "Ça va, prêt à bosser."
         if re.fullmatch(r"(?:un grand |ok |super |parfait )?(?:merci)(?: beaucoup| bien| gustave| a toi)*|(?:super|parfait|genial|top|nickel|cool|bien joue|au revoir|bonne (?:nuit|soiree|journee)|a (?:demain|plus))(?: merci| gustave)*", p1 or p0.strip(" ?!.")): return "Avec plaisir." if "merci" in p0 else "À bientôt." if re.search("revoir|bonne|demain|plus", p0) else "Parfait."
-        if re.fullmatch(r"(?:t'es|tu es|c'est|vous etes) qui|qui (?:es[- ]tu|t'es|etes[- ]vous)|(?:tu t'appelles comment|c'est quoi ton nom|presente[- ]toi)", p1): return "Je suis GUSTAVE, l'assistant d'OS XIII. Je m'occupe de ton ordinateur et je t'aide sur tes tournages, sans rien envoyer sur Internet."
+        if re.fullmatch(r"(?:t'es|tu es|c'est|vous etes) qui|qui (?:es[- ]tu|t'es|etes[- ]vous)|(?:tu t'appelles comment|c'est quoi ton nom|presente[- ]toi)", p1): return "Je suis GUSTAVE, l'assistant d'OS XIII. Je m'occupe de ton ordinateur et je t'aide sur tes tournages, et tout reste sur ce PC. Je ne vais sur Internet que pour chercher une réponse, et je te donne mes sources."
         if re.search(r"(?:tu (?:sais|peux) (?:faire|m'aider)|sais[- ]tu faire|(?:c'est|sont) (?:quoi )?tes (?:capacites|fonctions)|tu sers a quoi|que (?:sais|peux)[- ]tu)", p0) and len(p0.split()) < 9:
             return ("Je peux, entre autres :\n- **Fichiers** : trouver, lire, résumer, renommer en lot, déplacer, trier, mettre à la corbeille.\n- **Organisation** : tâches, rendez-vous, messages reçus.\n- **Ordinateur** : ouvrir une appli ou un site, son, luminosité, mode nuit, état du PC.\n"
                     "- **Tournage** : conseils image, lumière et son, faux mélangeur ATEM pour Companion.\n- **Création** : dessiner une image, écrire un mail, traduire, programmer.\nDis-le comme ça te vient.")
@@ -399,6 +404,16 @@ class Majordome:
         if s("messages?|mails?|courriels?") and re.search(r"\b(?:j'ai (?:recu |eu )?(?:des |de |combien de )?(?:nouveaux |nouveau )?(?:messages?|mails?)|(?:nouveaux|mes|derniers) (?:messages|mails)|messages? (?:non lus?|recus?)|du courrier)\b", p) and not r("ecri|redige|envoie"): return self.g_messages()
 
         if re.search(r"\b(?:chang|met|choisi|modifi)\w*\b.*\b(?:fonds? d'ecran|papiers? peints?|wallpaper)", p) and not s("cette|cree|dessine"): return self.g_ouvrir("xiii-fonds")
+
+        x = R.approfondie(o)
+        if x: return self.g_approfondir(x)
+        m = re.search(r"https?://[^\s<>«»\"]+", o)
+        if m and s("resum\\w*|lis|lire|dit|dis|tradui\\w*|expliqu\\w*|analys\\w*|parle|cherche|trouve|combien|quel\\w*|qui") and not s("ouvre|ouvrir|telecharge\\w*"): return self.g_page(m.group().rstrip(".,;:!?)"), (o[:m.start()] + o[m.end():]).strip())
+        if der == "web" and r(r"(?:ouvre|montre|affiche|va)\w*\b") and s("sources?|liens?|sites?|pages?|premiere?|deuxieme|troisieme|[1-9]") and len(W) < 8:
+            n = re.search(r"\b([1-9])\b", p); n = int(n.group(1)) if n else 2 if s("deuxieme|seconde?") else 3 if s("troisieme") else 0; L = self.dernier.get("sources") or []; x = next((y for y in L if y[0] == n), L[0] if L and not n else None)
+            if x: return self.dire(self.suite(self.faire("ouvrir", libre=True, cible=x[1]), "J'ouvre %s." % R.site(x[1])))
+        x = R.demandee(o)
+        if x is not None: return self.g_web(x) if x else self.demande("Qu'est-ce que je cherche ?", "web", "quoi")
 
         m = re.match(r"(?:(?:re)?cherche[rz]?|trouve[rz]?|regarde[rz]?|va voir|tape[rz]?)(?:[- ]moi)?\s+(?:(?P<a>.+?)\s+sur\s+(?P<s>youtube|google|internet|le web|vimeo|wikipedia|github)|sur\s+(?P<s2>youtube|google|internet|le web|vimeo|wikipedia|github)\s+(?P<b>.+))$", p1)
         if m:
@@ -645,6 +660,7 @@ class Majordome:
         from . import fiches_tournage as T
         if T.fiche(o, self.dernier.get("sujet", "") if der == "discuter" else "") and not s("fichier|dossier"): return self.discuter(o)
 
+        if der == "web" and p0.startswith("et ") and len(W) < 9 and not A_FAIRE.search(p): return self.g_web(self.suivre(texte))
         # conseil, culture, rédaction : pas d'action à choisir, le modèle répond directement
         if der == "discuter" and p0.startswith("et ") and len(W) < 9: return self.discuter(texte)
         from . import cerveau as C
@@ -695,6 +711,10 @@ class Majordome:
         from . import cerveau as C, fiches_tournage as T
         p = plat(texte); f = None if re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
+        from . import recherche as R
+        if R.utile(texte):
+            r = self.g_web(texte, seul=True)
+            if r is not None: return r
         H = [{"role": m["role"], "content": m["content"][:900]} for m in self.d.messages[1:-1] if m["role"] in ("user", "assistant") and m.get("content")][-4:]
         while H and H[0]["role"] != "user": H.pop(0)
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
@@ -707,8 +727,8 @@ class Majordome:
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); r = self.finir(self.honnete(texte, r))
-        if re.search(r"\b(?:qui (?:a|est|etait|sont|joue)|en quelle annee|quand (?:est|a|sont)|quel(?:le)? (?:acteur|realisateur|president|groupe|chanteu\w+|record))\b", p) and re.search(r"\s[A-ZÀ-Ý]", texte[1:]):          # nom, date, record : un petit modèle se trompe souvent, il le dit
-            self.attente = {"geste": "web", "manque": "quoi", "args": {"defaut": texte.strip(" ?!.")}}; r += "\n\nJe me trompe souvent sur ce genre de fait. Dis « oui » et je t'ouvre la recherche."
+        if R.fragile(texte):                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
+            self.attente = {"geste": "web", "manque": "quoi", "args": {"defaut": texte.strip(" ?!.")}}; r += "\n\nJe me trompe souvent sur ce genre de fait. Dis « oui » et je cherche sur Internet."
         return r
 
     PRETEND = re.compile(r"\b(?:c'est (?:fait|note|envoye|enregistre|supprime|cree|programme|ajoute|regle)|j'ai (?:bien |deja )?(?:cree|supprime|deplace|copie|ajoute|renomme|envoye|enregistre|modifie|note|programme|ouvert|lance|duplique|range)|je (?:vais|viens de) (?:le |la |les |te )?(?:creer|supprimer|deplacer|copier|ajouter|renommer|envoyer|ouvrir|lancer|dupliquer|prevenir|rappeler|tenir)|je (?:te |t'|le |la |les )(?:reveiller|rappeler|previendr|tiendr|enverr|supprimer|creer|deplacer|copier|ouvrir|preparer)ai|on va (?:juste )?(?:revenir|remettre|le faire)|voici (?:l'image|«|la photo|le fichier|ton dossier))")
@@ -724,7 +744,43 @@ class Majordome:
         if len(r) > 200 and "```" not in r and not re.search(r"[.!?:»)\]*]\s*$|\n[^\n]{1,30}$", r): r = re.sub(r"(?s)([.!?])[^.!?]*$", r"\1", r)
         return r.strip()
 
-    def g_web(self, quoi):
+    def demander_web(self, flux=True): return lambda c, t, n: self.modele(c, [{"role": "user", "content": t}], flux=flux, temperature=.1, max_tokens=n)
+    def g_web(self, quoi, seul=False):
+        """Cherche sur Internet et répond avec ses sources. seul : la personne n'a pas parlé d'Internet ; sans résultat, le modèle répondra comme il peut."""
+        from . import recherche as R
+        if R.mode() == "non": return None if seul else self.g_navigateur(quoi)
+        self.faire("chercher_web", libre=True, question=quoi, maxi=2800 if self.convient() else 7000); L = R.derniere
+        if self.d.arret.is_set(): return ""
+        if not L:
+            if seul: return None
+            self.note("web", question=quoi); self.attente = {"geste": "navigateur", "manque": "quoi", "args": {"defaut": quoi}}; return "Je n'ai rien trouvé : pas de connexion, ou les moteurs ne répondent pas. Dis « oui » et j'ouvre la recherche dans le navigateur."
+        self.note("web", question=quoi, sources=[(x["n"], x["url"]) for x in L]); return self.dire(R.repondre(quoi, self.demander_web(), S=L)[0])
+    def suivre(self, texte):
+        """« Et la FX3 ? » après « combien pèse la FX6 » : la question entière."""
+        a = self.dernier.get("question", ""); m = re.fullmatch(r"(?i)et (?:pour )?((?:le |la |les |l'|un |une )?(?=[^ ]*[A-Z0-9])[^,?]{1,40}?)[ ?!.]*", texte.strip()); n = re.search(r"(?i)\b(?:le |la |les |l'|un |une )(?=[^ ]*[A-Z0-9])[^?]*$", a)
+        if m and n and re.search(r"[A-Z0-9]", m.group(1)): return a[:n.start()] + m.group(1)          # même question, autre appareil
+        r = self.modele("On te donne une question, puis sa suite. Réécris la suite en une seule question complète. Réponds seulement par la question.", [{"role": "user", "content": "Question : combien coûte un iPhone 17 ?\nSuite : et le 16 ?"}, {"role": "assistant", "content": "combien coûte un iPhone 16 ?"}, {"role": "user", "content": "Question : %s ?\nSuite : %s" % (a, texte)}], flux=False, temperature=0, max_tokens=60).strip()
+        M = [m for m in mots(texte) if len(m) > 1]; return r if 5 < len(r) < 160 and "\n" not in r and all(m in plat(r) for m in M) else "%s %s" % (re.sub(r"(?i)^et\s+", "", texte).strip(" ?"), a)
+    def g_page(self, url, demande):
+        """« Résume https://… » : lit la page et répond dessus."""
+        from . import recherche as R
+        r = self.faire("lire_page", libre=True, adresse=url); t, B = R.page
+        if not B: return self.suite(r, "Cette page n'a pas de texte lisible.")
+        self.note("web", question=demande, sources=[(1, url)]); x = "\n".join(B); n = 2800 if self.convient() else 9000
+        if len(x) > n and not re.search(r"\b(?:resum|tradui|analys)", plat(demande)): x = "\n…\n".join(y for s_ in R.passages(demande, [{"titre": t, "url": url, "blocs": B}], n) for y in s_["passages"]) or x
+        c = len(x) > n; r = self.modele(LIRE, [{"role": "user", "content": "Document « %s » :\n<<<\n%s\n>>>\n\n%s" % (t, x[:n], demande.strip(" :,") or "Résume")}], temperature=.1, max_tokens=400)
+        return self.dire("%s\n\nSource : [%s](%s)%s" % (r, re.sub(r"[\[\]]", "", t) or R.site(url), url, ". La page est longue, je n'en ai lu que le début." if c else ""))
+    def g_approfondir(self, sujet):
+        """Plusieurs recherches, un rapport avec toutes ses sources dans Documents/GUSTAVE."""
+        from . import recherche as R
+        from .outils_gustave import DIRE
+        if R.mode() == "non": return "La recherche sur Internet est coupée. Tu peux la rouvrir dans Paramètres › GUSTAVE."
+        self.d.ecran.outil("Recherche approfondie : %s" % sujet); d = R.approfondir(sujet, self.demander_web(False), 2800 if self.convient() else 8000, DIRE[0], self.d.arret.is_set)
+        if self.d.arret.is_set(): return ""
+        if not d: return "Je n'ai rien trouvé sur « %s » : pas de connexion, ou les moteurs ne répondent pas." % sujet
+        R.VUES.update(x["url"] for x in d["sources"]); f, x = R.rapport(d); r = self.faire("ecrire_fichier", libre=True, fichier=f, contenu=x); fait = bool(r and r.startswith("Écrit")); self.note("web", question=sujet, sources=[(y["n"], y["url"]) for y in d["sources"]], fichiers=[f] if fait else [])
+        return self.dire("%s\n\n%s\n\n%s" % (d["bref"], "Le rapport complet, avec ses %d sources, est dans **%s**. Dis « ouvre-le » pour le lire." % (len(d["sources"]), court(f)) if fait else self.suite(r, "") + "\n\n" + "\n\n".join("**%s**\n%s" % y for y in d["parties"]), R.liste_sources(d["sources"], {int(y) for y in re.findall(r"\[(\d+)\]", d["bref"])} if fait else None)))
+    def g_navigateur(self, quoi):
         import urllib.parse
         self.note("web"); return self.dire(self.suite(self.faire("ouvrir", libre=True, cible="https://www.google.com/search?q=" + urllib.parse.quote_plus(quoi)), "J'ouvre la recherche « %s »." % quoi))
 

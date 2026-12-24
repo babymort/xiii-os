@@ -193,6 +193,9 @@ class Dialogue:
             G.reprendre(self.messages[:1], self.outils)
         local = self.moteur()[1] == "gustave"; self.sans = local and sans_outil(texte); self.redites = 0
         if local and self.ouvrir_direct(texte): return
+        from . import recherche
+        if recherche.approfondie(texte) and any(o[0] == "chercher_web" for o in self.outils):          # le plan de travail est le même pour tous les modèles
+            r = self.guides[0].g_approfondir(recherche.approfondie(texte)); self.messages.append({"role": "assistant", "content": r}); return self.ecran.etat("Arrêté") if self.arret.is_set() else self.ecran.reponse(r)
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
             m = self.tour()
             if self.arret.is_set(): break
@@ -232,6 +235,9 @@ class Dialogue:
         return m
 
     def a_confirmer(self, o, args):
+        if o[0] == "lire_page":                                      # une page piégée pourrait faire appeler une adresse qui emporte des données : libres, celles de la recherche et celles que la personne a écrites
+            from . import recherche
+            return args["adresse"] not in recherche.VUES and args["adresse"].rstrip("/") not in " ".join(m["content"] for m in self.messages if m["role"] == "user")
         if o[0] == "ouvrir":                                         # une adresse que l'utilisateur n'a pas écrite peut emporter des données avec elle
             u = adresse_web(args["cible"]); dit = " ".join(m["content"].lower() for m in self.messages if m["role"] == "user")
             if not u: return False

@@ -114,7 +114,7 @@ class PagesSuite:
         v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("GUSTAVE", "hero-grand"))
         l_etat = label("", "attenue", wrap=True); v.append(l_etat); h.append(v); c.append(h)
         pb = Gtk.ProgressBar(show_text=True, visible=False, margin_top=4); c.append(pb)
-        c.append(info("GUSTAVE tourne sur ce PC : rien ne part sur Internet, sauf si vous choisissez un modèle en ligne dans le chat. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
+        c.append(info("GUSTAVE tourne sur ce PC : vos fichiers et vos conversations n'en sortent pas, sauf si vous choisissez un modèle en ligne dans le chat. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
                       "adapté à la machine, une seule fois, puis le branche à l'Atelier de code et au chat. Rien à installer."))
         m = G.materiel(); auto = G.PAR_CLE[G.choisir(m)]
         vu = "%.0f Go de mémoire%s%s" % (m["ram"], ", carte graphique %s (%.0f Go)" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée",
@@ -133,6 +133,9 @@ class PagesSuite:
         c.append(reglage("image", "Images", "« Dessine-moi… » dans le chat. Automatique ici : %s. Téléchargé à la première image." % IM.MODELES[IM.choisir()][0],
                          droite=deroulant([("auto", "Automatique")] + [(k, "%s · %s" % (v[0], G.go(v[2]))) for k, v in IM.MODELES.items()], r.get("images", "auto"),
                                           lambda k: (G.regler(images=k), self.toast("Images : " + (IM.MODELES[k][0] if k in IM.MODELES else "automatique"))), 280)))
+        c.append(reglage("globe", "Recherche sur Internet", "Seule la question part vers les moteurs de recherche, sans compte. La réponse cite ses sources.",
+                         droite=deroulant([("auto", "Quand il en a besoin"), ("demande", "Seulement si je le demande"), ("non", "Jamais")], r.get("web", "auto"),
+                                          lambda k: (G.regler(web=k), self.toast({"auto": "GUSTAVE cherche quand la réponse change avec le temps", "demande": "GUSTAVE attend que vous disiez « cherche sur Internet »"}.get(k, "GUSTAVE n'ira plus sur Internet"))), 280)))
         def tester():
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))

@@ -298,7 +298,9 @@ def servir():
     try: fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
-    from . import pont
+    import threading
+    from . import pont, recherche
+    threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
     pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""
     while True:

@@ -26,6 +26,9 @@ CSS = """
 
 def markup(t):
     t = GLib.markup_escape_text(t)
+    L = {n: u for n, u in re.findall(r"^\[(\d+)\] \[[^\]\n]*\]\((https?://[^\s)]+)\)", t, re.M)}          # les sources d'une recherche : le numéro et le titre s'ouvrent d'un clic
+    t = re.sub(r"\[(\d+)\](?! \[)", lambda m: '<a href="%s">[%s]</a>' % (L[m.group(1)], m.group(1)) if m.group(1) in L else m.group(), t)
+    t = re.sub(r"(?<!\])\[([^\]\n]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t); t = re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", t)
     return re.sub(r"^#{1,3} (.+)$", r"<b>\1</b>", t, flags=re.M)
 
@@ -160,7 +163,8 @@ class Chat(Gtk.Box):
                 c = boite(True, 4, "ag-code"); c.append(label(part.rstrip(), selectable=True, wrap=True))
                 c.append(bouton("Copier", "copy", "plat", taille=12, rappel=lambda p=part: Gdk.Display.get_default().get_clipboard().set_text(p.rstrip())))
                 v.append(c)
-            else: v.append(label(markup(part.strip()), markup=True, wrap=True, selectable=True))
+            else:
+                l = label(markup(part.strip()), markup=True, wrap=True, selectable=True); l.connect("activate-link", lambda _l, u: S.detacher(["xdg-open", u]) or True); v.append(l)
         self.ajouter(v)
 
     def image(self, res):
