@@ -78,7 +78,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
             c2 = dict(self.cfg); c2.update(kw); kw["fond"] = theme.fond_assorti(c2)
         acc_avant = self.cfg.get("accent")
         self.cfg = config.modifier(**kw)
-        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso", "fen_transparence_inactives", "fen_memoire"} & set(kw):
+        if {"animations", "animations_fenetres", "accent", "theme", "theme_perso", "fen_transparence_inactives", "fen_memoire", "fen_projet"} & set(kw):
             from . import labwc_xiii as LX
             if LX.present(): S.en_fond(LX.synchro, lambda *_: None, dict(self.cfg))
         if CLES_THEME & set(kw) or self.cfg.get("accent") != acc_avant:
@@ -176,7 +176,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
         res = self.resultats = [x for x in INDEX if q in sans_accents(x[1] + " " + x[4])]
         vider(self.fil); self.fil.append(label("Résultats pour « %s »" % e.get_text().strip(), "page-titre"))
         c = boite(True, 4, margin_start=40, margin_end=40, margin_bottom=40)
-        if not res: c.append(label("Aucun paramètre trouvé.", "attenue"))
+        if not res: c.append(etat_vide("search-x", "Aucun réglage trouvé", "Essayez un mot plus simple : « son », « écran », « Wi-Fi »."))
         for cle, t, ic, ch, _ in res:
             c.append(reglage(ic, t, ch, clic=lambda c=cle, q=q: (setattr(self, "trouve", q), self.aller(c))))
         regrouper(c, self.cfg); self.page = "recherche"; self.surligner(); self.defil.set_child(c)

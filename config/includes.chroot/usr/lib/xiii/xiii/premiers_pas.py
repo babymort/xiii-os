@@ -9,7 +9,7 @@ from . import config, theme, systeme as S
 from .ui import *
 from .appli import preparer
 
-ETAPES = ["apparence", "fichiers", "comptes", "logiciels", "fin"]
+ETAPES = ["apparence", "usage", "fichiers", "comptes", "logiciels", "fin"]
 
 class PremiersPas(Gtk.Application):
     def __init__(self):
@@ -17,7 +17,7 @@ class PremiersPas(Gtk.Application):
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
-        preparer(".grand-titre { font-family: 'Space Grotesk', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 34px; } .choix-carte { padding: 14px; border-radius: 12px; }")
+        preparer(".grand-titre { font-family: 'Space Grotesk', sans-serif; font-weight: 600; letter-spacing: -0.5px; font-size: 34px; } .choix-carte:checked { outline: 2px solid currentColor; outline-offset: -2px; } .choix-carte { padding: 14px; border-radius: 12px; }")
         self.win = Gtk.ApplicationWindow(application=self, title="Premiers pas avec OS XIII", default_width=820, default_height=600)
         self.win.add_css_class("parametres")
         r = boite(True, 0)
@@ -51,7 +51,7 @@ class PremiersPas(Gtk.Application):
     def e_apparence(self):
         v = self.cadre("palette", "Votre OS XIII", "Choisissez une ambiance. Tout se change ensuite dans Paramètres › Personnalisation.")
         g = boite(False, 12, homogeneous=True, halign=Gtk.Align.CENTER)
-        for k, nom, ic in (("sombre", "Sombre", "moon"), ("clair", "Clair", "sun"), ("auto", "Auto (suit le soleil)", "sunrise"), ("sobre", "Sobre", "square")):
+        for k, nom, ic in (("studio", "Clair", "sun"), ("studionuit", "Sombre", "moon"), ("studioauto", "Clair le jour, sombre le soir", "sunrise")):
             b = Gtk.Button(); b.add_css_class("carte"); b.add_css_class("choix-carte")
             bx = boite(True, 6); bx.append(ico(ic, 28, "c")); bx.append(label(nom, xalign=0.5)); b.set_child(bx)
             b.connect("clicked", lambda _b, k=k: self.theme(k)); g.append(b)
@@ -71,6 +71,16 @@ class PremiersPas(Gtk.Application):
         c = config.charger(); c2 = dict(c, **kw)
         if theme.fond_par_defaut(c.get("fond")): kw["fond"] = theme.fond_assorti(c2)
         c = config.modifier(**kw); S.en_fond(theme.appliquer_systeme, None, c)
+
+    def e_usage(self):
+        v = self.cadre("layout-dashboard", "Votre journée", "Que faites-vous le plus souvent sur cet ordinateur ? Le bureau s'ouvrira sur l'écran qui va avec.")
+        g = boite(False, 12, homogeneous=True, halign=Gtk.Align.CENTER); premier = None; cur = config.charger().get("mode_bureau", "classique")
+        for k, nom, sous, ic in (("classique", "Un peu de tout", "Bureau habituel", "monitor"), ("production", "Tournages et montage", "Projets, rushes, planning", "clapperboard"), ("creation", "Création", "Graphisme, photo, son", "palette"), ("gaming", "Jeux", "Bibliothèque en grand", "gamepad-2")):
+            b = Gtk.ToggleButton(active=k == cur); b.add_css_class("carte"); b.add_css_class("choix-carte")
+            if premier: b.set_group(premier)
+            premier = premier or b; bx = boite(True, 6); bx.append(ico(ic, 28, "c")); bx.append(label(nom, "gras", xalign=0.5)); bx.append(label(sous, "petit", "attenue", xalign=0.5)); b.set_child(bx)
+            b.connect("toggled", lambda b, k=k: b.get_active() and config.modifier(mode_bureau=k)); g.append(b)
+        v.append(g); v.append(label("Le sélecteur en haut au centre change d'écran à tout moment.", "petit", "attenue", xalign=0.5)); return v
 
     def e_fichiers(self):
         v = self.cadre("folder-input", "Vos fichiers", "Vous venez de Windows ou d'un Mac ? Récupérez Bureau, Documents, Images, Musique et Vidéos de l'ancien système "

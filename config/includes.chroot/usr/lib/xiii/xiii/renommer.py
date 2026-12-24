@@ -96,7 +96,7 @@ class Renommer(Gtk.Application):
             if p: ic = ico("triangle-alert", 14, "d"); ic.set_tooltip_text(p); row.append(ic); row.append(label(p, "petit", "w-alerte"))
             self.liste.append(row)
         if len(self.P) > 800: self.liste.append(label("… et %d autres fichiers" % (len(self.P) - 800), "petit", "attenue", margin_top=8, margin_bottom=8))
-        if not self.P: self.liste.append(label("Aucun fichier ne correspond dans ce dossier.", "attenue", margin_top=20, margin_bottom=20))
+        if not self.P: self.liste.append(etat_vide("file-search", "Aucun fichier ne correspond", "Élargissez le filtre ou choisissez un autre dossier."))
         self.l_res.set_text("%d fichier%s, %d à renommer" % (len(self.P), "s" if len(self.P) > 1 else "", len(ch)) + (" · %d conflit%s" % (len(pb), "s" if len(pb) > 1 else "") if pb else ""))
         self.b_go.set_sensitive(bool(ch) and not pb)
         self.b_go.get_child().get_last_child().set_text("Renommer %d fichier%s" % (len(ch), "s" if len(ch) > 1 else "") if ch else "Renommer")

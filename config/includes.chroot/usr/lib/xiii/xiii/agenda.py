@@ -241,7 +241,7 @@ class Calendrier(Gtk.Application):
     def rendu_jour(self):
         j = self.jour; self.l_jour.set_text("%s %d %s %d" % (["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"][j.weekday()], j.day, MOIS[j.month - 1], j.year))
         vider(self.liste); L = self.du_jour(j)
-        if not L: self.liste.append(label("Rien de prévu. Double-clic sur un jour ou « Événement » pour en ajouter.", "attenue", "petit", wrap=True))
+        if not L: self.liste.append(etat_vide("calendar-days", "Rien de prévu", "Double-cliquez sur un jour, ou utilisez « Événement »."))
         for e in L:
             c = boite(True, 2, "carte")
             h = boite(False, 8); d = Gtk.DrawingArea(); d.set_size_request(10, 10); rg = Gdk.RGBA(); rg.parse(e["couleur"])

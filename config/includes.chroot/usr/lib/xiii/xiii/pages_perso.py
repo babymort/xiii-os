@@ -242,6 +242,7 @@ class PagesPerso:
         V["fenetres"].append(reglage("palette", "Bordure à la couleur d'accent", None, droite=interrupteur(cfg.get("fen_bordure_accent", True), lambda on: self.regler(fen_bordure_accent=on))))
         V["fenetres"].append(reglage("blend", "Fenêtres inactives transparentes", None, droite=deroulant([("100", "Non"), ("95", "Un peu (95 %)"), ("88", "Moyennement (88 %)"), ("80", "Nettement (80 %)")],
                          str(cfg.get("fen_transparence_inactives") or 100), lambda v: self.regler(fen_transparence_inactives=int(v)), 200)))
+        V["fenetres"].append(reglage("folder-kanban", "Barre de titre à la couleur du projet", "Teinte légère de la fenêtre active. La couleur se choisit dans le menu du projet, en haut à gauche.", droite=interrupteur(cfg.get("fen_projet", True), lambda on: self.regler(fen_projet=on))))
         V["fenetres"].append(reglage("history", "Rouvrir les fenêtres à leur place", "Taille et position retenues pour chaque application. Les anciens logiciels X11 se placent eux-mêmes.", droite=interrupteur(cfg.get("fen_memoire", True), lambda on: self.regler(fen_memoire=on))))
         V["fenetres"].append(reglage("layout-panel-top", "Grille d'ancrage", "Zones où poser les fenêtres (Super + Z)", droite=bouton("Régler…", None, "fantome", rappel=lambda: S.detacher(["xiii-ctl", "dispositions"]))))
         # ---- couleurs et texte

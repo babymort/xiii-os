@@ -67,7 +67,7 @@ def main():
     chemin = os.path.abspath(sys.argv[1]); E = {"outil": "fleche", "couleur": COULEURS[0][1], "objets": [], "enregistre": True}
     app = Gtk.Application(application_id="fr.xiii.annoter", flags=Gio.ApplicationFlags.NON_UNIQUE)
     def activer(app):
-        preparer(".an-outil:checked { background: alpha(@accent_bg_color, .18); } .an-couleur { min-width: 24px; min-height: 24px; padding: 0; border-radius: 99px; border: 1px solid alpha(currentColor, .35); } .an-couleur:checked { outline: 2px solid @accent_bg_color; outline-offset: 2px; }"
+        preparer("button.plat.an-outil:checked { background: alpha(@accent_bg_color, .18); } .an-couleur { min-width: 24px; min-height: 24px; padding: 0; border-radius: 99px; border: 1px solid alpha(currentColor, .35); } .an-couleur:checked { outline: 2px solid @accent_bg_color; outline-offset: 2px; }"
                  + "".join(".an-%s { background: %s; }" % (h[1:], h) for _n, h in COULEURS))
         try: image = ouvrir(chemin)
         except Exception as e: print("image illisible : %s" % e, file=sys.stderr); app.quit(); return

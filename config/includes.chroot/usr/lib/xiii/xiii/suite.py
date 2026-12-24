@@ -444,6 +444,11 @@ class Suite(Gtk.Application):
     def politique(self, v, decision, typ):
         if typ in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):
             uri = decision.get_navigation_action().get_request().get_uri()
+            if uri.startswith("file://"):          # fichier lâché sur un outil qui ne l'a pas pris : on l'importe au lieu de quitter la page
+                decision.ignore(); f = GLib.filename_from_uri(uri)[0]
+                if f.lower().endswith((".xiii", ".json")): GLib.idle_add(lambda: (self.ouvrir_fichier(f), False)[1])
+                else: self.notifier("Fichier non pris en charge ici", "Utilisez le bouton « Ouvrir » de l'outil, ou le clic droit › Envoyer à DOSSIER XIII.")
+                return True
             if not self.interne(uri) and re.match(r"^(https?|mailto|tel|webcal|sms):", uri):
                 Gio.AppInfo.launch_default_for_uri(uri, None); decision.ignore(); return True
         return False

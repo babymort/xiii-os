@@ -103,7 +103,7 @@ class Debit(Gtk.Application):
     def p_histo(self):
         sc, v = page("Historique", None, "history")
         L = self.histo()
-        if not L: v.append(label("Aucune mesure pour l'instant.", "attenue"))
+        if not L: v.append(etat_vide("gauge", "Aucune mesure pour l'instant", "Vos tests s'afficheront ici, du plus récent au plus ancien."))
         for e in L:
             r = boite(False, 10, "reglage"); r.append(ico("gauge", 18, "c")); r.append(label("%s · %s · %s" % (e["date"], e["hote"], e["sens"]), hexpand=True))
             r.append(label(mbps(e["moyenne"]), "gras", "accent")); v.append(r)

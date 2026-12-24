@@ -164,7 +164,7 @@ class Bureau:
                   ("trash-2", "Mettre à la corbeille", lambda: Gio.File.new_for_path(p).trash(None)), None,
                   ("info", "Propriétés", lambda: S.detacher(["dbus-send", "--session", "--dest=org.xfce.FileManager", "--type=method_call", "/org/xfce/FileManager",
                                                             "org.xfce.FileManager.DisplayFileProperties", "string:" + uri, "string:", "string:"]))]
-        popover_menu(w, items)
+        popover_menu(w, grouper(items, [("app-window", "Ouvrir avec", ("Ouvrir avec ",)), ("ellipsis", "Plus", ("Compresser", "Envoyer", "Copier le chemin", "Afficher dans"))]))
 
     def presse_papiers(self, p, couper=False):
         """Copier / couper au format des gestionnaires de fichiers (collable dans Fichiers)."""
@@ -197,7 +197,7 @@ class Bureau:
             open(f, "w").close()
         mode = self.shell.cfg.get("bureau_piles", "")
         piles = lambda m: (setattr(self, "pile_ouverte", None), config.modifier(bureau_piles=m), self.shell.cfg.__setitem__("bureau_piles", m), self.remplir())
-        pop = popover_menu(ancre, [("folder", "Nouveau dossier", nouveau_dossier), ("file-text", "Nouveau document texte", nouveau_texte),
+        pop = popover_menu(ancre, grouper([("folder", "Nouveau dossier", nouveau_dossier), ("file-text", "Nouveau document texte", nouveau_texte),
                                    ("refresh-cw", "Actualiser", self.remplir), None,
                                    ("layers", ("● " if mode == "type" else "") + "Piles par type", lambda: piles("" if mode == "type" else "type")),
                                    ("layers", ("● " if mode == "date" else "") + "Piles par date", lambda: piles("" if mode == "date" else "date")), None,
@@ -207,7 +207,8 @@ class Bureau:
                                    ("monitor", "Paramètres d'affichage", lambda: self.shell.parametres("ecran")),
                                    ("palette", "Personnaliser", lambda: self.shell.parametres("perso")), None,
                                    ("folder-open", "Ouvrir le dossier Bureau", lambda: S.detacher(["thunar", self.dossier])),
-                                   ("square-terminal", "Ouvrir dans le terminal", lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-D", self.dossier]))])
+                                   ("square-terminal", "Ouvrir dans le terminal", lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-D", self.dossier]))],
+                                  [("layers", "Ranger en piles", ("Piles", "● Piles")), ("ellipsis", "Plus", ("Actualiser", "Ouvrir", "Vue des", "Disposer"))]))
         pop.connect("closed", lambda *_: GLib.idle_add(lambda: (ancre.get_parent() and ancre.get_parent().remove_overlay(ancre), False)[1]))
 
     def depot(self, cible, valeur, x, y):

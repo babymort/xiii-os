@@ -223,7 +223,7 @@ def exporter(d, f):
 def page(v, rafraichir, fenetre=None):
     import gi; gi.require_version("Gtk", "4.0")
     from gi.repository import Gtk, Gio, GLib
-    from .ui import boite, label, bouton, vider
+    from .ui import boite, label, bouton, vider, etat_vide
     d = charger()
     h = boite(False, 8); h.append(label("Factures", "page-titre", hexpand=True))
     def importer(_b=None):
@@ -258,6 +258,7 @@ def page(v, rafraichir, fenetre=None):
     v.append(label("%d facture(s) · reste à encaisser : %s" % (len(d["factures"]), euros(tot_du)), "groupe-titre"))
     if annees(d):
         r = boite(False, 8); an = Gtk.DropDown.new_from_strings(annees(d)); r.append(label("Pour votre comptable", "petit", "attenue")); r.append(an); r.append(bouton("Exporter les ventes (FEC)", "file-down", "fantome", rappel=comptable)); v.append(r)
+    if not d["factures"]: v.append(etat_vide("receipt", "Aucune facture", "Partez d'un devis DEVISO, ou créez-en une à la main."))
     for f in d["factures"]:
         t = totaux(f); r = boite(False, 10, "studio-carte")
         r.append(label(f.get("numero") or "Brouillon", "gras")); r.append(label("%s · %s · %s" % (TYPES[f["type"]], f["client"].get("nom") or "—", f.get("projet") or ""), hexpand=True, ellipsize=True))

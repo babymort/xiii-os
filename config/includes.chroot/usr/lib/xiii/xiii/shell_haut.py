@@ -19,7 +19,7 @@ class Haut:
                                                  ("gauge", "Santé du PC", lambda: S.detacher(["xiii-bilan", "--sante"]))]))
         g.append(lg)
         self.b_projet = Gtk.Button(); self.b_projet.add_css_class("hb"); self.b_projet.set_tooltip_text("Projet XIII actif")
-        pj = boite(False, 6); pj.append(ico("folder-kanban", 14, "c")); pj.append(label(self.cfg.get("projet_actif") or "Choisir un projet", "accent" if self.cfg.get("projet_actif") else "attenue", "petit", "gras")); self.b_projet.set_child(pj)
+        pj = boite(False, 6); pj.append(self.puce_projet()); pj.append(label(self.cfg.get("projet_actif") or "Choisir un projet", "accent" if self.cfg.get("projet_actif") else "attenue", "petit", "gras")); self.b_projet.set_child(pj)
         self.b_projet.connect("clicked", lambda *_: self.menu_projets())
         clic_droit(self.b_projet, self.menu_projets)
         g.append(self.b_projet)
@@ -181,6 +181,11 @@ class Haut:
             z.append(b)
         if fen: z.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4))
 
+    def puce_projet(self):
+        """Rond à la couleur du projet, la même que sur les barres de titre ; un dossier s'il n'y a pas de projet."""
+        from . import projets
+        p = self.cfg.get("projet_actif"); return ico("circle-small" if not p else "folder-kanban", 14, projets.couleur(p, self.cfg) if p else "c")
+
     def menu_projets(self):
         """Sélecteur de projet (en haut à gauche, comme la suite) : changer, créer, ajouter depuis un fichier .xiii."""
         from . import projets
@@ -194,6 +199,11 @@ class Haut:
             b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat")
             bx = boite(False, 8); bx.append(ico("check" if p == cur else "folder", 16, "c" if p == cur else "d")); bx.append(label(p, "gras" if p == cur else "", hexpand=True, ellipsize=True)); b.set_child(bx)
             b.connect("clicked", lambda _b, p=p: (pop.popdown(), projets.activer(p))); v.append(b)
+        if cur:
+            v.append(label("Couleur de « %s »" % cur, "section")); r = boite(False, 6, margin_start=8, margin_bottom=6); v.append(r); c0 = projets.couleur(cur, self.cfg)
+            for n, h in projets.COULEURS:
+                b = Gtk.Button(tooltip_text=n); b.add_css_class("plat"); b.set_child(ico("circle-check" if h == c0 else "circle", 18, h)); b.update_property([Gtk.AccessibleProperty.LABEL], [n])
+                b.connect("clicked", lambda _b, h=h: (pop.popdown(), config.modifier(couleurs_projets=dict(self.cfg.get("couleurs_projets") or {}, **{cur: h})))); r.append(b)
         e = Gtk.Entry(placeholder_text="Nouveau projet…"); e.set_icon_from_paintable(Gtk.EntryIconPosition.PRIMARY, theme.icone("plus", 14, ACC["d"]))
         e.connect("activate", lambda w: (pop.popdown(), projets.activer(w.get_text())) if w.get_text().strip() else None); v.append(e)
         def depuis_fichier():
@@ -496,7 +506,7 @@ class Haut:
         v = boite(True, 0, valign=Gtk.Align.CENTER); v.append(label("%d°C" % m["t"], "meteo-t"))
         if not getattr(self, "_meteo_compacte", False): v.append(label(nom, "horloge-d", ellipsize=True, largeur=16))
         else: bx.set_orientation(Gtk.Orientation.VERTICAL)
-        bx.append(v); self.b_meteo.set_child(bx); self.b_meteo.set_tooltip_text("Widgets — %s, %s" % (self.cfg["meteo_ville"], nom))
+        bx.append(v); self.b_meteo.set_child(bx); self.b_meteo.set_tooltip_text("Widgets (Super + W) · %s, %s" % (self.cfg["meteo_ville"], nom))
 
     # ============================================================== profils de travail
     def menu_profils(self, parent):

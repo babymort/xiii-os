@@ -730,7 +730,7 @@ class Studio:
             if self.vue_taches == "mois": return d is None or (d.year, d.month) <= (a.year, a.month)
             return True
         L = sorted([t for t in T if garde(t)], key=lambda t: (t.get("statut") == "fait", t.get("echeance") or "9999", {"haute": 0, "moyenne": 1, "basse": 2}.get(t.get("priorite", "moyenne"), 1)))
-        if not L: v.append(label("Aucune tâche ici.", "attenue"))
+        if not L: v.append(etat_vide("list-checks", "Rien à faire ici", "Écrivez une tâche dans le champ du haut, puis Entrée."))
         for t in L: v.append(self.ligne_tache(t))
 
     def ligne_tache(self, t, compacte=False):

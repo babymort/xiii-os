@@ -16,7 +16,7 @@ DEFAUTS = {
     "densite": "normal",
     "accent": "#f0b378",
     "transparence": True,
-    "animations": True, "animations_fenetres": True, "fen_memoire": True, "notifs_par_projet": False, "scene": False,
+    "animations": True, "animations_fenetres": True, "fen_memoire": True, "fen_projet": True, "couleurs_projets": {}, "notifs_par_projet": False, "scene": False,
     "vieux_pc": False, "allegement_fait": False,     # mode léger : effets coupés, icônes moins souvent relues
     "fond": FONDS + "/xiii-studio-clair.jpg",
     "fond_mode": "fill",

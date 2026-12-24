@@ -177,21 +177,48 @@ def popover_ouvert(fenetre):
     return False
 
 def popover_menu(parent, items):
-    """items = [(icone, texte, rappel) | None (séparateur)]"""
+    """items = [(icone, texte, rappel) | (icone, texte, [sous-menu]) | None (séparateur)]"""
     pop = Gtk.Popover(has_arrow=False)
     pop.set_parent(parent)
     bx = boite(True, 2, margin_top=4, margin_bottom=4, margin_start=4, margin_end=4)
-    for it in items:
-        if it is None:
-            bx.append(Gtk.Separator(margin_top=4, margin_bottom=4)); continue
-        icone, texte, rap = it
-        b = bouton(texte, icone, "ligne", "plat", taille=15)
-        b.connect("clicked", lambda _b, r=rap: (pop.popdown(), r()))
-        bx.append(b)
+    def remplir(L, titre=None):
+        vider(bx); premier = None
+        for it in ([("chevron-left", titre, None), None] if titre else []) + L:
+            if it is None:
+                bx.append(Gtk.Separator(margin_top=4, margin_bottom=4)); continue
+            icone, texte, rap = it
+            b = bouton(texte, icone, "ligne", "plat", taille=15); premier = premier or b
+            if rap is None: b.update_property([Gtk.AccessibleProperty.LABEL], ["Retour au menu"])
+            if isinstance(rap, list): b.get_child().append(ico("chevron-right", 13, "d")); b.get_child().get_last_child().set_hexpand(True); b.get_child().get_last_child().set_halign(Gtk.Align.END)
+            b.connect("clicked", lambda _b, r=rap, t=texte: GLib.idle_add(lambda: (remplir(items) if r is None else remplir(r, t), False)[1]) if r is None or isinstance(r, list) else (pop.popdown(), r()))
+            bx.append(b)
+        if L is not items or titre is None and pop.get_visible(): premier.grab_focus()
+    remplir(items)
     pop.set_child(bx)
     pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1]))
     pop.popup()
     return pop
+
+def grouper(items, groupes):
+    """Raccourcit un menu : groupes = [(icone, nom, (débuts de libellé))]. Chaque groupe prend la place de son premier élément ;
+    un groupe d'un seul élément reste une ligne ordinaire."""
+    def de(it): return next((g for g in groupes if it and it[1].startswith(g[2])), None)
+    R = []; faits = set()
+    for it in items:
+        g = de(it)
+        if g is None: R.append(it)
+        elif g[1] not in faits:
+            faits.add(g[1]); L = [x for x in items if de(x) is g]; R.append(L[0] if len(L) == 1 else (g[0], g[1], L))
+    return [x for i, x in enumerate(R) if x is not None or 0 < i < len(R) - 1 and R[i - 1] is not None]
+
+def etat_vide(icone, titre, aide=None, action=None):
+    """Écran sans contenu : une icône dans un rond, ce qui manque, comment le remplir. action = (texte, icône, rappel)."""
+    v = boite(True, 8, margin_top=36, margin_bottom=36, margin_start=20, margin_end=20, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, hexpand=True)
+    r = boite(False, 0, "etat-vide", halign=Gtk.Align.CENTER, margin_bottom=4); i = ico(icone, 26, "d"); i.set_hexpand(True); r.append(i); v.append(r)
+    v.append(label(titre, "gras", xalign=.5, wrap=True, justify=Gtk.Justification.CENTER))
+    if aide: v.append(label(aide, "attenue", xalign=.5, wrap=True, largeur=44, justify=Gtk.Justification.CENTER))
+    if action: b = bouton(action[0], action[1], "fantome", rappel=action[2]); b.set_halign(Gtk.Align.CENTER); b.set_margin_top(6); v.append(b)
+    return v
 
 def defilant(enfant, hauteur_max=None, h=False):
     sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC if h else Gtk.PolicyType.NEVER)

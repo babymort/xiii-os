@@ -90,7 +90,7 @@ class LUT(Gtk.Application):
     def remplir(self):
         vider(self.grille); L = luts()
         if not L:
-            self.grille.append(label("Aucune LUT pour l'instant. Importez vos fichiers .cube (LUT de caméra Log → Rec.709, looks…).", "attenue", wrap=True)); return
+            self.grille.append(etat_vide("palette", "Aucune LUT pour l'instant", "Importez vos fichiers .cube : LUT de caméra (Log vers Rec.709) ou looks.")); return
         if self.ref: S.en_fond(apercu, lambda f: self.p_avant.set_filename(f) if isinstance(f, str) else None, self.ref, None, 440)
         for p in L:
             b = Gtk.Button(); b.add_css_class("carte-lut"); b.add_css_class("plat")

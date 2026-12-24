@@ -139,6 +139,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Réglage `fond_dynamique` = « vivant » (défaut par `studio_lot6`). Choisir une image remet `fond_dynamique` à vide : tout nouveau bouton qui change `fond` doit faire pareil.
 - Menu Démarrer : `MenuDemarrer.studio`. Aperçu du thème : `ApercuBureau.suivre(widget, **réglages)`.
 
+## Améliorations de l'existant (24/12)
+- Fenêtres à leur place : dans labwc-XIII (`xiii-bureau.c`, `places`), fichier `~/.local/state/xiii/places`, relu à chaque ouverture (l'effacer suffit à tout oublier). La taille à l'ouverture sépare la fenêtre principale d'une appli de ses petites fenêtres. X11 et fenêtres filles exclues.
+- Menus : `ui.popover_menu` accepte une liste comme troisième élément (sous-menu) ; `ui.grouper` range par début de libellé. `Fichiers._menu_fichiers` rend la liste entière, `menu_fichiers` la version courte.
+- Écran sans contenu : `ui.etat_vide(icône, titre, aide, action)`, pas un simple texte gris.
+- `theme.unifier` impose les polices du thème et 11 px au minimum à toutes les applis passées par `appli.preparer`. `theme.css_densite` : compact et aéré.
+- Studio : `Donnees.ecrire` garde l'état d'avant (40 fois) ; `annuler()` le remet. Tâches liées : `apres` = identifiants.
+- FACTURO : `fec()` n'écrit que ventes et encaissements, acomptes en 4191. Ce n'est pas la comptabilité entière.
+- Démarrage : thème Plymouth `xiii` par défaut (il était en ASCII) ; il gère aussi le mot de passe d'un disque chiffré.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.

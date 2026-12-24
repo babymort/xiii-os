@@ -80,3 +80,24 @@ FA.DOSSIER = H; FA.FICHIER = H + "/f.json"; d = FA.charger(); d["emetteur"]["nom
 f = FA.nouvelle(d, "facture", {"nom": "Label X"}, [{"libelle": "Clip", "qte": 1, "pu": 900, "tva": 20}], "Clip Alpha"); FA.emettre(d, f); f["echeance"] = "2026-01-15"; f["relances"] = [{"date": "2026-02-01"}]; FA.sauver(d)
 from xiii.ui import boite
 w = Gtk.Window(default_width=980, default_height=420); w.add_css_class("parametres"); v = boite(True, 10, margin_top=20, margin_start=24, margin_end=24); FA.page(v, lambda: None, w); w.set_child(v); w.present(); tourner(.4); photo(w, "facturo"); dire(not erreurs, "FACTURO : relancer et exporter"); w.destroy()
+# ------------------------------------------------------------------ apparence
+from xiii import ui, theme as TH, projets as PJ, config as CF, premiers_pas as PP
+m = [("x", "Ouvrir", None), ("x", "Ouvrir avec A", None), ("x", "Ouvrir avec B", None), None, ("x", "Envoyer à X", None), None, ("x", "Copier", None)]
+g = ui.grouper(m, [("app-window", "Ouvrir avec", ("Ouvrir avec ",)), ("send", "Envoyer", ("Envoyer ",))])
+dire([x and x[1] for x in g] == ["Ouvrir", "Ouvrir avec", None, "Envoyer à X", None, "Copier"] and len(g[1][2]) == 2, "menus courts : ce qui se ressemble passe en sous-menu, un élément seul reste direct")
+p = TH.palette({"theme": "studio"}); u = TH.unifier("a { font-family: 'IBM Plex Mono', monospace; font-size: 10px; } b { font-family: \"Space Grotesk\"; font-size: 13px; }", p)
+dire(p["police"] in u and "Space Grotesk" not in u and "11px" in u and "13px" in u and TH.css_densite(p) == "" and "min-height: 28px" in TH.css_densite(dict(p, densite=.7)), "une seule famille de titres, rien sous 11 px, mode compact")
+c1 = PJ.couleur("Clip Alpha", {}); dire(c1 == PJ.couleur("Clip Alpha", {}) and PJ.couleur("Clip Alpha", {"couleurs_projets": {"Clip Alpha": "#d9549a"}}) == "#d9549a", "chaque projet garde sa couleur")
+for t in ("studio", "studionuit"):
+    q = TH.palette({"theme": t}); pire = min(TH.contraste(q["texte"], TH.melange(q["carte"], h, .16 if q["clair"] else .24)) for _n, h in PJ.COULEURS)
+    dire(pire >= 7, "titre lisible sur les 8 couleurs de projet, %s (%.1f:1 au pire)" % (t, pire))
+appli.preparer(); w = Gtk.Window(default_width=420, default_height=560); w.add_css_class("parametres"); b = ui.boite(True, 0); w.set_child(b)
+b.append(ui.etat_vide("calendar-days", "Rien de prévu", "Double-cliquez sur un jour, ou utilisez « Événement ».", ("Ajouter", "plus", lambda: None))); w.present(); tourner(.3); photo(w, "etat-vide")
+fait = []; g[1] = ("app-window", "Ouvrir avec", [("video", "VLC", lambda: fait.append(1)), ("image", "GIMP", lambda: None)]); g[0] = ("folder-open", "Ouvrir", lambda: None); pop = ui.popover_menu(b, g); tourner(.3)
+def boutons(x):
+    R = []; c = x.get_first_child()
+    while c: R += [c] if isinstance(c, Gtk.Button) else boutons(c); c = c.get_next_sibling()
+    return R
+boutons(pop)[1].emit("clicked"); tourner(.2); n = len(boutons(pop)); photo(pop, "sous-menu"); boutons(pop)[0].emit("clicked"); tourner(.2); r = len(boutons(pop)); boutons(pop)[1].emit("clicked"); tourner(.2); boutons(pop)[1].emit("clicked"); tourner(.2)
+dire((n, r, fait) == (3, 4, [1]) and not erreurs, "sous-menu : ouvrir, revenir, choisir"); w.destroy()
+a = PP.PremiersPas(); a.register(None); a.activate(); tourner(.4); photo(a.win, "pas-1"); a.suivant(); tourner(.6); photo(a.win, "pas-2"); dire(not erreurs and PP.ETAPES[a.i] == "usage", "premiers pas : apparence Studio, puis votre usage"); a.win.destroy()

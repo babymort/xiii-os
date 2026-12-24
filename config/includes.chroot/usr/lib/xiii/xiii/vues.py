@@ -277,7 +277,7 @@ class PressePapiers:
         else:
             lignes = S.out(["cliphist", "list"]).splitlines()[:60]
         if not lignes:
-            self.liste.append(label("L'historique est vide. Copiez du texte ou une image.", "attenue", "petit", wrap=True)); return
+            self.liste.append(etat_vide("clipboard", "Rien de copié", "Copiez du texte ou une image : vous les retrouverez ici.")); return
         n_img = 0
         for l in lignes:
             ident, _, txt = l.partition("\t")

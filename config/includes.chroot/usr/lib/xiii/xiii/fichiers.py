@@ -717,7 +717,9 @@ class Fichiers(Gtk.Application):
         else: apps.ouvrir_fichier(p)
 
     def menu_fichiers(self, L):
-        try: return self._menu_fichiers(L)
+        try: return grouper(self._menu_fichiers(L), [("app-window", "Ouvrir avec", ("Ouvrir avec ",)), ("send", "Envoyer", ("Envoyer ",)),
+            ("wand-sparkles", "Convertir et modifier", ("Convertir", "Redimensionner", "Agrandir par", "Créer un petit film", "Annoter", "Fusionner", "Résumer", "Compresser", "Lire en vignette")),
+            ("ellipsis", "Plus", ("Copier le chemin", "Ouvrir dans le terminal", "Étiquette"))])
         except Exception as ex:           # le clic droit ne doit jamais rester sans menu : version réduite + journal
             import traceback
             try:
@@ -1110,7 +1112,7 @@ class Fichiers(Gtk.Application):
         h.append(bouton("Vider la corbeille", "trash-2", "fantome", rappel=lambda: self.vider_corbeille())); v.append(h)
         lst = boite(True, 4); v.append(defilant(lst)); lst.get_parent().get_parent().set_vexpand(True)
         L = CB.elements()
-        if not L: lst.append(label("La corbeille est vide.", "attenue"))
+        if not L: lst.append(etat_vide("trash-2", "La corbeille est vide", "Les fichiers supprimés attendent ici avant de disparaître pour de bon."))
         for e in L[:500]:
             r = boite(False, 10, "reglage")
             r.append(gicon_image(apps.icone_fichier(e["fichier"]), 22))

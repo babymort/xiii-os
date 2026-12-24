@@ -46,6 +46,7 @@ open(c, "w").write(t)
 s = "/usr/share/plymouth/themes/xiii/xiii.script"
 if os.path.exists(s):
     r, g, b = d.get("rgb", [0.1, 0.1, 0.1])
+    if .3 * r + .59 * g + .11 * b > .25: r, g, b = .043, .043, .051          # thème clair : l'écran de démarrage reste sombre, son logo est blanc
     x = open(s).read()
     x = re.sub(r"Window\.SetBackgroundTopColor\([^)]*\);", "Window.SetBackgroundTopColor(%.3f, %.3f, %.3f);" % (r, g, b), x)
     x = re.sub(r"Window\.SetBackgroundBottomColor\([^)]*\);", "Window.SetBackgroundBottomColor(%.3f, %.3f, %.3f);" % (r * .7, g * .7, b * .7), x)

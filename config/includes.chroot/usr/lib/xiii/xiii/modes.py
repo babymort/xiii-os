@@ -491,7 +491,7 @@ class VueMode:
             r.append(bouton("En cours…" if en_cours else "Décharger", "download", "pilule", rappel=lambda s=s: B.demarrer(s)))
             self.zone_supports.append(r)
         vider(self.zone_transferts)
-        if not B.transferts: self.zone_transferts.append(label("Aucun transfert pour l'instant.", "attenue"))
+        if not B.transferts: self.zone_transferts.append(etat_vide("arrow-down-up", "Aucun transfert en cours"))
         for t in reversed(B.transferts[-8:]):
             c = boite(True, 6, "w-ligne")
             h = boite(False, 8); h.append(ico({"copie": "copy", "verification": "shield-check", "fini": "circle-check", "erreur": "triangle-alert"}[t["etat"]], 18, "c" if t["etat"] != "erreur" else "d"))
@@ -551,5 +551,5 @@ def arbre(racine):
             bl = Gtk.Button(); bl.add_css_class("plat"); bl.set_child(label(x, "petit", ellipsize=True)); bl.connect("clicked", lambda _b, p=p: S.detacher(["thunar", p])); ligne.append(bl)
             parent_box.append(ligne); parent_box.append(sous)
     ajouter(racine, 0, lst)
-    if lst.get_first_child() is None: lst.append(label("Dossier vide.", "attenue", "petit"))
+    if lst.get_first_child() is None: lst.append(etat_vide("folder-open", "Ce dossier est vide"))
     sc.set_child(lst); return sc

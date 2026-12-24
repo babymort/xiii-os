@@ -103,12 +103,12 @@ class Barre:
         # gauche : météo
         self.b_meteo = Gtk.Button(); self.b_meteo.add_css_class("tb"); self.b_meteo.set_margin_start(6)
         self.b_meteo.connect("clicked", lambda *_: self.basculer("widgets"))
-        self.b_meteo.set_tooltip_text("Widgets")
+        self.b_meteo.set_tooltip_text("Widgets (Super + W)")
         clic_droit(self.b_meteo, lambda: self.parametres("widgets"))
         self.boutons_panneaux["widgets"] = [self.b_meteo]
         # centre : Démarrer, recherche, applications
         self.groupe = boite(False, 2)
-        self.b_start = Gtk.Button(); self.b_start.add_css_class("tb"); self.b_start.set_tooltip_text("Démarrer")
+        self.b_start = Gtk.Button(); self.b_start.add_css_class("tb"); self.b_start.set_tooltip_text("Démarrer (Super)")
         logo = vignette("/usr/share/xiii/logos/xiii-orange.png", 27, 22, couvrir=False, echelle=1)
         logo.set_halign(Gtk.Align.CENTER); logo.set_valign(Gtk.Align.CENTER); self.b_start.set_child(logo)
         self.b_start.connect("clicked", lambda *_: self.basculer("demarrer"))
@@ -120,7 +120,7 @@ class Barre:
             None, ("settings", "Paramètres", lambda: self.parametres("accueil")), ("folder", "Explorateur de fichiers", lambda: S.detacher("thunar")),
             None, ("log-out", "Se déconnecter", lambda: S.detacher("labwc --exit")), ("power", "Éteindre", lambda: S.detacher("systemctl poweroff"))]))
         self.boutons_panneaux["demarrer"] = [self.b_start]
-        self.b_cherche = Gtk.Button(); self.b_cherche.add_css_class("tb"); self.b_cherche.set_tooltip_text("Rechercher")
+        self.b_cherche = Gtk.Button(); self.b_cherche.add_css_class("tb"); self.b_cherche.set_tooltip_text("Rechercher (Super + S)")
         self.b_cherche.set_child(ico("search", 20)); self.b_cherche.connect("clicked", lambda *_: self.basculer("demarrer-recherche"))
         self.b_vue = Gtk.Button(); self.b_vue.add_css_class("tb"); self.b_vue.set_tooltip_text("Vue des tâches (Super + Tab)")
         self.b_vue.set_child(ico("layout-dashboard", 19)); self.b_vue.connect("clicked", lambda *_: self.basculer("vue"))
@@ -138,7 +138,7 @@ class Barre:
         hv.append(self.l_heure); hv.append(self.l_date); self.b_heure.set_child(hv)
         self.b_heure.connect("clicked", lambda *_: self.basculer("volet"))
         clic_droit(self.b_heure, lambda: self.parametres("heure"))
-        self.b_cloche = Gtk.Button(); self.b_cloche.add_css_class("tb"); self.b_cloche.set_tooltip_text("Notifications")
+        self.b_cloche = Gtk.Button(); self.b_cloche.add_css_class("tb"); self.b_cloche.set_tooltip_text("Notifications (Super + N)")
         ov = Gtk.Overlay(); ov.set_child(ico("bell", 19))
         self.badge = label("", "badge", xalign=0.5); self.badge.set_halign(Gtk.Align.END); self.badge.set_valign(Gtk.Align.START)
         self.badge.set_visible(False); ov.add_overlay(self.badge); self.b_cloche.set_child(ov)

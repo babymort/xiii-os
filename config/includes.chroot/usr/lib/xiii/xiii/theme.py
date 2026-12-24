@@ -535,6 +535,7 @@ calendar > grid > label.other-month {{ color: alpha({p['texte']},0.5); }}
 tooltip {{ background: {p['panneau_plein']}; border: 1px solid alpha({p['accent']},0.4); border-radius: 6px; color: {p['texte']}; }}
 tooltip label {{ color: {p['texte']}; }}
 """ + ('''
+.etat-vide { min-width: 64px; min-height: 64px; border-radius: 999px; background: alpha(currentColor, .06); }
 @keyframes xiii-ouvrir { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 window.background:not(.xiii-surface):not(.veille) > * { animation: xiii-ouvrir 190ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 popover > contents { animation: xiii-ouvrir 140ms ease-out; }
@@ -754,7 +755,23 @@ button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
-""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p)
+""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p) + css_densite(p)
+
+def unifier(css, p):
+    """Une seule famille de titres et une seule à chasse fixe dans toutes les applications, celles du thème ; rien sous 11 px."""
+    css = re.sub(r"""["']IBM Plex Mono["']""", '"%s"' % p["mono"], css)
+    if p.get("studio"): css = re.sub(r"""["']Space Grotesk["']""", '"%s"' % p["police"], css)
+    return re.sub(r"font-size: *(?:[0-9]|10)(?:\.\d+)?px", "font-size: 11px", css)
+
+def css_densite(p):
+    """Paramètres › Espacement : compact pour un petit écran, aéré pour le tactile. En normal, rien ne change."""
+    if p["densite"] == 1: return ""
+    h, x, l = (28, 3, 8) if p["densite"] < 1 else (44, 11, 18)
+    return f"""
+button.pilule, button.fantome, dropdown > button, entry, spinbutton {{ min-height: {h}px; padding-top: {x // 3}px; padding-bottom: {x // 3}px; }}
+button.ligne, .ligne-tab, button.nav-item, .volet .onglet {{ padding-top: {x}px; padding-bottom: {x}px; }}
+.carte, .studio-carte {{ padding: {l}px {l + 4}px; }}
+"""
 
 def css_studio_parametres(p):
     """Paramètres en Studio, façon Réglages : réglages groupés en cartes à lignes séparées, sélection en encre."""
@@ -1109,13 +1126,17 @@ selection-foreground={h(p['sur_accent'])}
     if p.get("studio"):          # Studio : barre de titre fondue dans la fenêtre, encre au lieu du citron, ombre large et douce
         titre_fond = p["carte"]; bw = {"aucune": 0, "marquee": 2}.get(cfg.get("fen_bordure"), 1)
         sa = {"aucune": 0, "legere": 12, "marquee": 36}.get(cfg.get("fen_ombres"), 28); si = {"aucune": 0, "legere": 6, "marquee": 18}.get(cfg.get("fen_ombres"), 14)
+    titre_actif = titre_fond          # projet actif : sa couleur teinte la barre de titre et le bord de la fenêtre active
+    if cfg.get("fen_projet", True) and cfg.get("projet_actif"):
+        from .projets import couleur
+        cp = couleur(cfg["projet_actif"], cfg); titre_actif = melange(titre_fond, cp, .16 if p["clair"] else .24); bord_actif = cp if bw else bord_actif
     E = p["texte"] if p.get("studio") else A; SE = p["fond"] if p.get("studio") else p["sur_accent"]
     if imit:
         IMIT.ecrire_theme_labwc(imit, p, _ecrire)
         _ecrire(f"{conf}/labwc/themerc-override", "# Façon %s : tout est dans ~/.local/share/themes\n" % IMIT.NOMS[imit])
     else: _ecrire(f"{conf}/labwc/themerc-override", f"""window.active.border.color: {bord_actif}
 window.inactive.border.color: {bord}
-window.active.title.bg.color: {titre_fond}
+window.active.title.bg.color: {titre_actif}
 window.inactive.title.bg.color: {titre_fond}
 window.active.label.text.color: {p['texte'] if p.get('studio') else p['accent_texte']}
 window.inactive.label.text.color: {att}

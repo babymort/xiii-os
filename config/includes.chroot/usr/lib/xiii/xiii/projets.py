@@ -10,6 +10,13 @@ SOUS = ["01_Rushes", "02_Son", "03_Documents", "04_Graphismes", "05_Montage", "0
 def nettoyer(nom):
     return re.sub(r'[\\/:*?"<>|]', "-", nom or "").strip(" .")           # « .. » mènerait hors du dossier des projets
 
+COULEURS = [("Bleu", "#4c7ef3"), ("Vert", "#2f9e5b"), ("Orange", "#e08a2e"), ("Rouge", "#d9534f"), ("Violet", "#8b5cf6"), ("Rose", "#d9549a"), ("Turquoise", "#1f9aa8"), ("Gris", "#8a8a92")]
+
+def couleur(nom, cfg=None):
+    """Couleur du projet : celle choisie, sinon toujours la même pour un même nom."""
+    import zlib
+    return ((cfg or config.charger()).get("couleurs_projets") or {}).get(nom) or COULEURS[zlib.crc32((nom or "").encode()) % 7][1]
+
 def liste():
     return sorted(d for d in os.listdir(BASE) if os.path.isdir(os.path.join(BASE, d))) if os.path.isdir(BASE) else []
 

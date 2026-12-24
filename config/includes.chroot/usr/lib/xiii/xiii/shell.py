@@ -362,12 +362,12 @@ class Shell(Barre, Haut, Services, Gtk.Application):
 
     def fondu(self, w, duree=140):
         """Ouverture des panneaux en fondu (comme les panneaux de la suite) ; désactivée par « Animations »."""
-        t0 = GLib.get_monotonic_time()
-        def pas(*_):
-            k = min(1, (GLib.get_monotonic_time() - t0) / (duree * 1000))
+        t0 = []
+        def pas(_w, h):                       # au rythme de l'écran : une image par rafraîchissement, à 60 comme à 144 Hz
+            t0 or t0.append(h.get_frame_time()); k = min(1, (h.get_frame_time() - t0[0]) / (duree * 1000))
             w.set_opacity(1 - (1 - k) ** 3)
             return k < 1
-        GLib.timeout_add(16, pas)
+        w.add_tick_callback(pas)
 
     def fermer(self, garder_voile=False):
         for v in ("vue_taches", "dispositions"):
@@ -441,8 +441,9 @@ class Shell(Barre, Haut, Services, Gtk.Application):
         if cfg.get("premiers_pas_fait") and not ancien.get("premiers_pas_fait") and not cfg.get("visite_faite"):
             GLib.timeout_add_seconds(1, lambda: (self.visite(), False)[1])
         if ancien.get("projet_actif") != cfg.get("projet_actif") and hasattr(self, "b_projet"):
-            pj = boite(False, 6); pj.append(ico("folder-kanban", 14, "c"))
+            pj = boite(False, 6); pj.append(self.puce_projet())
             pj.append(label(cfg.get("projet_actif") or "Choisir un projet", "accent" if cfg.get("projet_actif") else "attenue", "petit", "gras")); self.b_projet.set_child(pj)
+        if cfg.get("fen_projet", True) and any(ancien.get(k) != cfg.get(k) for k in ("projet_actif", "couleurs_projets")): S.en_fond(lambda: theme.appliquer_systeme(cfg), lambda _r: theme.reconfigurer_labwc())
         # icônes teintées : reconstruire
         self.construire_haut(); self.demarrer_timecode()
         if not self.imit(): self.b_cherche.set_child(ico("search", 20)); self.b_vue.set_child(ico("layout-dashboard", 19))

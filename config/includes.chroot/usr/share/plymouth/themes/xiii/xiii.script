@@ -1,26 +1,46 @@
-# OS XIII — logo cuivre qui respire + anneau de chargement qui tourne
-Window.SetBackgroundTopColor(0.10, 0.10, 0.10);
-Window.SetBackgroundBottomColor(0.06, 0.06, 0.06);
+# OS XIII — démarrage et arrêt : fond presque noir, logo blanc, un trait fin qui avance. Le texte change selon ce que fait l'ordinateur.
+Window.SetBackgroundTopColor(0.043, 0.043, 0.051);
+Window.SetBackgroundBottomColor(0.043, 0.043, 0.051);
 cx = Window.GetWidth() / 2; cy = Window.GetHeight() / 2;
-halo = Sprite(Image("halo.png"));
-halo.SetX(cx - halo.GetImage().GetWidth() / 2); halo.SetY(cy - halo.GetImage().GetHeight() / 2 - 40); halo.SetZ(1);
-logo = Sprite(Image("logo.png"));
-logo.SetX(cx - logo.GetImage().GetWidth() / 2); logo.SetY(cy - logo.GetImage().GetHeight() / 2 - 40); logo.SetZ(2);
-anneau_img = Image("anneau.png");
-anneau = Sprite(anneau_img); anneau.SetZ(3);
-anneau.SetX(cx - anneau_img.GetWidth() / 2); anneau.SetY(cy + 110);
-t = 0;
-fun refresh_callback () {
+logo_img = Image("logo.png"); logo = Sprite(logo_img); logo.SetZ(2); logo.SetOpacity(0);
+logo.SetX(cx - logo_img.GetWidth() / 2); logo.SetY(cy - logo_img.GetHeight() / 2 - 40);
+trait_img = Image("trait.png"); large = 180;
+rail = Sprite(trait_img.Scale(large, 2)); rail.SetX(cx - large / 2); rail.SetY(cy + 110); rail.SetZ(2); rail.SetOpacity(0);
+trait = Sprite(); trait.SetX(cx - large / 2); trait.SetY(cy + 110); trait.SetZ(3);
+msg = Sprite(); msg.SetZ(3); champ = Sprite(); champ.SetZ(3);
+fun ecrire (sprite, texte, y) {
+  img = Image.Text(texte, 0.60, 0.60, 0.62);
+  sprite.SetImage(img); sprite.SetX(cx - img.GetWidth() / 2); sprite.SetY(y);
+}
+mode = Plymouth.GetMode();
+arret = (mode == "shutdown") || (mode == "reboot");
+if (mode == "shutdown") ecrire(msg, "Arrêt en cours", cy + 140);
+if (mode == "reboot") ecrire(msg, "Redémarrage", cy + 140);
+if (mode == "updates" || mode == "system-upgrade") ecrire(msg, "Mise à jour, n'éteignez pas l'ordinateur", cy + 140);
+t = 0; vise = 0; fait = 0;
+fun progres (duree, part) { if (part > vise) vise = part; }
+Plymouth.SetBootProgressFunction(progres);
+fun mise_a_jour (pct) { vise = pct / 100; }
+Plymouth.SetSystemUpdateFunction(mise_a_jour);
+fun image () {
   t++;
-  a = 0.55 + 0.45 * Math.Sin(t / 18);
-  halo.SetOpacity(a * 0.8);
-  logo.SetOpacity(0.75 + 0.25 * a);
-  anneau.SetImage(anneau_img.Rotate(t * 0.105));
+  o = t / 20; if (o > 1) o = 1;
+  if (arret) { logo.SetOpacity(1 - 0.6 * o); }
+  else {
+    logo.SetOpacity(o); rail.SetOpacity(0.14 * o);
+    fait = fait + (vise - fait) * 0.06; l = Math.Int(large * fait);
+    if (l > 0) { trait.SetImage(trait_img.Scale(l, 2)); trait.SetOpacity(o); }
+  }
 }
-Plymouth.SetRefreshFunction(refresh_callback);
-msg = Sprite(); msg.SetZ(3);
-fun message_callback (text) {
-  img = Image.Text(text, 0.6, 0.57, 0.54);
-  msg.SetImage(img); msg.SetX(cx - img.GetWidth() / 2); msg.SetY(cy + 175);
+Plymouth.SetRefreshFunction(image);
+fun message (texte) { ecrire(msg, texte, cy + 140); }
+Plymouth.SetMessageFunction(message);
+# disque chiffré : la question, puis un point par caractère
+fun mot_de_passe (question, n) {
+  points = ""; for (i = 0; i < n; i++) points = points + "• ";
+  if (n == 0) points = " ";
+  ecrire(msg, question, cy + 140); ecrire(champ, points, cy + 165);
 }
-Plymouth.SetMessageFunction(message_callback);
+Plymouth.SetDisplayPasswordFunction(mot_de_passe);
+fun normal () { ecrire(msg, " ", cy + 140); ecrire(champ, " ", cy + 165); }
+Plymouth.SetDisplayNormalFunction(normal);
