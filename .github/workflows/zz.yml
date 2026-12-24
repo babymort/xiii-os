@@ -3,7 +3,7 @@ name: Vérification ZZ (fin de saison)
 on:
   push:
     branches: [beta]
-    paths: ['tests/zz.sh', 'tests/zz-ecrans.sh', 'tests/gustave.py', 'tests/banc_gustave.py', 'tests/atelier.py', 'tests/audit.py', 'tests/alttab.py', 'tests/noms.py', '.github/workflows/zz.yml', 'config/includes.chroot/usr/lib/xiii/**']
+    paths: ['tests/zz.sh', 'tests/zz-ecrans.sh', 'tests/gustave.py', 'tests/epreuve_gustave.py', 'tests/atelier.py', 'tests/audit.py', 'tests/alttab.py', 'tests/noms.py', '.github/workflows/zz.yml', 'config/includes.chroot/usr/lib/xiii/**']
   workflow_dispatch:
 permissions:
   contents: write

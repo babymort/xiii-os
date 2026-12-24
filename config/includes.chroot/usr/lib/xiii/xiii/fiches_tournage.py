@@ -82,6 +82,11 @@ FICHES = [
 - Trépied dès que le plan est fixe. À la main : coudes au corps, courroie tendue, plans larges plutôt que serrés.
 - Au stabilisateur : genoux souples, marche talon puis pointe, focale de 35 mm ou moins, stabilisation du capteur en douceur ou coupée.
 - Filme 5 secondes de plus au début et à la fin de chaque plan."""),
+(r"(?:24|25|30|50).*(?:24|25|30|50) ?(?:i/s|images|fps|p\b)|quelle cadence|(?:quelle|bonne) frequence d'images|cadence .*(?:tele|cinema|web|youtube)", """**24, 25 ou 50 images par seconde ?**
+- **25** : la télévision et le web en Europe, et aucun souci avec les éclairages à 50 Hz. C'est le choix par défaut en France.
+- **24** : le cinéma en salle, ou si la production le demande.
+- **50** : le sport, le direct, et tout ce que tu veux ralentir deux fois.
+- L'important : la même cadence sur toutes les caméras et dans le montage."""),
 (r"ralenti|slow ?motion", """**Un beau ralenti :**
 - Filme en 50 i/s pour ralentir deux fois dans un film en 25, en 100 i/s pour quatre fois.
 - L'obturateur suit : 1/100 en 50 i/s, 1/200 en 100 i/s. Il faut donc deux à quatre fois plus de lumière.

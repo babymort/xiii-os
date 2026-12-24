@@ -82,6 +82,16 @@ def o_remettre(paires):
         if os.path.isdir(d) and not os.listdir(d): os.rmdir(d)
     return "%d remis en place" % len(T) if T else "Erreur : ces fichiers ont bougé depuis"
 
+def o_recuperer(chemins):
+    """Sort de la corbeille ce qu'on vient d'y mettre."""
+    from urllib.parse import unquote
+    C = os.path.join(GLib.get_user_data_dir(), "Trash"); n = 0; I = sorted(glob.glob(glob.escape(C) + "/info/*.trashinfo"), key=os.path.getmtime, reverse=True)
+    for c in chemins:
+        for i in I:
+            m = re.search(r"^Path=(.+)$", open(i, errors="replace").read(), re.M); f = os.path.join(C, "files", os.path.basename(i)[:-10])
+            if m and unquote(m.group(1)) == c and os.path.exists(f) and not os.path.exists(c): os.makedirs(os.path.dirname(c), exist_ok=True); shutil.move(f, c); os.remove(i); n += 1; break
+    return "%d récupéré" % n if n == len(chemins) else "Erreur : je n'ai retrouvé que %d fichiers sur %d dans la corbeille" % (n, len(chemins)) if n else "Erreur : je ne le retrouve pas dans la corbeille"
+
 def o_creer_dossier(dossier):
     d = chemin(dossier)
     if "/" in dossier and not os.path.isdir(os.path.dirname(d)): d = os.path.join(existant(os.path.dirname(dossier), True), os.path.basename(d))
@@ -317,7 +327,7 @@ OUTILS = [
     ("executer_commande", "Lance une commande bash quand aucun autre outil ne convient.", P_("commande", commande="string"), "chaque", o_commande),
 ]
 PAR_NOM = {o[0]: o for o in OUTILS}
-CACHES = [("remettre", "Défait un déplacement.", P_("paires"), False, o_remettre)]        # réservé au majordome, jamais proposé à un modèle
+CACHES = [("remettre", "Défait un déplacement.", P_("paires"), False, o_remettre), ("recuperer", "Sort de la corbeille.", P_("chemins"), False, o_recuperer)]        # réservé au majordome, jamais proposé à un modèle
 
 def apercu_renommage(a):
     try: ap = o_renommer(**a).split("\n")
@@ -334,7 +344,7 @@ def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
     return {"ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
-            "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place",
+            "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),

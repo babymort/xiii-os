@@ -1,0 +1,472 @@
+# OS XIII — Paramètres : jeux, IA et GUSTAVE, Suite XIII, NDI, acquisition, projet, météo.
+# Application développée par Matthieu Lamotte.
+from .parametres_commun import *
+
+class PagesSuite:
+    def p_jeux(self, c, cle):
+        from . import jeux
+        self.bloc_console(c)
+        vp, ram, vk = jeux.vieux_pc()
+        h = boite(False, 16, "hero"); h.append(ico("gamepad-2", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
+        v.append(label("Steam + Proton", "hero-grand"))
+        v.append(label(("Steam installé" + (" · Proton activé pour tous les jeux" if jeux.proton_actif() else " · Proton pas encore activé")) if jeux.steam_installe() else "Steam non installé", "attenue"))
+        h.append(v)
+        h.append(bouton("Lancer Steam", None, "pilule", rappel=lambda: S.detacher("steam"))); c.append(h)
+        c.append(groupe_titre("Proton (jeux Windows)"))
+        def proton():
+            ok, m = jeux.activer_proton(); self.toast(m); self.aller("jeux", False)
+        c.append(reglage("zap", "Proton pour tous les jeux Windows", "Proton Experimental par défaut (Steam doit être fermé ; à faire après la première connexion)",
+                         droite=label("Activé ✓", "accent") if jeux.proton_actif() else bouton("Activer", None, "pilule", rappel=proton)))
+        c.append(groupe_titre("Mode console"))
+        c.append(reglage("monitor-play" if os.path.exists(theme.LUCIDE + "/monitor-play.svg") else "monitor", "Steam en plein écran (Big Picture)", "Pour jouer à la manette sur la télé",
+                         droite=bouton("Lancer", None, "fantome", rappel=lambda: S.detacher(["steam", "-gamepadui"]))))
+        c.append(reglage("gamepad-2", "Lancer le mode console avec le profil Jeu", "", droite=interrupteur(self.cfg.get("jeu_console", False), lambda on: self.regler(jeu_console=on))))
+        c.append(reglage("clapperboard", "Profil Jeu", "Performances max, silence, pas de veille", clic=lambda: self.aller("profils")))
+        c.append(groupe_titre("Performances"))
+        c.append(reglage("gauge", "GameMode", "Optimise le processeur pendant le jeu (automatique avec Steam : gamemoderun %command%)",
+                         droite=label("Installé ✓" if jeux.gamemode_ok() else "Absent", "accent" if jeux.gamemode_ok() else "attenue")))
+        c.append(reglage("activity", "Compteur d'images (MangoHud)", "IPS, températures, mémoire — appliqué à la prochaine connexion",
+                         droite=interrupteur(self.cfg.get("mangohud", False), lambda on: (self.regler(mangohud=on), jeux.mangohud(on, self.cfg.get("jeu_30ips"))))))
+        c.append(reglage("timer", "Limiter à 30 images/s", "Plus stable et plus frais sur un vieux PC",
+                         droite=interrupteur(self.cfg.get("jeu_30ips", False), lambda on: (self.regler(jeu_30ips=on, mangohud=True if on else self.cfg.get("mangohud")), jeux.mangohud(True if on else self.cfg.get("mangohud"), on)))))
+        if vp:
+            c.append(info("Profil vieux PC : %.1f Go de mémoire%s. Conseils : limiter à 30 i/s, jouer en 720p, préférer Proton 8 si un jeu plante au lancement (Propriétés du jeu › Compatibilité)."
+                          % (ram, "" if vk else ", pas de Vulkan (jeux Windows en mode compatibilité, plus lent)")))
+        c.append(info("Les jeux protégés par certains anti-triche (Valorant, Fortnite…) ne fonctionnent pas sous Linux. Vérifiez la compatibilité d'un jeu sur protondb.com."))
+
+    def p_claude(self, c, cle):
+        from . import claude as CL, gustave as G
+        demo = S.DEMO
+        e = G.lire_etat()
+        c.append(reglage("sparkles", "GUSTAVE", ("Prêt : " + e.get("nom", "")) if e.get("etape") == "pret" else "IA locale qui agit sur ce PC, dans le volet IA (Super + J)", clic=lambda: self.aller("gustave")))
+        c.append(reglage("code-xml", "Assistants pour le code", "GUSTAVE, Claude, ChatGPT, Gemini ou OpenJarvis dans l'Atelier de code", clic=lambda: self.aller("iacode")))
+        c.append(groupe_titre("Claude"))
+        vd = "5.11492.5" if demo else CL.version_paquet("claude-desktop")
+        vc = "2.1.311" if demo else (CL.version_code() if CL.code_installe() else None)
+        h = boite(False, 16, "hero"); h.append(gicon_image(Gio.ThemedIcon.new("claude-desktop"), 48) if (vd or demo) else ico("sparkles", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
+        v.append(label("Claude", "hero-grand"))
+        v.append(label(" · ".join(x for x in (("Claude Desktop " + vd) if vd else "Claude Desktop non installé", ("Claude Code " + vc) if vc else "Claude Code non installé") if x), "attenue"))
+        h.append(v)
+        if vd: h.append(bouton("Ouvrir Claude", None, "pilule", rappel=lambda: CL.ouvrir()))
+        else:
+            def installer():
+                S.en_fond(lambda: subprocess.run(["pkexec", "sh", "-c", "apt-get update && apt-get install -y --no-install-recommends claude-desktop claude-code " + ("qemu-system-x86 ovmf virtiofsd" if os.uname().machine == "x86_64" else "")]).returncode,
+                          lambda r: (self.toast("Claude installé" if r == 0 else "Installation impossible (connexion Internet ?)"), self.aller("claude", False)))
+                self.toast("Installation de Claude…")
+            h.append(bouton("Installer", None, "pilule", rappel=installer))
+        c.append(h)
+
+        c.append(groupe_titre("Outils XIII dans les IA"))
+        c.append(reglage("plug", "Brancher les outils XIII à toutes les IA installées", "Claude Desktop, Claude Code, Gemini CLI, Codex (ChatGPT) : PC, projet, Suite XIII, Design XIII",
+                         droite=bouton("Brancher", None, "fantome", rappel=lambda: S.en_fond(lambda: __import__("xiii.ia_liens", fromlist=["x"]).resume(__import__("xiii.ia_liens", fromlist=["x"]).brancher()), lambda r: self.toast(str(r))))))
+        c.append(groupe_titre("Claude Desktop"))
+        c.append(reglage("message-square", "Nouvelle conversation", "Discuter, joindre des fichiers, créer des documents — raccourci Super+C",
+                         clic=lambda: CL.ouvrir("claude://claude.ai/new?surface=chat&source=desktop_action")))
+        c.append(reglage("code-xml", "Nouvelle session Claude Code dans l'app", "Sessions en parallèle, revue des modifications, terminal et aperçu intégrés",
+                         clic=lambda: CL.ouvrir("claude://code/new?source=desktop_action")))
+        c.append(reglage("bot", "Cowork", "Confiez une tâche longue : Claude travaille dans une machine virtuelle sécurisée", clic=lambda: CL.ouvrir()))
+
+        c.append(groupe_titre("Claude Code"))
+        pj = self.cfg.get("projet_actif")
+        c.append(reglage("square-terminal", "Ouvrir Claude Code" + (" dans « %s »" % pj if pj else ""),
+                         ("Dans le dossier du projet XIII actif" if pj else "Dans votre dossier personnel") + " — raccourci Super+Maj+C", clic=lambda: CL.code_dans()))
+        def dossier():
+            d = Gtk.FileDialog(title="Ouvrir Claude Code dans…")
+            d.select_folder(self.win, None, lambda dlg, res: (lambda f: f and CL.code_dans(f.get_path()))(self._fichier_ou_rien(dlg.select_folder_finish, res)))
+        c.append(reglage("folder-open", "Ouvrir Claude Code dans un dossier…", "Aussi en clic droit sur un dossier dans Fichiers", clic=dossier))
+        c.append(reglage("user-round-key", "Compte", "Connecté" if (demo or CL.connecte_code()) else "La connexion est proposée au premier lancement (abonnement Pro ou Max, ou clé API)",
+                         droite=label("✓", "accent") if (demo or CL.connecte_code()) else None))
+
+        c.append(groupe_titre("Relier OS XIII à Claude"))
+        c.append(info("Claude peut alors voir l'état de l'ordinateur et votre écran, lire le projet XIII actif et les fichiers de la Suite XIII (fiche projet, conducteur, plan de travail), "
+                      "appliquer un profil de travail, changer le thème, ouvrir une application, un dossier ou une page des Paramètres, et vous envoyer une notification. "
+                      "Claude demande votre accord avant chaque action."))
+        c.append(reglage("plug-zap", "Dans Claude Desktop", "Pris en compte au prochain lancement de Claude",
+                         droite=interrupteur(demo or CL.mcp_desktop(), lambda on: (CL.regler_mcp_desktop(on), self.toast("Relancez Claude pour appliquer")))))
+        def code_mcp(on):
+            S.en_fond(CL.regler_mcp_code, lambda ok: self.toast(("OS XIII relié à Claude Code" if on else "Lien retiré") if ok else "Claude Code est absent"), on)
+        c.append(reglage("plug", "Dans Claude Code", "Outils « os-xiii » disponibles dans toutes vos sessions",
+                         droite=interrupteur(demo or CL.mcp_code(), code_mcp)))
+
+        c.append(groupe_titre("Cowork sur ce PC"))
+        conds = [(t, True, a) for t, _, a in CL.cowork()] if demo else CL.cowork()
+        for t, ok, conseil in conds:
+            c.append(reglage("circle-check" if ok else "circle-x", t, None if ok else conseil, droite=label("OK" if ok else "À régler", "accent" if ok else "attenue")))
+        if not all(ok for _, ok, _ in conds[2:]):
+            c.append(reglage("wrench", "Réparer Cowork", "Active la virtualisation et installe QEMU (mot de passe administrateur)",
+                             droite=bouton("Réparer", None, "pilule", rappel=lambda: S.en_fond(CL.reparer_cowork, lambda ok: (self.toast("Fermez puis rouvrez la session" if ok else "Réparation annulée"), self.aller("claude", False))))))
+
+        c.append(groupe_titre("Mises à jour"))
+        c.append(reglage("refresh-cw", "Claude se met à jour avec OS XIII", "Dépôts officiels d'Anthropic (canal stable), comme le reste du système", clic=lambda: self.aller("maj")))
+        c.append(info("Pas encore dans la version Linux de Claude : le contrôle de l'écran (Computer Use) et la dictée vocale. "
+                      "La capture d'écran d'OS XIII permet déjà à Claude de voir ce qui est affiché."))
+
+    def _fichier_ou_rien(self, fin, res):
+        try: return fin(res)
+        except GLib.Error: return None
+
+    def p_gustave(self, c, cle):
+        """GUSTAVE : état du moteur local, matériel vu, palier (automatique ou choisi), test."""
+        from . import gustave as G
+        h = boite(False, 16, "hero"); h.append(ico("sparkles", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("GUSTAVE", "hero-grand"))
+        l_etat = label("", "attenue", wrap=True); v.append(l_etat); h.append(v); c.append(h)
+        pb = Gtk.ProgressBar(show_text=True, visible=False, margin_top=4); c.append(pb)
+        c.append(info("GUSTAVE tourne sur ce PC : rien ne part sur Internet, sauf si vous choisissez un modèle en ligne dans le chat. Au premier démarrage, l'OS télécharge le moteur (llama.cpp) et un modèle "
+                      "adapté à la machine, une seule fois, puis le branche à l'Atelier de code et au chat. Rien à installer."))
+        m = G.materiel(); auto = G.PAR_CLE[G.choisir(m)]
+        vu = "%.0f Go de mémoire%s%s" % (m["ram"], ", carte graphique %s (%.0f Go)" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée",
+                                         "" if m["avx2"] else ", processeur sans AVX2")
+        c.append(reglage("cpu", "Ce PC", vu))
+        r = G.reglage()
+        def choisir(k):
+            G.regler(palier=k, cerveau="local"); p = G.PAR_CLE.get(k)
+            self.toast("%s demande %d Go de mémoire : ce PC en a %.0f, GUSTAVE garde un modèle plus léger" % (p[1], p[5], m["ram"]) if p and not G.tient(p, m)
+                       else "%s : GUSTAVE change de modèle%s" % (p[1] if p else "Automatique", " après le téléchargement, l'actuel répond en attendant" if p and not os.path.exists(G.modele_local(p)) else ""))
+        def nom_palier(p):
+            return "%s · %s%s" % (p[1], G.go(p[4]), " (demande %d Go de mémoire)" % p[5] if not G.tient(p, m) else " (lent ici)" if G.lent(p, m) else "")
+        c.append(reglage("brain", "Modèle", "Automatique ici : %s (%s). Le changement se fait tout de suite, sans redémarrer." % (auto[1], G.go(auto[4])),
+                         droite=deroulant([("auto", "Automatique")] + [(p[0], nom_palier(p)) for p in G.PALIERS[1:]], r.get("palier", "auto"), choisir, 280)))
+        from . import images as IM
+        c.append(reglage("image", "Images", "« Dessine-moi… » dans le chat. Automatique ici : %s. Téléchargé à la première image." % IM.MODELES[IM.choisir()][0],
+                         droite=deroulant([("auto", "Automatique")] + [(k, "%s · %s" % (v[0], G.go(v[2]))) for k, v in IM.MODELES.items()], r.get("images", "auto"),
+                                          lambda k: (G.regler(images=k), self.toast("Images : " + (IM.MODELES[k][0] if k in IM.MODELES else "automatique"))), 280)))
+        def tester():
+            self.toast("Question posée à GUSTAVE…")
+            S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
+        c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
+        c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s (modèle « gustave », sans clé)" % G.API))
+        def maj():
+            if not l_etat.get_mapped() and l_etat.get_root() is None: return False
+            e = G.lire_etat(); et = e.get("etape", ""); txt = G.message_etat()
+            l_etat.set_text(txt)
+            enc = et in ("moteur", "modele") and e.get("total")
+            pb.set_visible(bool(enc))
+            if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
+            return True
+        maj(); GLib.timeout_add_seconds(2, maj)
+
+    def p_iacode(self, c, cle):
+        """Clés des assistants pour l'atelier de code (mode Création) ; OpenJarvis en local à défaut."""
+        from . import ia_code as IC
+        r = IC.reglages()
+        h = boite(False, 16, "hero"); h.append(ico("code-xml", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Assistants pour le code", "hero-grand"))
+        pr = IC.prets(r)
+        v.append(label(("Prêts : " + ", ".join(IC.NOMS[k] for k in pr)) if pr else "Aucun assistant prêt : ajoutez une clé ou installez OpenJarvis", "attenue")); h.append(v); c.append(h)
+        c.append(info("Une clé donne à GUSTAVE un modèle en ligne bien plus capable que ceux qui tiennent sur ce PC, dans le chat et dans l'atelier de code. Vous le choisissez en bas de la conversation. "
+                      "Les clés restent sur ce PC, lisibles par vous seul. Sans clé, GUSTAVE répond en local, sans Internet."))
+        c.append(reglage("sparkles", "Assistant par défaut", None, droite=deroulant([(k, n) for k, n, _m in IC.FOURNISSEURS], r["fournisseur"],
+                                                                                     lambda k: (r.update(fournisseur=k), IC.sauver(r), self.toast("Assistant par défaut : " + IC.NOMS[k])), 220)))
+        liens = {"claude": "https://console.anthropic.com/settings/keys", "chatgpt": "https://platform.openai.com/api-keys", "gemini": "https://aistudio.google.com/apikey"}
+        for k, n, m in IC.FOURNISSEURS[1:4]:
+            c.append(groupe_titre(n))
+            r_ = boite(False, 8, "reglage")
+            e = Gtk.PasswordEntry(show_peek_icon=True, hexpand=True, text=r["cles"].get(k, "")); e.set_property("placeholder-text", "Clé d'API %s" % n)
+            e.update_property([Gtk.AccessibleProperty.LABEL], ["Clé d'API %s" % n])
+            em = Gtk.Entry(text=r["modeles"].get(k, ""), placeholder_text=m); em.set_size_request(200, -1); em.update_property([Gtk.AccessibleProperty.LABEL], ["Modèle %s" % n])
+            def garder(_w=None, k=k, e=e, em=em):
+                r["cles"][k] = e.get_text().strip(); r["modeles"][k] = em.get_text().strip(); IC.sauver(r); self.toast("%s enregistré" % IC.NOMS[k])
+            e.connect("activate", garder); em.connect("activate", garder)
+            r_.append(e); r_.append(em); r_.append(bouton("Enregistrer", None, "pilule", rappel=garder)); c.append(r_)
+            def tester(k=k):
+                self.toast("Test de %s…" % IC.NOMS[k])
+                S.en_fond(lambda: IC.demander(k, "Réponds en un mot.", "Dis « prêt »."), lambda x: self.toast(("%s répond : %s" % (IC.NOMS[k], x.strip()[:40])) if isinstance(x, str) else "%s : %s" % (IC.NOMS[k], x)))
+            c.append(reglage("key-round", "Obtenir une clé", "Gratuite avec des limites, sans carte bancaire ; à éviter pour des données sensibles" if k == "gemini" else "Sur le site de %s (facturation à l'usage, séparée de l'abonnement)" % n,
+                             droite=self._deux(bouton("Tester", None, "fantome", rappel=tester), bouton("Ouvrir le site", None, "fantome", rappel=lambda u=liens[k]: S.detacher(["xdg-open", u])))))
+        c.append(groupe_titre("OpenJarvis (sur ce PC)"))
+        if IC.openjarvis_installe():
+            eu = Gtk.Entry(text=r["openjarvis_url"], hexpand=True); eu.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse du serveur OpenJarvis"])
+            eu.connect("activate", lambda w: (r.update(openjarvis_url=w.get_text().strip()), IC.sauver(r), self.toast("Adresse enregistrée")))
+            r_ = boite(False, 8, "reglage"); r_.append(label("Serveur", "reglage-titre")); r_.append(eu); c.append(r_)
+            c.append(reglage("play", "Démarrer le serveur OpenJarvis", "« jarvis serve » : l'atelier s'y connecte comme à ChatGPT, sans Internet",
+                             droite=bouton("Démarrer", None, "fantome", rappel=lambda: S.detacher(["sh", "-c", 'export PATH="$HOME/.local/bin:$PATH"; exec jarvis serve']))))
+        else:
+            c.append(reglage("download", "Installer OpenJarvis", "Assistant local et libre (Ollama), sans compte ni envoi de données : volet IA › OpenJarvis › Installer", clic=lambda: S.detacher(["xiii-ia"])))
+
+    def _deux(self, a, b):
+        x = boite(False, 6); x.append(a); x.append(b); return x
+
+    def p_suite(self, c, cle):
+        from . import suite as SU
+        rac = SU.racine(); L = SU.outils()
+        try: ver = open(os.path.join(rac, "version-os.txt")).read().strip()
+        except OSError: ver = "—"
+        maj = rac == SU.UTIL
+        h = boite(False, 16, "hero"); h.append(gicon_image(Gio.ThemedIcon.new("xiii-suite"), 56))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Suite XIII", "hero-grand"))
+        v.append(label("%d outils hors ligne · version %s%s" % (len(L), ver, " (mise à jour)" if maj else " (livrée avec OS XIII)"), "attenue")); h.append(v)
+        h.append(bouton("Ouvrir la Suite", None, "pilule", rappel=lambda: S.detacher(["xiii-suite"]))); c.append(h)
+        c.append(info("Chaque outil s'ouvre dans sa propre fenêtre, sans navigateur ni connexion. Les outils partagent leurs données entre eux (projets, annuaire, échanges) "
+                      "mais pas avec le site en ligne : utilisez les fichiers .xiii.json pour passer de l'un à l'autre."))
+        c.append(groupe_titre("Fichiers"))
+        c.append(reglage("file-json" if os.path.exists(theme.LUCIDE + "/file-json.svg") else "file", "Double-clic sur un fichier .xiii.json", "Ouvre le bon outil et importe le fichier ; une fiche projet peut aussi devenir le projet XIII de l'ordinateur"))
+        c.append(reglage("folder-kanban", "Exports rangés dans le projet actif", ("Projet « %s » : 03_Documents et 06_Exports" % self.cfg["projet_actif"]) if self.cfg.get("projet_actif") else "Sans projet actif : dossier Téléchargements", clic=lambda: self.aller("projet")))
+        c.append(reglage("send", "Envoyer à DOSSIER XIII", "Clic droit sur un document dans Fichiers : il rejoint le dossier en cours"))
+        c.append(reglage("refresh-cw", "Convertir avec ENCODO XIII", "Clic droit sur une vidéo, un son, une image ou un PDF"))
+        c.append(groupe_titre("Passerelles avec l'ordinateur"))
+        c.append(reglage("palette", "Même thème pour l'ordinateur et la Suite", "Clair ou sombre choisi d'un côté s'applique de l'autre",
+                         droite=interrupteur(self.cfg.get("suite_theme_commun", True), lambda v: self.regler(suite_theme_commun=v))))
+        c.append(reglage("bell", "Garder les outils fermés en arrière-plan", "Rappels PLANO, échéances, messages d'équipe : notifiés même après avoir fermé l'outil (4 outils au plus)",
+                         droite=interrupteur(self.cfg.get("suite_arriere_plan", True), lambda v: self.regler(suite_arriere_plan=v))))
+        c.append(reglage("folder-kanban", "Fichiers s'ouvre sur le projet actif", "Avec « Récents du projet » dans les dossiers intelligents",
+                         droite=interrupteur(self.cfg.get("fichiers_depart_projet", True), lambda v: self.regler(fichiers_depart_projet=v))))
+        c.append(reglage("bell", "Notifications de la Suite", "Rappels, échéances et messages d'équipe en notifications"))
+        c.append(reglage("mouse-pointer-2" if os.path.exists(theme.LUCIDE + "/mouse-pointer-2.svg") else "move", "Glisser-déposer", "Faites glisser des fichiers depuis Fichiers dans un outil ; ce que la Suite exporte arrive dans le projet"))
+        c.append(groupe_titre("Mise à jour"))
+        def mettre_a_jour():
+            self.toast("Téléchargement de la Suite XIII…")
+            def fond():
+                from . import suite_prep
+                try:
+                    tmp = SU.UTIL + ".prep"
+                    suite_prep.preparer(tmp, journal=lambda *_: None)
+                    import shutil
+                    if os.path.exists(SU.UTIL): shutil.rmtree(SU.UTIL)
+                    os.rename(tmp, SU.UTIL); return True
+                except Exception as e:
+                    return str(e)
+            S.en_fond(fond, lambda r: (self.toast("Suite XIII à jour — rouvrez les outils" if r is True else "Mise à jour impossible : %s" % r), self.aller("suite", False)))
+        c.append(reglage("download", "Mettre à jour la Suite XIII", "Dernière version publiée sur suite-xiii.netlify.app (environ 30 Mo)", droite=bouton("Mettre à jour", None, "pilule", rappel=mettre_a_jour)))
+        if maj:
+            c.append(reglage("rotate-ccw", "Revenir à la version livrée avec OS XIII", "", droite=bouton("Revenir", None, "plat", rappel=lambda: (__import__("shutil").rmtree(SU.UTIL, ignore_errors=True), self.aller("suite", False)))))
+        c.append(groupe_titre("Outils"))
+        for o in L:
+            c.append(reglage(None, o["nom"], o["role"], gicon=Gio.ThemedIcon.new("xiii-suite-" + o["id"]), clic=lambda o=o: S.detacher(["xiii-suite", o["id"]])))
+
+    def p_ndi(self, c, cle):
+        from . import ndi
+        ok = ndi.disponible() or S.DEMO
+        v_ndi = (ndi.version() if ndi.disponible() else ("NDI SDK 6.2 (démo)" if S.DEMO else None))
+        h = boite(False, 16, "hero"); h.append(ico("radio-tower", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("NDI", "hero-grand"))
+        v.append(label(("Runtime installé · " + (v_ndi or "")) if ok else "Runtime NDI non installé", "attenue")); h.append(v); c.append(h)
+        c.append(groupe_titre("Runtime NDI"))
+        if not ok:
+            c.append(info("Le runtime NDI est gratuit, mais sa licence ne permet pas de le livrer dans OS XIII. Il se télécharge depuis le site officiel de NDI, "
+                          "puis s'installe après acceptation de son contrat de licence."))
+            etat = {"dossier": None}
+            zone = boite(True, 8); c.append(zone)
+            def etape1():
+                self.toast("Téléchargement du kit NDI…")
+                S.en_fond(lambda: subprocess.run(["xiii-ndi-runtime", "telecharger"], capture_output=True, text=True),
+                          lambda r: afficher_licence(r.stdout.strip()) if r.returncode == 0 else self.toast("Téléchargement impossible (connexion Internet ?)"))
+            def afficher_licence(d):
+                etat["dossier"] = d; vider(zone)
+                txt = subprocess.run(["xiii-ndi-runtime", "licence"], capture_output=True, text=True).stdout.strip() or "Contrat de licence du NDI SDK : voir ndi.video."
+                tv = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD, monospace=False); tv.get_buffer().set_text(txt)
+                sc = Gtk.ScrolledWindow(min_content_height=260, max_content_height=360, propagate_natural_height=True); sc.set_child(tv); sc.add_css_class("reglage"); zone.append(sc)
+                cb = Gtk.CheckButton(label="J'ai lu et j'accepte le contrat de licence NDI"); zone.append(cb)
+                bi = bouton("Installer le runtime NDI", None, "pilule", rappel=lambda: installer() if cb.get_active() else self.toast("Acceptez d'abord la licence")); zone.append(bi)
+            def installer():
+                S.en_fond(lambda: subprocess.run(["pkexec", "xiii-ndi-runtime", "installer", etat["dossier"]], capture_output=True, text=True).returncode,
+                          lambda r: (self.toast("Runtime NDI installé" if r == 0 else "Installation annulée ou impossible"), self.aller("ndi", False)))
+            zone.append(reglage("download", "Installer le runtime NDI", "Téléchargement depuis downloads.ndi.tv, puis lecture du contrat de licence", droite=bouton("Commencer", None, "pilule", rappel=etape1)))
+        else:
+            c.append(reglage("check", "Runtime NDI", v_ndi or "", droite=label("Installé ✓", "accent")))
+            c.append(reglage("trash-2", "Désinstaller le runtime NDI", "", droite=bouton("Désinstaller", None, "plat", "danger",
+                             rappel=lambda: S.en_fond(lambda: subprocess.run(["pkexec", "xiii-ndi-runtime", "retirer"]).returncode, lambda r: self.aller("ndi", False)))))
+        c.append(groupe_titre("Module NDI XIII"))
+        mod = os.path.exists("/opt/ndi-xiii/node_modules/electron/dist/electron") or S.DEMO
+        c.append(reglage("radio-tower", "NDI XIII", "GRAPHICO, MELANGO et le son en NDI ; diffusion RTMP et SRT",
+                         droite=bouton("Lancer", None, "pilule", rappel=lambda: S.detacher("xiii-ndi")) if mod else label("Absent", "attenue")))
+        auto = os.path.join(GLib.get_user_config_dir(), "autostart", "xiii-ndi.desktop")
+        def auto_ndi(on):
+            os.makedirs(os.path.dirname(auto), exist_ok=True)
+            if on: open(auto, "w").write("[Desktop Entry]\nType=Application\nName=NDI XIII\nExec=xiii-ndi\nIcon=xiii-ndi\n")
+            elif os.path.exists(auto): os.unlink(auto)
+        c.append(reglage("rocket", "Lancer NDI XIII à l'ouverture de session", "", droite=interrupteur(os.path.exists(auto), auto_ndi)))
+        c.append(groupe_titre("Retour plateau"))
+        c.append(reglage("monitor-play", "Retour plateau", "Une source NDI en plein écran : ce PC devient un écran de retour", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-retour"))))
+        rr = os.path.join(GLib.get_user_config_dir(), "autostart", "xiii-retour.desktop")
+        def auto_retour(on):
+            os.makedirs(os.path.dirname(rr), exist_ok=True)
+            if on: open(rr, "w").write("[Desktop Entry]\nType=Application\nName=Retour plateau\nExec=sh -c 'sleep 6; xiii-retour --dernier'\nIcon=xiii-retour\n")
+            elif os.path.exists(rr): os.unlink(rr)
+        c.append(reglage("tv", "Retour plateau au démarrage", "Dernière source en plein écran dès l'ouverture de session (PC dédié)", droite=interrupteur(os.path.exists(rr), auto_retour)))
+        c.append(info("NDI passe par le réseau local : le PC et le mélangeur doivent être sur le même réseau (ou indiquez l'IP du mélangeur dans le retour plateau). "
+                      "NDI® est une marque déposée de Vizrt NDI AB."))
+
+    def p_projet(self, c, cle):
+        base = os.path.expanduser("~/XIII"); cur = self.cfg.get("projet_actif", "")
+        SOUS = ["01_Rushes", "02_Son", "03_Documents", "04_Graphismes", "05_Montage", "06_Exports", "07_Livraison"]
+        def activer(nom):
+            nom = re.sub(r'[\\/:*?"<>|]', "-", nom).strip()
+            if not nom: return
+            d = os.path.join(base, nom)
+            for x in SOUS: os.makedirs(os.path.join(d, x), exist_ok=True)
+            bm = os.path.join(GLib.get_user_config_dir(), "gtk-3.0", "bookmarks"); os.makedirs(os.path.dirname(bm), exist_ok=True)
+            try: L = [l for l in open(bm).read().splitlines() if "/XIII/" not in l]
+            except OSError: L = []
+            L.insert(0, "file://%s Projet %s" % (GLib.uri_escape_string(d, "/", False), nom)); open(bm, "w").write("\n".join(L) + "\n")
+            self.regler(projet_actif=nom); self.aller("projet", False)
+        h = boite(False, 16, "hero"); h.append(ico("folder-kanban", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label(cur or "Aucun projet actif", "hero-grand"))
+        v.append(label(os.path.join(base, cur).replace(os.path.expanduser("~"), "~") if cur else "Le projet actif s'affiche en haut de l'écran, avec ses dossiers prêts.", "attenue")); h.append(v)
+        if cur:
+            h.append(bouton("Ouvrir", "folder-open", "pilule", taille=14, rappel=lambda: S.detacher(["thunar", os.path.join(base, cur)])))
+            h.append(bouton("Désactiver", None, "plat", rappel=lambda: (self.regler(projet_actif=""), self.aller("projet", False))))
+        c.append(h)
+        c.append(groupe_titre("Nouveau projet"))
+        e = Gtk.Entry(placeholder_text="Nom du projet (ex. Concert Dôme de Paris)", hexpand=True)
+        r = boite(False, 8, "reglage"); r.append(e); r.append(bouton("Créer et activer", None, "pilule", rappel=lambda: activer(e.get_text()))); c.append(r)
+        e.connect("activate", lambda *_: activer(e.get_text()))
+        c.append(label("Dossiers créés : " + ", ".join(SOUS), "attenue", "petit", wrap=True))
+        try:
+            from .widgets import dernier_lien
+            o = dernier_lien("project")
+            if o:
+                n = (o.get("fiche") or {}).get("title") or (o.get("project") or {}).get("name")
+                if n: c.append(reglage("download", "Depuis la Suite XIII : « %s »" % n, "Dernière fiche projet exportée (.xiii.json)", droite=bouton("Activer", None, "fantome", rappel=lambda n=n: activer(n))))
+        except Exception:
+            pass
+        exist = sorted(d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))) if os.path.isdir(base) else []
+        if exist:
+            c.append(groupe_titre("Projets existants"))
+            for d in exist:
+                c.append(reglage("folder", d, None, droite=bouton("Actif" if d == cur else "Activer", None, "pilule" if d == cur else "fantome", rappel=lambda d=d: activer(d))))
+
+    def p_acquisition(self, c, cle):
+        from . import acquisition as A
+        bm = A.cartes_blackmagic() if not S.DEMO else ["Blackmagic Design DeckLink Mini Recorder 4K"]
+        pil = A.pilote_blackmagic() or S.DEMO
+        h = boite(False, 16, "hero"); h.append(ico("video", 40, "c"))
+        v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Cartes d'acquisition", "hero-grand"))
+        v.append(label(" · ".join(bm) if bm else "Aucune carte Blackmagic détectée", "attenue", wrap=True)); h.append(v); c.append(h)
+        c.append(groupe_titre("Entrées vidéo reconnues"))
+        per = A.peripheriques_video() if not S.DEMO else [("/dev/video0", "USB Video: HDMI Capture"), ("/dev/video42", "Carte d acquisition (OS XIII)")]
+        if not per: c.append(info("Aucune entrée vidéo. Les boîtiers HDMI → USB (UVC) et les webcams fonctionnent sans pilote : branchez-les, ils apparaissent ici."))
+        for d, n in per:
+            c.append(reglage("webcam" if d != A.VIRTUELLE else "cast", n, d + ("  · caméra virtuelle d'OS XIII" if d == A.VIRTUELLE else "  · prête à l'emploi"), droite=label("✓", "accent")))
+        c.append(groupe_titre("Blackmagic DeckLink / UltraStudio / Intensity"))
+        if not pil:
+            c.append(info("Le pilote Blackmagic « Desktop Video » est gratuit mais ne peut pas être livré avec OS XIII. "
+                          "1. Téléchargez « Desktop Video pour Linux » sur le site de Blackmagic Design (archive .tar). "
+                          "2. Choisissez l'archive ci-dessous : OS XIII installe le pilote et ses dépendances, puis demande un redémarrage."))
+            c.append(reglage("external-link", "Page de téléchargement Blackmagic", "blackmagicdesign.com › Support › Desktop Video",
+                             droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://www.blackmagicdesign.com/support/family/capture-and-playback"]))))
+            def choisir():
+                d = Gtk.FileDialog(title="Archive Desktop Video (Linux)")
+                ff = Gtk.FileFilter(); ff.set_name("Archive Desktop Video"); [ff.add_pattern(p) for p in ("*.tar", "*.tar.gz", "*.tgz", "*.tar.xz")]
+                st = Gio.ListStore.new(Gtk.FileFilter); st.append(ff); d.set_filters(st)
+                def fini(dlg, res):
+                    try: f = dlg.open_finish(res).get_path()
+                    except Exception: return
+                    self.toast("Installation du pilote Blackmagic… (quelques minutes)")
+                    S.en_fond(lambda: subprocess.run(["pkexec", "xiii-acquisition", "desktop-video", f], capture_output=True, text=True),
+                              lambda r: (self.toast("Pilote installé : redémarrez le PC" if r.returncode == 0 else (r.stdout.strip().splitlines() or ["Installation annulée ou impossible"])[-1]), self.aller("acquisition", False)))
+                d.open(self.win, None, fini)
+            c.append(reglage("download", "Installer le pilote Desktop Video", "Depuis l'archive téléchargée chez Blackmagic", droite=bouton("Choisir l'archive…", None, "pilule", rappel=choisir)))
+        else:
+            c.append(reglage("check", "Pilote Desktop Video", "Installé", droite=bouton("Désinstaller", None, "plat", "danger",
+                             rappel=lambda: S.en_fond(lambda: subprocess.run(["pkexec", "xiii-acquisition", "retirer-desktop-video"]).returncode, lambda r: self.aller("acquisition", False)))))
+            if os.path.exists("/usr/bin/BlackmagicDesktopVideoSetup"):
+                c.append(reglage("settings", "Réglages Blackmagic", "Format vidéo, connecteur d'entrée, mise à jour du firmware", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("BlackmagicDesktopVideoSetup"))))
+        c.append(groupe_titre("Pont vers la caméra virtuelle"))
+        c.append(info("MELANGO XIII, OBS, les visioconférences et les navigateurs ne savent lire que des webcams. Le pont recopie l'entrée DeckLink "
+                      "dans une caméra virtuelle « Carte d'acquisition (OS XIII) »."))
+        if not A.camera_virtuelle() and not S.DEMO:
+            c.append(reglage("cast", "Caméra virtuelle", "Module v4l2loopback (installé à la demande)",
+                             droite=bouton("Installer", None, "pilule", rappel=lambda: (self.toast("Installation de la caméra virtuelle…"),
+                                           S.en_fond(lambda: subprocess.run(["pkexec", "xiii-acquisition", "camera-virtuelle"], capture_output=True).returncode,
+                                                     lambda r: (self.toast("Caméra virtuelle prête" if r == 0 else "Installation annulée ou impossible"), self.aller("acquisition", False)))))))
+        elif not pil:
+            c.append(info("Installez d'abord le pilote Desktop Video pour activer le pont."))
+        else:
+            n = max(1, A.nb_entrees_decklink()) if not S.DEMO else 2
+            etat = {"entree": str(self.cfg.get("decklink_entree", 0)), "mode": self.cfg.get("decklink_mode", "auto")}
+            c.append(reglage("plug", "Entrée de la carte", None, droite=deroulant([(str(i), "Entrée %d" % (i + 1)) for i in range(n)], etat["entree"],
+                             lambda v: (etat.__setitem__("entree", v), self.regler(decklink_entree=int(v))))))
+            c.append(reglage("film", "Format du signal", None, droite=deroulant(A.MODES, etat["mode"], lambda v: (etat.__setitem__("mode", v), self.regler(decklink_mode=v)))))
+            actif = A.pont_actif() or (S.DEMO and False)
+            def basculer(on):
+                if on:
+                    if not A.gst_decklink(): self.toast("Module GStreamer DeckLink absent"); return
+                    A.pont_demarrer(int(etat["entree"]), etat["mode"]); self.toast("Pont actif : choisissez « Carte d'acquisition (OS XIII) » comme caméra")
+                else:
+                    A.pont_arreter()
+                self.regler(decklink_pont=on)
+            c.append(reglage("cast", "Envoyer la carte vers la caméra virtuelle", "Relancé automatiquement à l'ouverture de session",
+                             droite=interrupteur(bool(actif), basculer)))
+
+    def p_outilsprod(self, c, cle):
+        cfg = self.cfg
+        c.append(groupe_titre("Horloge timecode"))
+        c.append(reglage("clock", "Afficher le timecode en haut de l'écran", "HH:MM:SS:II calé sur l'heure système (synchronisée par Internet)",
+                         droite=interrupteur(cfg.get("timecode", False), lambda on: self.regler(timecode=on))))
+        c.append(reglage("film", "Images par seconde", None, droite=deroulant([(str(f), "%s i/s" % f) for f in (24, 25, 30, 50, 60)], str(cfg.get("timecode_fps", 25)),
+                                                                              lambda v: self.regler(timecode_fps=int(v)))))
+        c.append(reglage("radio", "Source du timecode", "Horloge synchronisée ou LTC reçu, partagé avec la Suite XIII",
+                         droite=deroulant([("horloge", "Horloge de l'ordinateur"), ("ltc", "LTC reçu (sinon horloge)")], cfg.get("timecode_source", "horloge"), lambda v: self.regler(timecode_source=v))))
+        c.append(info("Pour caler plusieurs PC d'un plateau : activez « Régler l'heure automatiquement » (Heure et langue) sur chacun."))
+        c.append(groupe_titre("Timecode LTC (entrée audio)"))
+        c.append(reglage("audio-waveform", "Lire le timecode d'une entrée son", "LTC d'une caméra ou d'un générateur : grand affichage et widget",
+                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-timecode"))))
+        c.append(groupe_titre("Vérification des copies de rushes"))
+        c.append(reglage("hash", "Vérifier une copie de cartes", "Sommes de contrôle et rapport MHL ; aussi au clic droit sur un dossier",
+                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-somme"))))
+        c.append(groupe_titre("Santé du PC"))
+        c.append(reglage("heart-pulse", "Note de forme et conseils", "Mémoire, disque, température, batterie…", droite=bouton("Voir", None, "fantome", rappel=lambda: S.detacher(["xiii-bilan", "--sante"]))))
+
+    # ================================================================== SUITE XIII
+    def p_xiii(self, c, cle):
+        cfg = self.cfg
+        h = boite(False, 16, "hero")
+        h.append(vignette("/usr/share/xiii/logos/suite-xiii-a.png", 150, 94, couvrir=False))
+        v = boite(True, 4, valign=Gtk.Align.CENTER); v.append(label("OS XIII × Suite XIII", "hero-grand")); v.append(label("Outils de production audiovisuelle intégrés au système", "attenue")); h.append(v); c.append(h)
+        c.append(groupe_titre("Suite XIII sur ce PC"))
+        c.append(reglage("layout-grid", "Outils de la Suite XIII", "Hors ligne, chacun dans sa fenêtre — fichiers .xiii.json, envoi à DOSSIER, mises à jour", clic=lambda: self.aller("suite")))
+        c.append(reglage("radio-tower", "NDI", "Runtime NDI, module NDI XIII, retour plateau", clic=lambda: self.aller("ndi")))
+        c.append(reglage("siren", "Tally XIII", "Tally des mélangeurs ATEM, vMix, TriCaster sur les téléphones et boîtiers des cadreurs",
+                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-tally"))))
+        c.append(groupe_titre("Mode tournage"))
+        c.append(reglage("clapperboard", "Mode tournage", "Performances maximales, notifications en silence, jamais de mise en veille — pour le plateau",
+                         droite=interrupteur(cfg["mode_tournage"], lambda on: self.regler(mode_tournage=on))))
+        c.append(reglage("cloud-sun", "Météo de la barre des tâches", cfg["meteo_ville"], clic=lambda: self.aller("meteo")))
+        c.append(reglage("sparkles", "Revoir la visite guidée", "Le tour du bureau en une minute", droite=bouton("Lancer", None, "pilule",
+                         rappel=lambda: S.detacher(["xiii-ctl", "visite"]))))
+        c.append(groupe_titre("Réglages d'OS XIII"))
+        c.append(reglage("download", "Exporter mes réglages", "Fichier .xiii.json réutilisable sur un autre PC", droite=bouton("Exporter", None, "fantome", rappel=self.exporter)))
+        c.append(reglage("plus", "Importer des réglages", "", droite=bouton("Importer", None, "fantome", rappel=self.importer)))
+        c.append(reglage("rotate-ccw", "Réinitialiser l'apparence", "Thème Sombre, accent cuivre, fond XIII",
+                         droite=bouton("Réinitialiser", None, "plat", "danger", rappel=lambda: self.regler(theme="sombre", accent="#f0b378", fond=config.DEFAUTS["fond"], transparence=True, animations=True))))
+        c.append(reglage("globe", "Suite XIII en ligne", "suite-xiii.netlify.app", clic=lambda: S.detacher(["xdg-open", "https://suite-xiii.netlify.app/"])))
+
+    def exporter(self):
+        d = Gtk.FileDialog(title="Exporter les réglages", initial_name="reglages-os-xiii.xiii.json")
+        def fini(dlg, res):
+            try: f = dlg.save_finish(res)
+            except Exception: return
+            json.dump({"format": "os-xiii-reglages", "version": 1, "reglages": self.cfg}, open(f.get_path(), "w"), ensure_ascii=False, indent=2)
+            self.toast("Réglages exportés")
+        d.save(self.win, None, fini)
+
+    def importer(self):
+        d = Gtk.FileDialog(title="Importer des réglages")
+        def fini(dlg, res):
+            try: f = dlg.open_finish(res); data = json.load(open(f.get_path()))
+            except Exception: self.toast("Fichier illisible"); return
+            r = data.get("reglages", data)
+            self.regler(**{k: v for k, v in r.items() if k in config.DEFAUTS and k != "ecrans"}); self.toast("Réglages importés")
+        d.open(self.win, None, fini)
+
+    def p_meteo(self, c, cle):
+        e = Gtk.Entry(text=self.cfg["meteo_ville"], placeholder_text="Ville")
+        zone = boite(True, 3)
+        def chercher(*_):
+            vider(zone); zone.append(Gtk.Spinner(spinning=True, halign=Gtk.Align.START))
+            S.en_fond(geocoder, rendu, e.get_text())
+        def rendu(L):
+            vider(zone)
+            if isinstance(L, Exception) or not L: zone.append(info("Aucune ville trouvée (connexion Internet ?).")); return
+            for v in L:
+                zone.append(reglage("map-pin" if os.path.exists(theme.LUCIDE + "/map-pin.svg") else "globe", v["name"], ", ".join(x for x in (v.get("admin1"), v.get("country")) if x),
+                                    droite=bouton("Choisir", None, "pilule", rappel=lambda v=v: (self.regler(meteo_ville=v["name"], meteo_lat=v["latitude"], meteo_lon=v["longitude"]), self.aller("meteo", False)))))
+        e.connect("activate", chercher)
+        c.append(reglage("cloud-sun", "Ville actuelle", "%s (%.2f, %.2f)" % (self.cfg["meteo_ville"], self.cfg["meteo_lat"], self.cfg["meteo_lon"])))
+        r = boite(False, 8, "reglage"); e.set_hexpand(True); r.append(e); r.append(bouton("Rechercher", None, "pilule", rappel=chercher)); c.append(r)
+        c.append(zone)
+        c.append(reglage("cloud-sun", "Afficher la météo dans la barre des tâches", "", droite=interrupteur(self.cfg["barre_meteo"], lambda on: self.regler(barre_meteo=on))))
+        c.append(info("Données Open-Meteo, sans compte ni clé. Seule la ville choisie est envoyée."))

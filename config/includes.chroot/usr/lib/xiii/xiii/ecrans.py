@@ -44,7 +44,7 @@ class BarreEcran:
         LS.set_keyboard_mode(w, LS.KeyboardMode.NONE); w.add_css_class("xiii-surface")
         self.placer()
         cb = Gtk.CenterBox(); cb.add_css_class("barre")
-        from .shell import HB
+        from .shell_commun import HB
         cb.set_size_request(-1, HB)
         g = boite(False, 2)
         st = Gtk.Button(); st.add_css_class("tb"); st.set_tooltip_text("Démarrer")
@@ -65,7 +65,7 @@ class BarreEcran:
         for e in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT):
             LS.set_anchor(w, e, e in ((LS.Edge.TOP if haut else LS.Edge.BOTTOM), LS.Edge.LEFT, LS.Edge.RIGHT))
         LS.auto_exclusive_zone_enable(w)
-        from .shell import HB
+        from .shell_commun import HB
         w.set_default_size(1, HB)
 
     def tic(self):

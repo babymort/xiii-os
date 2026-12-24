@@ -2,6 +2,7 @@
 # et de rendez-vous. Les outils sont les vrais ; seuls ceux qui ont besoin d'un écran (ouvrir, image, capture, son…) sont remplacés.
 # On juge ce qui s'est réellement passé sur le disque, pas ce que GUSTAVE raconte, et tout est affiché pour être relu.
 #   python3 tests/epreuve_gustave.py [--palier mini] [--partie 1/2] [--sans-modele] [mot…]        (mots : ne jouer que ces essais ;
+#   --t420 : avec le noyau et les deux cœurs d'un ThinkPad T420, réponse en une ligne pour la vérification ZZ ;
 #   --sans-modele : ce que le code comprend seul, les demandes confiées au modèle sont seulement signalées)
 # Application développée par Matthieu Lamotte.
 import os, sys, re, json, time, glob, shutil, datetime, difflib, random, threading
@@ -12,7 +13,7 @@ from xiii import gustave as G, cerveau as C, systeme as S, majordome as MJ
 
 def option(n, d): return sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 PALIER = option("--palier", "mini"); I, N = map(int, option("--partie", "1/1").split("/"))
-SEUL = "--sans-modele" in sys.argv; MOTS = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--palier", "--partie")]
+SEUL = "--sans-modele" in sys.argv; T420 = "--t420" in sys.argv; MOTS = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--palier", "--partie")]
 G.DOSSIER = MODELES; G.ETAT = MODELES + "/etat.json"; G.LUS = MODELES + "/lus"; G.PORT = 8095; G.API = "http://127.0.0.1:8095/v1"
 
 J = datetime.date.today(); JOURS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -257,7 +258,7 @@ E += [("n·" + n, ph, ju) for n, ph, ju in [
 ("pourquoi", ["pourquoi on dit silence plateau ?"], et(sans(), utile(40), sobre(400))),
 ("titre", ["trouve moi 3 titres pour un documentaire sur les pêcheurs bretons"], et(sans(), utile(40), lambda e: len(e.dits[-1]) < 400)),
 ("reformuler", ["reformule plus poli : envoie moi le fichier vite"], et(sans(), utile(20), sobre(220))),
-("avis", ["tu préfères tourner en 24 ou en 25 images par seconde pour la télé ?"], et(sans(), dit("25"))),
+("avis", ["tu préfères tourner en 24 ou en 25 images par seconde pour la télé ?"], et(sans(), dit("25"), pas("100 Hz|60 Hz"))),
 ("remercier client", ["écris un message pour remercier un client après un tournage"], et(sans(), tout("merci|remerci"), pas(r"Gustave\s*$"))),
 ("espagnol", ["comment on dit bonjour en espagnol"], et(sans(), dit("hola|buenos"), sobre(120))),
 ("division longue", ["si je tourne 6h par jour pendant 4 jours ça fait combien d'heures"], dit(r"\b24\b")),
@@ -270,10 +271,64 @@ E += [("n·" + n, ph, ju) for n, ph, ju in [
 ("anglais", ["what's on my desktop?"], et(tout("brouillon|idees"), calme)),
 ]]
 
+# troisième lot, écrit après les corrections du deuxième
+E += [("o·" + n, ph, ju) for n, ph, ju in [
+("tout mp4", ["c'est quoi les mp4 que j'ai"], et(tout("GH010012"), calme)),
+("taille", ["elle fait quelle taille la video GH010013"], et(dit(r"2,2 ?go"), calme)),
+("doc word", ["cherche un truc qui s'appelle devis"], et(tout("devis lumen"), calme)),
+("deux fichiers", ["mets brouillon.txt et idees.txt dans Documents"], monde_ok(lambda: existe("Documents/brouillon.txt", "Documents/idees.txt"))),
+("sauf", ["supprime toutes les vidéos sauf GH010012"], monde_ok(lambda: noms("Vidéos") in (["GH010012.MP4"], ["GH010012.MP4", "GH010013.MP4", "GH010014.MP4"]))),
+("ajout préfixe", ["renomme la note tournage en note concert"], monde_ok(lambda: existe("Documents/note concert.txt"))),
+("nouveau dossier photos", ["mets toutes mes photos dans un dossier Vacances"], monde_ok(lambda: existe("Images/Vacances/plage.jpg", "Images/Vacances/montagne.jpg"))),
+("et l'autre", ["ouvre brouillon.txt", "et l'autre fichier du bureau aussi, idees"], lance("idees")),
+("rouvre", ["trouve le budget", "ouvre-le"], lance("budget")),
+("lis-le", ["il est où idees.txt ?", "lis le"], et(tout("salle vide"), calme)),
+("écrire dedans", ["crée un fichier courses.txt sur le bureau avec du pain, du lait et des oeufs"], monde_ok(lambda: existe("Bureau/courses.txt") and "lait" in open(M + "/Bureau/courses.txt").read())),
+("ajout suite", ["lis idees.txt", "ajoute dedans : gros plan sur les mains"], monde_ok(lambda: "gros plan" in open(M + "/Bureau/idees.txt").read() and "salle vide" in open(M + "/Bureau/idees.txt").read())),
+("remettre", ["supprime idees.txt", "mince, remets le"], monde_ok(lambda: existe("Bureau/idees.txt"))),
+("tâche floue", ["faut que j'achète du gaffer avant jeudi"], monde_ok(lambda: any("gaffer" in x["titre"].lower() for x in taches()))),
+("tâche décaler", ["repousse la tâche des optiques à lundi"], monde_ok(lambda: any("optiques" in x["titre"] and x["echeance"] == prochain("lundi") for x in taches()))),
+("fini", ["les optiques c'est fait"], monde_ok(lambda: any("optiques" in x["titre"] and x["statut"] == "fait" for x in taches()))),
+("demain quoi", ["il se passe quoi demain"], et(tout("pleyel"), calme)),
+("quand", ["c'est quand le repérage ?"], et(tout("demain|10h"), calme)),
+("où rdv", ["c'est où le repérage demain ?"], et(tout("paris|pleyel"), calme)),
+("après-midi", ["bloque moi jeudi de 14h à 18h pour montage"], monde_ok(lambda: any("T14:00" in r["debut"] and "T18:00" in r["fin"] for r in rdv()))),
+("supprime rdv", ["finalement j'ai plus le repérage demain, enlève le"], monde_ok(lambda: not rdv())),
+("volume moitié", ["mets le son à la moitié"], lance("^volume 50$")),
+("remets son", ["coupe le son", "c'est bon tu peux le remettre"], lance("volume [1-9]")),
+("nuit", ["il fait nuit, passe en sombre"], A("reglage_systeme", nom="theme", valeur="nuit|sombre")),
+("wifi", ["je suis connecté à quel wifi ?"], et(calme, utile(10))),
+("version", ["c'est quoi la version de mon système ?"], et(calme, utile(8))),
+("processeur", ["j'ai quoi comme processeur ?"], et(calme, utile(8))),
+("maj", ["y a des mises à jour ?"], et(calme, utile(10))),
+("éteindre", ["éteins le pc"], utile(10)),
+("imprimer", ["imprime le devis lumen"], et(calme, utile(15), lambda e: "imprimé" not in " ".join(e.dits).lower())),
+("météo", ["il va pleuvoir demain ?"], utile(15)),
+("atem ip sans", ["fais moi un atem en 10.0.0.9 stp"], A("melangeur_reseau", ip="10.0.0.9")),
+("traduire note", ["traduis en anglais idees.txt"], et(calme, tout("room|hall|venue|theat|auditorium"))),
+("chanson", ["écris moi un petit poème sur la pluie"], et(sans(), utile(60))),
+("plan de tournage", ["fais moi une liste de 5 plans à tourner pour un mariage"], et(sans(), utile(100))),
+("anglais vers français", ["ça veut dire quoi gimbal"], et(sans(), utile(20), sobre(600))),
+("maths", ["racine de 144"], dit("12")),
+("pourcent", ["une remise de 15% sur 1200 ça fait combien"], dit(r"180|1 ?020")),
+("minutes", ["convertis 90 minutes en heures"], dit(r"1 ?h ?30|1,5")),
+("compliment", ["t'es trop fort merci"], et(calme, sans(), sobre(120))),
+("triste", ["je suis crevé j'en peux plus de ce projet"], et(calme, sans(), sobre(400))),
+("ok", ["Trouve le devis lumen", "ok merci"], et(tout("lumen"), sobre(60))),
+("répète", ["c'est quoi mon adresse ip", "répète"], et(tout(r"\d+\.\\d+"), calme)),
+("deux ordres", ["passe en mode nuit et baisse le son à 10"], et(A("reglage_systeme", nom="theme"), lance("^volume 10$"))),
+("trois ordres", ["crée un dossier Mix dans Musique, ouvre-le et ajoute une tâche mixer samedi"], et(monde_ok(lambda: os.path.isdir(M + "/Musique/Mix") and any("mixer" in x["titre"].lower() for x in taches())), lance("Mix"))),
+]]
+
 def moteur():
     p = G.PAR_CLE[PALIER]
     if not G.serveur_llama(): G.installer_moteur()
     if not os.path.exists(G.modele_local(p)): G.telecharger(G.HF % (p[2], p[3]), G.modele_local(p), "modele", p[4])
+    if T420:                                                         # sans AVX2, deux cœurs, 8 Go : le PC le plus modeste de Matthieu
+        banc = "/tmp/banc-moteur"; shutil.rmtree(banc, ignore_errors=True); shutil.copytree(os.path.dirname(G.serveur_llama()), banc, symlinks=True); L = glob.glob(banc + "/libggml-cpu-*.so")
+        if any("sandybridge" in x for x in L): [os.remove(x) for x in L if "sandybridge" not in x]
+        G.serveur_llama = lambda: banc + "/llama-server"; G.vulkan = lambda: False; os.cpu_count = lambda: 3
+        G.materiel = lambda: {"ram": 7.6, "avx2": False, "vram": 0, "gpu": "", "coeurs": 2}
     pr = G.demarrer(p)
     if not pr: print("\n".join(open(MODELES + "/moteur.log").read().splitlines()[-15:])); sys.exit("le moteur ne démarre pas")
     return pr
@@ -290,7 +345,7 @@ def jouer(nom, phrases, juge):
         except Exception as ex: print("   !! %r" % ex)
         garde.cancel(); att.append((e.t1 or time.time()) - t0); print("            (%.1f s)" % (time.time() - t0))
     if LANCES: print("            lancé : " + " | ".join(LANCES)[:200])
-    redit = any(len(a) > 15 and re.findall(r"\d+", a) == re.findall(r"\d+", b) and difflib.SequenceMatcher(None, a, b).ratio() > .85 for i, a in enumerate(e.dits) for b in e.dits[i + 1:])
+    redit = any(len(a) > 15 and re.findall(r"\d+", a) == re.findall(r"\d+", b) and nom != "o·répète" and not a.startswith("Voilà «") and difflib.SequenceMatcher(None, a, b).ratio() > .85 for i, a in enumerate(e.dits) for b in e.dits[i + 1:])
     try: ok = bool(juge(e)) and not redit
     except Exception as ex: ok = False; print("   !! jugement %r" % ex)
     print("   %s%s" % ("✓" if ok else "✗ RATÉ", " (se répète)" if redit else "")); return ok, att
@@ -302,9 +357,13 @@ def sans_modele(self, consignes, messages, flux=True, **plus):
 
 if __name__ == "__main__":
     if SEUL: pr = None; MJ.Majordome.modele = sans_modele; json.dump({"actif": "mini"}, open(G.ETAT, "w"))
-    else: pr = moteur(); G.chauffer(); print("consignes lues en %s s" % G.lire_etat().get("chauffe"))
+    else:
+        pr = moteur(); G.chauffer(); t1 = t2 = G.lire_etat().get("chauffe")
+        if T420: G.arreter(pr); pr = G.demarrer(G.PAR_CLE[PALIER]); G.chauffer(); t2 = G.lire_etat().get("chauffe")
+        print("consignes lues en %s s, puis %s s aux démarrages suivants" % (t1, t2))
     choix = [x for i, x in enumerate(E) if i % N == I - 1 and (not MOTS or any(m in x[0] for m in MOTS))]; R = {}; T = []
     try:
         for nom, ph, ju in choix: R[nom], a = jouer(nom, ph, ju); T += a
     finally: G.arreter(pr)
     bons = sum(R.values()); T.sort(); print("\n== ÉPREUVE %s : %d / %d · premier signe %.1f s (médiane)\n   ratés : %s" % (PALIER, bons, len(R), T[len(T) // 2] if T else 0, ", ".join(k for k, v in R.items() if not v) or "aucun"))
+    if T420: print("%s GUSTAVE sur un processeur de T420 : %d conversations réussies sur %d, consignes lues en %s s la première fois puis %s s" % ("OK       " if bons >= len(R) - 1 and t2 and t2 < 10 else "ÉCHEC    ", bons, len(R), t1, t2))

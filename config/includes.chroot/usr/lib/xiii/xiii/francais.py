@@ -92,6 +92,10 @@ def genre(t):
     p = plat(t); L = [(m.start(), g) for g, r in GENRES for m in [re.search(r"\b(?:%s)\b" % r, p)] if m]
     return min(L)[1] if L else None
 
+def extensions(t):
+    """Extensions citées : « les mp4 », « tous les .jpg »."""
+    toutes = set().union(*EXT.values()); return {"." + x for x in re.findall(r"\b(?:\.|\*\.)?([a-z0-9]{2,8})s?\b", plat(t)) if "." + x in toutes and x not in ("raw", "raf", "opus", "iso", "sh", "arw")}
+
 def mots(t): return [m for m in re.findall(r"[a-z0-9]+", plat(t)) if m not in VIDES]
 
 def parcourir(racine=None, profondeur=6, maxi=30000):
@@ -135,9 +139,9 @@ def dossier_dit(texte, defaut=None):
     L = trouver(texte, True); return L[0] if L else defaut
 
 def fichiers(dossier, g=None, sous=False):
-    """Fichiers visibles d'un dossier, d'un genre donné si demandé."""
+    """Fichiers visibles d'un dossier, d'un genre donné (« vidéo ») ou d'extensions données ({".mp4"}) si demandé."""
     L = [p for p, d in parcourir(dossier) if not d] if sous else [os.path.join(dossier, x) for x in sorted(os.listdir(dossier), key=plat) if not x.startswith(".") and os.path.isfile(os.path.join(dossier, x))]
-    return [p for p in L if not g or os.path.splitext(p)[1].lower() in EXT[g]]
+    return [p for p in L if not g or os.path.splitext(p)[1].lower() in (EXT[g] if isinstance(g, str) else g)]
 
 def liste(L, et="et"): return L[0] if len(L) == 1 else ", ".join(L[:-1]) + " %s " % et + L[-1] if L else ""
 def pluriel(n, mot): return "%s %s" % (n, " ".join(x + "s" if n > 1 and not x.endswith(("s", "x")) else x for x in mot.split()))

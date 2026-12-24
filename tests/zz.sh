@@ -344,7 +344,9 @@ grep -q Traceback /out/ia-gustave.log && { echo "PLANTAGE  volet IA › GUSTAVE"
 pkill -f "xiii.ia import"; sleep 0.5
 pkill -f "xiii.gustave import"; pkill -f llama-server; rm -f /root/.config/xiii/gustave.json; sleep 1
 # vrai modèle et vraie image, avec le code d'un processeur sans AVX2 (T420)
-timeout 900 python3 "${GITHUB_WORKSPACE:-.}/tests/banc_gustave.py" >> $R 2>/out/gustave-banc.log || { echo "ÉCHEC     GUSTAVE banc interrompu"; tail -5 /out/gustave-banc.log; } >> $R
+mkdir -p /tmp/banc-gustave; ln -sf /root/.local/share/xiii/gustave/mo* /tmp/banc-gustave/          # le modèle et le moteur déjà téléchargés, sans toucher à l'état du vrai service
+XIII_MODELES=/tmp/banc-gustave timeout 900 python3 "${GITHUB_WORKSPACE:-.}/tests/epreuve_gustave.py" --t420 bonjour trouver "lire contact" renommer "déplacer un" ranger tâche agenda ouvrir image capture capitale mail traduire "déjà dit" piège refus sauf > /out/gustave-epreuve.txt 2>/out/gustave-banc.log
+grep "GUSTAVE sur un processeur\|== ÉPREUVE\|ratés" /out/gustave-epreuve.txt | sed 's/^== /INFO      GUSTAVE /' >> $R; grep -q "GUSTAVE sur un processeur" /out/gustave-epreuve.txt || { echo "ÉCHEC     GUSTAVE épreuve interrompue"; tail -5 /out/gustave-banc.log; } >> $R
 timeout 400 python3 - >> $R 2>/out/gustave-image.log <<'PY' || { echo "ÉCHEC     GUSTAVE image"; tail -5 /out/gustave-image.log; tail -5 /root/.local/share/xiii/gustave/images/moteur.log; } >> $R
 import sys, os, time, shutil; sys.path.insert(0, "/usr/lib/xiii")
 from xiii import images as IM, gustave as G
@@ -1647,5 +1649,7 @@ app.connect("activate", act); app.run(None)
 PY
 P=$!; sleep 4; kill -9 $P; sleep 2
 kill -0 $LAB 2>/dev/null && timeout 5 wlr-randr >/dev/null 2>&1 && echo "OK        programme tué avec un menu ouvert : la session continue" >> $R || echo "ÉCHEC     programme tué avec un menu ouvert : labwc s'arrête, toute la session se ferme" >> $R
+M=~/.local/state/xiii/erreurs-muettes.log
+if [ -s $M ]; then echo "ÉCHEC     erreurs muettes : $(wc -l < $M) fautes de programme avalées en silence" >> $R; cut -c1-300 $M | sed 's/^/MUETTE    /' >> $R; else echo "OK        erreurs muettes : aucune faute de programme avalée en silence" >> $R; fi
 echo "== Fin" >> $R
 labwc --exit
