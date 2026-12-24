@@ -89,6 +89,11 @@ except Exception:
 
 ICONES_CAT = (["star"] if "Pack conseillé XIII" in CATALOGUE else []) + ["share-2", "network", "clapperboard", "monitor", "mouse", "gamepad-2", "globe"]
 
+def dossier_deb():
+    """Dossier au nom imprévisible, lisible par apt : aucun autre compte ne peut y glisser son paquet avant l'installation."""
+    import tempfile
+    d = tempfile.mkdtemp(prefix="xiii-deb-"); os.chmod(d, 0o755); return d
+
 def tous():
     return [x for L in CATALOGUE.values() for x in L]
 
@@ -147,7 +152,7 @@ def _installer(src, progres):
         gh(v, lambda f, txt: progres(txt))
     elif t == "deb":
         url, paq = v.split("|"); progres("Téléchargement…")
-        f = os.path.join(GLib.get_tmp_dir(), paq + ".deb"); urllib.request.urlretrieve(url, f)
+        f = config.telecharger(url, os.path.join(dossier_deb(), paq + ".deb"))
         progres("Installation (mot de passe administrateur)…")
         if subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", f]).returncode: raise RuntimeError("installation annulée")
     elif t == "conteneur":
@@ -164,7 +169,7 @@ def _installer(src, progres):
         d = json.load(urllib.request.urlopen("https://plex.tv/api/downloads/5.json", timeout=30))
         rel = d["computer"]["Linux"]["releases"]
         u = next(x["url"] for x in rel if x["url"].endswith("_amd64.deb"))
-        f = os.path.join(GLib.get_tmp_dir(), "plexmediaserver.deb"); urllib.request.urlretrieve(u, f)
+        f = config.telecharger(u, os.path.join(dossier_deb(), "plexmediaserver.deb"))
         progres("Installation (mot de passe administrateur)…")
         if subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", f]).returncode: raise RuntimeError("installation annulée")
 

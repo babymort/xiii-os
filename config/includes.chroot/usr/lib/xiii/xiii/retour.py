@@ -20,7 +20,7 @@ def charger():
 
 
 def sauver(r):
-    os.makedirs(os.path.dirname(REGL), exist_ok=True); json.dump(r, open(REGL, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(REGL), exist_ok=True); config.ecrire_json(REGL, r, ensure_ascii=False, indent=1)
 
 
 class Retour(Gtk.Application):

@@ -73,7 +73,7 @@ def instantane():
 
 def telecharger(sha):
     os.makedirs(CACHE, exist_ok=True); f = os.path.join(CACHE, "xiii-os-%s.tar.gz" % sha[:7])
-    urllib.request.urlretrieve("https://codeload.github.com/%s/tar.gz/%s" % (DEPOT, sha), f)
+    with urllib.request.urlopen("https://codeload.github.com/%s/tar.gz/%s" % (DEPOT, sha), timeout=60) as r, open(f, "wb") as o: shutil.copyfileobj(r, o)
     d = os.path.join(CACHE, "src"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     with tarfile.open(f) as t:
         t.extractall(d, filter="data") if hasattr(tarfile, "data_filter") else t.extractall(d)
@@ -139,30 +139,48 @@ def scripts(src):
         if r.returncode == 0: vus[f] = h
     os.makedirs(os.path.dirname(ETAT), exist_ok=True); json.dump(etat, open(ETAT, "w"))
 
+def en_tant_que(u, f):
+    """Lance f() avec les droits du compte u, jamais ceux de l'administrateur : un lien piégé dans un dossier personnel ne mène nulle part.
+    f rend les lignes à écrire dans le journal."""
+    r, w = os.pipe(); pid = os.fork()
+    if not pid:
+        try:
+            os.close(r); os.initgroups(u.pw_name, u.pw_gid); os.setgid(u.pw_gid); os.setuid(u.pw_uid); os.environ["HOME"] = u.pw_dir
+            with os.fdopen(w, "w") as s: s.write("\n".join(f()))
+        except BaseException as e: print("Compte %s : %s" % (u.pw_name, e), flush=True); os._exit(1)
+        os._exit(0)
+    os.close(w)
+    with os.fdopen(r) as s: L = s.read().splitlines()
+    if os.waitpid(pid, 0)[1]: log("Compte %s : non complété" % u.pw_name)
+    for l in L: log(l)
+
 def completer_comptes(src):
     """Ajoute aux comptes existants ce qui est nouveau (raccourcis labwc, actions de Fichiers, fichiers absents), sans rien écraser."""
     skel = os.path.join(src, "config", "includes.chroot", "etc", "skel")
     if not os.path.isdir(skel): return
     import xml.etree.ElementTree as ET
     for u in pwd.getpwall():
-        if not (1000 <= u.pw_uid < 60000) or not os.path.isdir(u.pw_dir): continue
-        for r, ds, fs in os.walk(skel):
-            for f in fs:
-                rel = os.path.relpath(os.path.join(r, f), skel); d = os.path.join(u.pw_dir, rel)
-                try:
-                    if not os.path.exists(d):
-                        os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(os.path.join(r, f), d); os.chown(d, u.pw_uid, u.pw_gid)
-                    elif rel == ".config/labwc/rc.xml":
-                        n = fusion_xml(os.path.join(r, f), d, "keybind", "key") + migrer_raccourcis(d)
-                        fusion_xml(os.path.join(r, f), d, "windowRule", "title")
-                        fusion_xml(os.path.join(r, f), d, "context", "name")
-                        ajouter_bloc(os.path.join(r, f), d, "xiii")
-                        os.chown(d, u.pw_uid, u.pw_gid)
-                        if n: log("%s : %d raccourci(s) ajouté(s)" % (u.pw_name, n))
-                    elif rel == ".config/Thunar/uca.xml":
-                        fusion_xml(os.path.join(r, f), d, "action", "unique-id", texte=True); os.chown(d, u.pw_uid, u.pw_gid)
-                except Exception as e:
-                    log("Compte %s, %s : %s" % (u.pw_name, rel, e))
+        if 1000 <= u.pw_uid < 60000 and os.path.isdir(u.pw_dir): en_tant_que(u, lambda: completer(u, skel))
+
+def completer(u, skel):
+    L = []
+    for r, ds, fs in os.walk(skel):
+        for f in fs:
+            rel = os.path.relpath(os.path.join(r, f), skel); d = os.path.join(u.pw_dir, rel)
+            try:
+                if not os.path.exists(d):
+                    os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(os.path.join(r, f), d)
+                elif rel == ".config/labwc/rc.xml":
+                    n = fusion_xml(os.path.join(r, f), d, "keybind", "key") + migrer_raccourcis(d)
+                    fusion_xml(os.path.join(r, f), d, "windowRule", "title")
+                    fusion_xml(os.path.join(r, f), d, "context", "name")
+                    ajouter_bloc(os.path.join(r, f), d, "xiii")
+                    if n: L.append("%s : %d raccourci(s) ajouté(s)" % (u.pw_name, n))
+                elif rel == ".config/Thunar/uca.xml":
+                    fusion_xml(os.path.join(r, f), d, "action", "unique-id", texte=True)
+            except Exception as e:
+                L.append("Compte %s, %s : %s" % (u.pw_name, rel, e))
+    return L
 
 # raccourcis dont la commande par défaut a changé : mis à jour seulement s'ils ont encore l'ancienne commande
 MIGRATIONS = {("W-S-s", "xiii-capture zone"): "xiii-outil-capture", ("Print", "xiii-capture ecran"): "xiii-capture zone",
@@ -290,6 +308,7 @@ def precompiler():
 
 def appliquer(canal, sha, avec_instantane=True, avec_debian=False):
     if os.geteuid() != 0: raise SystemExit("à lancer en administrateur (pkexec)")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", sha): raise SystemExit("version inconnue : %s" % sha)
     log("=== Mise à jour vers %s (%s) ===" % (sha[:7], canal))
     if avec_instantane: instantane()
     log("Téléchargement…"); src = telecharger(sha)

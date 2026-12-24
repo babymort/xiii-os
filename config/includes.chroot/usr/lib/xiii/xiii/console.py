@@ -7,7 +7,7 @@ import os, sys, json, glob, shutil, subprocess, threading, re, urllib.request
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, WebKit
-from . import systeme as SY
+from . import config, systeme as SY
 
 JEUX = os.path.expanduser("~/Jeux")
 BIOS = os.path.join(JEUX, "bios")
@@ -366,7 +366,7 @@ class Console(Gtk.Application):
                         if im:
                             f = lichii(); os.makedirs(os.path.dirname(f), exist_ok=True)
                             etat("Téléchargement de Lichii %s…" % r.get("tag_name", ""))
-                            urllib.request.urlretrieve(im[0]["browser_download_url"], f + ".part"); os.chmod(f + ".part", 0o755); os.replace(f + ".part", f)
+                            config.telecharger(im[0]["browser_download_url"], f + ".part"); os.chmod(f + ".part", 0o755); os.replace(f + ".part", f)
                             etat("Lichii installé", True); return
                     etat("Pas de version Linux publiée pour l'instant", True, False); return
                 t, _, app = src.partition(":")

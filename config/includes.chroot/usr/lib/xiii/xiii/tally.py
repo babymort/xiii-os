@@ -160,7 +160,7 @@ class Tally(Gtk.Application):
         if ("active" in st or "actif" in st) and port not in st:
             r = reglage_simple("shield-alert" if os.path.exists(theme.LUCIDE + "/shield-alert.svg") else "shield", "Le pare-feu bloque les téléphones",
                                "Autoriser le port %s sur le réseau local" % port,
-                               bouton("Autoriser", None, "pilule", rappel=lambda: S.en_fond(lambda: subprocess.run(["pkexec", "ufw", "allow", port + "/tcp"]).returncode, lambda _: self.verifier_parefeu())))
+                               bouton("Autoriser", None, "pilule", rappel=lambda: S.en_fond(lambda: subprocess.run(["pkexec", "xiii-parefeu", "ouvrir", "tally"] if port == "8790" else ["pkexec", "ufw", "allow", port + "/tcp"]).returncode, lambda _: self.verifier_parefeu())))
             self.parefeu.append(r)
 
     # ------------------------------------------------------------- mise à jour

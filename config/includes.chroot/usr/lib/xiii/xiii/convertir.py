@@ -4,7 +4,7 @@
 # PDF → images ou texte). Les originaux ne bougent pas : les fichiers convertis sont rangés à côté.
 #   xiii-convertir [--vers FORMAT] FICHIERS…
 # Application développée par Matthieu Lamotte.
-import os, sys, re, json, time, shutil, subprocess, threading
+import os, sys, re, json, time, shutil, tempfile, subprocess, threading
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
@@ -85,7 +85,7 @@ def convertir(f, cle, progres=lambda x: None, tous=None):
         from PIL import Image, ImageOps
         src = f
         if f.lower().endswith((".heic", ".heif")) and shutil.which("heif-convert"):
-            src = "/tmp/xiii-heif-%d.png" % os.getpid(); subprocess.run(["heif-convert", f, src], capture_output=True, timeout=120)
+            src = os.path.join(tempfile.mkdtemp(prefix="xiii-heif-"), "image.png"); subprocess.run(["heif-convert", f, src], capture_output=True, timeout=120)
         im = ImageOps.exif_transpose(Image.open(src)); d = destination(f, ext)
         if cle in ("jpg", "pdf", "bmp") and im.mode in ("RGBA", "LA", "P"):
             fond = Image.new("RGB", im.size, (255, 255, 255)); im = im.convert("RGBA"); fond.paste(im, mask=im.split()[-1]); im = fond
@@ -103,7 +103,7 @@ def convertir(f, cle, progres=lambda x: None, tous=None):
         lo = shutil.which("libreoffice") or shutil.which("soffice")
         if not lo: raise RuntimeError("LibreOffice n'est pas installé (Logiciels › LibreOffice)")
         dossier = os.path.dirname(f) or "."
-        tmp = "/tmp/xiii-conv-%d" % os.getpid(); os.makedirs(tmp, exist_ok=True)
+        tmp = tempfile.mkdtemp(prefix="xiii-conv-")
         subprocess.run([lo, "--headless", "--convert-to", "pdf", "--outdir", tmp, f], capture_output=True, timeout=600)
         g = os.path.join(tmp, os.path.splitext(os.path.basename(f))[0] + ".pdf")
         if not os.path.exists(g): raise RuntimeError("conversion refusée par LibreOffice")

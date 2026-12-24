@@ -144,7 +144,7 @@ class Scanner(Gtk.Application):
 
     def favori(self, a):
         L = [f for f in favoris() if f["ip"] != a["ip"]] + [a]
-        os.makedirs(os.path.dirname(FAVORIS), exist_ok=True); json.dump(L, open(FAVORIS, "w"), default=list, ensure_ascii=False)
+        os.makedirs(os.path.dirname(FAVORIS), exist_ok=True); config.ecrire_json(FAVORIS, L, default=list, ensure_ascii=False)
 
     def remplir_favoris(self):
         c = self.v_fav.get_first_child().get_next_sibling()
@@ -160,7 +160,7 @@ class Scanner(Gtk.Application):
             self.v_fav.append(r)
 
     def retirer(self, a):
-        json.dump([f for f in favoris() if f["ip"] != a["ip"]], open(FAVORIS, "w"), default=list); self.remplir_favoris()
+        config.ecrire_json(FAVORIS, [f for f in favoris() if f["ip"] != a["ip"]], default=list); self.remplir_favoris()
 
 def main():
     sys.exit(Scanner().run(sys.argv))

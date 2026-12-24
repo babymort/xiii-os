@@ -12,7 +12,7 @@ D
 for h in /home/*; do
   u=$(basename "$h"); [ -d "$h" ] || continue
   mkdir -p "$h/.config/xiii"
-  python3 - "$h/.config/xiii/reglages.json" <<'P'
+  python3 -P - "$h/.config/xiii/reglages.json" <<'P'
 import json, sys
 p = sys.argv[1]
 try: c = json.load(open(p))

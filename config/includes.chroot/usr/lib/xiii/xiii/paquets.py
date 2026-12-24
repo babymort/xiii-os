@@ -1,6 +1,6 @@
 # OS XIII — Installer un logiciel Linux (.deb) d'un double-clic : nom, version, description, dépendances installées toutes seules.
 # Application développée par Matthieu Lamotte.
-import os, sys, re, subprocess, shutil
+import os, sys, re, subprocess, shutil, tempfile
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib
@@ -84,10 +84,9 @@ class Paquets(Gtk.Application):
             b.set_sensitive(False); pb.set_visible(True); etat.set_text("Installation (mot de passe administrateur)… les dépendances sont téléchargées si besoin")
             src = GLib.timeout_add(120, lambda: (pb.pulse(), True)[1])
             def tache():
-                tmp = "/tmp/xiii-paquet-%d.deb" % os.getpid(); shutil.copy(f, tmp); os.chmod(tmp, 0o644)   # lisible par apt (_apt)
+                d_ = tempfile.mkdtemp(prefix="xiii-paquet-"); os.chmod(d_, 0o755); tmp = os.path.join(d_, "paquet.deb"); shutil.copy(f, tmp); os.chmod(tmp, 0o644)   # lisible par apt (_apt)
                 r = subprocess.run(["pkexec", "sh", "-c", "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y '%s'" % tmp], capture_output=True, text=True)
-                try: os.remove(tmp)
-                except OSError: pass
+                shutil.rmtree(d_, ignore_errors=True)
                 return r
             def fini(r):
                 GLib.source_remove(src); pb.set_fraction(1 if r.returncode == 0 else 0)

@@ -3,6 +3,7 @@
 # sur le même disque) ; sur les disques qui ne le permettent pas (clés FAT, certains NAS), dans une liste de secours.
 import os, json
 from gi.repository import GLib
+from . import config
 
 COULEURS = [("rouge", "Rouge", "#e5534b"), ("orange", "Orange", "#f0883e"), ("jaune", "Jaune", "#e3b341"), ("vert", "Vert", "#57ab5a"),
             ("bleu", "Bleu", "#539bf5"), ("violet", "Violet", "#b083f0"), ("gris", "Gris", "#8b949e")]
@@ -45,7 +46,7 @@ def poser(p, couleur):
     if couleur and not ok: d[p] = couleur
     else: d.pop(p, None)
     try:
-        os.makedirs(os.path.dirname(SECOURS), exist_ok=True); json.dump(d, open(SECOURS, "w"), ensure_ascii=False)
+        os.makedirs(os.path.dirname(SECOURS), exist_ok=True); config.ecrire_json(SECOURS, d, ensure_ascii=False)
     except OSError: pass
 
 def chercher(couleur, racines, limite=500):

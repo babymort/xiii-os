@@ -56,7 +56,7 @@ def conf():
     except Exception: return {}
 
 def sauver(c):
-    os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(c, open(CONF, "w"))
+    os.makedirs(os.path.dirname(CONF), exist_ok=True); config.ecrire_json(CONF, c)
 
 def version_paquet(p):
     try: return subprocess.run(["dpkg-query", "-W", "-f=${Version}", p], capture_output=True, text=True).stdout.strip()
@@ -78,9 +78,7 @@ def installer_companion(progres=lambda f, t: None):
     p = next((x for x in L if x.get("target") == cible and motif in (x.get("uri") or "")), None)
     if not p: raise RuntimeError("pas de version Linux publiée par Bitfocus")
     tmp = os.path.join(GLib.get_tmp_dir(), "companion.tar.gz")
-    def avance(n, bs, tot):
-        if tot > 0: progres(min(1, n * bs / tot) * .9, "Téléchargement de Companion %s : %d %%" % (p.get("version", ""), min(100, n * bs * 100 // tot)))
-    urllib.request.urlretrieve(p["uri"], tmp, avance)
+    config.telecharger(p["uri"], tmp, lambda x: progres(x * .9, "Téléchargement de Companion %s : %d %%" % (p.get("version", ""), 100 * x)))
     progres(.95, "Installation…")
     shutil.rmtree(COMPANION, ignore_errors=True); os.makedirs(COMPANION)
     subprocess.run(["tar", "-xf", tmp, "-C", COMPANION], check=True); os.unlink(tmp)
@@ -376,7 +374,7 @@ class Blackmagic(Gtk.Application):
     def editer_streamdeck(self):
         from . import streamdeck as SD
         if not os.path.exists(SD.CONF):
-            os.makedirs(os.path.dirname(SD.CONF), exist_ok=True); json.dump(SD.PAGES_DEFAUT, open(SD.CONF, "w"), ensure_ascii=False, indent=1)
+            os.makedirs(os.path.dirname(SD.CONF), exist_ok=True); config.ecrire_json(SD.CONF, SD.PAGES_DEFAUT, ensure_ascii=False, indent=1)
         S.detacher(["xdg-open", SD.CONF])
 
     def p_ndi(self, v):

@@ -5,7 +5,7 @@ import os, sys, json, subprocess, threading, time, socket
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib
-from . import systeme as S, netscan as N
+from . import config, systeme as S, netscan as N
 from .ui import *
 from .appli import preparer, Volet, page
 
@@ -78,7 +78,7 @@ class Debit(Gtk.Application):
                     moy = sum(self.courbe.v) / len(self.courbe.v)
                     self.resume.set_text("Moyenne %s · max %s · min %s" % (mbps(moy), mbps(max(self.courbe.v)), mbps(min(self.courbe.v))))
                     L = self.histo(); L.insert(0, {"date": time.strftime("%Y-%m-%d %H:%M"), "hote": h, "sens": ["envoi", "réception", "deux sens"][s], "moyenne": moy})
-                    os.makedirs(os.path.dirname(HISTO), exist_ok=True); json.dump(L[:50], open(HISTO, "w"))
+                    os.makedirs(os.path.dirname(HISTO), exist_ok=True); config.ecrire_json(HISTO, L[:50])
                 return False
             GLib.idle_add(fin)
         threading.Thread(target=lire, daemon=True).start()

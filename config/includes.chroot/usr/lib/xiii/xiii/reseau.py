@@ -3,6 +3,7 @@
 # Tout passe par NetworkManager (nmcli) ; XIII Duo par le service système xiii-duo.
 # Application développée par Matthieu Lamotte.
 import os, re, json, subprocess, ipaddress, socket, threading, time, glob
+from . import config
 
 PROFILS = os.path.expanduser("~/.config/xiii/reseau-profils.json")
 DUO = "/etc/xiii/duo.json"
@@ -198,7 +199,7 @@ def profils():
 
 
 def sauver_profils(L):
-    os.makedirs(os.path.dirname(PROFILS), exist_ok=True); json.dump(L, open(PROFILS, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(PROFILS), exist_ok=True); config.ecrire_json(PROFILS, L, ensure_ascii=False, indent=1)
 
 
 def capturer(nom, wifi_associe=""):

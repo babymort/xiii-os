@@ -33,7 +33,9 @@ def o_lister(dossier="~"):
     return "\n".join(x + ("/" if os.path.isdir(os.path.join(d, x)) else " (%s)" % S.humain(os.path.getsize(os.path.join(d, x)))) for x in L[:150] if os.path.exists(os.path.join(d, x))) + ("\n… %d autres" % (len(L) - 150) if len(L) > 150 else "") or "(dossier vide)"
 
 # clés, mots de passe, sessions : GUSTAVE ne les lit pas, même si un fichier ou un message piégé le lui demande
-SECRET = re.compile(r"/(\.ssh|\.gnupg|\.password-store|keyrings|\.mozilla|google-chrome|chromium)(/|$)|ia-code\.json$|\.(kdbx|pem|key)$|/\.netrc$|/\.env$|/etc/shadow$")
+SECRET = re.compile(r"/(\.ssh|\.gnupg|\.password-store|keyrings|\.mozilla|\.thunderbird|google-chrome|chromium|BraveSoftware|rclone|\.aws|\.docker|\.kube|\.config/(xiii|gh)|sites-donnees|suite-donnees|xiii/(boite|ia))(/|$)"
+                    r"|ia-code\.json$|cle-api$|-mot-de-passe\.txt$|\.(kdbx|pem|key|p12|pfx)$|/id_(rsa|ed25519|ecdsa)$|/\.(netrc|env|pgpass|git-credentials|bash_history)$|/etc/shadow$")
+ADRESSE = r"[\w-]+(\.[\w-]+)+(/\S*)?"
 
 def o_lire(fichier):
     from .majordome import contenu
@@ -312,7 +314,7 @@ def o_ouvrir(cible):
     if re.match(r"\w+://", cible): S.detacher(["xdg-open", cible]); return "Ouvert : " + cible
     if os.path.exists(chemin(cible)): S.detacher(["xdg-open", chemin(cible)]); return "Ouvert : " + chemin(cible)
     r = o_appli(cible)
-    if r.startswith("Aucune") and re.fullmatch(r"[\w-]+(\.[\w-]+)+(/\S*)?", cible): S.detacher(["xdg-open", "https://" + cible]); return "Ouvert : https://" + cible
+    if r.startswith("Aucune") and re.fullmatch(ADRESSE, cible): S.detacher(["xdg-open", "https://" + cible]); return "Ouvert : https://" + cible
     return r
 
 def o_consulter(quoi="taches"):

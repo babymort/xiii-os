@@ -357,7 +357,7 @@ class PagesAppareils:
         etat(); GLib.timeout_add_seconds(3, etat)
         if S.pare_feu():
             c.append(reglage("flame", "Pare-feu actif", "Autoriser les autres PC à envoyer leur presse-papiers (port UDP 8743)",
-                             droite=bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "ufw", "allow", "8743/udp"]))))
+                             droite=bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "presse"]))))
         c.append(info("Texte seulement (jusqu'à 32 Ko), chiffré. Les mots de passe copiés depuis le Coffre XIII ou un gestionnaire de mots de passe ne sont jamais envoyés."))
 
     def p_telephone(self, c, cle):

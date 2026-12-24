@@ -6,7 +6,7 @@ import os, sys, re, json, shutil, subprocess, threading, urllib.request, urllib.
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Pango
-from . import systeme as S
+from . import config, systeme as S
 from .ui import *
 from .appli import preparer, Volet, page
 
@@ -63,7 +63,7 @@ def google(famille):
     dest = os.path.join(PERSO, "google", dossier); os.makedirs(dest, exist_ok=True); n = 0
     for a in L:
         if a["name"].lower().endswith((".ttf", ".otf")) or a["name"].startswith(("OFL", "LICENSE")):
-            urllib.request.urlretrieve(a["download_url"], os.path.join(dest, a["name"])); n += a["name"].lower().endswith((".ttf", ".otf"))
+            config.telecharger(a["download_url"], os.path.join(dest, a["name"])); n += a["name"].lower().endswith((".ttf", ".otf"))
     subprocess.run(["fc-cache", "-f", PERSO], capture_output=True)
     if not n: raise RuntimeError("aucun fichier de police dans « %s »" % famille)
     return n

@@ -4,7 +4,7 @@
 # Moteur : wf-recorder (capture Wayland) en MJPEG, sinon grim image par image ; serveur HTTP en flux « multipart » (aucune
 # appli à installer côté spectateur, quelques dixièmes de seconde de retard).
 # Application développée par Matthieu Lamotte.
-import os, sys, time, socket, shutil, subprocess, threading, http.server, socketserver, select, tempfile
+import os, sys, time, socket, secrets, html, shutil, subprocess, threading, http.server, socketserver, select, tempfile
 
 PORT = 8791
 
@@ -16,10 +16,22 @@ html,body{margin:0;height:100%;background:#0b0a09;color:#eee9e3;font-family:syst
 button{background:#f0b378;color:#1a1a1a;border:0;border-radius: 999px;padding:8px 16px;font-weight:700;cursor:pointer}
 #t{position:fixed;top:14px;left:16px;font-weight:700;letter-spacing:1px;color:#f0b378;opacity:.8}
 </style></head><body><div id="t">XIII · {NOM}</div>
-<img id="e" src="/flux.mjpg" alt="Écran diffusé">
+<img id="e" src="/{CODE}/flux.mjpg" alt="Écran diffusé">
 <div id="b"><button onclick="document.documentElement.requestFullscreen()">Plein écran</button></div>
-<script>var e=document.getElementById('e');e.onerror=function(){setTimeout(function(){e.src='/flux.mjpg?'+Date.now()},1500)};</script>
+<script>var e=document.getElementById('e');e.onerror=function(){setTimeout(function(){e.src='/{CODE}/flux.mjpg?'+Date.now()},1500)};</script>
 </body></html>"""
+
+
+ENTREE = """<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OS XIII : écran diffusé</title><style>
+body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0a09;color:#eee9e3;font:20px system-ui,sans-serif;text-align:center}
+input{font:600 40px monospace;width:7em;text-align:center;padding:12px;border-radius:12px;border:1px solid #57504a;background:#1c1a18;color:inherit}
+button{display:block;margin:18px auto 0;font:600 20px system-ui;padding:12px 28px;border:0;border-radius:999px;background:#f0b378;color:#1a1a1a}</style></head>
+<body><form onsubmit="location.href='/'+c.value.trim().toLowerCase()+'/';return false"><p>Code affiché sur l'ordinateur</p>
+<input id="c" autofocus autocapitalize="off" autocomplete="off" maxlength="6" aria-label="Code"><button>Voir l'écran</button></form></body></html>"""
+
+
+def nouveau_code():
+    return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(6))
 
 
 def ip_locale():
@@ -36,6 +48,7 @@ class Diffusion:
     """Capture + serveur. .image = dernière image JPEG, .spectateurs = nombre de navigateurs connectés."""
     def __init__(self, port=PORT, sortie=None, largeur=1280, ips=15, geometrie=None, nom="Écran"):
         self.port, self.sortie, self.largeur, self.ips, self.geometrie, self.nom = port, sortie, largeur, ips, geometrie, nom
+        self.code = nouveau_code()          # sans lui, personne d'autre sur le réseau ne voit l'écran
         self.image = None; self.n = 0; self.spectateurs = 0; self.actif = False; self.moteur = ""
         self.cond = threading.Condition(); self.proc = None; self.httpd = None
 
@@ -47,12 +60,16 @@ class Diffusion:
             def log_message(self, *a): pass
 
             def do_GET(self):
-                if self.path.startswith("/flux.mjpg"): return self.flux()
-                if self.path.startswith("/image.jpg"):
+                p = self.path.split("?")[0].split("/")
+                if p[1] != d.code:                                    # adresse sans code : on le demande ; mauvais code : rien
+                    b = ENTREE.encode(); self.send_response(200 if p[1] == "" else 404); self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b); return
+                if p[2:] == ["flux.mjpg"]: return self.flux()
+                if p[2:] == ["image.jpg"]:
                     img = d.image or b""
                     self.send_response(200 if img else 503); self.send_header("Content-Type", "image/png" if img.startswith(b"\x89PNG") else "image/jpeg"); self.send_header("Content-Length", str(len(img)))
                     self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(img); return
-                b = PAGE.replace("{NOM}", d.nom).encode()
+                b = PAGE.replace("{NOM}", html.escape(d.nom)).replace("{CODE}", d.code).encode()
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b)))
                 self.end_headers(); self.wfile.write(b)
 
@@ -84,7 +101,7 @@ class Diffusion:
         self.actif = True
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         threading.Thread(target=self.capturer, daemon=True).start()
-        return "http://%s:%d/" % (ip_locale(), self.port)
+        return "http://%s:%d/%s/" % (ip_locale(), self.port, self.code)
 
     def arreter(self):
         self.actif = False

@@ -49,7 +49,7 @@ class Sync:
         self.pairs = {}                 # (ip, port) → (nom, vu)
         self.dernier = None             # empreinte du dernier texte reçu ou envoyé (évite l'écho)
         self.ecrire = ecrire or (lambda t: subprocess.run(["wl-copy"], input=t.encode(), timeout=5))
-        self.recus = 0; self.envoyes = 0
+        self.recus = 0; self.envoyes = 0; self.vus = {}
         self.s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); self.s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         self.s.bind(("0.0.0.0", port))
@@ -123,6 +123,10 @@ class Sync:
         try: m = dechiffrer(self.cle, b[16:])
         except Exception: return None              # mauvais code de groupe ou paquet abîmé : ignoré
         if m.get("id") == self.id: return None
+        if b[7:8] != b"A":                          # le même paquet deux fois = copie captée puis renvoyée par quelqu'un d'autre
+            if b[16:28] in self.vus: return None
+            self.vus[b[16:28]] = 1
+            if len(self.vus) > 5000: del self.vus[next(iter(self.vus))]
         self.pairs[adr] = (m.get("nom", adr[0]), time.time())
         if b[7:8] == b"A": return "annonce"
         if b[7:8] == b"T" and isinstance(m.get("t"), str):

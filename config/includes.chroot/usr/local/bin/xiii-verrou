@@ -7,7 +7,7 @@ L=$(ls /usr/lib/xiii/gtk4ls/lib/libgtk4-layer-shell.so.? 2>/dev/null | head -1)
 E="${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou-actif"; rm -f "$E"
 (
   LD_PRELOAD="$L" GI_TYPELIB_PATH=/usr/lib/xiii/gtk4ls/lib/girepository-1.0 \
-    python3 -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.verrou import main; main()' > "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" 2>&1
+    python3 -P -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.verrou import main; main()' > "${XDG_RUNTIME_DIR:-/tmp}/xiii-verrou.log" 2>&1
   # 0 = déverrouillé normalement ; sinon (désactivé, refus, plantage) swaylock prend le relais : l'écran reste verrouillé
   [ $? -eq 0 ] || exec swaylock -f
 ) &

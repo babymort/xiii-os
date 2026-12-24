@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 import gi
 gi.require_version("Gdk", "4.0")
 from gi.repository import GLib, Gdk
+from . import config
 
 RC = os.path.join(GLib.get_user_config_dir(), "labwc", "rc.xml")
 SKEL = "/etc/skel/.config/labwc/rc.xml"
@@ -237,7 +238,7 @@ def _memoriser_retires(liste):
         if (o["cle"], signature(o["actions"])) not in actuels:
             retires.append({"cle": o["cle"], "sig": signature(o["actions"]), "deplace": signature(o["actions"]) in sigs})
     os.makedirs(os.path.dirname(RETIRES), exist_ok=True)
-    json.dump(retires, open(RETIRES, "w"), ensure_ascii=False, indent=1)
+    config.ecrire_json(RETIRES, retires, ensure_ascii=False, indent=1)
 
 def reinitialiser():
     L = [dict(s) for s in origine()]

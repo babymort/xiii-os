@@ -30,7 +30,7 @@ def suivi():
     except Exception: return {}
 
 def sauver_suivi(d):
-    os.makedirs(os.path.dirname(SUIVI), exist_ok=True); json.dump(d, open(SUIVI, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(SUIVI), exist_ok=True); config.ecrire_json(SUIVI, d, ensure_ascii=False, indent=1)
 
 def depot_de(texte):
     t = texte.strip().rstrip("/")

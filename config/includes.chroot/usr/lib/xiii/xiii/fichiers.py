@@ -1053,7 +1053,7 @@ class Fichiers(Gtk.Application):
 
     def compresser(self, L):
         base = os.path.join(os.path.dirname(L[0]), os.path.basename(L[0].rstrip("/")) if len(L) == 1 else "Archive")
-        S.en_fond(lambda: subprocess.run(["zip", "-qr", base + ".zip"] + [os.path.basename(x) for x in L], cwd=os.path.dirname(L[0])), lambda r: self.recharger())
+        S.en_fond(lambda: subprocess.run(["zip", "-qr", base + ".zip"] + ["./" + os.path.basename(x) for x in L], cwd=os.path.dirname(L[0])), lambda r: self.recharger())
 
     def nouveau_dossier(self):
         k = 1; d = os.path.join(self.dossier, "Nouveau dossier")

@@ -31,7 +31,7 @@ def lecteurs():
     except Exception: return []
 
 def sauver(L):
-    os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(L, open(CONF, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(CONF), exist_ok=True); config.ecrire_json(CONF, L, ensure_ascii=False, indent=1)
 
 def ident(nom): return "xiii-" + (re.sub(r"[^a-z0-9]+", "-", sans_accents(nom.lower())).strip("-") or "lecteur")
 
@@ -188,7 +188,7 @@ def _noter_sync(l, d, ok, premiere, r):
     try: e = json.load(open(ETAT_SYNC))
     except Exception: e = {}
     e[d["local"]] = {"date": time.strftime("%Y-%m-%d %H:%M"), "ok": ok, "message": "" if ok else (r.stderr or r.stdout).strip()[-300:]}
-    json.dump(e, open(ETAT_SYNC, "w"), ensure_ascii=False, indent=1)
+    config.ecrire_json(ETAT_SYNC, e, ensure_ascii=False, indent=1)
     return ok, e[d["local"]]["message"]
 
 def synchroniser_tout(avis=lambda t: None):

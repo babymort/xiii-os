@@ -481,6 +481,7 @@ class WS:
         op, n = a & 0x0F, b & 0x7F
         if n == 126: n = struct.unpack(">H", exact(2))[0]
         elif n == 127: n = struct.unpack(">Q", exact(8))[0]
+        if n > 8 << 20: raise ConnectionError          # un message de tally fait quelques Ko
         masque = exact(4) if b & 0x80 else b"\0\0\0\0"
         d = bytes(x ^ masque[i % 4] for i, x in enumerate(exact(n)))
         return op, d
@@ -514,6 +515,7 @@ class Gestion(http.server.BaseHTTPRequestHandler):
             e = self.moteur.etats().get(int(m.group(1)))
             return self.repondre(200 if e is not None else 404, NOM_ETAT.get(e, "inconnu"), "text/plain; charset=utf-8")
         if u.path == "/api/forcer":
+            if self.headers.get("Sec-Fetch-Site") == "cross-site": return self.repondre(403, "refusé", "text/plain")       # une page web quelconque ne change pas l'antenne
             try:
                 cam = int(q["cam"][0]); etat = q.get("etat", ["auto"])[0]
                 if etat not in ("programme", "preview", "repos", "auto"): raise ValueError

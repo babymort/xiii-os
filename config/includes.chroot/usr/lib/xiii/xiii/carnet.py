@@ -61,7 +61,7 @@ class Croquis(Gtk.DrawingArea):
         import cairo
         w, h = max(self.get_width(), 1200), max(self.get_height(), 800)
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h); cr = cairo.Context(s); self.dessin(None, cr, w, h); s.write_to_png(self.chemin)
-        json.dump(self.traits, open(self.chemin[:-4] + ".json", "w")); self.rappel()
+        config.ecrire_json(self.chemin[:-4] + ".json", self.traits); self.rappel()
 
     def effacer(self): self.traits = []; self.queue_draw(); self.sauver()
 

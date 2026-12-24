@@ -354,7 +354,7 @@ class Services:
                 self.processus("fond", ["xiii-fond-anime", c["fond"], theme.palette(c)["accent"]])   # nouvel accent → relancé avec la bonne lueur
             else:
                 self.processus("fond", ["swaybg", "-m", c["fond_mode"], "-i", c["fond"]])
-        S.en_fond(self.publier_connexion, None, c["fond"])
+        S.en_fond(self.publier_connexion, None, c["connexion_image"] if os.path.exists(c.get("connexion_image") or "") else c["fond"])
         GLib.idle_add(lambda: (self.publier_ecran(), False)[1])
         if c.get("presse_sync") and c.get("presse_sync_code") and not S.DEMO: self.processus("presse_sync", ["xiii-presse-sync", "--groupe", __import__("hashlib").sha256(c["presse_sync_code"].encode()).hexdigest()[:8], c.get("presse_sync_nom") or ""])
         else: self.arreter("presse_sync")

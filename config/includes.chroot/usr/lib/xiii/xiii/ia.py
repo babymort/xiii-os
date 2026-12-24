@@ -18,6 +18,9 @@ UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 DONNEES = os.path.join(GLib.get_user_data_dir(), "xiii", "ia")
 CACHE = os.path.join(GLib.get_user_cache_dir(), "xiii", "ia")
 
+def domaine(u):
+    return ".".join((urllib.parse.urlsplit(u or "").hostname or "").split(".")[-2:])
+
 def actuelle():
     k = config.charger().get("ia", "gustave")
     return k if k in PAR_CLE else "gustave"
@@ -99,7 +102,7 @@ class IA(Gtk.Application):
                 for p in ("enable-media-stream", "enable-webrtc", "javascript-can-access-clipboard"):
                     try: st.set_property(p, True)
                     except Exception: pass
-                wv.connect("permission-request", lambda v, r: (r.allow(), True)[1])
+                wv.connect("permission-request", lambda v, r, d=domaine(url): ((r.allow if domaine(v.get_uri()) == d else r.deny)(), True)[1])        # micro et caméra : pour le site de l'IA, pas pour un lien suivi
                 wv.connect("create", lambda v, act: (S.detacher(["xdg-open", act.get_request().get_uri()]), None)[1])   # fenêtres de connexion → navigateur si besoin
                 wv.load_uri(url); self.vues[k] = wv; self.pile.add_named(wv, k)
             else:

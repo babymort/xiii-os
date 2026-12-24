@@ -549,8 +549,8 @@ class PagesPerso:
         if av and os.path.exists(av):
             im = vignette(av, 44, 44); im.add_css_class("avatar-rond"); im.set_overflow(Gtk.Overflow.HIDDEN); r.prepend(im)
         c.append(r)
-        c.append(reglage("image", "Image de fond", os.path.basename(cfg.get("connexion_fond") or "") or "Fond d'écran du bureau (ou fond XIII du thème)",
-                         droite=bouton("Choisir…", None, "fantome", rappel=lambda: self.choisir_image("connexion_fond"))))
+        c.append(reglage("image", "Image de fond", os.path.basename(cfg.get("connexion_image") or "") or "Fond d'écran du bureau (ou fond XIII du thème)",
+                         droite=bouton("Choisir…", None, "fantome", rappel=lambda: self.choisir_image("connexion_image"))))
         c.append(reglage("droplets", "Fond flouté", "Image adoucie pour mettre le formulaire en valeur",
                          droite=interrupteur(cfg.get("connexion_flou", False), lambda on: self.regler(connexion_flou=on))))
         c.append(reglage("align-horizontal-justify-center", "Position du formulaire", "",

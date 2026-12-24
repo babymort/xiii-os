@@ -9,6 +9,7 @@
 # Avec une carte NVIDIA : moteur « diffusion » KandiSuperRes (ai-forever), plus lent mais qui redessine les détails.
 # Application développée par Matthieu Lamotte.
 import os, sys, json, glob, shutil, subprocess, tempfile, zipfile, urllib.request
+from . import config
 
 DOSSIER = os.path.expanduser("~/.local/share/xiii/realesrgan")
 DEPOT = "xinntao/Real-ESRGAN"
@@ -33,7 +34,7 @@ def installer(progres=lambda t: None):
     if not a: raise RuntimeError("aucune archive Linux trouvée sur GitHub")
     progres("Téléchargement de %s (%d Mo)…" % (a["name"], a["size"] // 1048576))
     os.makedirs(DOSSIER, exist_ok=True); z = os.path.join(DOSSIER, "moteur.zip")
-    urllib.request.urlretrieve(a["browser_download_url"], z)
+    config.telecharger(a["browser_download_url"], z)
     with zipfile.ZipFile(z) as f: f.extractall(DOSSIER)
     os.remove(z)
     for p in glob.glob(DOSSIER + "/**/realesrgan-ncnn-vulkan", recursive=True):

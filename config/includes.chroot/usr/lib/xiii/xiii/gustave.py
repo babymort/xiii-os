@@ -5,7 +5,7 @@
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
-import os, re, sys, json, time, glob, shutil, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
+import os, re, sys, json, time, glob, shutil, secrets, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
 
 PORT = 8013
 API = "http://127.0.0.1:%d/v1" % PORT
@@ -92,6 +92,18 @@ def ecrire_etat(**kv):
 def lire_etat():
     try: return json.load(open(ETAT))
     except Exception: return {}
+
+def cle():
+    """Clé du moteur local, propre à ce compte : sans elle, une page web ouverte dans le navigateur ou un autre compte du PC pourrait interroger GUSTAVE."""
+    f = os.path.join(DOSSIER, "cle-api")
+    try: return open(f).read().strip()
+    except OSError: os.makedirs(DOSSIER, exist_ok=True)
+    k = secrets.token_urlsafe(24)
+    with open(os.open(f + ".tmp%d" % os.getpid(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as o: o.write(k)
+    os.replace(f + ".tmp%d" % os.getpid(), f); return k
+
+def entetes():
+    return {"Content-Type": "application/json", "Authorization": "Bearer " + cle()}
 
 def pret():
     try:
@@ -217,6 +229,7 @@ def commande(p, exe):
     # de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
     for o, v in (("--parallel", str(places)), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
         if o in aide: cmd += [o, v]
+    if "--api-key-file" in aide: cle(); cmd += ["--api-key-file", os.path.join(DOSSIER, "cle-api")]
     if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
     return cmd, env, ctx, places
 
@@ -247,7 +260,7 @@ def fichier_lu(consignes, outils):
 
 def memoire(action, fichier, place=0):
     """action : save (enregistre ce que le modèle vient de lire) ou restore (le lui remet en tête, en moins d'une seconde)."""
-    q = urllib.request.Request("http://127.0.0.1:%d/slots/%d?action=%s" % (PORT, place, action), json.dumps({"filename": fichier}).encode(), {"Content-Type": "application/json"})
+    q = urllib.request.Request("http://127.0.0.1:%d/slots/%d?action=%s" % (PORT, place, action), json.dumps({"filename": fichier}).encode(), entetes())
     with urllib.request.urlopen(q, timeout=120): pass
 
 def reprendre(consignes, outils, place=0):
@@ -320,7 +333,7 @@ def servir():
 
 def demander(question, systeme="Tu es GUSTAVE, l'assistant de l'OS XIII. Réponds en français, simplement.", delai=600):
     corps = dict(palier()[6], model="gustave", messages=[{"role": "system", "content": systeme}, {"role": "user", "content": question}], chat_template_kwargs={"enable_thinking": False})
-    q = urllib.request.Request(API + "/chat/completions", json.dumps(corps).encode(), {"Content-Type": "application/json"})
+    q = urllib.request.Request(API + "/chat/completions", json.dumps(corps).encode(), entetes())
     with urllib.request.urlopen(q, timeout=delai) as r: d = json.load(r)
     return ((d.get("choices") or [{}])[0].get("message") or {}).get("content", "")
 

@@ -157,7 +157,7 @@ class Bureau:
                   ("scissors", "Couper", lambda: self.presse_papiers(p, couper=True)),
                   ("copy", "Copier", lambda: self.presse_papiers(p)),
                   ("text-cursor-input", "Renommer", lambda: self.renommer(p)),
-                  ("archive", "Compresser (.zip)", lambda: S.detacher(["sh", "-c", 'cd "$1" && zip -qr "$2.zip" "$2"', "-", os.path.dirname(p), os.path.basename(p)])),
+                  ("archive", "Compresser (.zip)", lambda: S.detacher(["sh", "-c", 'cd "$1" && zip -qr "./$2.zip" "./$2"', "-", os.path.dirname(p), os.path.basename(p)])),
                   ("send", "Envoyer à DOSSIER XIII", lambda: S.detacher(["xiii-suite", "--dossier", p])), None,
                   ("folder", "Afficher dans le dossier", lambda: S.detacher(["thunar", self.dossier])),
                   ("link", "Copier le chemin", lambda: Gdk.Display.get_default().get_clipboard().set_text(p)),

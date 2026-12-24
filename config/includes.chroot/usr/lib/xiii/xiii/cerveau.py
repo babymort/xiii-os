@@ -7,7 +7,7 @@ import os, re, json, glob, time, socket, difflib, datetime, threading, subproces
 from gi.repository import GLib
 from . import systeme as S
 from .outils_gustave import *
-from .outils_gustave import resume, SECRET
+from .outils_gustave import resume, SECRET, ADRESSE
 
 MAISON = os.path.expanduser("~")
 HISTO = os.path.expanduser("~/.local/share/xiii/gustave/conversations")
@@ -94,7 +94,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
     elif outils and sans: corps.update({"tool_choice": "none"}, **({"prompt_hints": False} if modele == "gustave" else {}))
     if modele == "gustave":
         from . import gustave as G
-        corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
+        cle = cle or G.cle(); corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
     elif "anthropic.com" in u.netloc: corps["max_tokens"] = max_tokens or 4096
     elif "openai.com" in u.netloc and outils: corps["reasoning_effort"] = "none"                  # exigé avec des outils sur cette adresse
     corps.update(plus or {})
@@ -149,6 +149,20 @@ def tourne_en_rond(texte, messages):
     avant = [m["content"] for m in messages[:i] if m["role"] == "assistant" and m.get("content")][-4:]
     if any(len(texte) > 15 and difflib.SequenceMatcher(None, texte.lower(), a.lower()).ratio() > 0.8 for a in avant): return True
     return bool(avant and avant[-1].rstrip().endswith("?") and texte.rstrip().endswith("?") and OUI.match(messages[i]["content"]))
+
+def adresse_web(cible):
+    """L'adresse découpée si « ouvrir » partira sur Internet (« https://… » ou « site.fr/page »), sinon None."""
+    if "://" in cible: return urllib.parse.urlsplit(cible)
+    return urllib.parse.urlsplit("https://" + cible) if re.fullmatch(ADRESSE, cible) and not os.path.exists(chemin(cible)) else None
+
+def reserve(args):
+    """Vrai si l'action touche un dossier caché (réglages, démarrage) ou sort des fichiers de la personne : l'accord est redemandé à chaque fois."""
+    for k in ("fichier", "dossier", "source", "destination", "cible"):
+        for x in (args.get(k) if isinstance(args.get(k), (list, tuple)) else [args.get(k)]):
+            if not x: continue
+            p = os.path.realpath(chemin(str(x)))
+            if not (p + "/").startswith((os.path.realpath(MAISON) + "/", "/media/", "/run/media/", "/mnt/")) or "/." in p.removeprefix(os.path.realpath(MAISON)): return True
+    return False
 
 class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
@@ -216,9 +230,12 @@ class Dialogue:
         return m
 
     def a_confirmer(self, o, args):
-        if o[0] == "ouvrir" and "://" in args["cible"]:              # une adresse que l'utilisateur n'a pas écrite peut emporter des données avec elle
-            return urllib.parse.urlsplit(args["cible"]).netloc.lower().removeprefix("www.") not in " ".join(m["content"].lower() for m in self.messages if m["role"] == "user")
-        return o[3] == "chaque" or (bool(o[3]) and not self.toujours)
+        if o[0] == "ouvrir":                                         # une adresse que l'utilisateur n'a pas écrite peut emporter des données avec elle
+            u = adresse_web(args["cible"]); dit = " ".join(m["content"].lower() for m in self.messages if m["role"] == "user")
+            if not u: return False
+            h = u.netloc.lower().removeprefix("www."); nu = h.count(".") == 1 and u.path in ("", "/") and not u.query and not u.fragment
+            return not re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(h), dit.replace("www.", "")) and not (nu and re.search(r"\b%s\b" % re.escape(h.split(".")[0]), dit))
+        return o[3] == "chaque" or (bool(o[3]) and (not self.toujours or reserve(args)))
 
     def agir(self, f, faits):
         o = next((x for x in self.outils if x[0] == f["name"]), None)

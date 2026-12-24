@@ -86,6 +86,7 @@ class Partage:
             def do_GET(self):
                 if not self.ok(): self.send_error(404); return
                 rel = urllib.parse.unquote(self.path.split("?")[0][len(moi.cle) + 2:])
+                if any(x.startswith(".") and x != ".." for x in rel.split("/")): self.send_error(404); return          # absents de la liste, donc de tout le reste (.ssh, .config…)
                 p = os.path.realpath(os.path.join(moi.dossier, rel))
                 racine = os.path.realpath(moi.dossier)
                 if p != racine and not p.startswith(racine.rstrip("/") + "/"): self.send_error(403); return       # « Partage-privé » n'est pas dans « Partage »
@@ -94,8 +95,9 @@ class Partage:
                     self.send_response(200); self.send_header("Content-Type", "application/zip"); self.send_header("Connection", "close")
                     self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%s.zip" % urllib.parse.quote(os.path.basename(p) or "Partage")); self.end_headers()
                     with zipfile.ZipFile(Sortie(self.wfile), "w", zipfile.ZIP_STORED) as z:
-                        for r, _, fs in os.walk(p):
-                            for f in fs:
+                        for r, ds, fs in os.walk(p):
+                            ds[:] = [x for x in ds if not x.startswith(".")]
+                            for f in (x for x in fs if not x.startswith(".")):
                                 f = os.path.join(r, f)
                                 if os.path.isfile(f) and os.path.realpath(f).startswith(racine.rstrip("/") + "/"): z.write(f, os.path.relpath(f, p))
                     return

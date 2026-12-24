@@ -127,8 +127,10 @@ def ouvrir(url):
             a.send_notification(None, g); return True
         v.connect("show-notification", notif)
         dl = v.get_network_session()
-        dl.connect("download-started", lambda _s, d: d.connect("decide-destination", lambda d, nom: (d.set_destination(os.path.join(
-            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~"), nom)), True)[1]))
+        def destination(d, nom):
+            from .outils_gustave import _arrivee
+            d.set_destination(_arrivee(os.path.basename(nom or "") or "fichier", GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~"))); return True
+        dl.connect("download-started", lambda _s, d: d.connect("decide-destination", destination))
         v.load_uri(url); w.present()
     app.connect("activate", activer); app.run([])
 

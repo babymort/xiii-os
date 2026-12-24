@@ -2,7 +2,7 @@
 # OS XIII — installe un thème de démarrage du store (adi1090x/plymouth-themes) puis l'applique. Lancé par pkexec.
 set -e
 D="$1"; [ -n "$D" ] || exit 2
-python3 - "$D" <<'P'
+python3 -P - "$D" <<'P'
 import json, os, sys, urllib.request
 d = sys.argv[1]
 cat = {t["dossier"]: t for t in json.load(open("/usr/share/xiii/demarrage/catalogue.json"))}

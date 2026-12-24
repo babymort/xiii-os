@@ -15,7 +15,7 @@ echo "édition : $(cat /etc/xiii/edition 2>/dev/null || echo complete) · $(cat 
 echo "--- mémoire"
 free -m
 cat /proc/swaps
-python3 - <<'P'
+python3 -P - <<'P'
 import os, collections
 tot = {}
 for l in open("/proc/meminfo"):

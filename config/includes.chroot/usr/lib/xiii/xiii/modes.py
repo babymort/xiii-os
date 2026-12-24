@@ -522,7 +522,7 @@ class VueMode:
                 im = [a for a in r.get("assets", []) if a["name"].lower().endswith(".appimage") and not re.search(r"arm|aarch64", a["name"], re.I)]
                 if im:
                     os.makedirs(os.path.dirname(f), exist_ok=True)
-                    urllib.request.urlretrieve(im[0]["browser_download_url"], f + ".part"); os.chmod(f + ".part", 0o755); os.replace(f + ".part", f)
+                    config.telecharger(im[0]["browser_download_url"], f + ".part"); os.chmod(f + ".part", 0o755); os.replace(f + ".part", f)
                     return r.get("tag_name") or "ok"
             return None
         def fin(r):

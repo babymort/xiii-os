@@ -246,7 +246,7 @@ class Moteur:
                          "octets": sum(l[1] for l in lignes), "premier": medias[0] if medias else "", "dernier": medias[-1] if medias else "",
                          "ok": sum(1 for l in lignes if all(x in ("OK", "") for x in l[3:])),
                          "fichiers": [{"nom": l[0], "taille": l[1], "empreinte": l[2], "statut": l[3], "statut2": l[4] if len(l) > 4 else ""} for l in lignes]}}
-        json.dump(lien, open(os.path.join(d, nom + ".xiii.json"), "w"), ensure_ascii=False, indent=1)
+        config.ecrire_json(os.path.join(d, nom + ".xiii.json"), lien, ensure_ascii=False, indent=1)
         t["lien"], t["rapport"], t["mhl"] = os.path.join(d, nom + ".xiii.json"), os.path.join(d, nom + ".txt"), os.path.join(d, nom + ".mhl")
         try:
             from . import rapport_pdf
@@ -261,7 +261,7 @@ class Moteur:
             L.append({"date": now, "debut": t["debut"], "fin": t.get("fin"), "support": t["nom_support"], "transfert": t["nom_transfert"], "projet": self.shell.cfg.get("projet_actif", ""),
                       "fichiers": len(lignes), "octets": sum(l[1] for l in lignes), "ok": lien["data"]["ok"], "premier": lien["data"]["premier"], "dernier": lien["data"]["dernier"],
                       "destinations": dests, "pdf": t.get("pdf"), "dossier": d})
-            os.makedirs(os.path.dirname(J), exist_ok=True); json.dump(L[-500:], open(J, "w"), ensure_ascii=False, indent=1)
+            os.makedirs(os.path.dirname(J), exist_ok=True); config.ecrire_json(J, L[-500:], ensure_ascii=False, indent=1)
         except Exception: pass
         if t.get("dossier2"):                     # la deuxième copie garde aussi ses rapports
             for x in (t.get("pdf"), t["mhl"], t["rapport"], t["lien"]):

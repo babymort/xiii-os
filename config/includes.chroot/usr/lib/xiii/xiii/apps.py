@@ -2,6 +2,7 @@
 # Application développée par Matthieu Lamotte.
 import os, subprocess, re, sys, urllib.parse
 from gi.repository import Gio, GLib, Gdk
+from . import config
 
 CATEGORIES = [  # (clé, nom affiché, icône Lucide, catégories freedesktop)
     ("suite", "Suite XIII", "clapperboard", ["X-XIII-Suite"]),
@@ -145,7 +146,7 @@ def noter_usage(a):
         try: d = json.load(open(USAGE))
         except Exception: d = {}
         k = a.get_id() or ""; d[k] = d.get(k, 0) + 1
-        os.makedirs(os.path.dirname(USAGE), exist_ok=True); json.dump(d, open(USAGE, "w"))
+        os.makedirs(os.path.dirname(USAGE), exist_ok=True); config.ecrire_json(USAGE, d)
     except Exception: pass
 
 _ESPACE_DE = None

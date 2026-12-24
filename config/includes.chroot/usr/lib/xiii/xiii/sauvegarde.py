@@ -9,6 +9,7 @@ import os, sys, json, time, secrets, subprocess, threading, shutil, re
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio
+from . import config
 
 CONF = os.path.expanduser("~/.config/xiii/sauvegarde.json")
 CLE = os.path.expanduser("~/.local/share/xiii/sauvegarde.cle")
@@ -26,7 +27,7 @@ def conf():
 
 
 def sauver(c):
-    os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(c, open(CONF, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(CONF), exist_ok=True); config.ecrire_json(CONF, c, ensure_ascii=False, indent=1)
 
 
 def cle():

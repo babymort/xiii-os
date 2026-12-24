@@ -94,7 +94,7 @@ EN = {
     "Émojis": "Emoji", "Symboles": "Symbols", "Rechercher (en anglais : heart, camera, fire…)": "Search (heart, camera, fire…)", "Gestes et personnes": "Gestures and people",
     "Animaux et nature": "Animals and nature", "Nourriture": "Food", "Objets": "Objects", "Voyage": "Travel", "Activités": "Activities",
     # ---- catégories du menu
-    "Accessoires": "Accessories", "Bureautique": "Office", "Graphisme": "Graphics", "Multimédia": "Multimedia", "Internet": "Internet", "Jeux": "Games",
+    "Accessoires": "Accessories", "Bureautique": "Office", "Graphisme": "Graphics", "Multimédia": "Multimedia", "Internet": "Internet", 
     "Développement": "Development", "Système": "System", "Outils XIII": "XIII tools", "Outils de la Suite XIII": "Suite XIII tools", "Outils de production": "Production tools",
     "Catégories": "Categories", "Applications Windows": "Windows apps", "Applis Android": "Android apps", "Présentations": "Presentations", "Tableurs": "Spreadsheets",
     # ---- Fichiers

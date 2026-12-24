@@ -439,7 +439,7 @@ class Suite(Gtk.Application):
 
     # ------------------------------------------------------------- navigation
     def interne(self, uri):
-        return uri.startswith(self.base()) or uri.startswith(("blob:", "data:", "about:"))
+        return uri.startswith(self.base() + "/") or uri.startswith(("blob:", "data:", "about:"))
 
     def politique(self, v, decision, typ):
         if typ in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):

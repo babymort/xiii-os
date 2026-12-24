@@ -157,7 +157,7 @@ def main():
             v = boite(True, 12); v.add_css_class("tc-fond")
             h = boite(False, 10, margin_start=12, margin_end=12, margin_top=12)
             h.append(label("Entrée audio", "petit", "attenue"))
-            ent = entrees(); src = cfg.get("timecode_source") or (ent[0][0] if ent else "")
+            ent = entrees(); src = cfg.get("timecode_entree") or (ent[0][0] if ent else "")
             choix = [(n, d) for n, d in ent] or [("", "Entrée par défaut")]
             h.append(deroulant(choix, src if src in [c[0] for c in choix] else choix[0][0], self.changer))
             h.append(deroulant([("0", "Canal gauche"), ("1", "Canal droit")], str(cfg.get("timecode_canal", 0)), self.canal))
@@ -177,7 +177,7 @@ def main():
             self.lecteur = Lecteur(lambda t: setattr(self, "tc", t), self.src or None, self.can); self.lecteur.demarrer()
 
         def changer(self, v):
-            self.src = v; config.modifier(timecode_source=v); self.relancer()
+            self.src = v; config.modifier(timecode_entree=v); self.relancer()
 
         def canal(self, v):
             self.can = int(v); config.modifier(timecode_canal=self.can); self.relancer()

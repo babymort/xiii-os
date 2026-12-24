@@ -28,7 +28,7 @@ def locaux():
 
 
 def sauver(L):
-    os.makedirs(os.path.dirname(LOCAL), exist_ok=True); json.dump(L, open(LOCAL, "w"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(LOCAL), exist_ok=True); config.ecrire_json(LOCAL, L, ensure_ascii=False, indent=1)
 
 
 # ------------------------------------------------------------------ iCal (Google, Outlook…)

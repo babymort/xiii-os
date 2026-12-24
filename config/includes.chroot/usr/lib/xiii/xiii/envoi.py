@@ -6,7 +6,7 @@
 # • xiii-envoi --recevoir   : service de réception (lancé avec la session) ; fichiers reçus dans Téléchargements/Reçus
 # • xiii-envoi --envoyer IP FICHIERS… : envoi en ligne de commande (tests)
 # Application développée par Matthieu Lamotte.
-import os, sys, json, socket, struct, threading, time, uuid, secrets, mimetypes, subprocess, ssl, http.client, urllib.parse, re
+import os, sys, json, socket, struct, threading, time, uuid, secrets, mimetypes, subprocess, ssl, http.client, urllib.parse, re, html, shutil
 import http.server, socketserver
 
 PORT = 53317
@@ -58,13 +58,14 @@ def nom_sur(dossier, nom):
 
 def notifier(titre, corps, actions=None, attendre=0):
     """notify-send ; avec actions, attend la réponse (clé de l'action ou None)."""
-    cmd = ["notify-send", "-a", "Envoi XIII", "-i", "xiii-envoi", titre, corps]
+    cmd = ["notify-send", "-a", "Envoi XIII", "-i", "xiii-envoi"]
     for k, n in (actions or []): cmd += ["-A", "%s=%s" % (k, n)]
+    fin = ["--", titre, html.escape(corps, False)]          # noms venus du réseau : ni option, ni lien cliquable
     try:
         if actions:
-            r = subprocess.run(cmd + ["--wait"], capture_output=True, text=True, timeout=attendre or 60)
+            r = subprocess.run(cmd + ["--wait"] + fin, capture_output=True, text=True, timeout=attendre or 60)
             return r.stdout.strip() or None
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(cmd + fin, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         return None
 
@@ -173,6 +174,8 @@ class Recepteur:
         s = self.sessions.get(q.get("sessionId")); f = s and s["fichiers"].get(q.get("fileId"))
         if not f or f["token"] != q.get("token"): return h.json(403, {"message": "jeton invalide"})
         n = int(h.headers.get("Content-Length") or 0)
+        if n > f["taille"] + (1 << 20): h.close_connection = True; return h.json(413, {"message": "plus gros qu'annoncé"})        # accepté pour 2 Mo, pas pour 200 Go
+        if n > shutil.disk_usage(s["dossier"]).free - (1 << 30): h.close_connection = True; return h.json(507, {"message": "place insuffisante"})
         p = nom_sur(s["dossier"], f["nom"]); tmp = p + ".part"
         try:
             with open(tmp, "wb") as out:
@@ -359,7 +362,7 @@ def fenetre(fichiers):
             from . import systeme as S
             if S.pare_feu() and not S.DEMO:
                 r = boite(False, 10); r.append(label("Le pare-feu est actif : autorisez Envoi XIII pour être visible des autres appareils.", "petit", wrap=True, hexpand=True))
-                r.append(bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "sh", "-c", "ufw allow 53317/tcp && ufw allow 53317/udp"]))); v.append(r)
+                r.append(bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "envoi"]))); v.append(r)
             sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc)
             self.maj_fichiers(); self.chercher(True); GLib.timeout_add_seconds(3, lambda: (self.chercher(False), True)[1]); w.present()
 

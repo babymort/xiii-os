@@ -43,7 +43,7 @@ def cliquer(bouton="left", double=False):
 
 def mots_ecran():
     """[(texte, x, y, l, h)] des mots lus à l'écran (tesseract, positions en pixels de la disposition des écrans)."""
-    f = "/tmp/xiii-vocal-%d.png" % os.getuid()
+    f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-vocal.png")          # l'écran : lisible par ce compte seulement
     subprocess.run(["grim", "-l", "0", f], capture_output=True, timeout=10)
     L = "fra+eng" if "fra" in (S.out(["tesseract", "--list-langs"]) or "") else "eng"
     tsv = subprocess.run(["tesseract", f, "-", "-l", L, "--psm", "11", "tsv"], capture_output=True, text=True, timeout=30).stdout

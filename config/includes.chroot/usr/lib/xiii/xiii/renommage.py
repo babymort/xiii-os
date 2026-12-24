@@ -2,6 +2,7 @@
 # casse, fichiers liés gardés ensemble (A001.MOV + A001.XML + A001.wav), aperçu des conflits, journal pour annuler.
 # Application développée par Matthieu Lamotte.
 import os, re, json, time, datetime
+from . import config
 
 JOURNAL = ".xiii-renommage.json"
 BALISES = [("{nom}", "nom d'origine"), ("{n}", "compteur"), ("{date}", "date du fichier"), ("{heure}", "heure du fichier"),
@@ -75,7 +76,7 @@ def appliquer(racine, P):
     j = os.path.join(racine, JOURNAL)
     try: anciens = json.load(open(j))
     except Exception: anciens = []
-    json.dump(anciens + [{"date": datetime.datetime.now().isoformat(timespec="seconds"), "paires": P}], open(j, "w"), ensure_ascii=False, indent=1)
+    config.ecrire_json(j, anciens + [{"date": datetime.datetime.now().isoformat(timespec="seconds"), "paires": P}], ensure_ascii=False, indent=1)
     csv = os.path.join(racine, "renommage-%s.csv" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
     with open(csv, "w", encoding="utf-8") as f:
         f.write("ancien;nouveau\n")
@@ -94,7 +95,7 @@ def annuler(racine):
     for i, (n, a) in enumerate(P):
         t = os.path.join(os.path.dirname(n), ".xiii-ren-%d-%d" % (os.getpid(), i)); os.rename(n, t); tmp.append((t, a))
     for t, a in tmp: os.rename(t, a)
-    if L: json.dump(L, open(j, "w"), ensure_ascii=False, indent=1)
+    if L: config.ecrire_json(j, L, ensure_ascii=False, indent=1)
     else: os.remove(j)
     return len(P)
 

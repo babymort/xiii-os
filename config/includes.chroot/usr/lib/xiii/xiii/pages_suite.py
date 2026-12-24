@@ -137,7 +137,8 @@ class PagesSuite:
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
-        c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s (modèle « gustave », sans clé)" % G.API))
+        c.append(reglage("plug", "Pour les autres logiciels", "Adresse compatible OpenAI : %s, modèle « gustave ». La clé protège GUSTAVE des pages web et des autres comptes." % G.API,
+                         droite=bouton("Copier la clé", "copy", "fantome", rappel=lambda: (c.get_clipboard().set_text(G.cle()), self.toast("Clé copiée")))))
         def maj():
             if not l_etat.get_mapped() and l_etat.get_root() is None: return False
             e = G.lire_etat(); et = e.get("etape", ""); txt = G.message_etat()

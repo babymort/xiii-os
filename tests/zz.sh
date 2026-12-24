@@ -570,10 +570,12 @@ python3 -c "$CFG"'config.modifier(fond="'"$F0"'")'; sleep 1
 
 echo "== Diffuser l'écran (navigateur du réseau)" >> $R
 xiii-diffuser --serveur --duree 12 > /out/diffusion.log 2>&1 & sleep 5
-curl -s -m 3 http://127.0.0.1:8791/ | grep -q "flux.mjpg" && echo "OK        diffusion : page servie" >> $R || echo "ÉCHEC     diffusion : page absente" >> $R
-curl -s -m 4 http://127.0.0.1:8791/flux.mjpg -o /tmp/flux.bin; n=$(grep -ac "Content-Type: image/" /tmp/flux.bin 2>/dev/null)
+DU=http://127.0.0.1:8791/$(grep -m1 -oE '[a-z0-9]{6}/$' /out/diffusion.log)
+[ "$(curl -s -o /dev/null -w '%{http_code}' -m 3 http://127.0.0.1:8791/flux.mjpg)" = 404 ] && echo "OK        diffusion : sans le code, personne ne voit l'écran" >> $R || echo "ÉCHEC     diffusion : écran visible sans code" >> $R
+curl -s -m 3 $DU | grep -q "flux.mjpg" && echo "OK        diffusion : page servie" >> $R || echo "ÉCHEC     diffusion : page absente" >> $R
+curl -s -m 4 ${DU}flux.mjpg -o /tmp/flux.bin; n=$(grep -ac "Content-Type: image/" /tmp/flux.bin 2>/dev/null)
 [ "${n:-0}" -gt 2 ] && echo "OK        diffusion : $n images reçues en 4 s par un navigateur" >> $R || echo "ÉCHEC     diffusion : ${n:-0} image reçue" >> $R
-curl -s -m 3 http://127.0.0.1:8791/image.jpg -o /out/diffusion-image.jpg
+curl -s -m 3 ${DU}image.jpg -o /out/diffusion-image.jpg
 sleep 8; cat /out/diffusion.log | grep -E "moteur|Traceback" | sed 's/^/INFO      /' >> $R
 tail -2 /tmp/xiii-diffusion-wf-recorder.log 2>/dev/null | tr -d '\r' | cut -c1-160 | sed 's/^/INFO      wf-recorder : /' >> $R
 xiii-diffuser > /out/diffuser.log 2>&1 & sleep 3; grim -s 0.5 /out/app-diffuser.png; pkill -f "xiii.diffusion"
@@ -1117,7 +1119,7 @@ if labwc --version 2>&1 | grep -q xiii; then
   xiii-tablette --auto > /out/tablette.log 2>&1 & sleep 6
   wlr-randr | grep -q "^XIII-Tablette" && echo "OK        second écran : écran virtuel « XIII-Tablette » créé ($(wlr-randr | grep -A3 '^XIII-Tablette' | grep -m1 current | tr -s ' '))" >> $R || echo "ÉCHEC     second écran : pas d'écran virtuel ($(tail -2 /out/tablette.log))" >> $R
   foot -T zz-tablette sh -c 'sleep 20' >/dev/null 2>&1 & sleep 1
-  curl -s -m 4 http://127.0.0.1:8792/image.jpg -o /out/tablette-vue.jpg; [ -s /out/tablette-vue.jpg ] && echo "OK        second écran : la tablette reçoit l'image de l'écran virtuel ($(stat -c %s /out/tablette-vue.jpg) octets)" >> $R || echo "ÉCHEC     second écran : aucune image servie" >> $R
+  curl -s -m 4 "http://127.0.0.1:8792/$(grep -oE '[a-z0-9]{6}/$' ${XDG_RUNTIME_DIR:-/tmp}/xiii-tablette)image.jpg" -o /out/tablette-vue.jpg; [ -s /out/tablette-vue.jpg ] && echo "OK        second écran : la tablette reçoit l'image de l'écran virtuel ($(stat -c %s /out/tablette-vue.jpg) octets)" >> $R || echo "ÉCHEC     second écran : aucune image servie" >> $R
   grim -o XIII-Tablette -s 0.5 /out/tablette-ecran.png 2>/dev/null
   pkill -f "from xiii.tablette import"; sleep 1.5; pkill -f "sleep 20"
   wlr-randr | grep -q "^XIII-Tablette" && { wtype -M logo -M ctrl -M alt -k F12 -m alt -m ctrl -m logo; echo "INFO      second écran : retiré par le raccourci après fermeture brutale de l'appli" >> $R; } || echo "OK        second écran : retiré à la fermeture" >> $R

@@ -8,7 +8,7 @@ s() { echo; echo "===== $1"; }
   echo "Diagnostic XIII — $(date)"
   s "Version"; cat /usr/share/xiii/VERSION.json 2>/dev/null || echo "inconnue"; uname -r; labwc --version 2>&1 | head -1
   s "Mises à jour (journal)"; tail -n 25 /var/log/xiii-maj.log 2>/dev/null
-  s "Lecteurs réseau et cloud"; python3 -c 'import json,os;L=json.load(open(os.path.expanduser("~/.config/xiii/lecteurs.json")));print(json.dumps([{k:v for k,v in l.items() if k in ("nom","type","auto","hors_ligne")} for l in L],ensure_ascii=False,indent=1))' 2>&1
+  s "Lecteurs réseau et cloud"; python3 -P -c 'import json,os;L=json.load(open(os.path.expanduser("~/.config/xiii/lecteurs.json")));print(json.dumps([{k:v for k,v in l.items() if k in ("nom","type","auto","hors_ligne")} for l in L],ensure_ascii=False,indent=1))' 2>&1
   mount | grep -E "rclone|fuse" ; ls -la ~/Cloud 2>&1 | head
   for d in ~/Cloud/*/; do echo "--- $d"; timeout 10 ls "$d" 2>&1 | head -5; f=$(timeout 10 find "$d" -maxdepth 2 -type f 2>/dev/null | head -1); [ -n "$f" ] && { echo "lecture de « $(basename "$f") » :"; timeout 30 head -c 1000000 "$f" | wc -c; }; done
   rclone version 2>&1 | head -1

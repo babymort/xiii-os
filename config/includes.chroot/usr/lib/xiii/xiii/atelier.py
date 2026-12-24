@@ -263,10 +263,10 @@ class Atelier:
             if d == "/": raise RuntimeError("Pas de platformio.ini au-dessus de ce fichier : ouvrez un fichier d'un projet PlatformIO (ex. les exemples Kode Dot).")
             return [outil("pio"), "run", "-d", d] + (["-t", "upload", "--upload-port", port] if envoi and port else ["-t", "upload"] if envoi else [])
         if c[2] == "mpy":
-            if not envoi: return ["python3", "-m", "py_compile", src]
+            if not envoi: return ["python3", "-P", "-m", "py_compile", src]
             return [outil("mpremote"), "connect", port, "fs", "cp", src, ":main.py", "+", "reset"]
         u_h = sq(self.e_hote.get_text().strip().lstrip("-"))              # jamais lu comme une option ou une commande par le shell
-        if not envoi: return ["python3", "-m", "py_compile", src]
+        if not envoi: return ["python3", "-P", "-m", "py_compile", src]
         dist = "xiii-code/" + os.path.basename(src)
         return ["sh", "-c", "ssh -o ConnectTimeout=8 %s mkdir -p xiii-code && scp -q %s %s:%s && ssh %s %s" % (u_h, sq(src), u_h, sq(dist), u_h, sq("python3 -u " + sq(dist)))]
 

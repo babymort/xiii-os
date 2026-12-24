@@ -77,6 +77,7 @@ if __name__ == "__main__":
     elif a[0] == "regler":
         n = json.loads(a[1]); c = conf()
         if n.get("mode") not in ("arret", "secours", "repartition"): sys.exit("mode inconnu")
+        if not all(isinstance(v, int) for v in (n.get("poids") or {}).values()) or not isinstance(n.get("prefere", ""), str): sys.exit("réglage invalide")        # sinon le service s'arrête en boucle
         c.update({k: n[k] for k in ("mode", "prefere", "poids") if k in n})
         os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(c, open(CONF, "w"), indent=1)
         subprocess.run(["systemctl", "restart", "xiii-duo.service"])

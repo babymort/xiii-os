@@ -69,7 +69,7 @@ def message_plein_ecran(t):
             "a = Gtk.Application(application_id='fr.xiii.antivol.message');"
             "def go(a):\n w = Gtk.ApplicationWindow(application=a); w.fullscreen(); l = Gtk.Label(label=%r, wrap=True, justify=2); l.add_css_class('title-1');"
             " w.set_child(l); w.present()\na.connect('activate', go); a.run([])") % t
-    subprocess.Popen(["python3", "-c", code], start_new_session=True)
+    subprocess.Popen(["python3", "-P", "-c", code], start_new_session=True)
 
 
 def agir(cmd):

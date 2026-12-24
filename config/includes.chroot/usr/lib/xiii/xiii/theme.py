@@ -1212,7 +1212,7 @@ def appliquer_connexion(cfg):
     """Écran de connexion (LightDM) et animation de démarrage (Plymouth) aux couleurs du thème — droits administrateur."""
     p = palette(cfg)
     r, g, b = (v / 255 for v in hex_rgb(p["fond"]))
-    data = {"css": css_gtk3(p), "fond": cfg.get("connexion_fond") or (fond_assorti(cfg) if fond_par_defaut(cfg.get("fond")) else cfg.get("fond")),
+    data = {"css": css_gtk3(p), "fond": cfg.get("connexion_image") or (fond_assorti(cfg) if fond_par_defaut(cfg.get("fond")) else cfg.get("fond")),
             "rgb": [round(r, 3), round(g, 3), round(b, 3)], "police": p["police"],
             "flou": bool(cfg.get("connexion_flou")), "position": cfg.get("connexion_position", "centre"), "horloge": cfg.get("connexion_horloge", "%H:%M  ·  %a %d %b")}
     av = cfg.get("connexion_avatar")

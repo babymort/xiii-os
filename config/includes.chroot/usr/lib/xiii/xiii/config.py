@@ -30,7 +30,7 @@ DEFAUTS = {
     "ia": "claude", "ia_largeur": 480, "maj_auto": True, "maj_vue": "",      # windows | mac | arbre
     "mode_bureau": "classique",     # classique | production | fiction | multicam | backup | gaming
     "mode_epingles": {}, "suite_theme_commun": True, "fichiers_depart_projet": True, "production_recents": [], "production_page": "accueil", "partage_nom": "", "partage_mdp": "", "envoi_nom": "", "envoi_auto": False, "envoi_actif": True, "streamdeck_xiii": True, "maj_nuit": False, "google_client_id": "", "google_client_secret": "", "microsoft_client_id": "", "agenda_defaut": "", "precharge": True, "antivol": False, "suite_media": True, "antivol_canal": "", "antivol_serveur": "", "energie_auto": True, "animations_coupees_tournage": False, "backup_destination": "", "backup_nom": "", "backup_auto": False, "backup_algo": "xxh64",         # icone | rond | barre | pourcentage | minimal
-    "timecode_source": "",          # entrée audio du timecode LTC
+    "timecode_entree": "",          # entrée audio du timecode LTC
     "timecode_canal": 0,
     "decklink_entree": 0, "decklink_mode": "auto", "decklink_pont": False,
     "barre_recherche": True,
@@ -51,7 +51,7 @@ DEFAUTS = {
     # saison 3 — phase B (graphisme)
     "accent_auto": False, "icones_tierces": True, "fond_anime": False,
     "sons_systeme": True, "sons_volume": 70,
-    "connexion_avatar": "", "connexion_fond": "", "connexion_flou": False, "connexion_position": "centre", "connexion_horloge": "%H:%M  ·  %a %d %b",
+    "connexion_avatar": "", "connexion_image": "", "connexion_flou": False, "connexion_position": "centre", "connexion_horloge": "%H:%M  ·  %a %d %b",
     "widgets_bureau": [], "compte_nom": "", "compte_date": "",
     # saison 3 — phase C (ergonomie)
     "premiers_pas_fait": False, "dnd_auto": True,
@@ -111,6 +111,8 @@ def charger():
         if c.get(k) in m:
             if c[k] == "sections": c["lanceur_sections"] = True
             c[k] = m[c[k]]
+    if c.get("connexion_fond", "").startswith("/"): c["connexion_image"] = c["connexion_fond"]          # l'image choisie et le mode (compte, flou, xiii) partageaient la même case
+    if c.get("connexion_fond") not in ("compte", "flou", "xiii"): c["connexion_fond"] = "compte"
     if not c.get("studio_migre"):        # thème Studio appliqué une fois à tous (17/12) ; on peut revenir à l'ancien dans Paramètres
         c["studio_migre"] = True
         if c.get("theme") in ("sombre", "clair", "auto"): c["theme"] = "studio"
@@ -133,6 +135,32 @@ CLES_PERSO = ("theme", "accent", "accent_fond", "accent_modes", "fond", "flou_pa
               "modes_affichage", "connexion_modele", "connexion_message", "connexion_diaporama", "icones_bureau", "widgets_bureau", "bureau_tri", "bureau_taille",
               "fen_arrondi", "fen_ombres", "fen_bordure", "fen_bordure_accent", "fen_boutons", "fen_transparence_inactives", "menu_taille", "menu_colonnes",
               "menu_lignes", "menu_recents_nb", "menu_recommandes", "centre_masquees", "centre_ordre", "notif_position", "notif_duree")
+
+
+def ecrire_json(f, d, droits=0o644, **k):
+    """Écrit d'un bloc : une coupure ou un disque plein laisse l'ancien fichier entier au lieu d'un fichier vide."""
+    os.makedirs(os.path.dirname(f) or ".", exist_ok=True); t = "%s.tmp%d" % (f, os.getpid())
+    try:
+        with open(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, droits), "w") as o: json.dump(d, o, **k)
+        os.replace(t, f)
+    finally:
+        if os.path.exists(t): os.remove(t)
+
+
+def telecharger(url, dest, avance=None, delai=60):
+    """Télécharge url dans dest. Une connexion qui ne répond plus s'arrête au bout de « delai » secondes, un fichier incomplet n'est jamais gardé."""
+    import urllib.request
+    q = urllib.request.Request(url, headers={"User-Agent": "OS-XIII"}); t = dest + ".partiel"; lu = 0
+    try:
+        with urllib.request.urlopen(q, timeout=delai) as r, open(t, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            while b := r.read(1 << 18):
+                f.write(b); lu += len(b)
+                if avance and total: avance(lu / total)
+        if lu < total: raise OSError("téléchargement interrompu (%d octets sur %d)" % (lu, total))
+        os.replace(t, dest); return dest
+    finally:
+        if os.path.exists(t): os.remove(t)
 
 
 def enregistrer(c):
@@ -184,7 +212,7 @@ def modifier(_histo=True, **kw):
         h = historique()
         h.insert(0, {"t": time.time(), "avant": avant, "apres": {k: kw[k] for k in avant}})
         try:
-            json.dump(h[:60], open(HISTO, "w"), ensure_ascii=False)
+            ecrire_json(HISTO, h[:60], ensure_ascii=False)
         except Exception:
             pass
     return c

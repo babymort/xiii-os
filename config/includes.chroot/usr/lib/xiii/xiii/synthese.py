@@ -23,12 +23,10 @@ def modele():
 
 def telecharger_modele(progres=lambda x: None):
     """Modèle vocal français (~40 Mo) téléchargé à la première utilisation (édition légère)."""
-    import urllib.request, zipfile, tempfile, shutil
+    import zipfile, tempfile, shutil
     d = os.path.expanduser("~/.local/share/vosk"); os.makedirs(d, exist_ok=True)
     tmp = os.path.join(tempfile.gettempdir(), "vosk-fr.zip")
-    def av(n, bs, tot):
-        if tot > 0: progres(min(1, n * bs / tot) * .9)
-    urllib.request.urlretrieve("https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip", tmp, av)
+    config.telecharger("https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip", tmp, lambda p: progres(p * .9))
     zipfile.ZipFile(tmp).extractall(d); os.unlink(tmp)
     shutil.rmtree(os.path.join(d, "fr"), ignore_errors=True); os.rename(os.path.join(d, "vosk-model-small-fr-0.22"), os.path.join(d, "fr"))
     progres(1); return modele()

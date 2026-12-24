@@ -32,14 +32,14 @@ sync; echo "% 100"
 
 if [ "$PERSIST" = 1 ]; then
   echo "ETAPE Préparation de l'espace qui garde vos fichiers et réglages"
-  T=$(sfdisk -J "$D" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["partitiontable"]["label"])' || echo dos)
+  T=$(sfdisk -J "$D" 2>/dev/null | python3 -P -c 'import json,sys; print(json.load(sys.stdin)["partitiontable"]["label"])' || echo dos)
   [ "$T" = gpt ] && { sfdisk --relocate gpt-bak-std "$D" >/dev/null 2>&1 || true; }
   echo ',,L' | sfdisk --append --no-reread --no-tell-kernel -q "$D" 2>&1 | grep -v "^$" || true
-  read -r DEB TAILLE < <(sfdisk -J "$D" | python3 -c 'import json,sys; p=json.load(sys.stdin)["partitiontable"]["partitions"][-1]; print(p["start"], p["size"])')
+  read -r DEB TAILLE < <(sfdisk -J "$D" | python3 -P -c 'import json,sys; p=json.load(sys.stdin)["partitiontable"]["partitions"][-1]; print(p["start"], p["size"])')
   O=$((DEB*512)); K=$((TAILLE/2))
   mkfs.ext4 -q -F -L xiii-persist -E offset=$O "$D" ${K}k
-  printf '/ union\n' > /tmp/xiii-persistence.conf
-  debugfs -w -R "write /tmp/xiii-persistence.conf persistence.conf" "$D?offset=$O" >/dev/null 2>&1
+  P=$(mktemp); printf '/ union\n' > "$P"
+  debugfs -w -R "write $P persistence.conf" "$D?offset=$O" >/dev/null 2>&1
   debugfs -R "cat persistence.conf" "$D?offset=$O" 2>/dev/null | grep -q union || { echo "ERREUR persistance non écrite"; exit 5; }
   [ -b "$D" ] && { partprobe "$D" 2>/dev/null || blockdev --rereadpt "$D" 2>/dev/null || true; }
   echo "INFO persistance : $((K/1024)) Mo pour vos fichiers et réglages"
