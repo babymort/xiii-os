@@ -122,7 +122,7 @@ def fenetre():
             vider(liste); L = lire(E["jour"])
             for n in reversed(L):
                 r = boite(False, 12, "j-ligne"); r.append(label(n["tc"], "chiffre")); r.append(ico(PAR_TYPE[n["type"]][2], 16, PAR_TYPE[n["type"]][3]))
-                c = boite(True, 0, hexpand=True); c.append(label(n["texte"] or PAR_TYPE[n["type"]][1], wrap=True, xalign=0))
+                c = boite(True, 0, hexpand=True, valign=Gtk.Align.CENTER); c.append(label(n["texte"] or PAR_TYPE[n["type"]][1], wrap=True, xalign=0))
                 if n.get("fichier"): c.append(label(os.path.basename(n["fichier"]), "petit", "attenue", ellipsize=True))
                 r.append(c)
                 if n.get("fichier") and os.path.exists(n["fichier"]): r.append(bouton(None, "play", "plat", tip="Ouvrir le rush", rappel=lambda n=n: S.detacher(["xiii-lecteur", n["fichier"]])))
