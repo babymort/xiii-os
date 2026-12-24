@@ -28,6 +28,9 @@ pavucontrol
 network-manager-gnome
 network-manager-openvpn
 wireguard-tools
+# Boîte XIII : relier Gmail et Outlook perso par le navigateur (connexion officielle, sans mot de passe dans l'OS)
+gnome-online-accounts
+gnome-online-accounts-gtk
 python3-dateutil
 python3-numpy
 python3-pykeepass

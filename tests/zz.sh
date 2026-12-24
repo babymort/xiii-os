@@ -276,6 +276,9 @@ for k in whatsapp gmail; do
   grep -q Traceback /out/boite-$k.log && { echo "PLANTAGE  Boîte XIII › $k"; grep -A6 Traceback /out/boite-$k.log | tail -7; } >> $R || echo "OK        Boîte XIII › $k : page officielle ouverte dans la Boîte" >> $R
 done
 rm -f /root/.config/xiii/boite-comptes.json
+echo "== Boîte XIII (étape 3 : une seule liste, lue dans les pages et par IMAP)" >> $R
+timeout 280 dbus-run-session -- python3 "${GITHUB_WORKSPACE:-.}/tests/boite.py" >> $R 2>/out/boite-tests.log || { echo "PLANTAGE  tests/boite.py"; tail -8 /out/boite-tests.log; } >> $R
+apt-cache show gnome-online-accounts-gtk > /dev/null 2>&1 && echo "OK        Boîte XIII : comptes en ligne de Linux disponibles dans Debian" >> $R || echo "ÉCHEC     Boîte XIII : gnome-online-accounts-gtk introuvable dans Debian" >> $R
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
 T0=$(date +%s)

@@ -309,11 +309,14 @@ def o_ajouter_evenement(titre, debut, fin="", lieu="", notes=""):
 
 def o_boite():
     from . import boite as B
-    L = B.charger(); n = B.non_lues(L)
-    for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v
-    lignes = ["%s : %d non lu%s" % (B.CANAUX[k][0], v, "s" if v > 1 else "") for k, v in n.items() if v] or ["Aucun message non lu" if L or B.comptes() else "Aucun compte n'est relié à la Boîte XIII."]
+    try:
+        from . import courrier
+        courrier.tout_relever()                                       # le courrier relié se relève sans ouvrir la Boîte
+    except Exception as e: print("courrier :", e)
+    L = B.charger(); n = B.non_lus(L)
+    lignes = ["%s : %d non lu%s" % (B.CANAUX[k][0], v, "s" if v > 1 else "") for k, v in n.items() if v] or ["Aucun message non lu" if L or B.comptes() or n else "Aucun compte n'est relié à la Boîte XIII."]
     for c in [c for c in L if c.get("non_lu")][:8]:
-        lignes.append("- %s (%s) : %s" % (c["contact"], B.CANAUX[c["canal"]][0], c["messages"][-1]["texte"][:120] if c["messages"] else ""))
+        lignes.append("- %s (%s) : %s%s" % (c["contact"], B.CANAUX[c["canal"]][0], c["sujet"] + ". " if c.get("sujet") else "", re.sub(r"\s+", " ", c["messages"][-1]["texte"])[:160] if c["messages"] else ""))
     return "\n".join(lignes)
 
 def o_reglage(nom, valeur):

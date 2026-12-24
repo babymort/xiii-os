@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="fr" data-xiii-faux="teams"><meta charset="utf-8"><title>Conversation | Microsoft Teams</title>
+<!-- Page d'essai : la structure du nouveau Teams (data-tid, data-item-type, data-mid). -->
+<div role="tree" data-tid="simple-collab-dnd-rail"><div role="treeitem" data-item-type="team"><span>Équipe Studio</span></div><div id="l" style="display:contents"></div></div><div id="m"></div>
+<script>
+const J = Date.parse('2026-12-24T09:41:00'), F = [{id:'19:abc@unq.gbl.spaces', n:'Hugo Martin', x:"Tu peux m'envoyer le conducteur ?", t:'09:41', nl:1, m:[[0,'Hugo Martin',"Tu peux m'envoyer le conducteur ?"]]}, {id:'19:def@thread.v2', n:'Plateau 2, Sarah', x:'Vous : je monte', t:'23/12', nl:0, m:[[0,'Sarah','Tu montes ?'],[1,'Matthieu','je monte']]}];
+window.partis = []; const l = document.getElementById('l'), M = document.getElementById('m');
+l.innerHTML = F.map(f => `<div role="treeitem" data-item-type="chat" aria-selected="false"><span id="title-chat-list-item_${f.id}" style="font-weight:${f.nl ? 700 : 400}">${f.n}</span><div><span>${f.t}</span></div><div>${f.x}</div></div>`).join('');
+[...l.children].forEach((o, i) => o.onclick = () => setTimeout(() => { const f = F[i]; [...l.children].forEach(x => x.setAttribute('aria-selected', x === o));
+  M.innerHTML = `<h2 data-tid="chat-title">${f.n}</h2><div data-tid="message-pane-list-viewport">` + f.m.map((m, k) => `<div data-tid="chat-pane-item"><div class="${m[0] ? 'fui-ChatMyMessage' : 'fui-ChatMessage'}"><span data-tid="message-author-name">${m[1]}</span><div data-tid="chat-pane-message" data-mid="${J + k * 6e4}"><div id="content-${k}">${m[2]}</div></div></div></div>`).join('') + '</div><div data-tid="ckeditor" contenteditable="true" role="textbox"></div><button data-tid="newMessageCommands-send" name="send" aria-label="Envoyer (Ctrl+Entrée)">e</button>';
+  M.querySelector('button').onclick = () => { const z = M.querySelector('[data-tid=ckeditor]'); partis.push([f.id, z.innerText]); z.textContent = ''; }; }, 150));
+</script></html>

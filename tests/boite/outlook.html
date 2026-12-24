@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="fr" data-xiii-faux="outlook"><meta charset="utf-8"><title>Courrier - Matthieu - Outlook</title>
+<!-- Page d'essai : la structure d'Outlook sur le web (liste role=option data-convid, volet role=main / role=document). -->
+<div role="tree"><div role="treeitem" data-folder-name="inbox">Boîte de réception</div></div><div role="listbox" id="l"></div><div role="main" id="v"></div>
+<script>
+const F = [{id:'AAQ1', nl:1, n:'Location Caméras Paris', a:'contact@lcp.fr', s:'Devis FX6 + optiques', x:'Veuillez trouver le devis ci-joint.', t:'Jeu 24/12/2026 11:20', m:'Veuillez trouver le devis ci-joint.<br>Cordialement'},
+           {id:'AAQ2', nl:0, n:'Régie Dôme', a:'regie@dome.fr', s:'Accès camions', x:'Quai B, badge à 7h', t:'Mer 23/12/2026 17:02', m:'Quai B, badge à 7h<blockquote>Bonjour, où entrer ?</blockquote>'}];
+window.partis = []; const l = document.getElementById('l'), v = document.getElementById('v');
+l.innerHTML = F.map(f => `<div role="option" data-convid="${f.id}" aria-selected="false" aria-label="${f.nl ? 'Non lu ' : ''}${f.n} ${f.s} ${f.t} ${f.x}"><button role="checkbox" title="Sélectionner">o</button><div><span title="${f.a}">${f.n}</span><button title="${f.nl ? 'Marquer comme lu' : 'Marquer comme non lu'}">m</button></div><div><span>${f.s}</span><span title="${f.t}">11:20</span></div><div><span>${f.x}</span></div></div>`).join('');
+[...l.children].forEach((o, i) => o.onclick = () => { [...l.children].forEach(x => x.setAttribute('aria-selected', x === o)); const f = F[i];
+  setTimeout(() => { v.innerHTML = `<div role="heading" title="${f.s}">${f.s}</div><div><div><span data-lpc-hover-target-id="1">${f.n}</span><div data-testid="SentReceivedSavedTime">${f.t}</div></div><div role="document">${f.m}</div></div><button aria-label="Répondre à tous">rt</button><button aria-label="Répondre">r</button>`;
+    v.lastChild.onclick = () => { const d = document.createElement('div'); d.innerHTML = '<div role="textbox" contenteditable="true"><div id="Signature">Matthieu</div></div><div data-testid="ComposeSendButton"><button aria-label="Envoyer">Envoyer</button></div>'; v.append(d); d.querySelector('button').onclick = () => { partis.push([f.id, d.firstChild.innerText]); d.remove(); }; }; }, 200); });
+</script></html>

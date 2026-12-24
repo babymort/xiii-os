@@ -93,6 +93,16 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Épreuve : `p·` (l'étape « ⏰ » joue la tâche tout de suite) et `pn·` (phrases ordinaires qui ne programment rien).
 - Limites : session ouverte obligatoire (GD1 lèvera ça) ; l'agenda ne sait pas répéter un rendez-vous ; les mails se limitent à ce que la Boîte connaît tant que M3 n'est pas fait.
 
+## Boîte XIII : fil unifié (M3)
+- Deux sources, une seule liste (`~/.local/share/xiii/boite/conversations.json`) :
+  - pages officielles connectées : `/usr/share/xiii/boite-pages.js`, chargé dans un monde à part (`xiii`) de chaque page WebKit. `lister` ne touche à rien, `ouvrir` ouvre la conversation (donc la marque lue là-bas), `repondre` vérifie le destinataire, écrit, relit, puis envoie ;
+  - `courrier.py` : IMAP et SMTP, avec le jeton des « Comptes en ligne » de Linux (GOA, Google et Outlook perso) ou un mot de passe d'application.
+- Repères des pages : rôles, `data-*` et identifiants d'essai, jamais les classes brouillées. Si un service change, la Boîte affiche « a changé sa page » ; le bouton Copier donne un diagnostic sans aucun message. Corriger `boite-pages.js` et la page d'essai de `tests/boite/`.
+- Les pages restent posées en transparence par-dessus la pile (`Boite.montrer`) : une page masquée ne dessine plus sa liste.
+- Règle d'envoi : au moindre doute (nom en double, conversation qui change, texte mal écrit), rien ne part et le texte revient dans la zone de saisie.
+- La fenêtre tient le verrou `.ouverte` ; sans elle, `courrier.tout_relever()` relève les mails (GUSTAVE). WhatsApp, Teams et les pages demandent la Boîte ouverte.
+- `tests/boite.py` : pages d'essai, serveur IMAP et SMTP chiffré, comptes en ligne imités. Jamais essayé ici sur de vrais comptes.
+
 ## Sécurité (24/12, Z1) : règles à garder
 - Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
 - Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.

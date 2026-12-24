@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr" data-xiii-faux="whatsapp"><meta charset="utf-8"><title>(1) WhatsApp</title>
+<!-- Page d'essai : la structure de WhatsApp Web (#pane-side, #main, data-pre-plain-text), classes brouillées comprises. -->
+<div id="side"><div id="pane-side"><div class="x1"><div class="x2" role="grid" id="l"></div></div></div></div><div id="main" hidden></div>
+<script>
+const F = [{n:'Léa · Régie', x:'On décale le PAT à 14h', t:'14:32', nl:1, m:[['in','Léa · Régie','[10:02, 24/12/2026] ','Salut ! Tu es où ?'],['out','Matthieu','[10:05, 24/12/2026] ','Sur la route'],['in','Léa · Régie','[14:32, 24/12/2026] ','On décale le PAT à 14h <img class="emoji" alt="🎬">']]},
+           {n:'Équipe image', x:'~ Hugo: les cartes sont vides', t:'hier', nl:0, m:[['in','Hugo','[20:11, 23/12/2026] ','les cartes sont vides'],['in','Inès','[20:15, 23/12/2026] ','ok']]},
+           {n:'Paul', x:'ok', t:'lundi', nl:0, m:[['in','Paul','[09:00, 21/12/2026] ','ok']]}, {n:'Paul', x:'demain 8h', t:'20/12/2026', nl:0, m:[['in','Paul','[09:00, 20/12/2026] ','demain 8h']]}];
+window.partis = []; window.derange = false; const l = document.getElementById('l'), M = document.getElementById('main');
+l.innerHTML = F.map(f => `<div role="listitem"><div><div><span title="${f.n}" dir="auto">${f.n}</span></div><div><div>${f.t}</div><div><span title="${f.x}">${f.x}</span></div>${f.nl ? '<div><span aria-label="1 message non lu">1</span></div>' : ''}</div></div></div>`).join('');
+[...l.children].forEach((o, i) => o.addEventListener('mousedown', () => ouvrir(F[i])));
+function ouvrir(f) { setTimeout(() => { M.hidden = false;
+  M.innerHTML = `<header><div><span dir="auto">${f.n}</span></div><div><span title="en ligne">en ligne</span></div></header><div>` + f.m.map((m, i) => `<div role="row"><div data-id="${m[0] === 'out'}_x${i}" class="message-${m[0]}"><div class="copyable-text" data-pre-plain-text="${m[2]}${m[1]}: "><span class="selectable-text">${m[3]}</span></div><span>14:32</span></div></div>`).join('') + '</div><footer><div contenteditable="true" role="textbox"></div></footer>';
+  const z = M.querySelector('footer div'), F_ = M.querySelector('footer'); z.oninput = () => { if (window.derange) M.querySelector('header span').textContent = 'Quelqu\'un d\'autre'; if (!F_.querySelector('button')) { const b = document.createElement('button'); b.setAttribute('aria-label', 'Envoyer'); b.innerHTML = '<span data-icon="wds-ic-send-filled"></span>'; F_.append(b); b.onclick = () => { partis.push([M.querySelector('header span').textContent, z.innerText]); f.m.push(['out', 'Matthieu', '[15:00, 24/12/2026] ', z.innerText]); z.textContent = ''; b.remove(); }; } }; }, 120); }
+</script></html>

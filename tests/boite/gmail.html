@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="fr" data-xiii-faux="gmail"><meta charset="utf-8"><title>Boîte de réception (2) - moi@gmail.com - Gmail</title>
+<style>.zE span{font-weight:700} [hidden]{display:none}</style>
+<!-- Page d'essai : la structure de Gmail (lignes, identifiants de fil, citations), sans rien de Google. -->
+<a aria-label="Compte Google : Matthieu (moi@gmail.com)" href="#">M</a>
+<div role="main" id="liste"><table><tbody id="corps"></tbody></table></div><div role="main" id="fil" hidden></div>
+<script>
+const F = [
+ {id:'19a1', nl:1, p:[['Production Lumen','prod@lumen.fr']], s:'Feuille de service, jour 3', x:"Parfait, merci. Prévoyez aussi deux cartes CFexpress", t:'jeu. 24 déc. 2026, 14:32',
+  m:[['Production Lumen','prod@lumen.fr',"Bonjour, pouvez-vous confirmer l'heure d'arrivée ?",'mer. 23 déc. 2026, 18:05'],['moi','moi@gmail.com',"Bonjour, 7h30.",'jeu. 24 déc. 2026, 09:12'],['Production Lumen','prod@lumen.fr',"Parfait, merci.<br>Prévoyez aussi deux cartes CFexpress de plus.<div class='gmail_quote'>Le jeu. 24 déc. 2026, moi a écrit : Bonjour, 7h30.</div>",'jeu. 24 déc. 2026, 14:32']]},
+ {id:'19a2', nl:1, p:[['Mairie du 11e','tournages@paris11.fr']], s:'Autorisation de tournage', x:'Votre autorisation est accordée', t:'mar. 22 déc. 2026, 10:00', m:[['Mairie du 11e','tournages@paris11.fr','Votre autorisation est accordée pour le 8 janvier, de 6h à 12h.','mar. 22 déc. 2026, 10:00']]},
+ {id:'19a3', nl:0, p:[['moi','moi@gmail.com'],['Hugo Martin','hugo@studio-b.fr']], s:'Re: Conducteur', x:'Bien reçu', t:'lun. 21 déc. 2026, 20:41', m:[['Hugo Martin','hugo@studio-b.fr','Bien reçu','lun. 21 déc. 2026, 20:41']]}];
+window.partis = [];
+document.getElementById('corps').innerHTML = F.map(f => `<tr class="zA ${f.nl ? 'zE' : 'yO'}" role="row"><td role="gridcell"><div>${f.p.map(p => `<span email="${p[1]}" name="${p[0]}">${p[0]}</span>`).join(', ')}</div></td><td role="gridcell"><span data-thread-id="#thread-f:1" data-legacy-thread-id="${f.id}">${f.s}</span><span class="y2"> - ${f.x}</span></td><td role="gridcell"><span title="${f.t}"><span>14:32</span></span></td></tr>`).join('');
+function aller() {
+  const f = F.find(f => location.hash === '#inbox/' + f.id), L = document.getElementById('liste'), C = document.getElementById('fil'); L.hidden = !!f; C.hidden = !f; if (!f) return;
+  setTimeout(() => { C.innerHTML = `<h2 data-legacy-thread-id="${f.id}">${f.s}</h2>` + f.m.map((m, i) => `<div data-legacy-message-id="${f.id}${i}"><span email="${m[1]}" name="${m[0]}">${m[0]}</span><span title="${m[3]}">hier</span><div class="a3s">${m[2]}</div></div>`).join('') + '<div role="button" class="ams">Répondre</div><div role="button" class="ams">Transférer</div>';
+    C.querySelector('.ams').onclick = () => { const d = document.createElement('div'); d.innerHTML = '<div role="textbox" contenteditable="true" aria-label="Corps du message"><div class="gmail_signature">Matthieu</div></div><div role="button" aria-label="Autres options d\'envoi">v</div><div role="button" data-tooltip="Envoyer (Ctrl-Entrée)">Envoyer</div>'; C.append(d);
+      d.lastChild.onclick = () => { partis.push([f.id, d.firstChild.innerText]); d.remove(); }; }; }, 150);
+}
+addEventListener('hashchange', aller); aller();
+</script></html>

@@ -670,8 +670,7 @@ class Production:
     def c_boite(self):
         """Boîte XIII : non lues par canal et dernières conversations, un clic ouvre la Boîte."""
         from . import boite as B
-        L = B.charger(); n = B.non_lues(L)
-        for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v           # non lus des comptes web (Gmail, Outlook, WhatsApp, Teams)
+        L = B.charger(); n = B.non_lus(L)
         c = self.carte("Boîte de réception", sum(n.values()) or None, bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-boite"])))
         if not L and B.comptes():
             ch = boite(False, 6)
