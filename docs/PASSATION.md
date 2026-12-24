@@ -103,6 +103,12 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - La fenêtre tient le verrou `.ouverte` ; sans elle, `courrier.tout_relever()` relève les mails (GUSTAVE). WhatsApp, Teams et les pages demandent la Boîte ouverte.
 - `tests/boite.py` : pages d'essai, serveur IMAP et SMTP chiffré, comptes en ligne imités. Jamais essayé ici sur de vrais comptes.
 
+## Pont de GUSTAVE vers la Suite XIII (24/12)
+- `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
+- Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.
+- `question()` ne laisse passer que les champs connus. Essais : `tests/pont.py`, à compléter avant tout changement.
+- Ce module et le cerveau de GUSTAVE sont recopiés dans `babymort/suite-xiii` (dossier `gustave/`) pour Windows et macOS par `gustave/outils/assembler.py` : ici est la seule source. Les modules du cerveau ne doivent donc pas importer GTK au chargement.
+
 ## Sécurité (24/12, Z1) : règles à garder
 - Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
 - Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.

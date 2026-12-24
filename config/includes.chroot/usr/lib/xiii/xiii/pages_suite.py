@@ -141,6 +141,11 @@ class PagesSuite:
         c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
         c.append(groupe_titre("Autres logiciels"))
+        from . import pont as PT
+        for x in PT.sites():
+            c.append(reglage("globe", PT.SITES.get(x["site"], x["site"]), "Peut poser des questions à GUSTAVE, sans toucher à ce PC. Associée le %s." % time.strftime("%d/%m/%Y", time.localtime(x["depuis"])),
+                             droite=bouton("Retirer", "x", "fantome", rappel=lambda x=x: (PT.retirer(x["id"]), self.aller("gustave", False)))))
+        if not PT.sites(): c.append(reglage("globe", "Suite XIII", "Dans la Suite, ouvrez Connexion IA puis choisissez GUSTAVE : un code s'affichera ici."))
         c.append(reglage("plug", "Adresse et clé", "Adresse compatible OpenAI : %s, modèle « gustave ». La clé protège GUSTAVE des pages web et des autres comptes." % G.API,
                          droite=bouton("Copier la clé", "copy", "fantome", rappel=lambda: (c.get_clipboard().set_text(G.cle()), self.toast("Clé copiée")))))
         def maj():

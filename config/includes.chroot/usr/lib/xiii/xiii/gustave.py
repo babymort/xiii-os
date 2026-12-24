@@ -298,6 +298,8 @@ def servir():
     try: fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
+    from . import pont
+    pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""
     while True:
         try:
