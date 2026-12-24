@@ -78,6 +78,7 @@ PAGES = [
     ("sauvegarde", "Sauvegardes", "archive", "securite", "Sauvegarde des dossiers, instantanés du système", "sauvegarde backup time machine timeshift deja dup instantane snapshot btrfs retour arriere restaurer"),
     ("claude", "Intelligence artificielle", "sparkles", None, "GUSTAVE, assistants pour le code, Claude Desktop, Claude Code, lien avec OS XIII", "claude ia ai gustave anthropic assistant code cowork mcp intelligence artificielle chat openjarvis"),
     ("gustave", "GUSTAVE", "sparkles", "claude", "L'IA locale de l'OS : modèle choisi selon ce PC, téléchargé et branché tout seul", "gustave ia locale llama modele qwen hors ligne gpu carte graphique vulkan telechargement intelligence artificielle"),
+    ("gustaveprog", "Tâches programmées", "alarm-clock", "claude", "Ce que GUSTAVE fait seul, chaque jour ou à une heure donnée", "gustave taches programmees planifier chaque matin automatique resume mails agenda horaire recurrent rappel ia"),
     ("gustavejournal", "Journal de GUSTAVE", "history", "claude", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", "gustave journal historique actions annuler lecture seule dossiers interdits securite droits ia"),
     ("iacode", "Assistants pour le code", "code-xml", "claude", "Claude, ChatGPT, Gemini ou OpenJarvis dans l'atelier de code du mode Création", "ia code cle api anthropic openai chatgpt gemini google openjarvis arduino raspberry kode dot programmation"),
     ("maj", "Mises à jour", "refresh-cw", None, "Mettre à jour OS XIII", "update mise a jour"),

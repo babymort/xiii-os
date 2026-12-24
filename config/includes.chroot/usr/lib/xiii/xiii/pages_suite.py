@@ -137,6 +137,7 @@ class PagesSuite:
             self.toast("Question posée à GUSTAVE…")
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
+        c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
         c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
         c.append(groupe_titre("Autres logiciels"))
@@ -151,6 +152,42 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def p_gustaveprog(self, c, cle):
+        """Les tâches que GUSTAVE fait seul : en écrire une, la mettre en pause, l'essayer, la retirer."""
+        from . import programmes as P, registre as J
+        import datetime
+        ici = lambda: self.aller("gustaveprog", False)
+        e = Gtk.Entry(placeholder_text="Chaque matin à 8 h, résume mes mails et mon agenda", hexpand=True); e.update_property([Gtk.AccessibleProperty.LABEL], ["Demande à programmer"])
+        dit = label("Écrivez quand, puis quoi. Une demande faite ici est acceptée d'avance, dans les limites affichées.", "petit", "attenue", wrap=True, xalign=0)
+        def lu(): return P.moment(e.get_text())
+        def suivre(_e):
+            m = lu(); D = P.droits(m[1])[1] if m and m[1] else []
+            dit.set_text("Écrivez quand, puis quoi. Une demande faite ici est acceptée d'avance, dans les limites affichées." if not e.get_text().strip() else "Je ne comprends pas encore quand. Exemples : chaque lundi à 9 h, le 1er de chaque mois, demain à 20 h." if not m else
+                         "%s : il manque ce qu'il faut faire." % P.dire(m[0]).capitalize() if not m[1] else "%s : %s. %s" % (P.dire(m[0]).capitalize(), m[1], "Il pourra, sans redemander : %s." % F.liste(D) if D else "Il ne modifiera rien sans votre accord."))
+        def ajouter():
+            m = lu()
+            if not m or not m[1]: e.grab_focus(); suivre(e); return
+            if J.lecture_seule(): self.toast("GUSTAVE est en lecture seule"); return
+            P.ajouter(*reversed(m)); ici()
+        from . import francais as F
+        e.connect("changed", suivre); e.connect("activate", lambda _e: ajouter())
+        h = boite(False, 8); h.append(e); h.append(bouton("Programmer", None, "pilule", rappel=ajouter)); v = boite(True, 8); v.append(h); v.append(dit); c.append(v)
+        L = P.lire()
+        c.append(groupe_titre("Programmées"))
+        if not L: c.append(info("Rien pour l'instant. Vous pouvez aussi le dire à GUSTAVE dans la conversation : « chaque vendredi soir, range mes téléchargements ».")); return
+        ETATS = {"fait": ("circle-check", "Fait"), "accord": ("circle-alert", "Attend votre accord"), "question": ("circle-help", "A une question"), "rate": ("circle-x", "N'a pas marché"), "manque": ("moon", "Pas lancée, le PC était éteint")}; n = datetime.datetime.now()
+        def moment(t): d = datetime.datetime.fromtimestamp(t); return "%s à %s" % (F.dire_date(d.date().isoformat()), F.dire_heure(d.strftime("%H:%M")))
+        for x in sorted(L, key=lambda x: (not x["on"], str(P.passage(x["regle"], n, 1)))):
+            q = P.passage(x["regle"], n, 1) if x["on"] else None; z = x.get("dernier"); passe = x["regle"]["type"] == "une" and not P.passage(x["regle"], n, 1)
+            detail = P.dire(x["regle"]).capitalize() + ("" if passe or x["regle"]["type"] == "une" else ", prochaine fois %s" % moment(q.timestamp()) if q else ", en pause") + ("\n%s, %s" % (ETATS[z["etat"]][1], moment(z["t"])) if z else "")
+            d = boite(False, 6)
+            if z and os.path.exists(os.path.expanduser("~/.local/share/xiii/gustave/conversations/prog-%s.json" % x["id"])): d.append(bouton(None, "message-square-text", "plat", tip="Voir le résultat", rappel=lambda x=x: S.detacher(["xiii-gustave", "fenetre", "--conversation", "prog-" + x["id"]])))
+            d.append(bouton(None, "play", "plat", tip="Lancer maintenant", rappel=lambda x=x: (S.detacher(["xiii-gustave", "tache", x["id"]]), self.toast("Lancée, le résultat arrive en notification"))))
+            d.append(bouton(None, "trash-2", "plat", tip="Retirer", rappel=lambda x=x: (P.retirer(x["id"]), ici())))
+            if not passe: d.append(interrupteur(x["on"], lambda on, x=x: P.activer(x["id"], on)))
+            c.append(reglage(ETATS[z["etat"]][0] if z else "alarm-clock", x["texte"], detail, droite=d))
+        c.append(info("Elles se lancent tant que votre session est ouverte. Si le PC était éteint à l'heure prévue, GUSTAVE rattrape au retour, jusqu'à 12 heures après."))
 
     def p_gustavejournal(self, c, cle):
         """Ce que GUSTAVE a le droit de faire, puis tout ce qu'il a fait, avec de quoi revenir en arrière."""

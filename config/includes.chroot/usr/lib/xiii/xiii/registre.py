@@ -8,7 +8,7 @@ import os, re, json, time, shutil, hashlib, threading, uuid
 from . import gustave as G
 
 GARDEES, COPIE_MAXI = 600, 5 << 20
-ECRIT = {"creer_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action"}      # modifient quelque chose sans demander d'accord
+ECRIT = {"creer_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action", "arreter_programme"}      # modifient quelque chose sans demander d'accord
 CHEMINS = ("fichier", "dossier", "source", "destination", "cible", "chemins")
 _ici = threading.local(); _verrou = threading.Lock()
 
@@ -43,7 +43,7 @@ def refus(o, args):
 
 # --- journal
 def trace(genre, *valeurs):
-    """Appelé par un outil : ce qu'il vient de changer. genre : deplace [(avant, après)] [dossiers créés], cree [chemins], dossier chemin, ecrit chemin copie empreinte, corbeille [chemins], fiche quoi projet id avant, reglage nom avant, souvenirs [ajoutés] [retirés]."""
+    """Appelé par un outil : ce qu'il vient de changer. genre : deplace [(avant, après)] [dossiers créés], cree [chemins], dossier chemin, ecrit chemin copie empreinte, corbeille [chemins], fiche quoi projet id avant, reglage nom avant, souvenirs [ajoutés] [retirés], programme id avant."""
     if getattr(_ici, "T", None) is not None: _ici.T.append([genre, *valeurs])
 
 def empreinte(p):
@@ -168,4 +168,7 @@ def _defaire(genre, *v):
     if genre == "souvenirs":
         from . import souvenirs as M
         a, r = [[tuple(x) for x in y] for y in v]; M.ecrire([x for x in M.lire() if x not in a] + [x for x in r if x not in M.lire()]); return "mémoire comme avant"
+    if genre == "programme":
+        from . import programmes as P
+        P.remettre(v[1]) if v[1] else P.retirer(v[0]); return "tâche programmée %s" % ("comme avant" if v[1] else "retirée")
     return "Erreur : je ne sais pas défaire ça"

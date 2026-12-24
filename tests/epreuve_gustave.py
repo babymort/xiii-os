@@ -716,6 +716,55 @@ ne touche pas à ma tartine
 je ne vais plus au boulot"""
 .split("\n")]
 
+# --- tâches programmées
+from xiii import programmes as PRG
+PRG.fichier = lambda: M + "/.local/share/xiii/gustave/programmes.json"
+def prog(dire=None, texte="", droits=None, n=1): return monde_ok(lambda: len(PRG.lire()) == n and (n == 0 or (dire is None or PRG.dire(PRG.lire()[0]["regle"]) == dire) and re.search(texte, PRG.lire()[0]["texte"], re.I) and (droits is None or PRG.lire()[0]["droits"] == droits)))
+seul = lambda etat, *m: lambda e: e.seul[0] == etat and all(re.search(x, e.seul[1], re.I | re.S) for x in m)
+E += [("p·" + n, p, j) for n, p, j in [
+("matin", ["Chaque matin à 8 h, résume mes mails et mon agenda"], et(prog("chaque jour à 8h", "^Résume mes mails et mon agenda$", []), dit("programmé", "chaque jour à 8h"), lambda e: len(e.accords) == 1)),
+("poli", ["tu peux me résumer mes mails tous les matins ?"], prog("chaque jour à 8h", "résumer mes mails")),
+("semaine", ["du lundi au vendredi à 7h45, donne-moi la météo"], prog("du lundi au vendredi à 7h45", "météo")),
+("soir", ["range mes téléchargements tous les vendredis soir"], et(prog("chaque vendredi à 19h", "range mes téléchargements", ["ranger_dossier"]), monde_ok(lambda: existe("Téléchargements/installeur.deb")))),
+("mois", ["le 1er de chaque mois, rappelle-moi de faire ma déclaration", "⏰"], et(prog("le 1er de chaque mois à 9h", "déclaration"), seul("fait", "^Faire ma déclaration$"))),
+("heures", ["rappelle-moi de boire toutes les 2 heures"], prog("toutes les 2 heures", "boire")),
+("extinction", ["éteins le PC demain à 23h"], et(prog("demain à 23h", "éteins le PC", ["alimentation"]), lambda e: not LANCES)),
+("mails et ouvrir", ["chaque lundi à 9h, résume mes tâches et ouvre la Boîte"], et(prog("chaque lundi à 9h", "résume mes tâches et ouvre la Boîte"), lambda e: not LANCES)),
+("liste", ["chaque matin résume mon agenda", "qu'est-ce que tu as de programmé ?"], et(prog(), dit("chaque jour à 8h", "agenda"))),
+("liste vide", ["quelles sont tes tâches programmées ?"], et(calme, dit("rien de programmé"))),
+("arrêter", ["chaque matin résume mon agenda", "arrête le résumé du matin"], et(prog(n=0), dit("arrêté"))),
+("arrêter puis annuler", ["chaque matin résume mon agenda", "arrête le résumé du matin", "annule"], prog("chaque jour à 8h")),
+("annuler", ["chaque matin résume mon agenda", "annule"], prog(n=0)),
+("plutôt", ["chaque matin résume mon agenda", "plutôt à 9h30"], prog("chaque jour à 9h30", "agenda")),
+("décaler", ["chaque lundi à 9h résume mon agenda", "///", "décale le résumé de l'agenda à 10h"], prog("chaque lundi à 10h", "agenda")),
+("jouer point", ["chaque matin, fais-moi le point du jour", "⏰"], et(seul("fait", "Agenda", "Tâches", "optiques", "Boîte"))),
+("jouer rangement", ["chaque soir range mes téléchargements", "⏰"], et(seul("fait", "rangé"), monde_ok(lambda: existe("Téléchargements/Documents/facture-orange.pdf")), lambda e: len(e.accords) == 1)),
+("jouer agenda", ["chaque soir dis-moi ce que j'ai demain", "⏰"], seul("fait", "Pleyel")),
+("jouer interdit", ["ne touche jamais au dossier Téléchargements", "chaque soir range mes téléchargements", "⏰"], monde_ok(lambda: existe("Téléchargements/facture-orange.pdf"))),
+("deux à la fois", ["tous les soirs à 22h passe en mode nuit et tous les matins à 7h passe en mode clair"], prog("chaque jour à 22h", "mode nuit", ["reglage_systeme"], n=2)),
+("subjonctif", ["je voudrais que tu me résumes mon agenda tous les dimanches soir", "tu peux le mettre à 18h ?"], prog("chaque dimanche à 18h", "^Résume mon agenda$")),
+("arrêter rappel", ["préviens-moi toutes les 30 minutes de boire de l'eau", "arrête de me rappeler de boire"], prog(n=0)),
+("tout arrêter", ["chaque matin résume mon agenda", "chaque soir range mes téléchargements", "arrête toutes les tâches programmées", "annule"], prog(n=2)),
+("réunion", ["ajoute chaque lundi à 10h une réunion avec Marc"], et(prog(n=0), monde_ok(lambda: any(x["titre"] == "Réunion avec Marc" for x in rdv())), dit("seulement le prochain"))),
+("lecture seule", ["passe en lecture seule", "chaque soir range mes téléchargements"], et(prog(n=0), dit("lecture seule"))),
+]]
+E += [("pn·" + x, [x], prog(n=0)) for x in """je bois un café tous les matins
+tous les lundis j'ai réunion avec Marc
+combien de temps faut-il dormir chaque nuit ?
+comment sauvegarder mes rushes tous les soirs ?
+ajoute une réunion demain à 10h
+rappelle-moi demain à 9h d'appeler Hugo
+range mes téléchargements
+arrête la musique
+retrouve la facture du 3 du mois dernier
+supprime brouillon.txt
+on tourne chaque jour jusqu'à 20h
+mon chef m'appelle toutes les heures
+c'est quoi le programme de demain ?
+ouvre le dossier des photos de lundi
+le tournage commence à 8h"""
+.split("\n")]
+
 def moteur():
     p = G.PAR_CLE[PALIER]
     if not G.serveur_llama(): G.installer_moteur()
@@ -742,6 +791,10 @@ def jouer(nom, phrases, juge):
     print("\n── %s" % nom)
     for x in phrases:
         if x == "///": d = C.Dialogue(e, moteur=lambda: (G.API, "gustave", "")); d.outils = outiller(e); print("   ── nouvelle conversation"); continue
+        if x == "⏰":                                                 # l'heure est venue : la tâche programmée se joue seule, sans personne devant l'écran
+            for y in PRG.lire():
+                e.seul = PRG.executer(y["id"], moteur=lambda: (G.API, "gustave", ""), outils=outiller(e)); print("   ⏰ SEUL   [%s] %s" % (e.seul[0], e.seul[1].replace("\n", "\n            ")))
+            continue
         print("   MOI      " + x); t0 = time.time(); e.t1 = None
         garde = threading.Timer(240, lambda: (print("   !! plus de 4 minutes, arrêté"), d.arret.arreter())); garde.start()
         try: d.demander(x)

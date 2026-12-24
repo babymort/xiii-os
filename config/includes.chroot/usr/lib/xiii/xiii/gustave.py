@@ -2,6 +2,7 @@
 # Rien à installer à la main : à l'ouverture de session, `xiii-gustave serveur` télécharge ce qui manque (moteur puis modèle, reprise
 # si la connexion coupe), puis sert une API compatible OpenAI sur 127.0.0.1:8013. L'Atelier de code, la Boîte et le chat s'y branchent.
 #   xiii-gustave serveur            prépare puis lance le moteur (appelé par le bureau ; une seule instance)
+#   xiii-gustave tache ID          joue une tâche programmée (appelé par la barre, voir programmes.py)
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
@@ -348,13 +349,16 @@ def message_etat():
 def main():
     a = sys.argv[1:] or ["etat"]
     if a[0] == "serveur": servir()
-    elif a[0] == "fenetre": fenetre(a[a.index("--demander") + 1] if "--demander" in a[:-1] else None)
+    elif a[0] == "fenetre": fenetre(*(a[a.index(o) + 1] if o in a[:-1] else None for o in ("--demander", "--conversation")))
+    elif a[0] == "tache" and len(a) > 1:
+        from . import programmes
+        programmes.main(a[1])
     elif a[0] == "installer": print(installer(a[1] if len(a) > 1 else None)[1])
     elif a[0] == "moteur-systeme": installer_moteur(MOTEUR_SYSTEME)                       # construction de l'image
     else: print(json.dumps(dict(lire_etat(), materiel=materiel(), auto=choisir(), pret=pret()), ensure_ascii=False, indent=1))
 
-def fenetre(question=None):
-    """Fenêtre complète : historique des conversations à gauche, conversation à droite (xiii-gustave fenetre [--demander …])."""
+def fenetre(question=None, conversation=None):
+    """Fenêtre complète : historique des conversations à gauche, conversation à droite (xiii-gustave fenetre [--demander …] [--conversation ID])."""
     import gi
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gtk, Gio
@@ -375,5 +379,6 @@ def fenetre(question=None):
                 b.connect("clicked", lambda _b, c=cid: ch.charger(c)); lst.append(b)
         ch.change = remplir; remplir()
         p = Gtk.Paned(start_child=g, end_child=ch, position=270, shrink_start_child=False); w.set_child(p); w.present()
+        if conversation and conversation in [c[0] for c in agent.conversations()]: ch.charger(conversation)
         if question: ch.tv.get_buffer().set_text(question); ch.envoyer()
     app.connect("activate", act); app.run(None)

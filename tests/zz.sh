@@ -319,6 +319,19 @@ print(("OK        " if all(x is True for x in r) else "ÉCHEC     ") + "GUSTAVE 
 PY
 xiii-gustave fenetre --demander "Réponds juste : bonjour" > /out/gustave-fenetre.log 2>&1 & sleep 20; grim -s 0.5 /out/gustave-fenetre.png; pkill -f "xiii.gustave import main; main() fenetre" ; pkill -f "gustave.*fenetre"; sleep 0.5
 ls /root/.local/share/xiii/gustave/conversations/*.json >/dev/null 2>&1 && ! grep -q Traceback /out/gustave-fenetre.log && echo "OK        GUSTAVE fenêtre complète : question posée, conversation gardée dans l'historique" >> $R || { echo "ÉCHEC     GUSTAVE fenêtre / historique"; grep -A5 Traceback /out/gustave-fenetre.log | tail -6; } >> $R
+# tâche programmée lancée par la barre à la minute dite, jusqu'à la notification
+python3 - >> $R 2>/out/gustave-programme.log <<'PY' || { echo "PLANTAGE  GUSTAVE tâche programmée"; tail -5 /out/gustave-programme.log; } >> $R
+import sys, time, datetime, subprocess; sys.path.insert(0, "/usr/lib/xiii")
+from xiii import programmes as P, config
+n = datetime.datetime.now(); x = P.ajouter("Résume mes tâches", {"type": "une", "quand": n.isoformat(timespec="minutes")}); P.changer(x["id"], vu=(n - datetime.timedelta(minutes=5)).isoformat(timespec="seconds"))
+config.modifier(gustave_actif=True)
+for _ in range(100):
+    time.sleep(1); d = (P.trouver_id(x["id"]) or {}).get("dernier")
+    if d: break
+time.sleep(2); subprocess.run(["grim", "-s", "0.5", "/out/gustave-programme.png"]); config.modifier(gustave_actif=False); subprocess.run(["pkill", "-f", "main; main() tache"]); subprocess.run(["pkill", "-f", "notify-send -a GUSTAVE"])
+print(("OK        " if d and d["etat"] == "fait" else "ÉCHEC     ") + "GUSTAVE tâche programmée : lancée par la barre à l'heure dite, résultat en notification · %s" % (d and d["texte"][:80])); P.retirer(x["id"])
+PY
+xiii-parametres --page gustaveprog > /out/p-gustaveprog.log 2>&1 & sleep 4; grim -s 0.5 /out/parametres-gustaveprog.png; pkill -f xiii.parametres; sleep 0.5
 # conversation avec image, carte d'accord et menu des modèles ouverts
 ffmpeg -v error -y -f lavfi -i testsrc=s=512x512 -frames:v 1 /usr/share/xiii/zz-image.png
 python3 - > /out/gustave-ecran.log 2>&1 <<'PY' &

@@ -226,6 +226,8 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
+        x = self.g_programmes(texte)
+        if x: return x
         parties = self.couper(texte); R = []
         for t in parties:
             try: r = self.comprendre(t)
@@ -286,6 +288,8 @@ class Majordome:
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
         x = self.g_droits(p0.strip(" ?!."), texte.strip(" ?!."))
+        if x: return x
+        x = self.g_point(p, p0)
         if x: return x
         x = self.g_memoire(o, p, p0, der)                                # ce que la personne dit d'elle, ou ce qu'elle veut qu'on lui rappelle
         if x: return x
@@ -976,6 +980,71 @@ class Majordome:
         lot = self.journal[-1][0]; I = [i for l, i in self.journal if l == lot]; self.journal = [x for x in self.journal if x[0] != lot]; self.note("defaire")
         r = J.refus(("annuler_action", "", {}, True), {}) and "Erreur : " + J.refus(("annuler_action", "", {}, True), {}) or J.annuler(I); self.d.ecran.outil("Annuler la dernière action"); self.d.ecran.resultat("annuler_action", r)
         return self.dire(self.suite(r, r + "."))
+
+    ORDRE = re.compile(r"(?:%s|(?:resume|donne|dis|fai[st]|envoie|previens|avertis|rappelle|verifie|regarde|controle|liste|lis|sauvegarde|nettoie|capture|surveille|imprime|vide|ferme|remets|traduis|prepare|raconte)(?:r|z|s|es)?)(?:[- ](?:moi|nous))?\b|(?:un |le |mon |la )?(?:resume|point|brief\w*|recap\w*|meteo|rappel|bilan)\b" % VERBE.pattern)
+    SUR_LE_PC = re.compile(r"(?:etei?n|redemarre|verrouille|mets? .*\b(?:veille|mode|nuit|clair)|resume|vide|sauvegarde|(?:ouvre|lance|ferme)\w* |(?:baisse|monte|coupe|remets)\w* (?:le )?(?:son|volume)|active|desactive|(?:range|trie|nettoie)\w* .*\b(?:telechargements?|bureau|dossier|fichiers?|photos|videos))")
+    def g_programmes(self, texte):
+        """« Chaque matin à 8 h, résume mes mails », « éteins le PC à 23 h », « arrête le résumé du matin », « tu fais quoi tout seul ? »."""
+        from . import programmes as P
+        p = plat(texte).strip(" ?!."); der = self.dernier.get("geste"); nus = DEBUT.sub("", p, 1) or p
+        prog = re.search(r"\b(?:(?:de|est|as|sont|taches?|actions?) programmes?|programmees?|planifiee?s?|recurrente?s?|automatiques?|automatiquement|tout seul)\b", p); connues = P.lire()
+        if prog and re.search(r"\b(?:quoi|quelles?|qu'est-ce|liste|montre|affiche|voir|as[- ]tu|t'as|tu as|il y a|mes|tes)\b", p) and not re.match(r"(?:arrete|supprime|annule|enleve|retire|desactive|programme|decale|change|passe|mets)", nus) and re.search(r"\b(?:taches?|actions?|tu (?:fais|as)|t'as|fais[- ]tu|as[- ]tu|est|choses?|trucs?)\b", p) and not re.search(r"mises? a jour|applis?|fichiers?|sauvegardes?", p):
+            self.faire("consulter", quoi="programmes"); self.note("programmes")
+            if not connues: return self.dire("Rien de programmé. Dis-moi par exemple « chaque matin à 8h, résume mes mails et mon agenda ».")
+            return self.dire("Ce que je fais tout seul :\n" + "\n".join("- **%s** : %s%s" % (P.dire(x["regle"]).capitalize(), x["texte"], "" if x["on"] else " (en pause)") for x in connues))
+        m = re.match(r"(?:arrete[rz]?|stoppe[rz]?|annule[rz]?|supprime[rz]?|enleve[rz]?|retire[rz]?|desactive[rz]?|ne (?:me )?(?:fais|refais) plus|plus besoin (?:de |du |d')?)(?: de (?:me )?(?:faire )?)?\s*(.+)$", nus)
+        if m and prog and not connues: return self.dire("Il n'y a rien de programmé.")
+        if m and prog and re.search(r"\b(?:tout|toutes|tous)\b", m.group(1)) and not re.search(r"chaque|tous les|toutes les \w*(?:heure|minute)", p):
+            for y in connues: self.faire("arreter_programme", quoi=y["id"])
+            self.note("programmes"); return self.dire("C'est arrêté : %s. Dis « annule » pour tout remettre." % pluriel(len(connues), "tâche programmée"))
+        if m and connues and not re.search(r"\w\.\w{2,4}\b|\bfichiers?\b|\bdossiers?\b", p):
+            q = m.group(1); x = P.nommee(q)
+            if x and (mots(q) or prog): i = self.faire("arreter_programme", quoi=x["id"]); self.note("programmes"); return self.dire(self.suite(i, "C'est arrêté : « %s », %s. Dis « annule » pour la remettre." % (x["texte"], P.dire(x["regle"]))))
+            if prog: return self.lesquelles(connues)
+        m = re.match(r"(?:(?:le|la|les) )?(?:%s|passe[rz]?)(?:[- ](?:le|la|les))?\s*(.*?)\s*\b(?:a|vers|au|pour|le|chaque|tous|toutes|du)\b\s*(?=.*(?:\d|midi|chaque|tous|%s))" % (DECALE, "|".join(F.JOURS)), nus) if connues else None
+        m2 = re.match(r"(?:non |plutot |finalement |en fait |ou plutot )+", p) if der == "programmer" else None
+        if m or m2:
+            q = m.group(1) if m else ""; x = P.nommee(q) if mots(q) else next((y for y in connues if y["id"] == self.dernier.get("programme")), None) if der == "programmer" else None; n = P.moment(texte)
+            if x and n:
+                R = dict(x["regle"])
+                if n[0]["type"] == "une" and R["type"] in ("jours", "mois"): R["heure"] = n[0]["quand"][11:16]                      # « plutôt à 9h » : même jour, autre heure
+                else: R = n[0]
+                return self.programmer(x["texte"], R, x["id"])
+        for k in re.finditer(r",? et (?=(?:tous les|toutes les|chaque) )", p):                    # « tous les soirs…, et tous les matins… » : deux tâches
+            D = [self.g_programmes(x) for x in (texte[:k.start()], texte[k.end():]) if (P.moment(texte[:k.start()]) or [{}])[0].get("type") in ("jours", "mois")]
+            if all(D) and D: return self.dire("\n".join(D))
+        n = P.moment(texte)
+        if not n or not n[1]: return None
+        R, t = n; q = plat(t); q = DEBUT.sub("", q, 1) or q; que = "que tu" in plat(t)
+        m = re.match(AJOUTE + r"\s+(?=.*\b(?:%s)\b)" % RDV, q) if R["type"] in ("jours", "mois") else None
+        if m and "?" not in texte:                                       # l'agenda ne sait pas répéter : le prochain, et on le dit
+            d = P.passage(R, datetime.datetime.now(), 1); return self.g_ajouter_rdv(t[-len(q) + m.end():], quand=d.strftime("%Y-%m-%d %Hh%M")) + "\nSeulement le prochain : je ne sais pas encore répéter un rendez-vous."
+        if R["type"] == "une":
+            if not (P.DANS.search(p) or F.HEURE.search(p)) or re.match(P.RAPPEL, q) or not self.SUR_LE_PC.match(q) or re.search(r"\b(?:%s|tache|agenda|messages? (?:a|de|pour))\b" % RDV, q): return None      # rappel, tâche ou rendez-vous : déjà compris ailleurs
+        elif not self.ORDRE.match(q) or re.match(r"(?:note|retiens|resume[rz]?-?moi (?:ce|le) (?:texte|fichier)|ecri)", q) and not re.search(r"fichier|compte rendu|journal", q) or re.match(AJOUTE, q) and re.search(r"\b(?:%s|agenda|planning|calendrier)\b" % RDV, q) or "?" in texte and re.match(r"(?:comment|pourquoi|combien|c'est|est-ce que (?:je|c'est))", p): return None
+        t = re.sub(r"(?i)^(?:programme(?:-moi)? (?:une tâche (?:pour )?)?(?::|de |d['’])?\s*|automatiquement,? )", "", t); k = len(t) - len(plat(t)[(DEBUT.match(plat(t)) or re.match("", "")).end():]); t = t[k:] or t; t = re.sub(r"^(\w+e)s\b", r"\1", t) if que else t
+        return self.programmer(t[:1].upper() + t[1:], R)
+    def lesquelles(self, L):
+        from . import programmes as P
+        return self.dire("Laquelle ?\n" + "\n".join("- %s, %s" % (x["texte"], P.dire(x["regle"])) for x in L[:8]))
+    def programmer(self, texte, regle, remplace=""):
+        from . import programmes as P
+        r = self.faire("programmer", texte=texte, quand=regle, **({"remplace": remplace} if remplace else {})); L = P.lire(); self.note("programmer", programme=remplace or (L[-1]["id"] if L else None))
+        return self.dire(self.suite(r, "C'est programmé, %s : « %s ».%s" % (P.dire(regle), texte, " Je te préviendrai du résultat." if not P.RAPPEL.match(plat(texte)) else "")))
+
+    def g_point(self, p, p0):
+        """« Résume mes mails et mon agenda », « fais-moi le point du jour » : un seul compte rendu, tiré des vraies données."""
+        S_ = [k for k, x in (("meteo", r"\bmeteo\b|temps qu'il (?:fait|fera)"), ("agenda", r"\b(?:agenda|planning|rendez[- ]?vous|rdv|journee|programme)\b"), ("taches", r"\b(?:taches?|to-?do|a faire)\b"), ("messages", r"\b(?:mails?|messages?|courriels?|boite)\b")) if re.search(x, p)]
+        tout = re.search(r"\b(?:(?:le|un|mon) (?:petit )?(?:point|brief(?:ing)?|recap\w*|bilan) (?:du jour|du matin|de la journee|du soir)|(?:mon|le) brief(?:ing)?)\b", p)
+        if not tout and (len(S_) < 2 or not re.match(r"(?:resume|donne|dis|fai[st]|montre|lis|envoie|affiche|regarde|verifie|un |le |mon )\w*", p) or re.search(r"\b(?:ajoute|cree|fichier|dossier|mail (?:a|pour|de)|message (?:a|pour|de))\b", p)): return None
+        S_ = S_ if len(S_) > 1 else ["meteo", "agenda", "taches", "messages"]; R = []; d = quand(p)[0]
+        if "meteo" in S_:
+            r = self.faire("etat_du_pc", quoi="meteo"); R.append("**Météo**\n" + ("Je n'arrive pas à la récupérer." if r.startswith("Erreur") else r))
+        if "agenda" in S_: R.append("**Agenda**\n" + self.g_agenda(dire_date(d) if d else "semaine" if "semaine" in p else "aujourd'hui"))
+        if "taches" in S_: R.append("**Tâches**\n" + self.g_taches())
+        if "messages" in S_:
+            R.append("**Messages**\n" + self.faire("consulter", quoi="boite"))
+        self.note("agenda"); return self.dire("\n\n".join(R))
 
     def g_droits(self, p, texte):
         """« Passe en lecture seule », « ne touche jamais au dossier Compta », « qu'as-tu fait aujourd'hui ? »."""

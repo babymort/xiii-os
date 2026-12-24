@@ -86,6 +86,13 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Annuler ne passe jamais par-dessus un changement plus récent (empreinte du fichier). Ne s'annulent pas : commandes, impression, corbeille vidée, envoi à une carte.
 - Commandes : un dossier interdit y est remplacé par un dossier vide (`bwrap --tmpfs`) ; sans bubblewrap, la commande est refusée. Limite connue : une commande acceptée peut demander à un autre programme déjà ouvert de lire le dossier.
 
+## Tâches programmées de GUSTAVE (GU10)
+- `programmes.py`, fichier `~/.local/share/xiii/gustave/programmes.json` (écrire seulement par `modifier()`, sous verrou). `moment()` comprend quand, `dire()` le redit : la phrase de l'un doit se relire à l'identique par l'autre (essayé dans `tests/gustave.py`).
+- La barre appelle `a_lancer()` à chaque minute et lance `xiii-gustave tache ID`, qui rejoue la demande dans un `Dialogue` sans écran. Rattrapage : 12 h ; 10 min pour éteindre, régler ou ouvrir.
+- Droits : `droits(texte)`, déduits de la demande et montrés sur la carte d'accord. Tout le reste attend ; « Autoriser » dans la notification vaut pour l'action exacte (outil et arguments). Nouvel outil qui modifie : l'ajouter à `DROITS` s'il doit pouvoir tourner seul. Jamais `executer_commande`.
+- Épreuve : `p·` (l'étape « ⏰ » joue la tâche tout de suite) et `pn·` (phrases ordinaires qui ne programment rien).
+- Limites : session ouverte obligatoire (GD1 lèvera ça) ; l'agenda ne sait pas répéter un rendez-vous ; les mails se limitent à ce que la Boîte connaît tant que M3 n'est pas fait.
+
 ## Sécurité (24/12, Z1) : règles à garder
 - Lanceur Python : toujours `python3 -P -c` (sinon un `json.py` du dossier courant est exécuté). `tests/audit.py` refuse un lanceur sans `-P`.
 - Rien n'est écrit en administrateur dans un dossier personnel : `maj.en_tant_que(compte, f)`.

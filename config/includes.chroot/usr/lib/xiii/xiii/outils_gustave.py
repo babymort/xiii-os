@@ -311,7 +311,7 @@ def o_boite():
     from . import boite as B
     L = B.charger(); n = B.non_lues(L)
     for k, v in B.compteurs().items(): n[k] = n.get(k, 0) + v
-    lignes = ["%s : %d non lu%s" % (B.CANAUX[k][0], v, "s" if v > 1 else "") for k, v in n.items() if v] or ["Aucun message non lu"]
+    lignes = ["%s : %d non lu%s" % (B.CANAUX[k][0], v, "s" if v > 1 else "") for k, v in n.items() if v] or ["Aucun message non lu" if L or B.comptes() else "Aucun compte n'est relié à la Boîte XIII."]
     for c in [c for c in L if c.get("non_lu")][:8]:
         lignes.append("- %s (%s) : %s" % (c["contact"], B.CANAUX[c["canal"]][0], c["messages"][-1]["texte"][:120] if c["messages"] else ""))
     return "\n".join(lignes)
@@ -348,8 +348,25 @@ def o_ouvrir(cible):
     if r.startswith("Aucune") and re.fullmatch(ADRESSE, cible): S.detacher(["xdg-open", "https://" + cible]); return "Ouvert : https://" + cible
     return r
 
+def o_programmer(texte, quand, remplace=""):
+    from . import programmes as P
+    m = (quand, texte) if isinstance(quand, dict) else P.moment(quand)
+    if not m: return "Erreur : je ne comprends pas quand (« %s »). Exemples : chaque jour à 8h, chaque lundi à 9h, le 1er de chaque mois" % quand
+    a = P.trouver_id(remplace) if remplace else None
+    if a: x = dict(a, texte=texte, regle=m[0], droits=P.droits(texte)[0], on=True, vu=datetime.datetime.now().isoformat(timespec="seconds")); P.remettre(x)
+    else: x = P.ajouter(texte, m[0])
+    J.trace("programme", x["id"], a); return "Programmé %s : %s" % (P.dire(m[0]), texte)
+def o_arreter_programme(quoi):
+    from . import programmes as P
+    x = P.trouver_id(quoi) or P.nommee(quoi)
+    if not x: return "Erreur : aucune tâche programmée ne ressemble à « %s »" % quoi
+    J.trace("programme", x["id"], x); P.retirer(x["id"]); return "Tâche programmée retirée : " + x["texte"]
+def o_programmes():
+    from . import programmes as P
+    return "\n".join("- %s : %s%s" % (P.dire(x["regle"]), x["texte"], "" if x["on"] else " (en pause)") for x in P.lire()) or "Aucune tâche programmée"
+
 def o_consulter(quoi="taches"):
-    return {"taches": o_taches, "agenda": o_agenda, "boite": o_boite, "applis": o_outils}[quoi]()
+    return {"programmes": o_programmes, "taches": o_taches, "agenda": o_agenda, "boite": o_boite, "applis": o_outils}[quoi]()
 
 DIRE = [lambda t: None]                    # où un outil long écrit son avancement (posé par le dialogue en cours)
 
@@ -375,7 +392,7 @@ OUTILS = [
     ("creer_image", "Dessine une NOUVELLE image à partir d'une description. À utiliser pour « crée / dessine / génère une image, un logo, une photo ».",
      P_("description", description={"type": "string", "description": "en anglais, détaillée"}, format=CHOIX("carre", "paysage", "portrait")), False, o_creer_image),
     ("capture_ecran", "Photographie ce qui est affiché à l'écran. Ne crée pas d'image.", P_(), False, o_capture),
-    ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "applis")), False, o_consulter),
+    ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus, les tâches programmées ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "programmes", "applis")), False, o_consulter),
     ("ajouter_tache", "Ajoute une tâche (échéance : AAAA-MM-JJ, « demain », « vendredi »…).", P_("titre", titre="string", echeance="string", priorite=CHOIX("basse", "moyenne", "haute")), True, o_ajouter_tache),
     ("garder_memo", "Garde une information dans les Mémos (un code, un nom, une idée).", P_("texte", texte="string"), True, o_memo),
     ("retenir", "Garde pour les prochaines conversations un fait durable que l'utilisateur dit de lui, de son équipe, de son matériel, d'un projet ou de ses préférences, dans ses mots.", P_("texte", texte="string"), True, o_retenir),
@@ -383,6 +400,9 @@ OUTILS = [
     ("modifier_tache", "Termine une tâche, la supprime ou change son échéance.", P_("titre", titre="string", statut=CHOIX("fait", "a_faire", "en_cours", "supprimer"), echeance="string"), True, o_modifier_tache),
     ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
     ("modifier_evenement", "Déplace un rendez-vous de l'agenda (debut : AAAA-MM-JJTHH:MM) ou l'annule.", P_("titre", titre="string", debut="string", annuler="boolean"), True, o_modifier_evenement),
+    ("programmer", "Programme une demande que tu referas seul : une fois plus tard, ou régulièrement. Pour un simple rappel ou un rendez-vous, prends plutôt une tâche ou l'agenda.",
+     P_("texte quand", texte={"type": "string", "description": "la demande, sans le moment"}, quand={"type": "string", "description": "chaque jour à 8h, chaque lundi à 9h, le 1er de chaque mois, toutes les 2 heures, demain à 20h"}), "chaque", o_programmer),
+    ("arreter_programme", "Arrête une tâche programmée.", P_("quoi", quoi="string"), False, o_arreter_programme),
     ("annuler_action", "Annule ce que tu as fait à la demande précédente (fichiers, tâches, rendez-vous, réglages).", P_(), False, lambda: J.annuler(J.dernier_lot())),
     ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), Wi-Fi, système (version, processeur, carte graphique), mises à jour, météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "wifi", "systeme", "mises_a_jour", "applications", "meteo")), False, o_etat_du_pc),
     ("alimentation", "Éteint, redémarre, met en veille ou verrouille le PC.", P_("action", action=CHOIX("eteindre", "redemarrer", "veille", "verrouiller")), "chaque", o_alimentation),
@@ -410,9 +430,12 @@ def _moment(t):
 def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
+    if nom == "programmer":
+        from . import programmes as P
+        m = a.get("quand") if isinstance(a.get("quand"), dict) else (P.moment(str(a.get("quand"))) or [None])[0]; return P.annonce(a.get("texte"), m) if m else "Programmer : %s" % a.get("texte")
     return {"ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
             "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
-            "annuler_action": "Annuler la dernière action", "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
+            "annuler_action": "Annuler la dernière action", "arreter_programme": "Arrêter une tâche programmée", "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),
@@ -422,7 +445,7 @@ def resume(nom, args):
             "lister_dossier": "Regarder dans %s" % _ou(a.get("dossier")), "lire_fichier": "Lire %s" % _ou(a.get("fichier")),
             "chercher_fichiers": "Chercher « %s »%s" % (a.get("motif"), " dans " + _ou(a["dossier"]) if a.get("dossier") else ""), "ouvrir": "Ouvrir %s" % _ou(a.get("cible")),
             "creer_image": "Créer une image : %s" % a.get("description"), "capture_ecran": "Capturer l'écran",
-            "consulter": "Regarder %s" % {"taches": "les tâches", "agenda": "l'agenda", "boite": "la Boîte XIII"}.get(a.get("quoi"), "les applis"),
+            "consulter": "Regarder %s" % {"taches": "les tâches", "agenda": "l'agenda", "boite": "la Boîte XIII", "programmes": "les tâches programmées"}.get(a.get("quoi"), "les applis"),
             "ajouter_tache": "Ajouter la tâche « %s »%s" % (a.get("titre"), " pour " + _moment(a["echeance"]) if a.get("echeance") else ""),
             "ajouter_evenement": "Ajouter « %s » à l'agenda, %s" % (a.get("titre"), _moment(a.get("debut"))),
             "reglage_systeme": "Régler %s sur %s" % ({"ne_pas_deranger": "Ne pas déranger", "luminosite": "la luminosité"}.get(a.get("nom"), a.get("nom")), a.get("valeur")),

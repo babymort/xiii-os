@@ -168,7 +168,7 @@ class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
-        self.arret = Arret(); self.toujours = False; self.precedente = None; self.lot = ""; self.vider()
+        self.arret = Arret(); self.toujours = False; self.precedente = None; self.lot = self.origine = ""; self.vider()
 
     def vider(self):
         from . import majordome, codeur
@@ -181,7 +181,7 @@ class Dialogue:
             from . import souvenirs
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.lot = uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
+        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set()
         guide = next((g for g in self.guides if g.convient()), None)
         if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
             r = guide.repondre(texte, contexte)

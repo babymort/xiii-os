@@ -462,6 +462,11 @@ class Haut:
             self.maj_concentration(n)
             if n.minute % 15 == 0: self.publier_ecran()
             if getattr(self, "auto", None): self.auto.minute(n)
+            if self.cfg.get("gustave_actif", True):                   # tâches programmées de GUSTAVE
+                try:
+                    from . import programmes
+                    for i in programmes.a_lancer(): S.detacher(["xiii-gustave", "tache", i])
+                except Exception as e: print("tâches programmées :", e, file=sys.stderr)       # un fichier abîmé ne doit pas arrêter les alarmes
             if self.cfg.get("fond_dynamique") and n.minute % 5 == 0:
                 from . import fonds_dynamiques as FD
                 if FD.phase(lat=self.cfg.get("meteo_lat", 48.85), lon=self.cfg.get("meteo_lon", 2.35)) != getattr(self, "_phase_fond", None): self.services()

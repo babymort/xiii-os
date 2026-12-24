@@ -115,7 +115,7 @@ class Chat(Gtk.Box):
     def charger(self, cid):
         """Rouvre une conversation de l'historique."""
         if self.occupe: return
-        d = json.load(open(os.path.join(HISTO, cid + ".json"))); self.nouvelle(); self.id = cid
+        d = json.load(open(os.path.join(HISTO, cid + ".json"))); self.nouvelle(); self.id = self.id if cid.startswith("prog-") else cid        # le compte rendu d'une tâche programmée se continue dans une nouvelle conversation
         self.d.messages = self.d.messages[:1] + [m for m in d["messages"] if m["role"] != "system"]
         for m in self.d.messages[1:]:
             if m["role"] == "user": self.bulle_moi(m["content"])
