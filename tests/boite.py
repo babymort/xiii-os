@@ -92,8 +92,13 @@ a.AddProperties("%(g)s.Mail", {"EmailAddress": "moi@exemple.fr", "Name": "Moi", 
 a.AddProperties("%(g)s.OAuth2Based", {"ClientId": "x"}); a.AddMethod("%(g)s.OAuth2Based", "GetAccessToken", "", "si", "ret = ('jeton-du-moment', 3600)")
 ''' % {"g": K.GOA, "i": I, "s": S}
     subprocess.run([sys.executable, "-c", code], check=True)
-    C = K.comptes(); L = []; n = K.relever(C[0], L) if C else 0; x = K.repondre(C[0], next(f for f in L if f["contact"] == "Régie"), "ok") if n else None
-    dire(len(C) == 1 and C[0]["canal"] == "gmail" and C[0]["xoauth2"] and n >= 3 and x and b"To: =?utf-8?" in PARTIS[-1], "compte Google relié par les comptes en ligne de Linux : lu et répondu avec le jeton du moment, sans mot de passe")
+    # dans un programme à part : GLib garde la première connexion au bus, celle d'avant le changement d'adresse
+    lit = '''
+import sys, ssl, json; sys.path.insert(0, sys.argv[1]); from xiii import courrier as K
+K.CONTEXTE = lambda: ssl.create_default_context(cafile=sys.argv[2]); C = K.comptes(); L = []; n = K.relever(C[0], L); K.repondre(C[0], next(f for f in L if f["contact"] == "Régie"), "ok"); print(json.dumps([len(C), C[0]["canal"], C[0]["xoauth2"], n]))
+'''
+    r = subprocess.run([sys.executable, "-c", lit, sys.path[0], MAISON + "/c.pem"], capture_output=True, text=True); ok = r.stdout.strip().endswith("]") and json.loads(r.stdout.strip().split("\n")[-1])
+    dire(ok and ok[:3] == [1, "gmail", True] and ok[3] >= 3 and b"To: =?utf-8?" in PARTIS[-1], "compte Google relié par les comptes en ligne de Linux : lu et répondu avec le jeton du moment, sans mot de passe"); ok or print(r.stderr[-600:], file=sys.stderr)
     m.kill(); b.kill()
 env = dict(os.environ)
 try: goa_essai()
