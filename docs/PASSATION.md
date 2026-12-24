@@ -46,7 +46,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Création, Gaming : `bords.Creation`, `bords.Gaming`. Mélangeur réseau : `melangeur.py` (xiii-melangeur, état et commandes dans $XDG_RUNTIME_DIR). Renommer en lot : `renommage.py` (logique) + `renommer.py` (fenêtre).
 - Suite prévue : tableau de bord personnalisable (lot 4), puis lot 5. Après chaque lot : ui-ux-pro-max, unslop, ponytail, captures ZZ clair et nuit.
 
-## GUSTAVE (19-23/12)
+## GUSTAVE (19-24/12)
+- **Petit modèle (essai, Rapide, Équilibré)** : il ne choisit jamais un outil. `Dialogue.demander` passe la main au premier « guide » qui convient :
+  - `majordome.py` : `comprendre()` (règles sur le texte sans accents) → sinon `classer()` (le modèle choisit une action, réponse JSON imposée) → un geste `g_…` → une réponse écrite à partir du résultat réel. Sinon `discuter()`, sans outil.
+  - `codeur.py` (Atelier de code) : le modèle écrit le programme entier, `relire()` répare les oublis habituels, l'atelier montre, vérifie, rend l'erreur (deux corrections au plus).
+  - `francais.py` : dates, dossiers et fichiers nommés à peu près. `fiches_tournage.py` : savoir de tournage vérifié, servi tel quel ; obturateur et poids des rushes calculés.
+  - Tout ce qui décrit ou touche le PC vient du code. Un petit modèle à qui on demande « y a des mises à jour ? » invente la réponse.
+  - Ses consignes (`DISCUTER`) restent courtes et données par l'exemple (`EXEMPLES`) : tout savoir ajouté là ressort dans chaque réponse.
+- **Grand modèle et modèles en ligne** : boucle d'outils de `cerveau.py`, avec les mêmes outils (`outils_gustave.py`).
+- Deux places dans le moteur (`--parallel 2`) pour les petits modèles : 0 pour discuter, 1 pour classer. Chacune garde ses consignes lues.
 - `cerveau.py` : consignes, outils, échanges avec le modèle (au fil de l'eau), garde-fous, classe `Dialogue`. Aucune interface : une interface fournit un « écran »
   (`flux`, `reponse`, `outil`, `autoriser`, `resultat`, `etat`). `agent.Chat` en est un ; `atelier.ChatAtelier` y met les outils de l'atelier. À reprendre tel quel pour GUSTAVE à distance (GD).
 - `gustave.py` : moteur llama.cpp. `servir()` suit le réglage toutes les 2 s : télécharge pendant que l'ancien modèle répond, bascule, revient en arrière si le nouveau ne démarre pas.
@@ -56,9 +64,12 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Outil « chaque » : l'accord est redemandé même après « Ne plus demander » (commandes, corbeille, envoi à la carte).
 
 ## Essais (tests/)
-- `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `banc_gustave.py` (vrai modèle, processeur de T420 imité).
+- `gustave.py` (sans modèle, tourne partout avec un faux moteur), `atelier.py`, `alttab.py`, `audit.py` (un essai par défaut corrigé), `epreuve_gustave.py` : vraies conversations dans un ordinateur d'essai, jugées sur ce qui s'est passé sur le disque. `--sans-modele` : 2 secondes, ce que le code comprend seul. Workflow « Épreuve de GUSTAVE » : tout, avec le vrai modèle, en 3 minutes. `--t420` : la version courte de ZZ.
+- Toute phrase mal comprise signalée par Matthieu : l'ajouter à l'épreuve d'abord, corriger ensuite, puis relire les réponses à l'œil. Un essai « réussi » peut cacher une réponse bête.
 - `noms.py` : noms employés mais jamais définis (cachés par `from .ui import *`) et messages d'erreur perdus. À lancer après chaque modification, il prend 2 secondes.
+- Erreurs muettes : `rapport.py` note (sys.monitoring) les fautes de programme avalées par un `except` large dans `~/.local/state/xiii/erreurs-muettes.log`. ZZ échoue s'il y en a.
 - `XIII_LISIBLE=1` : chaque fenêtre signale ses textes confondus avec leur fond (`lisible.py`). ZZ échoue s'il en reste.
+- `parametres.py` et `shell.py` sont découpés : pages dans `pages_*.py`, outils communs dans `parametres_commun.py` ; barre, haut, menu et services dans `shell_*.py`. La hauteur de barre se lit `COM.HB` (elle change en cours de route).
 - Le bureau (`shell.py`) ne relit jamais `gtk.css` : ses couleurs GTK de base viennent de `theme.css_couleurs()` et de `ui.couleurs()` (clair ou nuit). Dans ZZ, la fonction `lisible` lui fait contrôler l'écran affiché.
 - Fenêtre sur fond noir : `preparer(css, noir=True)` ou `theme.nuit(cfg)`, sinon le texte est noir sur noir en thème clair.
 - GTK se lance aussi hors de l'OS (Ubuntu : python3-gi, gir1.2-gtk-4.0, xvfb) : bien plus rapide que d'attendre ZZ.

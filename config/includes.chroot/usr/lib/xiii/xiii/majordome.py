@@ -89,7 +89,7 @@ def redresser(o):
     tete = re.match(r"(?:\S+\s+){0,5}\S*", o).group(); o = re.sub(r"[^\W\d_]+", corrige, tete) + o[len(tete):]
     o = re.sub(r"(?i)^(?:surtout )?(?:ne |n['’])\w+ (?:rien|pas|plus)[^,.;]*[,.;]\s*(?:mais\s+)?(?=\w)", "", o)             # « ne supprime rien, dis-moi juste… »
     p = plat(o); m = re.match(r"(?P<o>(?:le|la|les|l'|mon|ma|mes|ce|cette|ces)\s*[^,;:]{2,60}?)\s*,?\s+(?:(?:tu peux|peux-tu|il faut|faut)\s+(?:me )?)?(?:(?P<a>le|la|les)\s+)?%s(?:[- ](?:le|la|les))?(?=\s|$)(?P<r>.*)$" % SORTIE, p)
-    if m and (m.group("a") or re.search(r"[- ](?:le|la|les)$", p[m.start("v"):m.start("r")])) and not VERBE.match(p):
+    if m and (m.group("a") or re.search(r"[- ](?:le|la|les)$", p[m.start("v"):m.start("r")])) and not VERBE.match(p) and not re.search(r"\b(?:a|as|ai|ont|avons|avez|avait|est|sont|etait|ete|je|tu|il|on|nous|vous)$", m.group("o").strip()):
         v = re.sub(r"[- ](?:le|la|les)$", "", o[m.start("v"):m.start("r")]); o = v + " " + o[m.start("o"):m.end("o")] + o[m.start("r"):]
     return o
 
@@ -312,7 +312,7 @@ class Majordome:
             if s("moitie"): return self.g_reglage("volume", "50")
             if s("fond|max\\w*"): return self.g_reglage("volume", "100")
             if s("remets|retablis|reactive"): return self.g_reglage("volume", "50")
-        if s("luminosite|lumiere de l'ecran|l'ecran") and s("luminosite|baisse|monte|augmente|diminue"):
+        if s("luminosite|lumiere de l'ecran|l'ecran") and not s("quelle|quel|comment|pourquoi|moniteur|camera") and s("luminosite|baisse|monte|augmente|diminue"):
             n = re.search(r"\b(\d{1,3})\b", p); return self.g_reglage("luminosite", n.group(1) if n else "100" if s("fond|max\\w*") else "-25" if s("baisse|diminue|moins") else "+25" if s("monte|augmente|plus") else "5" if s("min\\w*") else "70")
         if s("atem|vmix|melangeur") and not s("comment|pourquoi|c'est quoi|difference|conseil"):
             if s("arrete\\w*|coupe|stop|stoppe|eteins"): return self.g_melangeur("arreter")
@@ -362,8 +362,8 @@ class Majordome:
         m = re.search(r"\b(?:faut|faudrait) (?:absolument |vraiment |encore )?que (?:je |j')(.+)$", p0) or re.match(r"(?:je dois|j'ai besoin de|je veux pas oublier de|il me faut penser a) (?:absolument |encore )?(\w+(?:er|ir|re)\b.+)$", p0)
         if m and not q:
             x = plat(m.group(1)); z = texte.strip(" .!")[-len(x.strip(" .!")):]; v0, _sep, r0 = z.partition(" "); pv = plat(v0)
-            v0 = {"fasse": "faire", "aille": "aller", "prenne": "prendre", "voie": "voir", "vienne": "venir", "mette": "mettre", "rende": "rendre", "finisse": "finir", "reponde": "répondre", "lise": "lire", "ecrive": "écrire", "achete": "acheter", "appelle": "appeler", "rappelle": "rappeler", "sois": "être", "recupere": "récupérer", "prepare": "préparer"}.get(pv) or (v0 + "r" if pv.endswith("e") else v0)
-            d, h, _f, y = quand(v0 + " " + r0); return self.g_ajouter_tache(y, d.isoformat() if d else "")
+            v0 = {"fasse": "faire", "aille": "aller", "prenne": "prendre", "voie": "voir", "vienne": "venir", "mette": "mettre", "rende": "rendre", "finisse": "finir", "reponde": "répondre", "lise": "lire", "ecrive": "écrire", "achete": "acheter", "appelle": "appeler", "rappelle": "rappeler", "sois": "être", "recupere": "récupérer", "prepare": "préparer"}.get(pv) or (v0 + "r" if pv.endswith("e") and not pv.endswith("re") else v0)
+            d, h, _f, y = quand(re.sub(r"(?i)\s*,?\s+(?:et|mais|donc|car)\s+(?:je|j['’]|on|ça|c['’]).*$", "", v0 + " " + r0)); return self.g_ajouter_tache(y, d.isoformat() if d else "")
         m = re.match(r"(?:%s)\s+(?:la |ma )?tache\s+(.+?)\s+(?:a|au|pour)\s+(.+)$" % DECALE, p)
         if m and quand(o[m.start(2):])[0]:
             x = self.tache(o[m.start(1):m.end(1)]); d = quand(o[m.start(2):])[0]
@@ -434,11 +434,14 @@ class Majordome:
         if s("pese|pesent|poids|lourds?|taille") and s("combien|quel|quelle") and (g or s("fichiers?|dossiers?")) and not s("heures?|minutes?|prores|h264|h265"):
             c = self.g_poids(re.sub(r"(?i)^.*?\b(?=(?:mes|mon|ma|le|la|les) )", "", o))
             if c: return c
-        if re.search(r"\bcombien (?:de |j'ai de |y a de |d')|\bcombien j'ai", p) and g and not self.fichier_dit(o) and not s("faire|dure|coute|poids|pese"): return self.g_compter(o)
+        if not s("combien de temps") and re.search(r"\bcombien (?:de |j'ai de |y a de |d')|\bcombien j'ai", p) and g and not self.fichier_dit(o) and not s("faire|dure|coute|poids|pese"): return self.g_compter(o)
         if (g or s("fichiers?|telechargements?")) and re.search(r"\b(?:plus (?:gros|lourd|grand|petit|recent|ancien|vieu?x|vieille|leger)\w*|derni(?:er|ere)s?)\b", p) and not (SUPPR_OUVRE.match(p)): return self.g_extreme(o)
         m = r(r"%s(?:\s+|$)" % OUVRE)
         if m and (not r(r"(?:montre|affiche)") or not (dd and not mots(re.sub(r"\b(?:%s)\b" % "|".join(c[2] for c in F.CONNUS), "", p[m.end():])))) and not re.search(r"\bcomment\b", p): return self.g_ouvrir(o[m.end():])
         m = re.match(r"(?:je (?:ne )?(?:re)?trouve plus|j'ai perdu|j'ai mis ou|t'as pas vu|ou j'ai mis|(?:il|elle|c'|ca|ils|elles)(?: est| sont|est)?(?: rangee?s?| passee?s?)? ou)\s+(.+)$", p) or re.match(r"(.+?),?\s+(?:(?:il|elle|ils|elles|c')\s*)?(?:est|sont)(?: rangee?s?| passee?s?)? ou$", p1)
+        if m:
+            x = re.sub(r"(?i),?\s*(?:il|elle|ils|elles|c['’])\s*(?:est|sont) (?:o[uù]|pass[ée]e?s?).*$", "", o[m.start(1):m.end(1)])
+            if not self.cibles(x)[0] and not F.genre(x) and not F.extensions(x) and not re.search(r"\b(?:fichier|dossier|document|devis|contrat|facture|note)", plat(x)): return None        # « il est où Hugo ? », « j'ai perdu mon téléphone »
         if m: return self.g_chercher(re.sub(r"(?i),?\s*(?:il|elle|ils|elles|c['’])\s*(?:est|sont) (?:o[uù]|pass[ée]e?s?).*$", "", o[m.start(1):m.end(1)]))
         m = r(r"%s\s+" % CHERCHE)
         if m and re.match(r"(?:\d+|un|une|des|quelques|deux|trois|cinq|dix)\s+(?:bon(?:ne)?s? )?(?:titres?|idees?|noms?|slogans?|exemples?|mots?|synonymes?|phrases?|accroches?|questions?|excuses?|cadeaux?)\b", p[m.end():]): return self.discuter(texte)
@@ -804,6 +807,7 @@ class Majordome:
         if len(L) > 1: return self.lequel(L, "ouvrir", "quoi")
         if L: return self.g_ouvrir(L)
         a = self.appli(q, large=True)
+        if not a and re.search(r"\b(?:du|de la|un peu|toi|moi)\b", plat(quoi)): return None
         return self.dire(self.suite(self.faire("ouvrir", libre=True, cible=a[0]), "J'ouvre **%s**." % a[1])) if a else self.dire("Je ne trouve ni appli ni fichier qui s'appelle « %s »." % q)
 
     def appli(self, q, exact=False, large=False):

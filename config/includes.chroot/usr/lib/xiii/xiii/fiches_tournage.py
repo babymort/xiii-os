@@ -167,6 +167,7 @@ def fiche(question, suite=""):
     """Réponse sûre à une question de tournage, ou None. suite : le sujet dont on vient de parler."""
     p = plat(question)
     if mot(p): return mot(p)
+    if re.search(r"\b(?:coute|coutent|prix|achete\w*|loue\w*|marque|budget)\b", p): return None
     if not CONSEIL.search(p) and not suite and len(p.split()) > 3: return None
     r = poids(p)
     if r: return r
