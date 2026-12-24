@@ -3,6 +3,7 @@
 PROFILS = [  # clé, nom, icône, description, réglages
     ("normal", "Normal", "monitor", "Réglages habituels", dict(dnd=False, perf="balanced", eveil=False)),
     ("tournage", "Tournage", "clapperboard", "Performances max, silence, jamais de veille", dict(dnd=True, perf="performance", eveil=True)),
+    ("plateau", "Plateau silencieux", "volume-x", "Ni son, ni Wi-Fi, ni Bluetooth ; le réseau par câble reste. Jamais de veille", dict(dnd=True, perf="balanced", eveil=True, coupe=True)),
     ("montage", "Montage", "film", "Performances max, silence ; la veille reste active", dict(dnd=True, perf="performance", eveil=False)),
     ("voyage", "Voyage", "luggage", "Économie d'énergie, lumière nocturne", dict(dnd=False, perf="power-saver", eveil=False, nuit=True)),
     ("presentation", "Présentation", "presentation", "Silence et écran toujours allumé", dict(dnd=True, perf="balanced", eveil=True)),

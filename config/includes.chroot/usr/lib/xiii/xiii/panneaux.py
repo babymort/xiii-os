@@ -568,6 +568,10 @@ def carte_notif(n, shell, volet=False):
     if acts:
         r = boite(False, 6, margin_top=8)
         for cle, nom in acts:
+            if cle == "inline-reply":
+                if not volet: r.append(bouton(nom or "Répondre", "reply", "fantome", rappel=lambda: shell.basculer("volet"))); continue          # la bulle ne prend pas le clavier : on répond dans le volet
+                e = Gtk.Entry(placeholder_text=str(n.hints.get("x-kde-reply-placeholder-text") or "Répondre…"), hexpand=True)
+                e.connect("activate", lambda e: e.get_text().strip() and shell.serveur.repondre(n.id, e.get_text().strip())); r.append(e); continue
             r.append(bouton(nom, None, "fantome", rappel=lambda k=cle: shell.serveur.action(n.id, k)))
         v.append(r)
     c.append(v)

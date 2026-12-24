@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Horloge d'antenne
+Comment=Horloge de studio en plein écran, voyant d'antenne et compte à rebours
+Exec=xiii-antenne
+Icon=xiii-antenne
+Type=Application
+Categories=AudioVideo;Video;XIII;
+Keywords=antenne;direct;horloge;studio;compte à rebours;

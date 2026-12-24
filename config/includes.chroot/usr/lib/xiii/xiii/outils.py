@@ -85,6 +85,15 @@ def extraits():
     subprocess.run(["wtype", t]); return 0
 
 
+def regle():
+    """Mesure une zone de l'écran : on trace un rectangle, ses dimensions s'affichent puis sont copiées."""
+    r = subprocess.run(["slurp", "-d", "-b", "1a1a1a55", "-c", "f0b378", "-w", "2", "-f", "%x %y %w %h"], capture_output=True, text=True)
+    if r.returncode: return 0
+    from math import gcd, hypot
+    x, y, l, h = map(int, r.stdout.split()); g = gcd(l, h) or 1; t = "%d × %d px" % (l, h)
+    subprocess.run(["wl-copy", "%dx%d" % (l, h)]); notifier(t, "%sdiagonale %d px, coin haut gauche %d, %d. Dimensions copiées." % ("rapport %d:%d, " % (l // g, h // g) if l // g < 100 else "", hypot(l, h), x, y), "accessories-calculator"); return 0
+
+
 def pip(cible=None):
     """Vignette vidéo flottante (image dans l'image) : un fichier, ou l'adresse copiée (YouTube… si yt-dlp est là)."""
     cible = cible or subprocess.run(["wl-paste", "--no-newline"], capture_output=True, text=True).stdout.strip()
@@ -133,6 +142,7 @@ def main():
     a = sys.argv[1:]
     if not a: print(__doc__ if __doc__ else "xiii-outil pipette | extraits | pip | redimensionner"); sys.exit(2)
     if a[0] == "pipette": sys.exit(pipette())
+    if a[0] == "regle": sys.exit(regle())
     if a[0] == "pip": sys.exit(pip(a[1] if len(a) > 1 else None))
     if a[0] == "extraits": sys.exit(extraits())
     if a[0] == "redimensionner":

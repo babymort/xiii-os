@@ -32,6 +32,8 @@ struct etat {
 	int bureau;               /* bureaux propres à chaque écran : bureau (0…) de la fenêtre sur son écran secondaire */
 	struct output *ecran;     /* écran secondaire où ce bureau s'applique */
 	bool cachee;              /* cachée parce que son écran affiche un autre bureau */
+	bool vignette;            /* réduite dans un coin, au premier plan */
+	struct wlr_box geo_vignette;
 	int l0, h0;               /* taille à l'ouverture : reconnaît la même sorte de fenêtre la fois suivante */
 };
 
@@ -216,7 +218,7 @@ static void
 place_retenir(struct view *view)
 {
 	struct etat *e = etat_de(view, false);
-	if (!e || !e->l0 || !view->mapped || !view->been_mapped || view->minimized || view->fullscreen
+	if (!e || e->vignette || !e->l0 || !view->mapped || !view->been_mapped || view->minimized || view->fullscreen
 			|| view_is_tiled(view) || (view->maximized != VIEW_AXIS_NONE && view->maximized != VIEW_AXIS_BOTH)) {
 		return;
 	}
@@ -563,6 +565,57 @@ scene_quitter(struct server *server)
 	}
 }
 
+/* image dans l'image pour n'importe quelle fenêtre : un quart de la largeur de l'écran, en bas à droite, au premier plan
+ * et sur tous les bureaux ; la même demande la rend à sa taille et à sa place */
+static void
+vignette_basculer(struct server *server)
+{
+	struct view *v = server->active_view;
+	struct etat *e = v ? etat_de(v, true) : NULL;
+	if (!e || scene) {
+		return;
+	}
+	if (e->vignette) {
+		e->vignette = false;
+		if (view_is_always_on_top(v)) {
+			view_toggle_always_on_top(v);
+		}
+		if (v->visible_on_all_workspaces) {
+			view_toggle_visible_on_all_workspaces(v);
+		}
+		view_move_resize(v, e->geo_vignette);
+		return;
+	}
+	if (!output_is_usable(v->output)) {
+		return;
+	}
+	if (v->fullscreen) {
+		view_set_fullscreen(v, false);
+	}
+	if (v->maximized != VIEW_AXIS_NONE) {
+		view_maximize(v, VIEW_AXIS_NONE, /*store_natural_geometry*/ false);
+	}
+	struct wlr_box a = view_is_floating(v) ? v->pending : v->natural_geometry;
+	if (a.width < 1 || a.height < 1) {
+		return;
+	}
+	struct wlr_box u = output_usable_area_in_layout_coords(v->output);
+	struct wlr_box g = { .width = u.width / 4 > 320 ? u.width / 4 : 320 };
+	g.height = g.width * a.height / a.width;
+	g.height = g.height < u.height / 2 ? g.height : u.height / 2;
+	g.x = u.x + u.width - g.width - 16;
+	g.y = u.y + u.height - g.height - 16;
+	e->geo_vignette = a;
+	e->vignette = true;
+	if (!view_is_always_on_top(v)) {
+		view_toggle_always_on_top(v);
+	}
+	if (!v->visible_on_all_workspaces) {
+		view_toggle_visible_on_all_workspaces(v);
+	}
+	view_move_resize(v, g);
+}
+
 /* $XDG_RUNTIME_DIR/xiii-fenetres.json : [{"app_id", "title", "x", "y", "l", "h", "active"}, …] (fenêtres visibles, de la plus haute à la plus basse) */
 static void
 fenetres_ecrire(struct server *server)
@@ -747,6 +800,10 @@ scene_signal(int sig, void *data)
 	}
 	if (c == 'g') {          /* « g » : écrire la position des fenêtres (capture d'une fenêtre, vignettes) */
 		fenetres_ecrire(server);
+		return 0;
+	}
+	if (c == 'v') {          /* « v » : fenêtre active en vignette, ou retour à sa place */
+		vignette_basculer(server);
 		return 0;
 	}
 	bool voulu = c == '1';

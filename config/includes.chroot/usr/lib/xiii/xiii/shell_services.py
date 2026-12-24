@@ -79,6 +79,11 @@ class Services:
             S.detacher(["nice", "-n", "15", "ionice", "-c", "3", "xiii-sauvegarde", "--auto"])
         return True
 
+    def sauvegarde_branchement(self, _vm=None, _m=None):
+        """Le disque de sauvegarde vient d'être branché : on sauvegarde tout de suite (au plus une fois par heure)."""
+        if self.cfg.get("sauvegarde_branchement", True) and self.cfg.get("profil") not in ("tournage", "plateau") and os.path.exists(os.path.expanduser("~/.config/xiii/sauvegarde.json")):
+            GLib.timeout_add_seconds(8, lambda: (S.detacher(["nice", "-n", "15", "ionice", "-c", "3", "xiii-sauvegarde", "--branchement"]), False)[1])
+
     def rappels_agenda(self):
         """Rappels de Calendrier XIII, même fenêtre fermée."""
         if S.DEMO or not os.path.exists(os.path.expanduser("~/.local/share/xiii/agenda.json")): return True

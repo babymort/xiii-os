@@ -273,6 +273,11 @@ class PagesComptes:
         c.append(info("Pour les comptes standard (non administrateurs) : heures où l'ordinateur peut être utilisé, temps maximum par jour (5 min de préavis, "
                       "puis la session se ferme), sites pour adultes bloqués et recherche sûre imposée. Seul un administrateur peut changer ces réglages."))
         c.append(reglage("user-plus", "Créer un compte enfant", "Un compte standard, puis activez le contrôle parental ci-dessous", droite=bouton("Créer", None, "pilule", rappel=self.nouveau_compte)))
+        inv = S.out(["/usr/local/sbin/xiii-invite", "etat"]) == "oui"
+        c.append(reglage("user-round", "Session invité", "Pour prêter le PC : sans mot de passe, sans accès à vos fichiers, tout est effacé à la déconnexion.", droite=interrupteur(inv, lambda on: S.en_fond(
+            lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-invite", "activer" if on else "desactiver"], capture_output=True, text=True),
+            lambda r: (self.toast("Déconnectez-vous puis choisissez « Invité »" if on else "Session invité supprimée") if getattr(r, "returncode", 1) == 0 else self.toast("Non modifié. " + (getattr(r, "stderr", "") or "").strip()[-120:]), self.aller("famille", False))))))
+        L = [u for u in L if u.pw_name != "invite"]
         if not L: c.append(info("Aucun compte standard pour l'instant.")); return
         conf = PA.charger()
         for u in L:

@@ -40,7 +40,7 @@ ESPACES = {
         ("Texte et voix", [("app", "xiii-soustitres", "Sous-titres en direct"), ("app", "xiii-synthese", "Transcrire et résumer"), ("pack", "buzz", None),
                            ("pack", "subtitleedit", None), ("pack", "voicestudio", None)])]),
     "plateau": ("Plateau et direct", "radio-tower", "Régie, tally, NDI, intercom, lumière, flux, prompteur", [
-        ("Régie", [("app", "xiii-regie", "Écran de régie"), ("app", "xiii-tally", "Tally"), ("app", "xiii-timecode", "Timecode LTC"),
+        ("Régie", [("app", "xiii-regie", "Écran de régie"), ("app", "xiii-antenne", "Horloge d'antenne"), ("app", "xiii-journal", "Journal de tournage"), ("app", "xiii-tally", "Tally"), ("app", "xiii-timecode", "Timecode LTC"),
                    ("app", "xiii-prompteur", "Prompteur")]),
         ("Vidéo sur le réseau", [("app", "xiii-ndi", "NDI"), ("app", "xiii-multiview", "Multiview"), ("app", "xiii-retour", "Retour plateau"), ("pack", "mediamtx", None),
                                  ("pack", "distroav", None)]),

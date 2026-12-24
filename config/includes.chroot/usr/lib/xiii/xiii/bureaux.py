@@ -4,7 +4,7 @@
 #   Ctrl + Super + ← / →   bureau précédent / suivant      Ctrl + Super + D   nouveau bureau
 #   Ctrl + Super + F4      retirer le dernier bureau       Super + Alt + 1…6  aller au bureau n
 # Application développée par Matthieu Lamotte.
-import os, subprocess
+import os, re, subprocess
 import xml.etree.ElementTree as ET
 from gi.repository import GLib
 
@@ -72,6 +72,17 @@ def retirer():
     if n <= 1: return n
     if courant() > n - 1: noter(str(n - 1), n - 1)
     return ecrire(n - 1, noms[:n - 1])
+
+
+def pour_projet(nom):
+    """Numéro du bureau qui porte le nom du projet : celui qui existe, sinon un bureau encore sans nom, sinon un nouveau. None s'il n'y a plus de place."""
+    n, noms = lire()
+    if nom in noms[:n]: return noms.index(nom) + 1
+    i = next((i for i in range(n, 0, -1) if re.fullmatch(r"Bureau \d+", noms[i - 1] or "Bureau 0")), None)
+    if i is None or i == 1:
+        if n >= MAXI: return None
+        ajouter(); i = n + 1
+    renommer(i, nom); return i
 
 
 def renommer(i, nom):

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Journal de tournage
+Comment=Notes et marqueurs au timecode, une page par jour et par projet
+Exec=xiii-journal
+Icon=xiii-journal
+Type=Application
+Categories=AudioVideo;Video;XIII;
+Keywords=journal;tournage;script;timecode;marqueur;notes;resolve;

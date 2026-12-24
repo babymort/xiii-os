@@ -295,6 +295,11 @@ class Horloge(Gtk.Application):
     def tic(self):
         if self.pile.get_visible_child_name() == "monde": self.maj_villes()
         self.l_chrono.set_text(hms(self.chrono_t(), True))
+        fins = [{"nom": m["nom"], "fin": m["fin"]} for m in self.minuteurs if m["fin"]]
+        if fins != getattr(self, "_fins", []):          # la barre des tâches affiche le premier qui finit
+            self._fins = fins; f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-minuteurs.json")
+            try: open(f + ".tmp", "w").write(json.dumps(fins)); os.replace(f + ".tmp", f)
+            except OSError: pass
         for m in self.minuteurs:
             reste = (m["fin"] - time.time()) if m["fin"] else m["reste"]
             m["l"].set_text(hms(reste + .999) if reste > 0 else "Terminé"); m["barre"].set_fraction(max(0, reste) / m["total"])

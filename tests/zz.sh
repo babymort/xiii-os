@@ -1268,6 +1268,17 @@ open(sys.argv[1], "w").write("".join("\t".join(l) for l in L))
 PY
 xiii-facturo >/dev/null 2>&1 & sleep 3; P6=$(place_facturo); pkill -f "from xiii.facturo import"
 [ "$P6" = 61,93 ] && echo "OK        une fenêtre se rouvre là où on l'avait laissée" >> $R || echo "ÉCHEC     fenêtre rouverte en « $P6 » au lieu de 61,93" >> $R
+echo "== Nouveautés de plateau" >> $R
+timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/nouveautes.py" /out >> $R 2>/out/nouveautes-tests.log || { echo "PLANTAGE  tests/nouveautes.py"; tail -8 /out/nouveautes-tests.log; } >> $R
+taille_facturo() { P7=${XDG_RUNTIME_DIR:-/tmp}; echo "$1" > $P7/xiii-scene; pkill -USR1 -x labwc; sleep 0.6; echo g > $P7/xiii-scene; pkill -USR1 -x labwc; sleep 0.4; echo 0 > $P7/xiii-scene
+  python3 -c "import json; print(next(('%d %d %d' % (f['l'], f['x'], f['y']) for f in json.load(open('$P7/xiii-fenetres.json')) if f['app_id'] == 'fr.xiii.facturo'), ''))" 2>/dev/null; }
+xiii-facturo >/dev/null 2>&1 & sleep 3; V0=$(taille_facturo g); V1=$(taille_facturo v); grim -s 0.5 /out/vignette.png; V2=$(taille_facturo v); pkill -f "from xiii.facturo import"
+[ -n "$V0" ] && [ "$V0" = "$V2" ] && [ "${V1%% *}" -lt "${V0%% *}" ] && echo "OK        une fenêtre passe en vignette puis revient à sa place ($V0 → $V1 → $V2)" >> $R || echo "ÉCHEC     vignette : $V0 → $V1 → $V2" >> $R
+xiii-invite etat | grep -q non && USER=root xiii-invite nettoyer && echo "OK        session invité : fermer une autre session n'efface rien" >> $R || echo "ÉCHEC     session invité" >> $R
+if [ "$(id -u)" = 0 ]; then
+  xiii-invite activer > /out/invite.log 2>&1; touch /home/invite/trace; chown invite /home/invite/trace; ID=$(id -nG invite); USER=invite xiii-invite nettoyer >> /out/invite.log 2>&1
+  [ ! -e /home/invite/trace ] && [ -f /home/invite/.config/xiii/reglages.json ] && [ "$(stat -c %a:%U /home/invite)" = 700:invite ] && ! echo " $ID " | grep -q " sudo " && xiii-invite desactiver && [ ! -e /home/invite ] && echo "OK        session invité : créée, remise à neuf, supprimée" >> $R || { echo "ÉCHEC     session invité : cycle"; tail -3 /out/invite.log; } >> $R
+fi
 for e in organisation echanges image video documents entretien jeux suite ailleurs; do
   xiii-espace $e > /out/espace-$e.log 2>&1 & sleep 3; grim -s 0.5 /out/espace-$e.png; pkill -f "from xiii.espaces import"
   grep -q Traceback /out/espace-$e.log && { echo "PLANTAGE  espace $e"; grep -A6 Traceback /out/espace-$e.log | tail -6; } >> $R || echo "OK        espace $e" >> $R

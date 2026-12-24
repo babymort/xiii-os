@@ -1,5 +1,6 @@
 # OS XIII — le bureau : la barre du haut : modes, projets, icônes d'état, concentration, météo, profils.
 # Application développée par Matthieu Lamotte.
+import json
 from . import shell_commun as COM
 from .shell_commun import *
 
@@ -431,6 +432,19 @@ class Haut:
         bx.append(label("%s%02d:%02d" % ("GIF " if "gif" in mode else "", d // 60, d % 60), "petit", "gras")); b.set_child(bx); b.set_visible(True)
         return True
 
+    def maj_minuteur(self):
+        """Le minuteur qui finit le premier (Horloge XIII), à côté de l'heure ; clic : ouvrir l'Horloge."""
+        b = getattr(self, "h_minuteur", None)
+        if b is None: return True
+        try: L = [m for m in json.load(open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-minuteurs.json"))) if m["fin"] > time.time()]
+        except (OSError, ValueError, KeyError, TypeError): L = []
+        if not L:
+            if b.get_visible(): b.set_visible(False)
+            return True
+        m = min(L, key=lambda m: m["fin"]); s = int(m["fin"] - time.time() + .999); t = "%d:%02d:%02d" % (s // 3600, s // 60 % 60, s % 60) if s >= 3600 else "%02d:%02d" % (s // 60, s % 60)
+        if not b.get_visible(): bx = boite(False, 6, valign=Gtk.Align.CENTER); bx.append(ico("timer", 14)); b._l = label("", "petit", "gras", "chiffre"); bx.append(b._l); b.set_child(bx); b.set_visible(True)
+        b._l.set_text(t); b.set_tooltip_text("%s%s" % (m["nom"], " · %d minuteurs" % len(L) if len(L) > 1 else "")); return True
+
     def surveiller_dnd(self):
         """Ne pas déranger automatique (Paramètres › Notifications) : une fenêtre en plein écran (film, jeu, présentation),
         ou le micro / la caméra utilisés (visio, enregistrement). Les notifications urgentes passent toujours."""
@@ -521,7 +535,13 @@ class Haut:
         if r.get("nuit") is not None: kw["lumiere_nocturne"] = r["nuit"]
         if any(self.cfg.get(x) != v for x, v in kw.items()): config.modifier(_histo=False, **kw)
         if r.get("jeu") and self.cfg.get("jeu_console") and not silencieux: S.detacher(["steam", "-gamepadui"])
-        self.tournage_taches(k == "tournage")
+        self.tournage_taches(k in ("tournage", "plateau"))
+        if r.get("coupe") and not self.cfg.get("plateau_coupe"):          # on ne rallumera que ce qu'on a coupé
+            c = {"wifi": S.wifi_actif(), "bt": S.bt_actif(), "son": not S.volume()[1]}; config.modifier(_histo=False, plateau_coupe=c)
+            S.en_fond(lambda: (S.mode_avion(True), c["son"] and S.basculer_muet()))
+        elif not r.get("coupe") and self.cfg.get("plateau_coupe"):
+            c = self.cfg["plateau_coupe"]; config.modifier(_histo=False, plateau_coupe=None)
+            S.en_fond(lambda: (c.get("wifi") and S.sh(["nmcli", "radio", "all", "on"]), c.get("bt") and S.bt_activer(True), c.get("son") and S.volume()[1] and S.basculer_muet()))
         if (k == "tournage") != bool(self.cfg.get("animations_coupees_tournage")):    # animations coupées le temps de la captation
             if k == "tournage" and self.cfg.get("animations", True): config.modifier(_histo=False, animations=False, animations_coupees_tournage=True)
             elif k != "tournage" and self.cfg.get("animations_coupees_tournage"): config.modifier(_histo=False, animations=True, animations_coupees_tournage=False)

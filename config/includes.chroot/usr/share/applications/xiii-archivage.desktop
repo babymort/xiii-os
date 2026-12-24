@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Archiver un projet
+Comment=Copie vérifiée d'un projet terminé vers un disque ou un NAS
+Exec=xiii-archivage
+Icon=xiii-archivage
+Type=Application
+Categories=Utility;XIII;
+Keywords=archive;projet;sauvegarde;vérification;disque;

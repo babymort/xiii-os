@@ -83,7 +83,7 @@ mp.add_key_binding(nil, "timecode", function() opts.tc = not opts.tc; afficher()
 mp.add_key_binding(nil, "aide", function()
   mp.osd_message("XIII Lecteur\n\nEspace : lecture / pause    . et , : image suivante / précédente\n← → : 1 s    Maj + ← → : 10 s    [ ] : vitesse\n" ..
     "l : boucle A puis B (3e appui : efface)    L : répéter le fichier\nw : forme d'onde    v : vecteurscope    h : histogramme    z : zébras\n" ..
-    "t : timecode    c : carte dans le Studio XIII    s : sous-titres    a : piste son    p : capture de l'image\ni : infos techniques    f : plein écran    q : quitter", 8)
+    "t : timecode    c : carte dans le Studio XIII    s : sous-titres    a : piste son    p : capture de l'image\nu : LUT suivante    n : note au journal    N : marqueur « à revoir »    b : niveaux par piste\ni : infos techniques    f : plein écran    q : quitter", 8)
 end)
 
 mp.register_event("file-loaded", function() lire_tc_depart(); afficher() end)
@@ -91,6 +91,49 @@ mp.observe_property("time-pos", "number", afficher)
 mp.observe_property("ab-loop-a", "native", afficher)
 mp.observe_property("ab-loop-b", "native", afficher)
 mp.observe_property("osd-dimensions", "native", afficher)
+
+-- « u » : LUT de la bibliothèque LUT XIII l'une après l'autre, sur l'image seulement (le fichier n'est pas touché)
+local luts, i_lut = nil, 0
+mp.add_key_binding(nil, "lut", function()
+  if not luts then
+    luts = {}
+    local base = (os.getenv("XDG_DATA_HOME") or (os.getenv("HOME") .. "/.local/share")) .. "/xiii/LUT"
+    local r = mp.command_native({ name = "subprocess", capture_stdout = true, playback_only = false, args = { "find", base, "-type", "f", "(", "-iname", "*.cube", "-o", "-iname", "*.3dl", ")" } })
+    for l in ((r and r.stdout) or ""):gmatch("[^\n]+") do luts[#luts + 1] = l end
+    table.sort(luts)
+  end
+  if #luts == 0 then mp.osd_message("Aucune LUT : importez-en dans LUT XIII", 3); return end
+  mp.command("vf remove @xiiilut"); i_lut = (i_lut + 1) % (#luts + 1)
+  if i_lut == 0 then mp.osd_message("Sans LUT", 1.5); return end
+  local ch = luts[i_lut]
+  -- lien au nom simple : une virgule, un crochet ou une apostrophe dans le nom d'une LUT casserait la chaîne de filtres
+  local lien = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/xiii-lut-" .. mp.get_property("pid") .. "." .. ch:match("%.(%w+)$"):lower()
+  mp.command_native({ name = "subprocess", playback_only = false, args = { "ln", "-sfn", ch, lien } })
+  local ok = mp.commandv("vf", "pre", "@xiiilut:lavfi=[lut3d=file=" .. lien .. "]")
+  mp.osd_message((ok and "LUT : " or "LUT illisible : ") .. ch:match("([^/]+)%.%w+$") .. string.format("  (%d sur %d)", i_lut, #luts), 2.5)
+end)
+
+-- « n » : note dans le journal de tournage au timecode courant ; « N » : marqueur « à revoir »
+local function noter(genre, texte)
+  local f = fps(); local pos = mp.get_property_number("time-pos") or 0
+  local tc = images_en_tc((debut_tc and tc_en_images(debut_tc, f) or 0) + math.floor(pos * f + 0.0001), f)
+  mp.command_native_async({ name = "subprocess", playback_only = false, args = { "xiii-journal", "--note", texte, "--type", genre, "--tc", tc, "--fichier", mp.get_property("path") or "" } }, function() end)
+  mp.osd_message((genre == "revoir" and "À revoir : " or "Noté : ") .. tc, 2)
+end
+mp.add_key_binding(nil, "note", function()
+  local p = mp.get_property_bool("pause"); mp.set_property_bool("pause", true)
+  local ok, input = pcall(require, "mp.input")
+  if not ok then noter("note", ""); mp.set_property_bool("pause", p); return end
+  input.get({ prompt = "Note :", submit = function(t) input.terminate(); if t ~= "" then noter("note", t) end end, closed = function() mp.set_property_bool("pause", p) end })
+end)
+mp.add_key_binding(nil, "marqueur", function() noter("revoir", "") end)
+
+-- « b » : niveau de chaque piste son sur la minute qui suit (toutes les pistes, pas seulement celle qu'on écoute)
+mp.add_key_binding(nil, "niveaux", function()
+  mp.osd_message("Mesure des pistes son…", 20)
+  mp.command_native_async({ name = "subprocess", capture_stdout = true, playback_only = false, args = { "xiii-rushes", "--niveaux", mp.get_property("path") or "", tostring(mp.get_property_number("time-pos") or 0) } },
+    function(_, r) mp.osd_message((r and r.stdout ~= "" and r.stdout) or "Mesure impossible", 12) end)
+end)
 
 -- « c » : carte « plan / rush » dans l'Organiser du Studio XIII (projet actif), avec le timecode courant et le fichier
 mp.add_key_binding(nil, "carte_studio", function()

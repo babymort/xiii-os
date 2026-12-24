@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Bilan de la semaine
+Comment=Temps par appli, tâches finies, cartes, factures et semaine à venir
+Exec=xiii-bilan-semaine
+Icon=xiii-bilan-semaine
+Type=Application
+Categories=Office;Utility;XIII;
+Keywords=bilan;semaine;temps;statistiques;

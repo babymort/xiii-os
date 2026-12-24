@@ -116,13 +116,18 @@ def regle_321(c):
     return 1 + len(D), 1 + len({d["type"] for d in D if d["type"] in ("local", "nas")}) + (1 if any(d["type"] == "cloud" for d in D) else 0), any(d["type"] in ("cloud", "nas") for d in D)
 
 
-def automatique():
-    """Une fois par jour pour chaque destination présente ; vérification tous les 30 jours."""
+def automatique(ecart=20, branche=False):
+    """Pour chaque destination présente, si la dernière sauvegarde a plus de « ecart » heures ; vérification tous les 30 jours.
+    branche : seulement les disques, quand on vient d'en brancher un."""
+    import fcntl
+    v = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xiii-sauvegarde.verrou"), "w")
+    try: fcntl.flock(v, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: return          # une sauvegarde tourne déjà
     c = conf(); R = []
     for d in c.get("destinations", []):
         e = c.setdefault("etat", {}).setdefault(d["id"], {})
-        if not disponible(d): continue
-        if time.time() - e.get("t", 0) > 20 * 3600:
+        if not disponible(d) or (branche and d["type"] != "local"): continue
+        if time.time() - e.get("t", 0) > ecart * 3600:
             try: r = sauvegarder(d, c["sources"]); e.update(r, t=time.time()); R.append("%s ✓" % d["nom"])
             except Exception as ex: e.update(ok=False, erreur=str(ex)[:200], date=time.strftime("%Y-%m-%d %H:%M")); R.append("%s ✗ %s" % (d["nom"], ex))
         if time.time() - e.get("verif_t", 0) > 30 * 86400:
@@ -286,6 +291,7 @@ def humain(o):
 
 def main():
     if "--auto" in sys.argv: automatique(); return
+    if "--branchement" in sys.argv: automatique(1, True); return
     if "--test" in sys.argv:          # tests : sauvegarde, recherche, restauration et vérification dans /tmp
         import tempfile
         src = tempfile.mkdtemp(); open(os.path.join(src, "devis-concert.pdf"), "wb").write(os.urandom(200000))

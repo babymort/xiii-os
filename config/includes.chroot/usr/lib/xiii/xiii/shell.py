@@ -72,7 +72,8 @@ class Shell(Barre, Haut, Services, Gtk.Application):
         theme.appliquer_systeme(self.cfg) if not os.path.exists(os.path.join(config.DOSSIER, ".applique-2")) else None
         try: open(os.path.join(config.DOSSIER, ".applique-2"), "w").close()
         except OSError: pass
-        GLib.timeout_add_seconds(1, self.tic)
+        GLib.timeout_add_seconds(1, self.tic); GLib.timeout_add_seconds(1, self.maj_minuteur)
+        if not S.DEMO: GLib.timeout_add_seconds(1800, lambda: (S.detacher(["xiii-bilan-semaine", "--notifier"]), True)[1]); self._vm_sauv = Gio.VolumeMonitor.get(); self._vm_sauv.connect("mount-added", self.sauvegarde_branchement)
         GLib.timeout_add_seconds(6, self.maj_icones_periodique)
         GLib.timeout_add_seconds(1800, self.maj_meteo)
         # fiabilité : annonce d'un retour arrière / mode sans échec, santé des disques (une fois par semaine)
@@ -285,6 +286,9 @@ class Shell(Barre, Haut, Services, Gtk.Application):
             r = next((x for x in (self.cfg.get("automatisations") or []) if str(x.get("id")) == nom[5:]), None)
             if r and getattr(self, "auto", None): self.auto.lancer(r)
             return
+        if nom == "vignette":              # Super + Alt + P : labwc-XIII réduit la fenêtre active en vignette au premier plan, ou la rend à sa place
+            from . import labwc_xiii
+            labwc_xiii.vignette(); return
         if nom == "epingle":                # Ctrl+Super+T : labwc a basculé « toujours au premier plan » sur la fenêtre active ; on la signale
             fen = self.fenetres.liste() if self.fenetres and self.fenetres.ok else []
             f = next((f for f in fen if f.active), None)
@@ -440,6 +444,10 @@ class Shell(Barre, Haut, Services, Gtk.Application):
             if hasattr(self, "sel_mode"): self.remplir_selecteur()
         if cfg.get("premiers_pas_fait") and not ancien.get("premiers_pas_fait") and not cfg.get("visite_faite"):
             GLib.timeout_add_seconds(1, lambda: (self.visite(), False)[1])
+        if cfg.get("bureaux_projets") and cfg.get("projet_actif") and ancien.get("projet_actif") != cfg.get("projet_actif"):
+            from . import bureaux as BX, raccourcis
+            n = BX.pour_projet(cfg["projet_actif"])
+            if n and n != getattr(self, "bureau_courant", 1): GLib.timeout_add(500, lambda: (raccourcis.declencher("GoToDesktop", {"to": str(n)}, "W-A-%d" % n), False)[1])
         if ancien.get("projet_actif") != cfg.get("projet_actif") and hasattr(self, "b_projet"):
             pj = boite(False, 6); pj.append(self.puce_projet())
             pj.append(label(cfg.get("projet_actif") or "Choisir un projet", "accent" if cfg.get("projet_actif") else "attenue", "petit", "gras")); self.b_projet.set_child(pj)

@@ -1,0 +1,30 @@
+#!/bin/sh
+# OS XIII — session invité : un compte « invite » sans mot de passe, sans droits d'administration, remis à neuf à chaque déconnexion.
+#   xiii-invite activer | desactiver | nettoyer | etat      (administrateur ; « nettoyer » est lancé par LightDM en fin de session)
+# Application développée par Matthieu Lamotte.
+set -e
+C=invite; M=/home/$C; MARQUE=/var/lib/xiii/invite
+neuf() {          # dossier personnel d'origine : on ne touche qu'à celui de ce compte, et seulement s'il a été créé ici
+  [ -e "$MARQUE" ] && [ "$(getent passwd $C | cut -d: -f6)" = "$M" ] || { echo "compte « $C » non géré par OS XIII" >&2; exit 1; }
+  rm -rf --one-file-system "$M"; cp -a /etc/skel "$M"; mkdir -p "$M/.config/xiii"
+  printf '{"premiers_pas_fait": true, "visite_faite": true, "gustave_actif": false, "antivol": false, "studio_migre": true, "studio_lot2": true, "studio_lot5": true}\n' > "$M/.config/xiii/reglages.json"
+  chown -R $C:$C "$M"; chmod 700 "$M"
+}
+case "$1" in
+  activer)
+    if ! getent passwd $C >/dev/null; then
+      mkdir -p /var/lib/xiii; useradd -m -s /bin/bash -c "Invité" $C; touch "$MARQUE"
+      for g in audio video render input plugdev netdev bluetooth; do getent group $g >/dev/null && usermod -aG $g $C; done; gpasswd -d $C input >/dev/null 2>&1 || true
+    fi
+    [ -e "$MARQUE" ] || { echo "un compte « $C » existe déjà et n'a pas été créé par OS XIII" >&2; exit 1; }
+    passwd -d $C >/dev/null; neuf ;;
+  desactiver)
+    [ -e "$MARQUE" ] || exit 0
+    if [ -n "$(loginctl list-sessions --no-legend 2>/dev/null | awk '$3=="'$C'"')" ]; then echo "la session invité est ouverte : fermez-la d'abord" >&2; exit 1; fi
+    userdel $C; rm -rf --one-file-system "$M"; rm -f "$MARQUE" ;;
+  nettoyer)
+    [ "${USER:-$2}" = $C ] || exit 0
+    pkill -KILL -u $C 2>/dev/null || true; sleep 1; find /tmp /var/tmp -xdev -user $C -delete 2>/dev/null || true; neuf ;;
+  etat) [ -e "$MARQUE" ] && echo oui || echo non ;;
+  *) echo "xiii-invite activer | desactiver | nettoyer | etat" >&2; exit 2 ;;
+esac

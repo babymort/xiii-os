@@ -737,7 +737,7 @@ class Studio:
         r = boite(False, 8, "studio-carte" if not compacte else "")
         if t.get("statut") == "fait": r.add_css_class("studio-fait")
         cb = Gtk.CheckButton(active=t.get("statut") == "fait")
-        cb.connect("toggled", lambda b, t=t: (t.__setitem__("statut", "fait" if b.get_active() else "a_faire"), self.d.ecrire("taches"), GLib.idle_add(lambda: (self.rafraichir("taches", "bord"), False)[1])))
+        cb.connect("toggled", lambda b, t=t: (t.update(statut="fait" if b.get_active() else "a_faire", fait_le=aujourdhui().isoformat() if b.get_active() else ""), self.d.ecrire("taches"), GLib.idle_add(lambda: (self.rafraichir("taches", "bord"), False)[1])))
         r.append(cb); r.append(label(t["titre"], hexpand=True, ellipsize=True, xalign=0))
         att = self.d.attend(t)
         if att and t.get("statut") != "fait": r.set_tooltip_text("À faire avant : " + ", ".join(x["titre"] for x in att)); r.append(pastille("attend %d" % len(att), "#8b949e"))
@@ -746,7 +746,7 @@ class Studio:
             s = dict((k, (n, c)) for k, n, c in STATUTS)[t.get("statut", "a_faire")]
             sb = Gtk.Button(); sb.add_css_class("plat"); sb.set_child(pastille(s[0], s[1])); sb.set_tooltip_text("Faire avancer le statut")
             def avance(*_a, t=t):
-                ordre = [k for k, _n, _c in STATUTS]; t["statut"] = ordre[(ordre.index(t.get("statut", "a_faire")) + 1) % len(ordre)]; self.d.ecrire("taches"); self.rafraichir("taches", "bord")
+                ordre = [k for k, _n, _c in STATUTS]; t["statut"] = ordre[(ordre.index(t.get("statut", "a_faire")) + 1) % len(ordre)]; t["fait_le"] = aujourdhui().isoformat() if t["statut"] == "fait" else ""; self.d.ecrire("taches"); self.rafraichir("taches", "bord")
             sb.connect("clicked", avance); r.append(sb)
         d = lire_date(t.get("echeance", ""))
         if d: r.append(pastille(date_courte(d), "#e5534b" if d < aujourdhui() and t.get("statut") != "fait" else "#8b949e"))

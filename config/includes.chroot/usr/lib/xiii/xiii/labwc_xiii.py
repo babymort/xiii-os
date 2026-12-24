@@ -57,6 +57,17 @@ def synchro(cfg, rc=RC, recharger=True):
                   ontopColor=cfg.get("accent") or "#f0b378", rememberPlaces=bool(cfg.get("fen_memoire", True)), inactiveOpacity=int(cfg.get("fen_transparence_inactives") or 100))
 
 
+def _demander(lettre):
+    """Écrit une demande d'une lettre pour labwc-XIII, le réveille, puis remet l'état de la Scène."""
+    import signal, time
+    try: avant = open(SCENE).read()
+    except OSError: avant = "0"
+    open(SCENE, "w").write(lettre); subprocess.run(["pkill", "-USR1", "-x", "labwc"]); time.sleep(.15); open(SCENE, "w").write(avant)
+
+
+def vignette(): _demander("v")
+
+
 def scene_active():
     try: return open(SCENE).read(1) == "1"
     except Exception: return False

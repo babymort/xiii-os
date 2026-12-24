@@ -14,6 +14,7 @@ XML = """<node><interface name="org.freedesktop.Notifications">
 <arg type="s" direction="out"/><arg type="s" direction="out"/></method>
 <signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal>
 <signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+<signal name="NotificationReplied"><arg type="u"/><arg type="s"/></signal>
 </interface></node>"""
 CHEMIN = "/org/freedesktop/Notifications"
 IFACE = "org.freedesktop.Notifications"
@@ -97,7 +98,7 @@ class Serveur:
                 self.fermer(nid, 3)
                 inv.return_value(None)
             elif methode == "GetCapabilities":
-                inv.return_value(GLib.Variant("(as)", (["body", "actions", "body-markup", "icon-static", "persistence"],)))
+                inv.return_value(GLib.Variant("(as)", (["body", "actions", "body-markup", "icon-static", "persistence", "inline-reply"],)))
             elif methode == "GetServerInformation":
                 inv.return_value(GLib.Variant("(ssss)", ("OS XIII", "Matthieu Lamotte", "1.0", "1.2")))
         except Exception as e:
@@ -111,6 +112,10 @@ class Serveur:
     def action(self, nid, cle):
         self._signal("ActionInvoked", GLib.Variant("(us)", (nid, cle)))
         self.fermer(nid, 2)
+
+    def repondre(self, nid, texte):
+        """Réponse tapée dans la notification (messageries, SMS du téléphone par KDE Connect)."""
+        self._signal("NotificationReplied", GLib.Variant("(us)", (nid, texte))); self.fermer(nid, 2)
 
     def tout_effacer(self):
         for nid in list(self.liste):

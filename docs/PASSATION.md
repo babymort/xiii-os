@@ -148,6 +148,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - FACTURO : `fec()` n'écrit que ventes et encaissements, acomptes en 4191. Ce n'est pas la comptabilité entière.
 - Démarrage : thème Plymouth `xiii` par défaut (il était en ASCII) ; il gère aussi le mot de passe d'un disque chiffré.
 
+## Nouveautés de plateau (24/12)
+- `journal.py` : `~/XIII/<projet>/03_Documents/Journal/AAAA-MM-JJ.json`. Le timecode est pris au premier caractère tapé. Lecteur : `n` note, `N` marqueur, `u` LUT, `b` niveaux par piste.
+- `rushes.py --comparer` : une seule commande mpv (`--lavfi-complex`), calage par `edl://…,start=`. Sans timecode commun, départ au début et on le dit.
+- `archivage.py` ne supprime rien : la corbeille est proposée après une copie sans erreur. `versions.py` ne remplace jamais l'original.
+- labwc-XIII : lettre `v` dans `xiii-scene` + SIGUSR1 = fenêtre active en vignette, ou retour (`etat.vignette`).
+- Session invité : `/usr/local/sbin/xiii-invite`. Le dossier `/home/invite` n'est effacé que si `/var/lib/xiii/invite` existe (compte créé par nous). LightDM lance `nettoyer` à chaque fin de session.
+- Profil « plateau » : `plateau_coupe` retient ce qui était allumé, pour ne rallumer que cela.
+- Pas essayé en vrai : réponse à un SMS par KDE Connect, disque de sauvegarde branché, ouverture de la session invité depuis l'écran de connexion.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.

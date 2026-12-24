@@ -153,6 +153,7 @@ class Barre:
         self.h_rec = Gtk.Button(); self.h_rec.add_css_class("tb"); self.h_rec.add_css_class("rec-pastille"); self.h_rec.set_visible(False)
         self.h_rec.set_tooltip_text("Enregistrement de l'écran — cliquer pour arrêter (Super + Maj + R)")
         self.h_rec.connect("clicked", lambda *_: S.detacher(["xiii-capture", "video"])); droite.append(self.h_rec)
+        self.h_minuteur = Gtk.Button(visible=False); self.h_minuteur.add_css_class("tb"); self.h_minuteur.connect("clicked", lambda *_: S.detacher("xiii-horloge")); droite.append(self.h_minuteur)
         if not getattr(self, "_rec_tic", None): self._rec_tic = GLib.timeout_add(1000, self.maj_enregistrement)
         self.zone_notif = boite(False, 0); droite.append(self.zone_notif)
         droite.append(self.b_heure); droite.append(self.b_cloche)

@@ -572,6 +572,8 @@ class PagesSysteme:
         v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label(TE.duree(total), "hero-grand")); v.append(label("devant l'écran aujourd'hui", "attenue")); h.append(v); c.append(h)
         c.append(reglage("hourglass", "Compter le temps d'écran", "Toutes les 30 s, l'appli au premier plan ; écran verrouillé exclu. Tout reste sur ce PC",
                          droite=interrupteur(self.cfg.get("temps_ecran", True), lambda on: self.regler(temps_ecran=on))))
+        c.append(reglage("chart-column", "Bilan de la semaine", "Chaque lundi : temps par appli, tâches finies, cartes, factures. Calculé sur ce PC.", droite=interrupteur(self.cfg.get("bilan_semaine", True), lambda on: self.regler(bilan_semaine=on))))
+        c.append(bouton("Ouvrir le bilan", "chart-column", "fantome", rappel=lambda: S.detacher("xiii-bilan-semaine")))
         c.append(groupe_titre("Les 7 derniers jours"))
         sem = TE.semaine(d); mx = max([t for _, t in sem] + [1])
         g = boite(False, 10, halign=Gtk.Align.CENTER, margin_top=8)
