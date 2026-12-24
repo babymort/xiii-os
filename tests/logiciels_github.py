@@ -27,7 +27,11 @@ W.root = lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""); W.SOURCE = T
 dit(stat.S_IMODE(os.stat(W.CONF).st_mode) == 0o600 and 'WAFLAVOR="manual"' in open(W.CONF).read() and W.installe(), "WinApps : mot de passe au hasard, fichier lisible par vous seul")
 os.makedirs(T + "/.local/share/applications"); open(T + "/.local/share/applications/word.desktop", "w").write("[Desktop Entry]\nName=Word\nExec=%s/.local/bin/winapps word %%F\n" % T)
 open(T + "/.local/share/applications/autre.desktop", "w").write("[Desktop Entry]\nName=Autre\nExec=autre\n"); dit(W.applis() == ["Word"], "WinApps : ses raccourcis sont reconnus", W.applis())
-S_ = []; L.S.detacher = lambda a: S_.append(a); P.lancer("flatpak:menu.kando.Kando", "--settings"); dit(S_ == [["flatpak", "run", "menu.kando.Kando", "--settings"]], "Kando : s'ouvre sur ses réglages", S_)
+S_ = []; L.S.detacher = lambda a: S_.append(a); P.lancer("flatpak:menu.kando.Kando", None); L.lancer("flatpak:menu.kando.Kando", None)
+os.makedirs(T + "/k"); open(T + "/k/flatpak", "w").write('#!/bin/sh\necho "$@" >> %s/k/vu\n[ $1 = ps ] && echo menu.kando.Kando; exit 0\n' % T); os.chmod(T + "/k/flatpak", 0o755); os.makedirs(T + "/.var/app/menu.kando.Kando/config/kando")
+open(T + "/.var/app/menu.kando.Kando/config/kando/menus.json", "w").write('{"menus": [{"root": {"name": "Menu d\'exemple"}}]}'); av_ = os.environ["PATH"]; os.environ["PATH"] = T + "/k:" + av_
+from xiii import outils; outils.kando(); os.environ["PATH"] = av_
+dit(S_ == [["xiii-outil", "kando"]] * 2 and "run menu.kando.Kando --menu Menu d'exemple" in open(T + "/k/vu").read() and "xiii-outil kando" in open(os.environ.get("XIII_SKEL", "/etc/skel") + "/.config/labwc/rc.xml").read(), "Kando : Super + Alt + Espace ouvre son menu, sans passer par un lancement invisible", S_)
 dit(M.PREPARER_WEBCAM.count(M.LABEL) == 3 and "video_nr=42" in M.PREPARER_WEBCAM and "/dev/video42" in P.PAR_CLE["droidcam"][4], "DroidCam et miroir Android : la même caméra virtuelle")
 
 # séparation : faux moteur au format de Demucs (dossier modèle/piste, barre de progression sur la sortie d'erreur)

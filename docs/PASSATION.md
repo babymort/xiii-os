@@ -187,6 +187,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Profil « plateau » : `plateau_coupe` retient ce qui était allumé, pour ne rallumer que cela.
 - Pas essayé en vrai : réponse à un SMS par KDE Connect, disque de sauvegarde branché, ouverture de la session invité depuis l'écran de connexion.
 
+## Logiciels GitHub validés le 02/12 (24/12)
+
+- Treize sont dans `pack.py` ; Demucs est l'outil `separer.py` (moteur dans `~/.local/share/xiii/demucs`), WinApps est `winapps.py`, affiché dans la page Windows XIII (`vm.py`).
+- `.github/workflows/pack.yml` contrôle le pack à chaque changement : sources encore en ligne, installation réelle des paquets hors Debian, Demucs, démarrage des trois conteneurs, menu de Kando sous labwc. Il ne publie rien.
+- `conteneurs.py` : nouvelles clés `secret` (clé tirée au hasard), `place` (Go libres exigés), `dossiers` (dossiers personnels en lecture seule), `note` (avertissement affiché après l'installation). Tout reste limité à ce PC sauf `reseau`.
+- Kando refuse les bureaux inconnus : on l'installe avec `XDG_CURRENT_DESKTOP=niri`, un mode qui n'emploie que des protocoles wlroots. Il se lance caché, d'où `xiii-outil kando`.
+- `config.adapter_deb` corrige les noms « t64 » des paquets faits pour Ubuntu (NDI pour OBS). Le fond virtuel OBS est fixé à la version 1.3.7 : les suivantes visent une Debian plus récente.
+- WinApps utilise le mode `manual` : le conteneur Windows appartient à l'administrateur, WinApps s'y connecte seulement. Jamais essayé avec un vrai Windows.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.

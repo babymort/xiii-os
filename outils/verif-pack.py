@@ -52,7 +52,8 @@ def essayer():
             open("/tmp/p.deb", "wb").write(tete(u).read()); config.adapter_deb("/tmp/p.deb"); r = apt("/tmp/p.deb")
             if r.returncode: dire(False, "%s : %s" % (cle, " | ".join(l.strip() for l in (r.stdout + r.stderr).splitlines() if l.strip())[-1500:])); continue
             nom = subprocess.run(["dpkg-deb", "-f", "/tmp/p.deb", "Package"], capture_output=True, text=True).stdout.strip()
-            M = {m + " (%s)" % f for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n") if re.search(r"/bin/|/obs-plugins/.*\.so", f) and os.path.isfile(f) for m in manque(f)}
+            livre = {os.path.basename(f) for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n")}
+            M = {m + " (%s)" % f for f in subprocess.run(["dpkg", "-L", nom], capture_output=True, text=True).stdout.split("\n") if re.search(r"/bin/|/obs-plugins/.*\.so", f) and os.path.isfile(f) for m in manque(f) if m not in livre}
             dire(not M, "%s : %s installé%s" % (cle, os.path.basename(u), ", manque " + " ".join(sorted(M)) if M else ""))
         except Exception as e: dire(False, "%s : %s" % (cle, e))
     m = open(ici + "miroir.py").read(); u = re.search(r'DROIDCAM = "([^"]+)"', m).group(1); P = re.search(r"apt-get install -y (libgtk[^;]+);", m).group(1).split()

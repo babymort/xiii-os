@@ -150,7 +150,7 @@ PACK = [
      ["io.appflowy.AppFlowy", "appflowy"], "#8427e0", "layout-list"),
     ("calibre", "Calibre", "Bibliothèque de livres numériques, conversion et envoi vers une liseuse", "apt:calibre", "calibre", "Office;",
      ["calibre-gui", "calibre"], "#8b5a2b", "library"),
-    ("kando", "Kando", "Menu en cercle autour de la souris pour lancer applis et raccourcis", "flatpak:menu.kando.Kando", "--settings", "Utility;",
+    ("kando", "Kando", "Menu en cercle sous la souris pour lancer applis et raccourcis (Super + Alt + Espace)", "flatpak:menu.kando.Kando", None, "Utility;",
      ["menu.kando.Kando", "kando"], "#e0662f", "circle-dot-dashed"),
     ("openwebui", "Open WebUI et Ollama", "Discuter avec des modèles d'IA libres dans le navigateur, tout reste sur ce PC", "conteneur:openwebui", None, "Office;Network;",
      ["open-webui", "openwebui"], "#111111", "bot-message-square"),
@@ -235,7 +235,7 @@ def lancer(src, cmd, fichiers=()):
             S.detacher(["gtk-launch", os.path.basename(e["lanceur"])] + list(fichiers)); return
         if e.get("flatpak_id"):
             S.detacher(["flatpak", "run", e["flatpak_id"]] + list(fichiers)); return
-    if t == "flatpak": S.detacher(["flatpak", "run", v] + (list(fichiers) or (cmd or "").split())); return
+    if t == "flatpak" and v != "menu.kando.Kando": S.detacher(["flatpak", "run", v] + list(fichiers)); return
     L.lancer(src, cmd)
 
 

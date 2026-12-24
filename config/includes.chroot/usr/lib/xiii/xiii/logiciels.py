@@ -210,7 +210,7 @@ def lancer(src, cmd):
     if src == "satellite":
         from .blackmagic import satellite_bin
         S.detacher([satellite_bin()]); return
-    if t == "flatpak": S.detacher(["flatpak", "run", v] + (cmd or "").split()); return
+    if t == "flatpak": S.detacher(["xiii-outil", "kando"] if v == "menu.kando.Kando" else ["flatpak", "run", v]); return
     if t == "conteneur":
         from . import conteneurs
         import threading; threading.Thread(target=conteneurs.lancer, args=(v,), daemon=True).start(); return

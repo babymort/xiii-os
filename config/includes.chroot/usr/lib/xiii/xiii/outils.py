@@ -138,11 +138,27 @@ def redimensionner(fichiers, largeur=1920, fmt="garder", qualite=88):
     return faits, erreurs
 
 
+def kando():
+    """Super + Alt + Espace : le menu en cercle de Kando sous la souris. Kando se lance caché : on l'attend, puis on lui demande son premier menu."""
+    import json, time
+    app = "menu.kando.Kando"; f = os.path.expanduser("~/.var/app/%s/config/kando/menus.json" % app)
+    if subprocess.run(["flatpak", "info", app], capture_output=True).returncode: return subprocess.call(["xiii-pack", "kando"])
+    if app not in subprocess.run(["flatpak", "ps", "--columns=application"], capture_output=True, text=True).stdout:
+        subprocess.Popen(["flatpak", "run", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); time.sleep(4)
+        for _ in range(20):
+            if os.path.exists(f): break
+            time.sleep(.5)
+    try: nom = json.load(open(f))["menus"][0]["root"]["name"]
+    except (OSError, ValueError, LookupError): return subprocess.call(["flatpak", "run", app, "--settings"])
+    return subprocess.call(["flatpak", "run", app, "--menu", nom])
+
+
 def main():
     a = sys.argv[1:]
     if not a: print(__doc__ if __doc__ else "xiii-outil pipette | extraits | pip | redimensionner"); sys.exit(2)
     if a[0] == "pipette": sys.exit(pipette())
     if a[0] == "regle": sys.exit(regle())
+    if a[0] == "kando": sys.exit(kando())
     if a[0] == "pip": sys.exit(pip(a[1] if len(a) > 1 else None))
     if a[0] == "extraits": sys.exit(extraits())
     if a[0] == "redimensionner":
