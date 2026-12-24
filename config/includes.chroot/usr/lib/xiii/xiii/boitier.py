@@ -6,7 +6,7 @@
 #   Réponse : une ligne JSON par phrase, dès qu'elle est prête, pour que Gustav0 parle sans attendre la fin.
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, socket, ssl, subprocess, sys, threading, time
-from . import accords as A, distance as D, gustave as G, pousser
+from . import accords as A, distance as D, ecoute as E, gustave as G, pousser
 
 PORT, OUBLI = 8016, 300                                              # cinq minutes sans parler : nouvelle conversation
 CONSIGNE = ("Tu es GUSTAVE. Tu parles à voix haute, par Gustav0, un petit appareil posé sur un bureau. Tu tutoies.\n"
@@ -125,10 +125,18 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         from . import ordis
-        if self.path != "/etat" or not self.lie(): return None if self.path == "/etat" else self.rendre(404)
+        if self.path not in ("/etat", "/etat?parle"): return self.rendre(404)
+        if not self.lie(): return
+        if self.path == "/etat?parle": E.chauffer()                  # il vient d'entendre son nom
         e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret")})
 
     def do_POST(self):
+        if self.path == "/ecouter":                                  # le son de la phrase, transcrit ici, jamais gardé (GS3)
+            if not self.lie(): return
+            try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= E.MAXI * 32000
+            except (ValueError, AssertionError): return self.rendre(413, {"erreur": "Son trop long"})
+            try: return self.rendre(200, {"texte": E.transcrire(self.rfile.read(n))})
+            except E.Pas as e: return self.rendre(503, {"erreur": str(e)})
         try: n = int(self.headers.get("Content-Length", "")); assert 0 <= n <= 20000; c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
         if self.path == "/lier":
@@ -169,6 +177,8 @@ def veiller():
         while True:
             try:
                 on = bool(boitiers() or _attendu())
+                if boitiers() or G.reglage().get("distance"): E.preparer()        # prête avant la première phrase
+                E.ranger()
                 if on and not s:
                     s = ouvrir()
                     if s and shutil.which("avahi-publish-service"): annonce = subprocess.Popen(["avahi-publish-service", "GUSTAVE de " + socket.gethostname(), "_gustave._tcp", str(PORT), "id=" + empreinte()[:16]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -6,7 +6,7 @@
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import accords as A, config, gustave as G, liaison, ordis, pousser
+from . import accords as A, config, ecoute, gustave as G, liaison, ordis, pousser
 
 PAGES = "/usr/share/xiii/gustave-web"
 FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
@@ -238,7 +238,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/etat":
             from . import cerveau as C, drive
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -312,6 +312,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not 0 < n <= FICHIER: return self.rendre(413, {"erreur": "Fichier vide ou de plus de 200 Mo"})
             try: return self.rendre(200, {"chemin": recevoir(dict(urllib.parse.parse_qsl(u.query)).get("nom", ""), n, self.rfile.read)})
             except OSError: return self.rendre(507, {"erreur": "Le fichier n'est pas arrivé en entier, ou le disque du PC est plein"})
+        if u.path == "/api/voix":                                     # une phrase dite dans le téléphone (GS3) : transcrite ici, jamais gardée
+            if not self.lie(): return
+            if not 0 < n <= ecoute.MAXI * 32000: return self.rendre(413, {"erreur": "Une minute au plus"})
+            try: return self.rendre(200, {"texte": ecoute.transcrire(self.rfile.read(n))})
+            except ecoute.Pas as e: return self.rendre(503, {"erreur": str(e)})
         try:
             assert n <= TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})

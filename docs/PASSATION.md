@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -134,6 +134,17 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Sans `perso`, le dialogue n'a que `chercher_web` : le guide des petits modèles lit des fichiers sans passer par les outils, il ne doit pas s'activer.
 - L'autre côté est dans babymort/gustavo, `appli/cerveau.py`. Protocole : `/lier`, `/etat`, `/demander` (une ligne JSON par phrase : `dit`, `fait`, `attend`, `erreur`, `fin`). Changer l'un oblige à changer l'autre.
 - Essais : `tests/travaux.py`, `tests/boitier.py`.
+
+### Écoute fine (GS3)
+- `ecoute.py` lance `/usr/share/xiii/ecoute-moteur.py` dans son propre environnement (`gustave/ecoute/env`) et lui parle par l'entrée standard : aucun port. Arrêté après un quart d'heure, il rend environ 1 Go. `transcrire()` lève `Pas` si ce n'est pas prêt ; l'appelant garde alors ce qu'il avait.
+- Format unique : 16 kHz, une voie, 16 bits. La page convertit elle-même ; ne pas décoder ici un fichier venu d'ailleurs.
+- Modèle choisi sur mesure : le modèle NVIDIA de 114 M, quatre fois plus léger, fait moins bien que Vosk. `METIER` corrige les mots de plateau (« ruches »).
+- Essayé avec un processeur imité sans AVX2 (Sandy Bridge, comme le T420) : il tourne, vitesse réelle inconnue.
+- `voix.py`, `dictaphone.py` et `controle_vocal.py` utilisent encore Vosk : GU13.
+- Protocole de Gustav0 : `/ecouter` (son brut) et `/etat?parle` (chauffe le moteur). Essais : `tests/ecoute.py`.
+
+### Grandes IA (GC), recherche du 24/12
+- OpenRouter : OAuth PKCE sans inscription de l'appli, retour sur `http://localhost:PORT`, API compatible OpenAI. ChatGPT : `developers.openai.com/siwc/token-sharing-open-source`, API Responses. Claude : binaire Claude Code non modifié, connexion faite dans Claude Code (`code.claude.com/docs/en/legal-and-compliance`). Google Antigravity : réponses contradictoires, à éviter. Perplexity : l'ancienne API Sonar est arrêtée, passer par l'API Agent ou OpenRouter.
 
 - Limites : la même conversation ouverte en même temps sur le PC et sur le téléphone, la dernière qui répond gagne ; sur iPhone, l'appli ajoutée à l'écran d'accueil demande un nouveau code. Essais : `tests/distance.py` (`--garder` laisse la page ouverte).
 

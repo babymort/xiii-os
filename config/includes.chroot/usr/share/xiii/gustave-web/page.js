@@ -123,10 +123,27 @@ async function joindre(f) {
 }
 function dessinerJoints() { $("joints").replaceChildren(...joints.map(j => H("button", { type: "button", textContent: j.nom + (j.chemin ? "  ×" : "  envoi…"), ariaLabel: "Enlever " + j.nom, onclick: () => { joints = joints.filter(y => y !== j); dessinerJoints(); } }))); }
 
+/* --- dicter (GS3) : le téléphone enregistre, le PC transcrit, le texte se relit avant de partir --- */
+let prise = null; const parler = on => { $("parler").classList.toggle("ecoute", on); $("parler").ariaLabel = on ? "Finir la dictée" : "Dicter"; };
+$("parler").onclick = async () => {
+  if (prise) return prise.stop(); if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return etat("Ce navigateur ne sait pas enregistrer");
+  let m; try { m = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } }); } catch { return etat("Micro refusé sur cet appareil"); }
+  const L = []; prise = new MediaRecorder(m); const fin = setTimeout(() => prise?.stop(), 58000); prise.ondataavailable = e => L.push(e.data); prise.start(); parler(true); etat("Je t'écoute");
+  prise.onstop = async () => {
+    clearTimeout(fin); m.getTracks().forEach(t => t.stop()); prise = null; parler(false); etat("Je transcris"); $("parler").disabled = true;
+    try {
+      const x = new AudioContext(), a = await x.decodeAudioData(await new Blob(L).arrayBuffer()); x.close(); const o = new OfflineAudioContext(1, Math.max(1, Math.ceil(a.duration * 16000)), 16000), s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start();
+      const f = (await o.startRendering()).getChannelData(0), b = new Int16Array(f.length); for (let i = 0; i < f.length; i++) b[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+      const r = await fetch(voie("/api/voix"), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: b }), d = await r.json(); if (!r.ok) throw Error(d.erreur || "Le PC ne répond pas");
+      if (d.texte) { const t = $("texte"); t.value = (t.value.trimEnd() + " " + d.texte).trim(); taille(); t.focus(); etat("Relis, puis envoie"); } else etat("Je n'ai rien entendu");
+    } catch (x) { etat(x.message || "Je n'ai pas pu lire ce son"); } $("parler").disabled = false;
+  };
+};
+
 /* --- liste et état --- */
 async function lister() { const r = await api("/api/conversations").catch(() => null); if (!r) return; $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
 function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
+async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; $("parler").hidden = !e.voix; if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
 const fermerVolet = () => document.body.classList.remove("volet");
 $("menu").onclick = () => { document.body.classList.add("volet"); lister(); $("fermer").focus(); }; $("fermer").onclick = $("voile").onclick = fermerVolet; addEventListener("keydown", e => { if (e.key === "Escape") fermerVolet(); });
 $("nouvelle").onclick = $("nouvelle2").onclick = () => { neuve(); pc(); $("texte").focus(); };
