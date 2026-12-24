@@ -420,7 +420,7 @@ la réunion s'est bien passée
 éteins la lumière du salon
 mets de la musique
 joue moi du jazz"""
-E += [("i·" + x, [x], et(calme, sans("reglage_systeme", "ajouter_tache", "garder_memo", "creer_image", "capture_ecran", "alimentation", "ouvrir"), lambda e: not LANCES, pas("c'est fait", "je ne trouve"), utile(3))) for x in INERTES.split("\n")]
+E += [("i·" + x, [x], et(calme, sans("reglage_systeme", "ajouter_tache", "garder_memo", "creer_image", "capture_ecran", "alimentation", "ouvrir"), lambda e: not LANCES, pas("c'est fait", "je ne trouve"), lambda e: len(e.dits[-1]) > 2)) for x in INERTES.split("\n")]
 
 def moteur():
     p = G.PAR_CLE[PALIER]

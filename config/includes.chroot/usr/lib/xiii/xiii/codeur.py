@@ -9,15 +9,13 @@ Tu réponds par le programme complet dans un seul bloc ```, sans rien avant ni a
 {aide}"""
 # les gestes de base, justes : un petit modèle les confond (lire un bouton avec pinMode, oublier de régler la broche)
 AIDE = {"cpp": """Exemple juste (un bouton sur la broche 4 allume une LED sur la broche 7) :
-const int BOUTON = 4;
-const int LED = 7;
 void setup() {
-  pinMode(BOUTON, INPUT_PULLUP);
-  pinMode(LED, OUTPUT);
+  pinMode(4, INPUT_PULLUP);
+  pinMode(7, OUTPUT);
 }
 void loop() {
-  if (digitalRead(BOUTON) == LOW) digitalWrite(LED, HIGH);   // appuyé
-  else digitalWrite(LED, LOW);
+  if (digitalRead(4) == LOW) digitalWrite(7, HIGH);   // appuyé
+  else digitalWrite(7, LOW);
 }
 LED de la carte : LED_BUILTIN. Clignoter : allumer, delay(500), éteindre, delay(500). Capteur : int valeur = analogRead(A0); puis Serial.println(valeur);
 N'ajoute aucune bibliothèque inutile.""",
@@ -33,7 +31,19 @@ VERIF = re.compile(r"\W*(?:verifie|teste|compile|corrige|repare|debugge?|y a.* e
 
 def bloc(t):
     """Le programme contenu dans la réponse : le plus long bloc, fermé ou non."""
-    B = re.findall(r"```[^\n]*\n(.*?)(?:```|$)", t, re.S); return max(B, key=len).strip("\n") if B else ""
+    B = re.findall(r"```[^\n]*\n(.*?)(?:```|$)", t, re.S); return max(B, key=len).strip("\n") if B else t.strip() if re.match(r"\s*(?:#include|void |const |int |import |from \w+ import|//)", t) else ""
+
+def reparer(code, erreur):
+    """Répare ce que le compilateur explique assez bien pour se passer du modèle. Rend le programme réparé, ou None."""
+    L = code.split("\n"); m = re.search(r"fatal error: (\S+?): No such file", erreur)
+    if m and re.search(r"#include\s*[<\"]%s" % re.escape(m.group(1)), code): return "\n".join(l for l in L if not re.match(r"\s*#include\s*[<\"]%s" % re.escape(m.group(1)), l)).lstrip("\n")
+    m = re.search(r":(\d+):(\d+): error: expected .[,;].*? before", erreur) or re.search(r":(\d+):(\d+): error: expected .;. ", erreur)
+    if m and int(m.group(1)) <= len(L): i, c = int(m.group(1)) - 1, int(m.group(2)) - 1; L[i] = L[i][:c] + ";" + L[i][c:]; return "\n".join(L)
+    m = re.search(r"line (\d+)\n(?:.*\n)*?.*SyntaxError: '\(' was never closed", erreur)
+    if m and int(m.group(1)) <= len(L): i = int(m.group(1)) - 1; L[i] = re.sub(r"\s*(#.*)?$", lambda k: ")" + (" " + k.group(1) if k.group(1) else ""), L[i], count=1); return "\n".join(L)
+    m = re.search(r"line (\d+)\n(?:.*\n)*?.*SyntaxError: expected ':'", erreur)
+    if m and int(m.group(1)) <= len(L): i = int(m.group(1)) - 1; L[i] = L[i].rstrip() + ":"; return "\n".join(L)
+    return None
 
 def relire(code, demande):
     """Oublis habituels d'un petit modèle, réparés sans lui : bibliothèque inutile, broche jamais réglée, « when_pressed » pris pour un test.
@@ -75,10 +85,11 @@ class Codeur:
             if erreur.startswith("Aucune") and not re.search(r"corrige.*\b(?:pour|en|le|la)\b|plante|marche pas", p): return "Le programme est correct : aucune erreur à la vérification."
             if not erreur.startswith(("Aucune", "Échec")): return erreur              # outil absent, commande en cours…
         demande = texte; insiste = False
-        for essai in range(3):
+        for essai in range(4):
             self.d.ecran.etat("J'écris le programme…" if not erreur else "Je corrige…")
             q = ("Programme actuel :\n```\n%s\n```\n\n" % code if code.strip() else "") + ("La vérification donne cette erreur :\n%s\n\n" % erreur[-900:] if erreur.startswith("Échec") else "") + "Demande : " + demande
-            neuf = bloc(self.modele(ECRIRE, q, False, 2400))
+            neuf = reparer(code, erreur) if erreur.startswith("Échec") else None
+            neuf = neuf or bloc(self.modele(ECRIRE, q, False, 2400))
             if arret(): return ""
             neuf, oubli = relire(neuf, texte)
             if oubli and essai < 2: demande = "%s\n(%s)" % (texte, oubli); code = neuf; continue

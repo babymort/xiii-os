@@ -102,6 +102,52 @@ FICHES = [
 - Jamais au-dessus d'un public, et toujours à vue.
 - Pour l'image : filtre ND, mouvements lents, 1/50 en 25 i/s, retour prévu à 30 % de batterie.
 Vérifie les règles à jour sur le site de la DGAC, elles changent."""),
+(r"(?:luminosite|regler|calibr\w*|reglage).*(?:moniteur|ecran).*(?:etalon|couleur|montage)|(?:etalonner|etalonnage).*(?:moniteur|ecran)", """**Régler un écran pour l'étalonnage (vidéo classique, SDR) :**
+- Luminosité : 100 cd/m² (nits). Blanc : 6500 K (D65). Espace : Rec. 709.
+- Gamma 2,4 dans une pièce sombre, 2,2 dans une pièce éclairée.
+- Lumière neutre derrière l'écran, jamais un reflet dessus.
+- Une sonde de calibration coûte bien moins cher qu'un film à refaire. Sans elle, compare sur un téléphone et une télé."""),
+(r"bruit (?:de fond|parasite|du vent)|(?:enlever|supprimer|baisser|reduire|nettoyer) (?:le |un |du )?(?:bruit|souffle|vent|echo)|souffle dans", """**Réduire un bruit de fond :**
+- Coupe d'abord les graves inutiles : filtre passe-haut vers 80 Hz pour une voix.
+- Puis une réduction de bruit légère : fais-lui écouter une seconde où personne ne parle. Trop forte, la voix devient métallique.
+- Remets un peu de son d'ambiance du lieu sous l'interview : l'oreille n'entend plus les coupes.
+- La prochaine fois : micro plus près, frigo et ventilation coupés, et 30 secondes de silence enregistrées sur place."""),
+(r"(?:renommer|ranger|organiser|classer|nommer) .*(?:rush|fichiers? .*mont|tournage|projet)|organisation .*rush", """**Ranger ses rushes :**
+- Un dossier par projet, puis par jour, puis par caméra : `2026-12-24_Concert/CAM-A/`.
+- Garde entier le dossier copié depuis la carte, sans rien changer dedans : certains formats en ont besoin.
+- Renomme **avant** d'importer dans le montage, jamais après : le logiciel perdrait les fichiers.
+- Un nom qui se trie tout seul : date, projet, caméra, numéro. Je peux le faire : « renomme mes vidéos en Concert »."""),
+(r"saccad\w*|(?:video|lecture) (?:qui )?(?:rame|lag)|pas fluide", """**Une vidéo saccadée, trois causes possibles :**
+- **À la lecture seulement** : le fichier est trop lourd pour le PC (H.265, 4K). Monte avec des proxys.
+- **Dans le fichier** : la cadence du projet n'est pas celle du tournage (24 dans un projet en 25), ou un téléphone a filmé en cadence variable. Convertis en cadence fixe avant de monter.
+- **Au tournage** : obturateur trop rapide, chaque image est trop nette. Reviens à 1/50 en 25 i/s."""),
+(r"(?:format|taille|dimensions?|ratio|resolution).*(?:instagram|insta|tiktok|reels?|story|stories|youtube|linkedin|facebook)", """**Formats pour les réseaux :**
+- Reels, Stories, TikTok, Shorts : vertical 9:16, 1080 × 1920.
+- Publication Instagram : 4:5, 1080 × 1350, elle prend plus de place à l'écran qu'un carré.
+- YouTube : 16:9, 1920 × 1080 ou 3840 × 2160.
+- Garde visages et textes loin des bords, l'interface de l'appli les recouvre. Et pense aux sous-titres : beaucoup regardent sans le son."""),
+(r"carte .*(?:illisible|corrompue|formatee|vide|reconnue|morte)|(?:supprime|efface|perdu|formate).*(?:par erreur|sans faire expres|accident)|recuperer .*(?:rush|video|photo|fichier|carte)", """**Des images perdues, dans l'ordre :**
+- N'écris plus rien sur la carte ou le disque, et ne le formate pas : c'est ce qui efface vraiment.
+- Supprimé sur ce PC ? Regarde d'abord dans la corbeille (« remets-le » marche aussi si je viens de le faire).
+- Carte illisible : essaie un autre lecteur et un autre câble.
+- Ensuite, ouvre **Récupérer** (« ouvre Récupérer ») et enregistre ce qu'il trouve sur un **autre** disque.
+- Images irremplaçables et carte abîmée : arrête tout et confie-la à un laboratoire."""),
+(r"plan (?:americain|taille|poitrine|large|serre|moyen|d'ensemble)|gros plan|echelle des plans|valeurs? de plan", """**Les valeurs de plan, du plus large au plus serré :**
+- **Général / ensemble** : le lieu, les personnages petits dedans.
+- **Moyen** : la personne des pieds à la tête. **Américain** : jusqu'à mi-cuisse.
+- **Taille** : jusqu'à la ceinture. **Poitrine** : l'interview classique.
+- **Gros plan** : le visage. **Très gros plan** : les yeux, une main, un détail.
+- Ne coupe jamais le cadre pile sur une articulation (genou, coude, cou)."""),
+(r"combien de temps .*(?:mont\w+|etalonn\w+)|temps de montage", """**Temps de montage, ordre de grandeur :**
+- Dérushage : compte la durée des rushes, et la moitié en plus.
+- Film d'entreprise ou interview de 3 minutes : un à trois jours, corrections du client à part.
+- Aftermovie ou clip : deux à cinq jours. Captation multicaméra simple : une à deux fois sa durée.
+- Prévois toujours une journée de marge pour les retours et les exports."""),
+(r"logiciels? de montage|(?:monter|montage) avec quoi", """**Logiciels de montage :**
+- **DaVinci Resolve** : très complet, le meilleur pour les couleurs, et une version gratuite. OS XIII a un outil pour l'installer (« ouvre Resolve »).
+- **Kdenlive** : libre et léger, bien pour un PC modeste.
+- **Premiere Pro** (abonnement) et **Final Cut Pro** (Mac) ne tournent pas sous Linux.
+- Pour commencer : Resolve si ton PC a une bonne carte graphique, Kdenlive sinon."""),
 (r"checklist|check-?list|(?:rien|ne pas) oublier|veille (?:de|du) tournage", """**La veille d'un tournage :**
 - Batteries chargées et cartes formatées dans la caméra, après double sauvegarde.
 - Date, timecode, cadence et profil identiques sur toutes les caméras.
