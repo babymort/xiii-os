@@ -1,0 +1,15 @@
+#!/bin/sh
+# OS XIII — accès à distance de GUSTAVE (administrateur) : installe Tailscale s'il manque, l'allume, et laisse le compte qui l'a demandé s'en servir.
+#   xiii-liaison       (par pkexec)
+U=$(id -nu "${PKEXEC_UID:-0}" 2>/dev/null)
+[ -n "$U" ] && [ "$U" != root ] || { echo "À lancer par pkexec depuis un compte."; exit 2; }
+if ! command -v tailscale >/dev/null; then
+  C=/usr/share/keyrings/tailscale-archive-keyring.gpg
+  mkdir -p /usr/share/keyrings
+  curl -fsSL --max-time 60 https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o "$C.nouveau" && mv "$C.nouveau" "$C" || { echo "Téléchargement impossible : vérifiez Internet."; exit 1; }
+  echo "deb [signed-by=$C] https://pkgs.tailscale.com/stable/debian trixie main" > /etc/apt/sources.list.d/tailscale.list
+  apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y tailscale || { echo "Installation de Tailscale impossible."; exit 1; }
+fi
+systemctl enable --now tailscaled || exit 1
+for _ in 1 2 3 4 5 6 7 8 9 10; do tailscale set --operator="$U" 2>/dev/null && exit 0; sleep 1; done
+echo "Tailscale ne répond pas."; exit 1

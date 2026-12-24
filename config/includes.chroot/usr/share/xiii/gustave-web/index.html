@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>GUSTAVE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GUSTAVE"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="/icone.png"><link rel="apple-touch-icon" href="/icone.png"><link rel="manifest" href="/gustave.webmanifest"><link rel="stylesheet" href="/page.css"></head><body>
+<main id="porte" hidden><form id="fporte"><h1>GUSTAVE</h1><p>Sur le PC, ouvrez Paramètres, GUSTAVE, Accès à distance, puis «&nbsp;Ajouter un appareil&nbsp;». Recopiez le code affiché.</p>
+<label for="code">Code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD 2345" required>
+<label for="nom">Nom de cet appareil</label><input id="nom" maxlength="40" required><p id="refus" class="erreur" role="alert"></p><button class="fort">Associer cet appareil</button></form></main>
+<div id="tout" hidden>
+<aside id="volet" aria-label="Conversations"><div class="ligne"><h2>Conversations</h2><button id="fermer" class="rond" aria-label="Fermer la liste"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><button id="nouvelle2">Nouvelle conversation</button><nav id="liste"></nav><button id="quitter" class="discret">Retirer cet appareil</button></aside><div id="voile"></div>
+<section id="page"><header><button id="menu" class="rond" aria-label="Conversations"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><div id="qui"><b id="pc">GUSTAVE</b><span id="etat" role="status"></span></div><button id="nouvelle" class="rond" aria-label="Nouvelle conversation"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<div id="fil" role="log" aria-label="Conversation" tabindex="0"></div>
+<form id="ecrire"><div id="joints"></div><div class="barre"><button type="button" id="joindre" class="rond" aria-label="Joindre une photo ou un fichier"><svg viewBox="0 0 24 24"><path d="m16 6-8.4 8.6a2 2 0 0 0 2.8 2.8l8.4-8.6a4 4 0 1 0-5.6-5.6l-8.4 8.6a6 6 0 1 0 8.4 8.4l7.4-7.5"/></svg></button><input type="file" id="fichiers" multiple hidden><textarea id="texte" rows="1" aria-label="Votre demande" placeholder="Demander à GUSTAVE"></textarea><button id="envoyer" class="rond fort" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path class="va" d="M12 19V5M5 12l7-7 7 7"/><path class="stop" d="M7 7h10v10H7z"/></svg></button></div></form></section></div>
+<script src="/page.js"></script></body></html>

@@ -226,7 +226,10 @@ class Majordome:
     # ---------------------------------------------------------------- entrée
     def repondre(self, texte, contexte=""):
         """Traite une demande et rend la réponse affichée."""
-        self.refus = False
+        self.refus = False; J_ = [os.path.expanduser(x) for x in re.findall(r"^Fichier joint : (.+)$", texte, re.M)]
+        if J_:                                                       # venus du téléphone (distance.py) : « ce document », « déplace-le » parlent d'eux
+            texte = re.sub(r"\n?^Fichier joint : .+$", "", texte, flags=re.M).strip(); self.attente = None; self.dernier.update(fichiers=J_, geste="chercher")
+            if texte == "Voici un fichier.": return self.dire("Bien reçu : %s. Je le résume, je le range, je l'imprime ?" % F.liste([court(x) for x in J_]) if len(J_) == 1 else "Bien reçu, %d fichiers. Qu'est-ce que j'en fais ?" % len(J_))
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
@@ -237,6 +240,7 @@ class Majordome:
             try: r = self.comprendre(t)
             except OSError as e: r = "Ça n'a pas marché : %s" % e
             if r is None and len(parties) > 1: r = self.classer(t)
+            if r is None and len(J_) == 1 and len(parties) == 1 and re.search(r"\?\s*$|^(?:que|quel|quelle|qui|quoi|combien|quand|de quoi|resume)\b", plat(texte)): r = self.g_lire(J_, texte)      # une question posée avec un document porte sur lui
             if r is None: r = self.classer(texte); R = [r]; break
             R.append(r)
             if self.attente or self.d.arret.is_set(): break

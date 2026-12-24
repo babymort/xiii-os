@@ -141,6 +141,7 @@ class PagesSuite:
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
+        c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))
         c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
         c.append(reglage("history", "Journal et droits", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", clic=lambda: self.aller("gustavejournal")))
         self._memoire(c)
@@ -175,6 +176,57 @@ class PagesSuite:
                          + (" Le disque est chiffré : il attendra votre phrase secrète avant de reprendre." if PO.chiffre() else "")))
         A = PO.lire().get("alertes", [])
         if A: c.append(reglage("triangle-alert", A[-1]["titre"], "%s · %s" % (time.strftime("%d/%m à %H:%M", time.localtime(A[-1]["t"])), A[-1]["texte"])))
+
+    def p_gustavedistance(self, c, cle):
+        """Liaison privée par Tailscale (GD2) et appareils associés à GUSTAVE Web (GD3)."""
+        from . import liaison as LI, distance as DI
+        css = Gtk.CssProvider(); css.load_from_string(".qr-cadre { background: white; border-radius: 12px; padding: 12px; }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 700)
+        c.append(info("Vos appareils se rejoignent par Tailscale, une liaison chiffrée entre eux. Aucun port ouvert sur la box, rien de visible sur Internet. Le compte Tailscale est gratuit."))
+        zone = boite(True, 12); c.append(zone); ici = lambda: self.aller("gustavedistance", False)
+        def suite(r):
+            """Une étape se finit sur le site de Tailscale : on l'ouvre, puis on regarde toutes les 4 secondes si c'est fait."""
+            if isinstance(r, Exception): self.toast(str(r)); return dessiner(LI.etape())
+            if r[0] in ("compte", "https") and r[1]: S.detacher(["xdg-open", r[1]])
+            dessiner(r)
+        def activer(): self.toast("Activation de l'accès à distance…"); S.en_fond(LI.activer, suite, S.admin)
+        def ajouter(url):
+            code = DI.nouveau_code(); png = LI.qr(url + "/#code=" + code); avant = {x["id"] for x in DI.appareils()}; vider(zone)
+            cadre = boite(True, 0, "qr-cadre", halign=Gtk.Align.CENTER)
+            if png:
+                p = Gtk.Picture.new_for_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(png))); p.set_can_shrink(False); p.update_property([Gtk.AccessibleProperty.LABEL], ["QR code de " + url]); cadre.append(p)
+            zone.append(cadre); zone.append(label(code[:4] + " " + code[4:], "page-titre", xalign=.5, selectable=True))
+            zone.append(label("1. Sur le téléphone, installez Tailscale et connectez-vous avec le même compte.\n2. Scannez ce code avec l'appareil photo.\n3. Dans le menu du navigateur, choisissez « Ajouter à l'écran d'accueil ». Sur iPhone, l'appli ajoutée redemande un code : affichez-en un nouveau ici.\n\nAutre ordinateur : ouvrez %s et recopiez le code. Il sert une fois, pendant dix minutes." % url, "attenue", wrap=True, xalign=0, selectable=True))
+            b = bouton("Terminé", None, "fantome", rappel=ici); b.set_halign(Gtk.Align.CENTER); zone.append(b)
+            def guetter():
+                if zone.get_root() is None: return False
+                n = next((x for x in DI.appareils() if x["id"] not in avant), None)
+                if n: self.toast("%s est associé" % n["nom"]); ici()
+                return not n
+            GLib.timeout_add_seconds(2, guetter)
+        def dessiner(e):
+            if zone.get_root() is None: return
+            vider(zone); e = e if isinstance(e, tuple) else ("arrete", "")
+            if e[0] != "pret":
+                dit = {"absent": "Tailscale sera installé (environ 75 Mo).", "compte": "Connectez-vous dans la page qui s'est ouverte. La suite se fait seule." if e[1] else "Il faudra vous connecter à votre compte Tailscale.",
+                       "https": "Sur la page qui s'est ouverte, acceptez « HTTPS » et « Serve ». La suite se fait seule." if e[1] else "Tailscale est prêt, il reste à montrer GUSTAVE à vos appareils."}.get(e[0], "")
+                zone.append(reglage("smartphone", "Accès à distance", dit or "Coupé.", droite=bouton("Activer l'accès à distance", None, "pilule", rappel=activer)))
+                if e[1]:
+                    def voir():
+                        if zone.get_root() is None: return False
+                        def lu(x):
+                            if isinstance(x, tuple) and x[0] not in (e[0], "pret") or e[0] == "https" and isinstance(x, tuple): S.en_fond(LI.activer, lambda r: suite(r) if isinstance(r, tuple) and r[0] != e[0] else GLib.timeout_add_seconds(4, voir), lambda _c: (False, "Appuyez encore sur Activer"))
+                            else: GLib.timeout_add_seconds(4, voir)
+                        S.en_fond(LI.etape, lu); return False
+                    GLib.timeout_add_seconds(4, voir)
+                return
+            zone.append(reglage("smartphone", "Accès à distance", e[1], droite=interrupteur(True, lambda on: None if on else S.en_fond(LI.couper, lambda _r: ici()))))
+            zone.append(reglage("plus", "Ajouter un appareil", "Un QR code pour le téléphone, ou un code à recopier", droite=bouton("Afficher le code", None, "pilule", rappel=lambda: ajouter(e[1]))))
+            L = DI.appareils()
+            if L: zone.append(groupe_titre("Appareils associés"))
+            for x in L:
+                zone.append(reglage("smartphone" if re.search(r"phone|pad|android|téléphone", x["nom"], re.I) else "laptop", x["nom"], "Associé le %s. Vu le %s." % (time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), time.strftime("%d/%m à %H:%M", time.localtime(x["vu"]))),
+                                    droite=bouton("Retirer", "x", "fantome", rappel=lambda x=x: (DI.retirer(x["id"]), ici()))))
+        zone.append(label("Lecture de l'état de Tailscale…", "attenue")); S.en_fond(LI.etape, dessiner)
 
     def p_gustaveprog(self, c, cle):
         """Les tâches que GUSTAVE fait seul : en écrire une, la mettre en pause, l'essayer, la retirer."""
