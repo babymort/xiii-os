@@ -213,6 +213,16 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `config.adapter_deb` corrige les noms « t64 » des paquets faits pour Ubuntu (NDI pour OBS). Le fond virtuel OBS est fixé à la version 1.3.7 : les suivantes visent une Debian plus récente.
 - WinApps utilise le mode `manual` : le conteneur Windows appartient à l'administrateur, WinApps s'y connecte seulement. Jamais essayé avec un vrai Windows.
 
+## Suites des outils (25/12)
+
+- Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.
+- MELANGO : `PontMELANGO` emploie les voies de la télécommande (API HTTP et salle `melango-remote` du module NDI XIII).
+- Renommage : `renommage.metadonnees` (ffprobe), `suivre_rapports` met à jour MHL, texte et fichier BACKUPO. Le renommage simple de Fichiers (F2) ne touche pas aux rapports.
+- Atelier : la logique est dans `projet_code.py`. L'envoi sans fil appelle `espota.py` sur le port fixe 8021, ouvert par `xiii-parefeu`.
+- Réseau : `demarrer_autonome` (méthode « shared » de NetworkManager), `ajouter_vlan`, `kit_headscale` dans `reseau.py` ; `veille_reseau.py` tourne dans la barre toutes les 20 s si la liste existe.
+- Horaires : `suite.py` envoie CALL SHEETO et CONDUCO à `horaires.py`, que l'agenda lit.
+- `.github/workflows/suites.yml` essaie pour de vrai DHCP derrière ufw, VLAN, Headscale et la compilation Arduino.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.
