@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, `conduite.py`, `competences.py`, `page_locale.py`, `usr/share/xiii/competences/`, `usr/share/xiii/gustave-web/`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -162,6 +162,16 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Recherches gardées : ChatGPT, `developers.openai.com/siwc/token-sharing-open-source`. OpenRouter, OAuth PKCE avec retour sur `http://localhost:PORT`.
 
 - Limites : la même conversation ouverte en même temps sur le PC et sur le téléphone, la dernière qui répond gagne ; sur iPhone, l'appli ajoutée à l'écran d'accueil demande un nouveau code. Essais : `tests/distance.py` (`--garder` laisse la page ouverte).
+
+### Savoir-être, compétences, dossier de travail (GA1 à GA3, GA13 à GA15), 25/12
+- `conduite.py` : `CHARTE` (grands modèles, dans `cerveau.systeme`), `PETITE` et `ECHANGES` (petits modèles, dans `majordome.DISCUTER` et `EXEMPLES`), `situation()` (une consigne placée devant la question), `directe()` et `deuil()` (réponses écrites d'avance), `urgence()` (vie en danger : passe avant tout, jamais laissée au modèle). Numéros français : 15, 112, 114, 17, 18, 3114, 3919, 119.
+- Leçons du vrai modèle de 2B : il recopie les exemples d'une fiche au lieu de s'en inspirer, donc pas d'exemple tout prêt dans une fiche, et pas de fiche pour un texte à écrire (`Majordome.court`). Un prompt plus long lui fait rater « raccourcis cette phrase ». Il boucle parfois : `cerveau.boucle` coupe. Une consigne juste devant la question marche mieux qu'une règle au début.
+- `competences.py` : fiches françaises (`/usr/share/xiii/competences/*.md`, champs `forts` et `faibles`, motifs sur le texte sans accents), skills du dépôt (`depot.zip`, fabriqué par `outils/competences.py` à partir de `.claude/skills` et de `outils/competences.txt` : ajouter un skill demande une ligne dans ce fichier, puis relancer l'outil), dossier de la personne. `pour()` donne le bloc à placer devant la question ; il n'est jamais gardé dans la conversation. Une compétence n'ouvre aucun droit.
+- Un invité ne voit pas les compétences de la personne (`competences.INVITE`).
+- Dossier de travail : `Dialogue.dossier`, posé pour le fil en cours par `francais.travail()`. `trouver`, `chemin`, `dossier_dit` et les gestes sans dossier nommé commencent là.
+- `page_locale.py` : la page web servie à l'ordinateur lui-même (127.0.0.1:8016), avec un laissez-passer signé à usage unique. C'est la fenêtre de l'application Windows.
+- Application Windows : `babymort/suite-xiii`, branche beta, dossier `gustave/`. `poste/xiii/` et `poste/partage/` viennent d'ici, ne pas les modifier là-bas. Ce qui remplace Linux est dans `poste/compat/windows/gustave_windows.py`. Le workflow « GUSTAVE » installe l'application sur un vrai Windows, télécharge le modèle, lui parle, puis la retire ; sans ça, aucune version n'est signée.
+- Essais : `tests/competences.py`, `tests/page_locale.py`, `tests/conversation.py` (vrais modèles, joué par le workflow « Épreuve de GUSTAVE » ; à relire, le jugement automatique n'attrape que les fautes nettes).
 
 ## Boîte XIII : fil unifié (M3)
 - Deux sources, une seule liste (`~/.local/share/xiii/boite/conversations.json`) :

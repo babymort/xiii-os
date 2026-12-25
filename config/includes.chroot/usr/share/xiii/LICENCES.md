@@ -24,6 +24,16 @@ Application développée par Matthieu Lamotte.
 
 La police Astoria n'est plus utilisée (remplacée le 23/11/2026) : plus aucune question de droits sur les titres.
 
+## Compétences de GUSTAVE
+| Élément | Licence |
+|---|---|
+| Fiches en français (`/usr/share/xiii/competences/*.md`) | Matthieu Lamotte |
+| 114 skills de référence (`depot.zip`) : obra/superpowers, DietrichGebert/ponytail, nextlevelbuilder/ui-ux-pro-max-skill, theclaymethod/unslop, hamen/material-3-skill, virgiliojr94/book-to-skill, morluto/rea | MIT |
+| gamedev-skills/awesome-gamedev-agent-skills, NVIDIA/SkillEvaluator | Apache-2.0 |
+| D4Vinci/Scrapling | BSD-3-Clause |
+
+Le texte de chaque licence est dans l'archive, à côté du skill. Seuls les textes sont repris, aucun script. Détail : `.claude/skills/SOURCES.md`.
+
 ## Icônes et images
 | Élément | Licence |
 |---|---|
