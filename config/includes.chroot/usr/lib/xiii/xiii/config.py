@@ -7,6 +7,11 @@ DOSSIER = os.path.join(GLib.get_user_config_dir(), "xiii")
 FICHIER = os.path.join(DOSSIER, "reglages.json")
 FONDS = "/usr/share/xiii/wallpapers"
 
+def partage(nom):
+    """Les données livrées avec le code : /usr/share/xiii sur OS XIII, « partage » à côté du cerveau dans l'application Windows."""
+    d = os.path.join("/usr/share/xiii", nom); a = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "partage", nom)
+    return a if os.path.isdir(a) else d
+
 DEFAUTS = {
     "theme": "studio", "studio_migre": False, "studio_lot2": False, "studio_lot5": False, "studio_lot6": False, "gustave_actif": True, "mode_pages": {}, "renommer_regles": {},      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
     "theme_perso": {"name": "Minuit bleu", "bg": "#0d1320", "panel": "#16203a", "text": "#e6ecf7", "accent": "#4fc3f7", "radius": "m", "shadow": "m", "glass": 0},

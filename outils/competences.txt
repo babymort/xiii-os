@@ -1,0 +1,114 @@
+ai-behavior-trees-utility-ai|Arbres de comportement|Cerveau des ennemis et personnages d'un jeu, dans n'importe quel moteur|arbre de comportement, behavior tree, utility ai
+audio-design|Son de jeu|Mixage, volumes en décibels, musique qui baisse sous les voix|son (?:du|de mon|dans (?:le|mon)) jeu, audio (?:du|de mon) jeu, bus audio
+banner-design|Bannières|Bannières pour réseaux, publicités, sites et impression|banniere, bandeau
+bevy-ecs|Bevy (Rust)|Jeux en Rust avec Bevy 0.20|bevy
+book-to-skill|Livre en compétence|Transformer un livre ou un document en compétence|(?:livre|document|pdf) en (?:competence|skill)
+brainstorming|Réfléchir avant de construire|Clarifier une idée, comparer les approches, valider avant de faire|brainstorm\w*, clarifier (?:mon|une|l') ?idee, concevoir une appli
+brand|Voix et identité de marque|Ton, messages, cohérence d'une marque|voix de marque, brand
+camera-systems|Caméra de jeu|Suivi, zone morte, secousses, Cinemachine|camera (?:du|de mon|dans (?:le|mon)) jeu, cinemachine, camera2d
+card-game|Jeu de cartes|Decks, effets, équilibrage|jeu de cartes, deckbuild\w*
+create-game-assets|Graphismes de jeu|Planifier et garder un style pour les images d'un jeu|graphismes? (?:du|de mon|pour (?:un|mon)) jeu, assets?$, game art
+defold-core|Defold|Jeux en Lua avec Defold 1.14|defold
+design-system|Système de design|Jetons de couleurs, espaces, composants|design system, systeme de design, design tokens?
+design|Design complet|Identité, logo, interface, icônes, visuels|directeur artistique, direction artistique
+diagnosing-superpowers|Comprendre une session ratée|Pourquoi un travail d'agent a mal tourné|superpowers
+dialogue-systems|Dialogues de jeu|Embranchements avec Ink, Yarn Spinner ou JSON|yarn spinner, dialogues? (?:du|de mon|dans (?:le|mon)) jeu, dialogue a choix
+dispatching-parallel-agents|Travaux en parallèle|Découper en tâches indépendantes|agents? en parallele
+ebitengine-game|Ebitengine (Go)|Jeux 2D en Go|ebiten\w*
+executing-plans|Suivre un plan|Exécuter un plan étape par étape, avec contrôle|executer (?:le|un|mon) plan
+finishing-a-development-branch|Finir une branche|Vérifier puis intégrer un travail terminé|finir (?:la|ma|une) branche
+fps-shooter|Jeu de tir|Armes, dégâts, temps pour éliminer|fps$, jeu de tir, shooter
+game-ai|IA d'ennemis|Machine à états, perception, poursuite|ia (?:des|d'un|de mes) ennemis?, machine a etats
+game-docs|Documents de jeu|Fiche de conception d'une page, notes par fonction|gdd$, document de game design
+game-feel|Sensations de jeu|Impact, secousses, arrêts sur image|game feel, juice$, hit[- ]stop, screen shake
+game-jam|Game jam|Tenir un délai court du premier au dernier jour|game jam, ludum dare
+game-ui-ux|Interface de jeu|HUD, menus, manette, zones sûres|hud$, menu (?:du|de mon) jeu, interface (?:du|de mon) jeu
+gamedev-router|Création de jeux|Choisir la bonne compétence selon le moteur|creer un jeu, moteur de jeu, faire un jeu
+godot-2d-movement|Godot : déplacement 2D|CharacterBody2D, saut, huit directions|godot.*(?:deplace\w*|saut\w*|mouvement), characterbody2d
+godot-3d-essentials|Godot : scène 3D|Caméra, lumières, environnement, matériaux|godot.*3d, worldenvironment
+godot-animation|Godot : animations|AnimationPlayer, AnimationTree, tweens|godot.*anim\w*, animationplayer, animationtree
+godot-audio|Godot : son|Lecteurs, bus, volume, polyphonie|godot.*(?:son|audio|musique)
+godot-csharp|Godot en C#|Classes, signaux, export en .NET|godot.*(?:c#|csharp|dotnet)
+godot-export|Godot : exporter|Bureau, Web, Android, ligne de commande|godot.*export\w*
+godot-gdscript-headless-testing|Godot : tests|Lancer des essais sans fenêtre|godot.*tests?
+godot-gdscript|GDScript|Typage, await, passage de la version 3 à la 4|gdscript
+godot-multiplayer|Godot : multijoueur|ENet, @rpc, synchronisation|godot.*(?:multi\w*|reseau|en ligne)
+godot-nodes-scenes|Godot : scènes|Arbre de nœuds, scènes réutilisables, autoloads|godot
+godot-physics|Godot : physique|Collisions, couches, zones|godot.*(?:physique|collision\w*)
+godot-resources|Godot : ressources|Données réutilisables dans des .tres|godot.*(?:ressource|resource|\.tres)
+godot-shaders|Godot : shaders|Langage de shaders, canvas_item, spatial|godot.*shader\w*
+godot-signals-groups|Godot : signaux|Signaux typés, groupes|godot.*signa\w*
+godot-tilemap|Godot : tuiles|TileMapLayer, TileSet, terrains|godot.*(?:tilemap\w*|tuiles?|tileset)
+godot-ui-control|Godot : interfaces|Control, conteneurs, thèmes, focus|godot.*(?:interface|menu|hud|bouton|ui)
+input-systems|Commandes de jeu|Actions nommées, zones mortes, mémorisation d'appui|commandes? (?:du|de mon) jeu, manette dans, input buffer\w*
+itch-publish|Publier sur itch.io|Envoi avec butler, canaux, page du jeu|itch\.?io, butler
+level-design|Création de niveaux|Rythme, clés et portes, lisibilité|level design, creation de niveaux?, concevoir (?:un|mes|des) niveaux?
+love2d-core|LÖVE (Lua)|Jeux 2D avec Love2D 11|love2d, love 2d
+material-3|Material Design 3|Interfaces Android et web de Google|material (?:design|3|you), jetpack compose
+performance-optimization|Fluidité d'un jeu|Mesurer puis corriger les chutes d'images par seconde|fps du jeu, jeu (?:qui )?(?:rame|lag\w*), draw calls?
+phaser-arcade-physics|Phaser : physique|Corps, vitesse, collisions, groupes|phaser.*(?:physique|collision\w*|vitesse)
+phaser-core|Phaser|Jeux web avec Phaser 4|phaser
+physics-tuning|Réglage de la physique|Pas fixe, traversée de murs, tremblements|traverse les murs, fixed timestep, tunneling
+pixijs-rendering|PixiJS|Rendu 2D dans le navigateur|pixi\w*
+platformer|Jeu de plateformes|Saut agréable, tolérance de bord, plateformes mobiles|jeu de plateformes?, platformer, coyote time
+ponytail-audit|Audit d'un projet|Bugs, failles, code risqué sans essais|audit (?:du|de mon|d'un) (?:code|projet|depot)
+ponytail-debt|Raccourcis à rembourser|Lister les « shortcut: » laissés dans le code|dette technique
+ponytail-gain|Gains de ponytail|Mesures de la méthode ponytail|ponytail gain
+ponytail-help|Aide de ponytail|Niveaux et commandes|ponytail help
+ponytail-review|Relecture d'un changement|Juste, sûr, solide, simple|relis (?:ce|mon|le) (?:code|changement|commit), code review
+ponytail|Développeur sobre|Le plus petit changement qui règle tout|ponytail, code minimal
+procedural-gen|Génération procédurale|Donjons, bruit, graines|procedural\w*, donjon aleatoire, generer (?:un|des) donjons?
+prototype-fast|Prototype rapide|Essayer une mécanique en une heure|prototype (?:de|d'un|jouable)
+puzzle|Jeu de réflexion|Match-3, Sokoban, solutions uniques|match-3, sokoban, jeu de (?:puzzle|reflexion)
+pygame-core|Pygame|Jeux 2D en Python|pygame
+receiving-code-review|Recevoir une critique de code|Vérifier avant d'appliquer|retours? de code review
+requesting-code-review|Demander une relecture|Préparer un travail à relire|demander une relecture
+reverse-engineer-anything|Rétro-ingénierie|Comprendre un programme dont on a le droit d'étudier le fonctionnement|retro[- ]?ingenierie, reverse engineer\w*, decompil\w*
+roblox-characters|Roblox : personnages|Humanoid, apparition, avatars|roblox.*(?:personnage|avatar|humanoid)
+roblox-datastores|Roblox : sauvegardes|DataStore, chargement, fermeture|roblox.*(?:sauvegard\w*|datastore)
+roblox-luau|Roblox : Luau|Scripts, services, modules|roblox, luau
+roblox-networking|Roblox : réseau|RemoteEvent, serveur maître, anti-triche|roblox.*(?:reseau|remote\w*|triche)
+roblox-physics|Roblox : physique|Assemblages, contraintes, rayons|roblox.*(?:physique|raycast)
+roblox-simulator-economy|Roblox : économie|Coûts, gains, renaissances|roblox.*(?:economie|simulator|tycoon)
+roblox-studio-workflow|Roblox : projet|Rojo, modifications sûres|rojo, roblox.*studio
+roblox-ui|Roblox : interfaces|ScreenGui, UDim2, mise en page|roblox.*(?:interface|ui|menu)
+roguelike|Roguelike|Parties, mort définitive, progression|roguelike, roguelite, binding of isaac
+rpg|Jeu de rôle|Statistiques, expérience, dégâts|rpg$, jeu de role
+save-systems|Sauvegardes de jeu|Emplacements, écriture sûre, migrations|sauvegarde (?:du|de mon|dans (?:le|mon)) jeu
+scrapling|Lire des pages web en nombre|Extraction de données avec Scrapling|scrap(?:er|ing|ling)
+shader-programming|Shaders|Dissolution, contour, bords lumineux en GLSL et HLSL|shader\w*, glsl, hlsl
+skillevaluator|Évaluer une compétence|Mesurer si une compétence aide vraiment|evaluer (?:une|la|cette) (?:competence|skill)
+slides|Diapos en HTML|Présentations avec graphiques|diapos? (?:en )?html, slides html
+steam-publish|Publier sur Steam|Steamworks, dépôts, page du magasin|steam$, steamworks, steampipe
+subagent-driven-development|Déléguer à des agents|Un agent par tâche, contrôlé|sous-agents?, subagents?
+survival-crafting|Survie et fabrication|Recettes, faim, inventaire|jeu de survie, crafting
+systematic-debugging|Débogage méthodique|Trouver la cause avant de réparer|debogage methodique, cause racine, root cause
+test-driven-development|Développer par les tests|L'essai d'abord|test[- ]driven
+threejs-gltf-loading|three.js : modèles|Charger des GLB, animations, compression|three\.?js.*(?:gltf|glb|modele\w*), gltf, glb$
+threejs-materials-lighting|three.js : lumières|Matériaux, ombres, HDR|three\.?js.*(?:lumiere\w*|materia\w*|ombre\w*)
+threejs-scene-setup|three.js|Scène, caméra, rendu dans le navigateur|three\.?js, webgl
+tower-defense|Tower defense|Vagues, chemins, tourelles|tower defen[sc]e
+ui-styling|Style d'interface|Tailwind et shadcn/ui, accessibles|tailwind, shadcn
+ui-ux-pro-max|Interface pro|Styles, palettes, polices, règles d'ergonomie|ui.?ux
+unity-animation|Unity : animations|Animator, transitions, avatars|unity.*anim\w*
+unity-build-pipeline|Unity : exporter|Profils, IL2CPP, variantes|unity.*(?:build|export\w*|il2cpp)
+unity-build-size|Unity : taille|Trouver ce qui pèse trop lourd|unity.*(?:taille|trop gros|poids)
+unity-csharp-scripting|Unity : scripts|MonoBehaviour, sérialisation|unity
+unity-input-system|Unity : commandes|Input System, actions, manettes|unity.*(?:input|commande\w*|manette)
+unity-navmesh|Unity : déplacements|NavMesh, agents, liens|navmesh
+unity-physics|Unity : physique|Rigidbody, forces, collisions|unity.*(?:physique|collision\w*|rigidbody)
+unity-scriptableobjects|Unity : données|ScriptableObject|scriptableobjects?
+unity-tilemap-2d|Unity : tuiles|Tilemap, collisions, règles|unity.*(?:tilemap|tuiles?)
+unreal-behavior-trees|Unreal : IA|Behavior Trees, EQS, StateTree|unreal.*(?:ia|behavior|ennemi\w*)
+unreal-blueprints|Unreal : Blueprints|Graphes, classes, communication|unreal, blueprints?
+unreal-cpp-gameplay|Unreal : C++|UCLASS, UPROPERTY, cadre de jeu|unreal.*c\+\+, uproperty, uclass
+unreal-enhanced-input|Unreal : commandes|Enhanced Input, contextes|unreal.*(?:input|commande\w*|manette)
+unreal-niagara|Unreal : effets|Particules Niagara|niagara
+unreal-packaging|Unreal : exporter|Shipping, cooking, RunUAT|unreal.*(?:packag\w*|export\w*|build)
+unslop|Enlever le style IA|Relire et humaniser un texte, imiter une voix|unslop, humanis\w*
+using-git-worktrees|Travaux Git séparés|Worktrees|worktrees?
+using-superpowers|Méthode superpowers|Choisir la bonne méthode avant d'agir|methode superpowers
+verification-before-completion|Vérifier avant d'affirmer|Lancer, lire, puis seulement conclure|verifier avant de (?:finir|conclure|livrer)
+visual-novel|Roman visuel|Ren'Py, choix, fins, sauvegardes|visual novel, roman visuel, ren'?py
+writing-plans|Écrire un plan de travail|Étapes courtes et vérifiables|plan d'implementation, ecrire un plan
+writing-skills|Écrire une compétence|Créer et vérifier un SKILL.md|(?:ecrire|creer|faire) une? (?:competence|skill), skill\.md

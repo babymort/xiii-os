@@ -4,7 +4,7 @@ name: Épreuve de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/epreuve_gustave.py', 'tests/inedits.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py']
+    paths: ['tests/epreuve_gustave.py', 'tests/inedits.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/conduite.py', 'config/includes.chroot/usr/lib/xiii/xiii/competences.py', 'config/includes.chroot/usr/share/xiii/competences/**', 'tests/conversation.py', 'tests/competences.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,11 +14,11 @@ concurrency:
 jobs:
   epreuve:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits']
+        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits', 'conversation', 'conversation leger']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -31,4 +31,4 @@ jobs:
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8
-          case "${{ matrix.partie }}" in inedits*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/inedits.py --palier ${2:-mini};; *) xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }};; esac 2>&1 | grep -v "EGL\|Gtk-WARN"
+          case "${{ matrix.partie }}" in inedits*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/inedits.py --palier ${2:-mini};; conversation*) set -- ${{ matrix.partie }}; /usr/bin/python3 tests/competences.py | tail -4; xvfb-run -a /usr/bin/python3 tests/conversation.py --palier ${2:-mini};; *) xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }};; esac 2>&1 | grep -v "EGL\|Gtk-WARN"

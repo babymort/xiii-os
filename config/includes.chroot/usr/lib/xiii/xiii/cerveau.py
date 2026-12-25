@@ -3,9 +3,9 @@
 # Règles : lire et chercher se font sans demander ; tout ce qui modifie quelque chose passe par écran.autoriser().
 # Moteur : API compatible OpenAI (llama-server en local ; Claude, ChatGPT ou Gemini avec la clé de l'utilisateur, s'il le choisit).
 # Application développée par Matthieu Lamotte.
-import os, re, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
+import os, re, sys, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
-from . import registre as J, systeme as S
+from . import conduite, registre as J, systeme as S
 from .outils_gustave import *
 from .outils_gustave import resume, SECRET, ADRESSE
 
@@ -30,8 +30,10 @@ def systeme():
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
             "- Ce que l'utilisateur a déjà dit est acquis : ne le redemande pas.\n"
-            "- Tu es aussi un bon technicien de tournage (cadre, lumière, son, montage). À une question de culture ou de conseil, réponds avec tes connaissances, concrètement. Si tu n'es pas sûr d'un fait, dis-le.\n"
-            "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % MAISON)
+            "- Tu es aussi un bon technicien de tournage (cadre, lumière, son, montage). À une question de culture ou de conseil, réponds avec tes connaissances, concrètement.\n"
+            "- Pour un travail de métier (écrire, chiffrer, filmer, coder, vendre, concevoir…), l'outil competence donne une méthode sûre ; une est parfois déjà jointe à la question.\n"
+            "Les règles de rapidité ci-dessus valent quand tu agis sur l'ordinateur. Le reste est une conversation.\n%s\n"
+            "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % (conduite.CHARTE, MAISON))
 
 def date_du_jour():
     d = datetime.datetime.now(); J = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -128,14 +130,15 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
 
 def pour_moteur(messages, ctx=8192):
     """Ce qu'on envoie vraiment : la date devant la première question de chaque jour, les vieux résultats raccourcis, et le tout tient en mémoire."""
-    L = []; n = len(messages); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1)
+    L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1)
     for i, m in enumerate(messages):
         c = m.get("content") or ""
         if m["role"] == "tool" and i < n - 6 and len(c) > 400: c = c[:400] + " […]"
         if m["role"] == "user" and m.get("jour"): c = "[%s]\n%s" % (m["jour"], c)
         if i == joint: c += "\n\n" + m["contexte"]                   # seulement le plus récent : les anciens états du programme n'aident plus
+        if i == savoir: c = m["savoir"] + "\n\n" + c                 # de même pour le savoir-faire joint
         L.append(dict({k: v for k, v in m.items() if k in ("role", "tool_calls", "tool_call_id")}, content=c))
-    place = int((ctx - 3500) * 2.8)                                  # environ 2,8 caractères par mot-machine en français ; 3500 pour les consignes et la réponse
+    place = int((ctx - 4400) * 2.8)                                  # environ 2,8 caractères par mot-machine en français ; 4400 pour les consignes, les outils et la réponse
     while len(L) > 2 and sum(len(m["content"]) + len(json.dumps(m.get("tool_calls", ""))) for m in L[1:]) > place:
         del L[1]
         while len(L) > 2 and L[1]["role"] != "user": del L[1]        # on repart toujours d'une question
@@ -173,7 +176,7 @@ class Dialogue:
     def vider(self):
         from . import majordome, codeur
         self.guides = (majordome.Majordome(self), codeur.Codeur(self))
-        self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = False; self.renfort = ""; self.renfort_non = 0
+        self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = self.danger = False; self.renfort = ""; self.renfort_non = 0
 
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
@@ -182,6 +185,8 @@ class Dialogue:
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
         self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""
+        x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout
+        if x: self.danger = self.danger or x[0] == "suicide"; return self.finir(x[1])
         from . import renfort
         guide = next((g for g in self.guides if g.convient()), None)
         r = renfort.explicite(self, texte)                           # « demande à Claude… »
@@ -197,6 +202,7 @@ class Dialogue:
             G.reprendre(self.messages[:1], self.outils)
         local = self.moteur()[1] == "gustave"; self.sans = local and sans_outil(texte); self.redites = 0
         if local and self.ouvrir_direct(texte): return
+        self.savoir(texte)
         from . import recherche
         if recherche.approfondie(texte) and any(o[0] == "chercher_web" for o in self.outils):          # le plan de travail est le même pour tous les modèles
             r = self.guides[0].g_approfondir(recherche.approfondie(texte)); self.messages.append({"role": "assistant", "content": r}); return self.ecran.etat("Arrêté") if self.arret.is_set() else self.ecran.reponse(r)
@@ -214,6 +220,18 @@ class Dialogue:
             if max(faits.values(), default=0) > 4: break             # il relance sans fin la même action
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
+
+    def savoir(self, texte):
+        """Joint à la question le savoir-faire qui lui convient ; à la première, le nom des compétences que la personne a ajoutées."""
+        if not any(o[0] == "competence" for o in self.outils): return
+        from . import competences as K, gustave as G
+        ctx = G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
+        try: b, N = K.pour(texte, 14000 if ctx > 20000 else 5200 if ctx > 9000 else 2400); a = K.annonce() if sum(m["role"] == "user" for m in self.messages) == 1 else ""
+        except (OSError, ValueError, KeyError) as e: return print("compétences :", e, file=sys.stderr)
+        if self.danger: b = "[%s]" % conduite.ENSUITE; N = []
+        if a: self.messages[-1]["jour"] = (self.messages[-1].get("jour", "") + "\n" + a).strip()
+        if b: self.messages[-1]["savoir"] = b
+        if N: self.ecran.outil("Compétence : " + F.liste(N))
 
     def finir(self, r):
         """Range la réponse dans la conversation, avec le nom de la grande IA si c'est elle qui l'a écrite."""
