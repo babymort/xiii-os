@@ -12,7 +12,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: python3 outils/geants.py
+      - run: python3 outils/geants.py Qwen4-35B GLM-5.3-Flash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   catalogue:
     runs-on: ubuntu-latest
     timeout-minutes: 15

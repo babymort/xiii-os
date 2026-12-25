@@ -2,11 +2,11 @@
 # OS XIII — relève sur Hugging Face les très grands modèles qu'ALPHA GUSTAVE peut prendre pour chef : fichiers (souvent en plusieurs parties), tailles, licences.
 #   python3 outils/geants.py     affiche seulement ; le choix se fait ensuite dans outils/modeles.py
 # Application développée par Matthieu Lamotte.
-import io, json, re, sys, tarfile, urllib.parse, urllib.request
+import io, json, os, re, sys, tarfile, urllib.parse, urllib.request
 def lire(u): return json.load(urllib.request.urlopen(urllib.request.Request("https://huggingface.co" + u, headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=60))
 def moteur():
     """Les familles de modèles que la dernière version du moteur sait lire : inutile de proposer les autres."""
-    for r in json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=6", headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=60)):
+    for r in json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=6", headers={"User-Agent": "OS-XIII-GUSTAVE", **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})}), timeout=60)):
         a = next((a for a in r["assets"] if re.search(r"bin-ubuntu-x64\.(?:zip|tar\.gz)$", a["name"])), None)
         if a: break
     b = urllib.request.urlopen(a["browser_download_url"], timeout=300).read()
