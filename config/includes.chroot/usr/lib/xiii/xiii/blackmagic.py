@@ -213,7 +213,7 @@ class Blackmagic(Gtk.Application):
         if not L: return
         v.append(label("Installés sur ce PC", "section"))
         for x in L:
-            self.ligne(v, "app-window", x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda x=x: self.ouvrir_natif(x)))
+            self.ligne(v, "app-window", x["nom"], x["origine"], bouton("Ouvrir", None, "fantome", rappel=lambda x=x: self.ouvrir_natif(x)))
 
     def p_installes(self, v):
         if not self.installes:
@@ -229,7 +229,7 @@ class Blackmagic(Gtk.Application):
             t = boite(False, 8); t.append(label(n, "section", hexpand=True))
             t.append(bouton("Voir", None, "plat", taille=13, rappel=lambda k=k: self.volet.aller(k))); v.append(t)
             for x in self.installes[k]:
-                self.ligne(v, ic, x["nom"], x["origine"], bouton("Ouvrir", None, "pilule", rappel=lambda x=x: self.ouvrir_natif(x)))
+                self.ligne(v, ic, x["nom"], x["origine"], bouton("Ouvrir", None, "fantome", rappel=lambda x=x: self.ouvrir_natif(x)))
 
     # ------------------------------------------------------------------ pages
     def page(self, k):
@@ -271,7 +271,7 @@ class Blackmagic(Gtk.Application):
         if c.get("atem_ip"): GLib.idle_add(lambda: (self.atem_connecter(c["atem_ip"]), False)[1])
         else: self.atem_zone.append(label("Indiquez l'adresse de l'ATEM (affichée dans ATEM Setup, ou trouvée par Appareils du réseau).", "attenue", "petit", wrap=True))
         v.append(label("Autres outils", "section"))
-        self.ligne(v, "siren", "Tally XIII", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM (natif OS XIII)", bouton("Ouvrir", None, "pilule", rappel=lambda: self.volet.aller("tally")))
+        self.ligne(v, "siren", "Tally XIII", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM (natif OS XIII)", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("tally")))
         self.ligne(v, "layout-grid", "Companion", "Boutons de régie pour l'ATEM (Stream Deck ou écran tactile)", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("companion")))
 
     def atem_connecter(self, ip):
@@ -337,7 +337,7 @@ class Blackmagic(Gtk.Application):
     def p_desktopvideo(self, v):
         ver = version_paquet("desktopvideo")
         self.ligne(v, "check" if ver else "circle-alert", "Pilote Desktop Video", ("Installé · version %s" % ver) if ver else "Non installé",
-                   bouton("Paramètres", None, "pilule", rappel=lambda: S.detacher(["xiii-parametres", "--page", "acquisition"])))
+                   bouton("Paramètres", None, "fantome", rappel=lambda: S.detacher(["xiii-parametres", "--page", "acquisition"])))
         if shutil.which("BlackmagicDesktopVideoSetup"):
             self.ligne(v, "settings", "Blackmagic Desktop Video Setup", "Formats, connecteurs, mise à jour du firmware des cartes", bouton("Ouvrir", None, "fantome", rappel=lambda: self.ouvrir_cmd("Desktop Video Setup", ["BlackmagicDesktopVideoSetup"], "blackmagicdesktopvideo*")))
         if shutil.which("MediaExpress") or os.path.exists("/usr/bin/MediaExpress"):
@@ -377,7 +377,7 @@ class Blackmagic(Gtk.Application):
         self.ligne(v, "file-json" if os.path.exists("/usr/share/xiii/lucide/file-json.svg") else "file", "Modifier les pages", "Fichier ~/.config/xiii/streamdeck.json (créé à la première ouverture)",
                    bouton("Ouvrir", None, "fantome", rappel=self.editer_streamdeck))
         v.append(label("Pour des boutons plus poussés (vMix, OBS, caméras…), utilisez Bitfocus Companion.", "attenue", wrap=True))
-        self.ligne(v, "layout-grid", "Companion", "Configurer les boutons", bouton("Ouvrir", None, "pilule", rappel=lambda: self.volet.aller("companion")))
+        self.ligne(v, "layout-grid", "Companion", "Configurer les boutons", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("companion")))
 
     def editer_streamdeck(self):
         from . import streamdeck as SD
@@ -386,7 +386,7 @@ class Blackmagic(Gtk.Application):
         S.detacher(["xdg-open", SD.CONF])
 
     def p_ndi(self, v):
-        self.ligne(v, "radio-tower", "NDI XIII", "Sorties GRAPHICO / MELANGO en NDI, diffusion RTMP / SRT", bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-ndi")))
+        self.ligne(v, "radio-tower", "NDI XIII", "Sorties GRAPHICO / MELANGO en NDI, diffusion RTMP / SRT", bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-ndi")))
         self.ligne(v, "monitor-play", "Retour plateau", "Afficher une source NDI en plein écran", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("retour")))
         self.ligne(v, "layout-grid", "Multiview NDI", "Les sources du réseau en mosaïque 2 × 2, 3 × 3 ou 4 × 4", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("multiview")))
         self.ligne(v, "settings", "Moteur NDI", "Installation et version du runtime NDI", bouton("Paramètres", None, "fantome", rappel=lambda: S.detacher(["xiii-parametres", "--page", "ndi"])))

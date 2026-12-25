@@ -112,8 +112,8 @@ class Horloge(Gtk.Application):
         for nom, titre, f in (("monde", "Horloges", self.p_monde), ("alarmes", "Alarmes", self.p_alarmes),
                               ("minuteur", "Minuteurs", self.p_minuteur), ("chrono", "Chronomètre", self.p_chrono)):
             self.pile.add_titled(f(), nom, titre)
-        sw = Gtk.StackSwitcher(stack=self.pile, halign=Gtk.Align.CENTER, margin_top=12, margin_bottom=8)
-        v.append(sw); v.append(self.pile); self.win.set_child(v); self.win.present()
+        sw = Gtk.StackSwitcher(stack=self.pile, halign=Gtk.Align.CENTER, margin_top=4, margin_bottom=8)
+        v.append(label("Horloge", "page-titre", margin_start=24, margin_top=16)); v.append(sw); v.append(self.pile); self.win.set_child(v); self.win.present()
         GLib.timeout_add(50, self.tic)
         self.win.connect("close-request", self.fermer)
 

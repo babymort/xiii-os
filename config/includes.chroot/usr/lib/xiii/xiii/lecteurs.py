@@ -289,7 +289,7 @@ class Lecteurs(Gtk.Application):
             if m: r.append(bouton("Ouvrir", "folder-open", "fantome", rappel=lambda l=l: S.detacher(["thunar", point(l)])))
             if l["type"] in ("onedrive", "drive", "webdav", "smb", "sftp"):
                 r.append(bouton("Hors ligne…", "download", "fantome", tip="Garder un dossier sur cet ordinateur (copie synchronisée)", rappel=lambda l=l: self.hors_ligne(l)))
-            r.append(bouton("Déconnecter" if m else "Connecter", None, "pilule" if not m else "plat", rappel=lambda l=l, m=m: self.basculer(l, m)))
+            r.append(bouton("Déconnecter" if m else "Connecter", None, "fantome" if not m else "plat", rappel=lambda l=l, m=m: self.basculer(l, m)))
             auto = Gtk.CheckButton(label="Auto", active=l.get("auto", True), valign=Gtk.Align.CENTER); auto.set_tooltip_text("Reconnecter à l'ouverture de session")
             auto.connect("toggled", lambda w, l=l: self.regler(l, auto=w.get_active())); r.append(auto)
             r.append(bouton(None, "trash-2", "plat", tip="Supprimer", rappel=lambda l=l: self.supprimer(l)))
@@ -449,7 +449,7 @@ class Lecteurs(Gtk.Application):
                 srv = [x for x, p in (("SMB", 445), ("NFS", 2049), ("SFTP", 22), ("FTP", 21), ("Web", 5000)) if p in a.get("ports", [])]
                 col.append(label("%s · %s · %s" % (a["ip"], a.get("fabricant") or "fabricant inconnu", ", ".join(srv)), "petit", "attenue", ellipsize=True)); r_.append(col)
                 t = "smb" if 445 in a["ports"] else "nfs" if 2049 in a["ports"] else "sftp" if 22 in a["ports"] else "ftp"
-                r_.append(bouton("Ajouter", "plus", "pilule", rappel=lambda a=a, t=t: self.formulaire(t, {"hote": a["ip"], "nom": a.get("nom") or a.get("marque") or a["ip"]})))
+                r_.append(bouton("Ajouter", "plus", "fantome", rappel=lambda a=a, t=t: self.formulaire(t, {"hote": a["ip"], "nom": a.get("nom") or a.get("marque") or a["ip"]})))
                 zone.append(r_)
         self.remplacer("chercher", sc)
         if S.DEMO:

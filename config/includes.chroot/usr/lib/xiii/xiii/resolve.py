@@ -130,7 +130,7 @@ class Assistant(Gtk.Application):
         b = boite(False, 8); b.append(bouton("Installer les pilotes et composants", "download", "pilule", rappel=pilotes)); c2.append(b); c2.append(e2)
         c3 = self.etape(3, "Télécharger Resolve chez Blackmagic", "Gratuit (ou Studio avec votre licence). Choisissez « Linux » ; Blackmagic demande un court formulaire. Laissez le fichier dans Téléchargements.")
         z3 = label("", "petit", wrap=True)
-        b = boite(False, 8); b.append(bouton("Ouvrir la page de téléchargement", "external-link", "pilule", rappel=lambda: S.detacher(["xdg-open", PAGE]))); c3.append(b); c3.append(z3)
+        b = boite(False, 8); b.append(bouton("Ouvrir la page de téléchargement", "external-link", "fantome", rappel=lambda: S.detacher(["xdg-open", PAGE]))); c3.append(b); c3.append(z3)
         c4 = self.etape(4, "Installer", "L'assistant repère le fichier téléchargé tout seul")
         e4 = label("", "petit", "attenue", wrap=True); b4 = boite(False, 8); c4.append(b4); c4.append(e4)
         def guetter():

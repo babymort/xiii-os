@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 25/12/2026 à 22 h, Claude (conversation OS)
+
+Fait : RO1 (un seul bouton principal, un titre partout) et RO4 (`theme.py` et `fichiers.py` découpés). Les dialogues des outils réunis en onglets s'ouvrent de nouveau.
+Vérifié : `tests/fenetres.py`, les autres essais de l'OS, Fichiers essayé dans ses quatre vues avec renommage, recherche et corbeille.
+Pas essayé : ces fenêtres sous labwc, ZZ.
+Ensuite : l'audit Z2 à Z7, avec un passage complet de ZZ. Attention, `import theme` dans un nouveau fichier : les couleurs sont dans `palettes.py`.
+
 ## 25/12/2026 à 21 h 40, Claude (conversation OS)
 
 Fait : RO2 (applis bloquées, installation soumise à l'accord d'un parent) et RO3 (diffusion avec le son, téléviseurs DLNA).

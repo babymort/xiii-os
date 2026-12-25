@@ -89,7 +89,7 @@ class PagesComptes:
         h = boite(False, 20, "hero"); h.append(avatar(96, nom))
         v = boite(True, 4, valign=Gtk.Align.CENTER); v.append(label(nom, "hero-grand")); v.append(label("Compte local · administrateur", "attenue")); h.append(v); c.append(h)
         c.append(reglage("image", "Votre photo", "Utilisée dans le menu Démarrer et à la connexion",
-                         droite=bouton("Choisir une photo", None, "pilule", rappel=self.photo)))
+                         droite=bouton("Choisir une photo", None, "fantome", rappel=self.photo)))
         c.append(reglage("user", "Nom affiché", nom, droite=bouton("Modifier", None, "fantome", rappel=lambda: demander(self.win, "Nom affiché", "Votre nom", nom,
                          lambda n: S.en_fond(S.admin, lambda r: (self.maj_compte(), self.aller("compte", False)), ["usermod", "-c", n, u.pw_name])))))
         c.append(reglage("lock", "Options de connexion", "Mot de passe, connexion automatique", clic=lambda: self.aller("connexion")))
@@ -111,7 +111,7 @@ class PagesComptes:
 
     def p_connexion(self, c, cle):
         u = pwd.getpwuid(os.getuid()).pw_name
-        c.append(reglage("lock", "Mot de passe", "Changer le mot de passe de votre compte", droite=bouton("Modifier", None, "pilule", rappel=lambda: self.mdp(u))))
+        c.append(reglage("lock", "Mot de passe", "Changer le mot de passe de votre compte", droite=bouton("Modifier", None, "fantome", rappel=lambda: self.mdp(u))))
         auto = False
         for f in glob.glob("/etc/lightdm/lightdm.conf.d/*.conf"):
             try:
@@ -143,7 +143,7 @@ class PagesComptes:
         else:
             doigts = [l.split("-", 1)[1].strip() if "-" in l else l.strip() for l in S.out(["fprintd-list", u], 4).splitlines() if l.strip().startswith("-")]
             c.append(reglage("fingerprint", "Empreintes enregistrées", ", ".join(NOMS_DOIGTS.get(d, d) for d in doigts) or "Aucune",
-                             droite=bouton("Ajouter un doigt", None, "pilule", rappel=lambda: self.empreinte(u))))
+                             droite=bouton("Ajouter un doigt", None, "fantome", rappel=lambda: self.empreinte(u))))
             if doigts:
                 c.append(reglage("trash-2", "Effacer mes empreintes", "", droite=bouton("Effacer", None, "plat", "danger",
                                  rappel=lambda: S.en_fond(lambda: S.sh(["fprintd-delete", u]), lambda r: self.aller("connexion", False)))))
@@ -161,7 +161,7 @@ class PagesComptes:
                 S.en_fond(lambda: subprocess.run(["pkexec", "sh", "-c", "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-opencv python3-numpy"]).returncode,
                           lambda r: (self.toast("Installé" if r == 0 else "Installation annulée ou impossible"), self.aller("connexion", False)))
             c.append(reglage("scan-face" if os.path.exists(theme.LUCIDE + "/scan-face.svg") else "user", "Installer la reconnaissance du visage", "OpenCV, environ 100 Mo",
-                             droite=bouton("Installer", None, "pilule", rappel=inst)))
+                             droite=bouton("Installer", None, "fantome", rappel=inst)))
         elif not modeles and not S.DEMO:
             c.append(info("Les modèles de reconnaissance sont absents : relancez une mise à jour d'OS XIII (Paramètres › Mises à jour)."))
         elif not cam:
@@ -169,7 +169,7 @@ class PagesComptes:
         else:
             fait = os.path.exists(os.path.expanduser("~/.local/share/xiii/visage.npy"))
             c.append(reglage("scan-face" if os.path.exists(theme.LUCIDE + "/scan-face.svg") else "user", "Mon visage", "Enregistré" if fait else "Pas encore enregistré",
-                             droite=bouton("Recommencer" if fait else "Enregistrer mon visage", None, "pilule", rappel=self.visage)))
+                             droite=bouton("Recommencer" if fait else "Enregistrer mon visage", None, "fantome", rappel=self.visage)))
             if fait:
                 c.append(reglage("trash-2", "Effacer mon visage", "", droite=bouton("Effacer", None, "plat", "danger",
                                  rappel=lambda: S.en_fond(lambda: S.sh(["xiii-visage", "effacer"]), lambda r: self.aller("connexion", False)))))
@@ -272,7 +272,7 @@ class PagesComptes:
         if S.DEMO: L = [pwd.struct_passwd(("lea", "x", 1001, 1001, "Léa", "/home/lea", "/bin/bash"))]
         c.append(info("Pour les comptes standard (non administrateurs) : heures où l'ordinateur peut être utilisé, temps maximum par jour (5 min de préavis, "
                       "puis la session se ferme), sites pour adultes bloqués et recherche sûre imposée. Seul un administrateur peut changer ces réglages."))
-        c.append(reglage("user-plus", "Créer un compte enfant", "Un compte standard, puis activez le contrôle parental ci-dessous", droite=bouton("Créer", None, "pilule", rappel=self.nouveau_compte)))
+        c.append(reglage("user-plus", "Créer un compte enfant", "Un compte standard, puis activez le contrôle parental ci-dessous", droite=bouton("Créer", None, "fantome", rappel=self.nouveau_compte)))
         inv = S.out(["/usr/local/sbin/xiii-invite", "etat"]) == "oui"
         c.append(reglage("user-round", "Session invité", "Pour prêter le PC : sans mot de passe, sans accès à vos fichiers, tout est effacé à la déconnexion.", droite=interrupteur(inv, lambda on: S.en_fond(
             lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-invite", "activer" if on else "desactiver"], capture_output=True, text=True),
@@ -288,7 +288,7 @@ class PagesComptes:
                 self.toast("Installation de « %s »…" % d["nom"] if oui else "Refus envoyé")
                 S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/bin/xiii-parental", "--accorder" if oui else "--refuser", d["fichier"], d["source"]], capture_output=True).returncode,
                           lambda k: (self.toast(("« %s » est installé" % d["nom"] if oui else "Demande refusée") if k == 0 else "Rien n'a changé : installation impossible ou annulée"), self.aller("famille", False)))
-            r_.append(bouton("Refuser", None, "fantome", rappel=lambda f=repondre: f(False))); r_.append(bouton("Installer", None, "pilule", rappel=lambda f=repondre: f(True)))
+            r_.append(bouton("Refuser", None, "fantome", rappel=lambda f=repondre: f(False))); r_.append(bouton("Installer", None, "fantome", rappel=lambda f=repondre: f(True)))
             c.append(reglage("download", "%s demande « %s »" % (d["compte"], d["nom"]), "%s : %s · installé pour tout l'ordinateur" % ("Flathub" if d["source"].startswith("flatpak") else "Logiciel Debian", d["source"].partition(":")[2]), droite=r_))
         for u in L:
             nom = u.pw_gecos.split(",")[0] or u.pw_name; r = json.loads(json.dumps(PA.DEFAUT)); r["accord"] = u.pw_name not in conf; r.update(conf.get(u.pw_name, {})); actif = u.pw_name in conf and r.get("on", True)
@@ -371,7 +371,7 @@ class PagesComptes:
         """Jeux à la manette : ouverture, jaquettes ScreenScraper."""
         from . import scraper
         c.append(groupe_titre("Jeux à la manette"))
-        c.append(reglage("gamepad-2", "Jeux à la manette", "Toutes vos consoles en plein écran, à la manette (mode Gaming)", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-console"))))
+        c.append(reglage("gamepad-2", "Jeux à la manette", "Toutes vos consoles en plein écran, à la manette (mode Gaming)", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-console"))))
         c.append(reglage("folder", "Dossier des jeux", "~/Jeux — un sous-dossier par console, BIOS dans ~/Jeux/bios", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["thunar", os.path.expanduser("~/Jeux")]))))
         cf = scraper.conf()
         c.append(groupe_titre("Jaquettes et fiches des jeux"))
@@ -386,7 +386,7 @@ class PagesComptes:
             c.append(reglage("key-round" if secret else "user", t, None, droite=e))
         def sauver():
             scraper.enregistrer_conf({k: e.get_text().strip() for k, e in champs.items()}); self.toast("Identifiants ScreenScraper enregistrés")
-        c.append(reglage("save", "Enregistrer", "Les jaquettes se récupèrent depuis le menu de « Jeux à la manette »", droite=bouton("Enregistrer", None, "pilule", rappel=sauver)))
+        c.append(reglage("save", "Enregistrer", "Les jaquettes se récupèrent depuis le menu de « Jeux à la manette »", droite=bouton("Enregistrer", None, "fantome", rappel=sauver)))
         c.append(reglage("external-link", "Créer un compte ScreenScraper", "screenscraper.fr", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://www.screenscraper.fr/membreinscription.php"]))))
         c.append(groupe_titre("Steam"))
 
@@ -465,7 +465,7 @@ class PagesComptes:
                          droite=interrupteur(e["lecteur_ecran"], lambda on: AC.lecteur(on)) if e["orca_installe"] else None))
         c.append(groupe_titre("Loupe"))
         c.append(reglage("zoom-in", "Zoomer autour du pointeur", "Super + = zoomer, Super + - dézoomer, Super + Alt + M couper",
-                         droite=bouton("Essayer", None, "pilule", rappel=lambda: S.detacher(["wtype", "-M", "logo", "-M", "alt", "-k", "m", "-m", "alt", "-m", "logo"]))))
+                         droite=bouton("Essayer", None, "fantome", rappel=lambda: S.detacher(["wtype", "-M", "logo", "-M", "alt", "-k", "m", "-m", "alt", "-m", "logo"]))))
         c.append(groupe_titre("Lisibilité"))
         c.append(reglage("contrast", "Contraste renforcé", "Super + Alt + C. Bordures marquées, texte plus gras, avec n'importe quel thème",
                          droite=interrupteur(self.cfg.get("contraste", False), lambda on: self.regler(contraste=on))))
@@ -480,7 +480,7 @@ class PagesComptes:
         c.append(groupe_titre("Sous-titres en direct"))
         c.append(reglage("captions", "Sous-titrer ce qui se dit", "Super + Ctrl + L. Vidéos, visios, appels : le texte s'affiche en bas de l'écran, "
                          "par-dessus toutes les fenêtres. Tout est reconnu sur ce PC, rien n'est envoyé.",
-                         droite=bouton("Arrêter" if AC.actif_st() else "Lancer", None, "pilule", rappel=lambda: (S.detacher(["xiii-acces", "--soustitres"]), GLib.timeout_add(800, lambda: (self.aller(cle, False), False)[1])))))
+                         droite=bouton("Arrêter" if AC.actif_st() else "Lancer", None, "fantome", rappel=lambda: (S.detacher(["xiii-acces", "--soustitres"]), GLib.timeout_add(800, lambda: (self.aller(cle, False), False)[1])))))
         c.append(reglage("audio-lines", "Ce qu'on sous-titre", "",
                          droite=deroulant([("pc", "Le son du PC"), ("micro", "Le micro (personne en face)")], self.cfg.get("soustitres_source", "pc"), lambda v: self.regler(soustitres_source=v), 230)))
         c.append(reglage("type", "Taille des sous-titres", "", droite=dim(curseur(self.cfg.get("soustitres_taille", 28), lambda v: self.regler(soustitres_taille=int(v)), 18, 56, 2, 400), 260)))
@@ -511,7 +511,7 @@ class PagesComptes:
         c.append(groupe_titre("Contrôle vocal"))
         c.append(reglage("mic-vocal", "Piloter l'ordinateur à la voix", "Super + Alt + V. « Clique sur Enregistrer », « tape bonjour », « défile vers le bas », « ferme la fenêtre », "
                          "« ouvre Fichiers », « arrête l'écoute »… Reconnu sur ce PC, hors ligne",
-                         droite=bouton("Activer / couper", None, "pilule", rappel=lambda: S.detacher("xiii-controle-vocal"))))
+                         droite=bouton("Activer / couper", None, "fantome", rappel=lambda: S.detacher("xiii-controle-vocal"))))
         c.append(groupe_titre("Clavier"))
         rem = os.path.exists("/etc/keyd/xiii-remanentes.conf")
         c.append(reglage("keyboard", "Touches rémanentes", "Maj, Ctrl, Alt et Super restent appuyées jusqu'à la touche suivante",
@@ -527,7 +527,7 @@ class PagesComptes:
         c.append(groupe_titre("Dictée partout"))
         c.append(reglage("mic", "Écrire en parlant", "Super + Alt + H dans n'importe quelle application : parlez, le texte s'écrit là où est le curseur. "
                          "Dites « virgule », « point », « à la ligne », « point d'interrogation ». Hors ligne.",
-                         droite=bouton("Essayer", None, "pilule", rappel=lambda: S.detacher(["xiii-acces", "--dicter"]))))
+                         droite=bouton("Essayer", None, "fantome", rappel=lambda: S.detacher(["xiii-acces", "--dicter"]))))
         c.append(reglage("audio-lines", "Commandes vocales", "Super + H : « ouvre CONDUCO », « mode production », « cherche les vidéos de cette semaine »",
                          droite=bouton("Essayer", None, "fantome", rappel=lambda: S.detacher(["xiii-voix"]))))
         c.append(groupe_titre("Clavier visuel"))

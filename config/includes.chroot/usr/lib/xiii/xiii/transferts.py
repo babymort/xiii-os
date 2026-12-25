@@ -317,10 +317,10 @@ class Transferts(Gtk.Application):
             cmd = ["croc", "--yes", "--overwrite", "--out", dest] if outil == "croc" else ["wormhole", "receive", "--accept-file", "-o", dest, code]
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, CROC_SECRET=code) if outil == "croc" else None); self.procs.append(p)
             S.en_fond(p.wait, lambda r: self.toast(("Fichiers reçus dans " + dest) if r == 0 else "Réception impossible (code ?)"))
-        rr = boite(False, 8); rr.append(e); rr.append(bouton("Recevoir", "download", "pilule", rappel=recevoir)); v.append(rr)
+        rr = boite(False, 8); rr.append(e); rr.append(bouton("Recevoir", "download", "fantome", rappel=recevoir)); v.append(rr)
         v.append(groupe_titre_l("Dans le navigateur"))
         v.append(bouton("PairDrop (comme AirDrop, entre appareils du réseau)", "smartphone", "fantome", rappel=lambda: S.detacher(["xdg-open", "https://pairdrop.net/"])))
-        v.append(bouton("Envoyer à proximité (appareils proches)", "send", "pilule", rappel=lambda: S.detacher(["xiii-envoi"])))
+        v.append(bouton("Envoyer à proximité (appareils proches)", "send", "fantome", rappel=lambda: S.detacher(["xiii-envoi"])))
         if shutil.which("localsend") or shutil.which("localsend_app"):
             v.append(bouton("LocalSend", "smartphone", "fantome", rappel=lambda: S.detacher([shutil.which("localsend") or "localsend_app"])))
         self.remplacer("p2p", sc)

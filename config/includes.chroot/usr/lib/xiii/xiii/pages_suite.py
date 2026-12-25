@@ -17,7 +17,7 @@ class PagesSuite:
         def proton():
             ok, m = jeux.activer_proton(); self.toast(m); self.aller("jeux", False)
         c.append(reglage("zap", "Proton pour tous les jeux Windows", "Proton Experimental par défaut (Steam doit être fermé ; à faire après la première connexion)",
-                         droite=label("Activé ✓", "accent") if jeux.proton_actif() else bouton("Activer", None, "pilule", rappel=proton)))
+                         droite=label("Activé ✓", "accent") if jeux.proton_actif() else bouton("Activer", None, "fantome", rappel=proton)))
         c.append(groupe_titre("Mode console"))
         c.append(reglage("monitor-play" if os.path.exists(theme.LUCIDE + "/monitor-play.svg") else "monitor", "Steam en plein écran (Big Picture)", "Pour jouer à la manette sur la télé",
                          droite=bouton("Lancer", None, "fantome", rappel=lambda: S.detacher(["steam", "-gamepadui"]))))
@@ -290,11 +290,11 @@ class PagesSuite:
             for x in b: z.append(x)
         def montrer(e):
             ok, t = e if isinstance(e, tuple) else (False, "État inconnu : %s" % e)
-            if not RF.programme(k): poser("", bouton("Installer", "download", "pilule", rappel=poser_programme))
-            elif not ok: poser(t if t != "Pas encore connecté" else "", bouton("Se connecter", None, "pilule", rappel=connexion))
+            if not RF.programme(k): poser("", bouton("Installer", "download", "fantome", rappel=poser_programme))
+            elif not ok: poser(t if t != "Pas encore connecté" else "", bouton("Se connecter", None, "fantome", rappel=connexion))
             elif k in RF.reglage()["ia"]:
                 a = RF.repos(k); poser(t + (". Limite atteinte, de retour à %s" % RF.heure(a) if a else ""), label("Relié", "accent"), bouton("Retirer", "x", "fantome", rappel=lambda: relier(False)))
-            else: poser(t, bouton("Utiliser", None, "pilule", rappel=lambda: relier(True)))
+            else: poser(t, bouton("Utiliser", None, "fantome", rappel=lambda: relier(True)))
         def relier(on): RF.relier(k, on); self.toast("%s aide maintenant GUSTAVE" % nom if on else "%s n'aide plus GUSTAVE" % nom); self.aller("gustaveia", False)
         def poser_programme():
             poser("Installation de %s…" % RF.IA[k][3]); S.en_fond(RF.installer, lambda r: (r and self.toast(str(r)), verifier()), k)
@@ -681,7 +681,7 @@ class PagesSuite:
             def garder(_w=None, k=k, e=e, em=em):
                 r["cles"][k] = e.get_text().strip(); r["modeles"][k] = em.get_text().strip(); IC.sauver(r); self.toast("%s enregistré" % IC.NOMS[k])
             e.connect("activate", garder); em.connect("activate", garder)
-            r_.append(e); r_.append(em); r_.append(bouton("Enregistrer", None, "pilule", rappel=garder)); c.append(r_)
+            r_.append(e); r_.append(em); r_.append(bouton("Enregistrer", None, "fantome", rappel=garder)); c.append(r_)
             def tester(k=k):
                 self.toast("Test de %s…" % IC.NOMS[k])
                 S.en_fond(lambda: IC.demander(k, "Réponds en un mot.", "Dis « prêt »."), lambda x: self.toast(("%s répond : %s" % (IC.NOMS[k], x.strip()[:40])) if isinstance(x, str) else "%s : %s" % (IC.NOMS[k], x)))
@@ -740,7 +740,7 @@ class PagesSuite:
                 except Exception as e:
                     return str(e)
             S.en_fond(fond, lambda r: (self.toast("Suite XIII à jour — rouvrez les outils" if r is True else "Mise à jour impossible : %s" % r), self.aller("suite", False)))
-        c.append(reglage("download", "Mettre à jour la Suite XIII", "Dernière version publiée sur suite-xiii.netlify.app (environ 30 Mo)", droite=bouton("Mettre à jour", None, "pilule", rappel=mettre_a_jour)))
+        c.append(reglage("download", "Mettre à jour la Suite XIII", "Dernière version publiée sur suite-xiii.netlify.app (environ 30 Mo)", droite=bouton("Mettre à jour", None, "fantome", rappel=mettre_a_jour)))
         if maj:
             c.append(reglage("rotate-ccw", "Revenir à la version livrée avec OS XIII", "", droite=bouton("Revenir", None, "plat", rappel=lambda: (__import__("shutil").rmtree(SU.UTIL, ignore_errors=True), self.aller("suite", False)))))
         c.append(groupe_titre("Outils"))
@@ -790,7 +790,7 @@ class PagesSuite:
             elif os.path.exists(auto): os.unlink(auto)
         c.append(reglage("rocket", "Lancer NDI XIII à l'ouverture de session", "", droite=interrupteur(os.path.exists(auto), auto_ndi)))
         c.append(groupe_titre("Retour plateau"))
-        c.append(reglage("monitor-play", "Retour plateau", "Une source NDI en plein écran : ce PC devient un écran de retour", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-retour"))))
+        c.append(reglage("monitor-play", "Retour plateau", "Une source NDI en plein écran : ce PC devient un écran de retour", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-retour"))))
         rr = os.path.join(GLib.get_user_config_dir(), "autostart", "xiii-retour.desktop")
         def auto_retour(on):
             os.makedirs(os.path.dirname(rr), exist_ok=True)
@@ -837,7 +837,7 @@ class PagesSuite:
         if exist:
             c.append(groupe_titre("Projets existants"))
             for d in exist:
-                c.append(reglage("folder", d, None, droite=bouton("Actif" if d == cur else "Activer", None, "pilule" if d == cur else "fantome", rappel=lambda d=d: activer(d))))
+                c.append(reglage("folder", d, None, droite=bouton("Actif" if d == cur else "Activer", "check" if d == cur else None, "fantome", rappel=lambda d=d: activer(d))))
 
     def p_acquisition(self, c, cle):
         from . import acquisition as A
@@ -914,10 +914,10 @@ class PagesSuite:
         c.append(info("Pour caler plusieurs PC d'un plateau : activez « Régler l'heure automatiquement » (Heure et langue) sur chacun."))
         c.append(groupe_titre("Timecode LTC (entrée audio)"))
         c.append(reglage("audio-waveform", "Lire le timecode d'une entrée son", "LTC d'une caméra ou d'un générateur : grand affichage et widget",
-                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-timecode"))))
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-timecode"))))
         c.append(groupe_titre("Vérification des copies de rushes"))
         c.append(reglage("hash", "Vérifier une copie de cartes", "Sommes de contrôle et rapport MHL ; aussi au clic droit sur un dossier",
-                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-somme"))))
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-somme"))))
         c.append(groupe_titre("Santé du PC"))
         c.append(reglage("heart-pulse", "Note de forme et conseils", "Mémoire, disque, température, batterie…", droite=bouton("Voir", None, "fantome", rappel=lambda: S.detacher(["xiii-bilan", "--sante"]))))
 
@@ -931,12 +931,12 @@ class PagesSuite:
         c.append(reglage("layout-grid", "Outils de la Suite XIII", "Hors ligne, chacun dans sa fenêtre — fichiers .xiii.json, envoi à DOSSIER, mises à jour", clic=lambda: self.aller("suite")))
         c.append(reglage("radio-tower", "NDI", "Runtime NDI, module NDI XIII, retour plateau", clic=lambda: self.aller("ndi")))
         c.append(reglage("siren", "Tally XIII", "Tally des mélangeurs ATEM, vMix, TriCaster sur les téléphones et boîtiers des cadreurs",
-                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-tally"))))
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-tally"))))
         c.append(groupe_titre("Mode tournage"))
         c.append(reglage("clapperboard", "Mode tournage", "Performances maximales, notifications en silence, jamais de mise en veille — pour le plateau",
                          droite=interrupteur(cfg["mode_tournage"], lambda on: self.regler(mode_tournage=on))))
         c.append(reglage("cloud-sun", "Météo de la barre des tâches", cfg["meteo_ville"], clic=lambda: self.aller("meteo")))
-        c.append(reglage("sparkles", "Revoir la visite guidée", "Le tour du bureau en une minute", droite=bouton("Lancer", None, "pilule",
+        c.append(reglage("sparkles", "Revoir la visite guidée", "Le tour du bureau en une minute", droite=bouton("Lancer", None, "fantome",
                          rappel=lambda: S.detacher(["xiii-ctl", "visite"]))))
         c.append(groupe_titre("Réglages d'OS XIII"))
         c.append(reglage("download", "Exporter mes réglages", "Fichier .xiii.json réutilisable sur un autre PC", droite=bouton("Exporter", None, "fantome", rappel=self.exporter)))

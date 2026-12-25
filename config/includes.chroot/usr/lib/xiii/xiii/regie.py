@@ -54,7 +54,7 @@ class Regie(Gtk.Application):
         self.e_antenne.connect("changed", lambda w: config.modifier(_histo=False, regie_antenne=w.get_text().strip())); r.append(self.e_antenne); a.append(r)
         a.append(label("Chrono", "section", xalign=0.5)); self.l_chrono = label("00:00", "r-gros", xalign=0.5); a.append(self.l_chrono)
         rc = boite(False, 8, halign=Gtk.Align.CENTER)
-        rc.append(bouton("Départ / pause (Espace)", "timer", "pilule", rappel=self.chrono)); rc.append(bouton("Zéro (R)", "rotate-ccw", "fantome", rappel=self.zero)); a.append(rc)
+        rc.append(bouton("Départ / pause (Espace)", "timer", "fantome", rappel=self.chrono)); rc.append(bouton("Zéro (R)", "rotate-ccw", "fantome", rappel=self.zero)); a.append(rc)
         outils = Gtk.FlowBox(max_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8, margin_top=16)
         for n, ic, cmd in (("Tally", "siren", ["xiii-tally"]), ("ATEM", "tv", ["xiii-blackmagic"]), ("Prompteur", "scroll-text", ["xiii-prompteur"]),
                            ("Mesure audio", "audio-waveform", ["xiii-mesure-audio"]), ("CONDUCO", "list-video", ["xiii-suite", "conduco"]), ("Multiview NDI", "layout-grid", ["xiii-multiview"])):

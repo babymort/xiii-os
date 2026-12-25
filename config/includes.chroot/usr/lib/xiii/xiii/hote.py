@@ -69,6 +69,22 @@ class FenetreHote(Gtk.Box):
         return super().connect(sig, *a, **kw)
 
 
+def _vraies_fenetres():
+    """Un outil embarqué ouvre ses dialogues « au-dessus de self.win », qui est ici une boîte : GTK les refusait (Lecteurs réseau, Enregistreur, Sauvegarde…).
+    La boîte est remplacée au passage par la fenêtre qui l'accueille."""
+    vrai = lambda x: x._hote() if isinstance(x, FenetreHote) else x
+    def habiller(cls, nom):
+        f = getattr(cls, nom, None)
+        if f is None: return
+        def appel(self, *a, **k): return f(self, *map(vrai, a), **{c: vrai(v) for c, v in k.items()})
+        appel.__name__ = nom; setattr(cls, nom, appel)
+    for cls, noms in ((Gtk.Window, ("__init__", "set_transient_for")), (Gtk.FileDialog, ("open", "open_multiple", "save", "select_folder", "select_multiple_folders")),
+                      (Gtk.AlertDialog, ("choose", "show")), (Gtk.ColorDialog, ("choose_rgba",)), (Gtk.FontDialog, ("choose_font", "choose_family")),
+                      (Gtk.FileLauncher, ("launch", "open_containing_folder")), (Gtk.UriLauncher, ("launch",)), (Gtk.PrintOperation, ("run",))):
+        for n in noms: habiller(cls, n)
+_vraies_fenetres()
+
+
 class _Ligne:
     """Ligne de commande d'un outil qui s'ouvre par là (Retour plateau, Transferts, Lecteurs réseau) au lieu de « activate »."""
     def get_arguments(self): return list(sys.argv)

@@ -37,7 +37,7 @@ class PagesReseau:
             for k in cartes:
                 c.append(reglage("usb" if k["usb"] and os.path.exists(theme.LUCIDE + "/usb.svg") else "wifi", "%s · %s" % (k["nom"], k["dev"]),
                                  ("Connectée à « %s »" % k["connexion"]) if k["connexion"] else k["etat"].capitalize(),
-                                 droite=bouton("Choisir son réseau" if carte != k["dev"] else "Carte choisie", None, "fantome" if carte != k["dev"] else "pilule",
+                                 droite=bouton("Choisir son réseau" if carte != k["dev"] else "Carte choisie", None if carte != k["dev"] else "check", "fantome",
                                                rappel=lambda d=k["dev"]: (setattr(self, "_carte_wifi", d), self.aller("wifi", False)))))
             if not carte: carte = cartes[0]["dev"]; self._carte_wifi = carte
         c.append(groupe_titre("Réseaux disponibles" + ((" pour " + next(k["nom"] for k in cartes if k["dev"] == carte) + " (" + carte + ")") if len(cartes) > 1 else "")))
@@ -260,7 +260,7 @@ class PagesReseau:
             try: ipaddress.ip_network(en.get_text().strip(), strict=False); ipaddress.ip_address(eg.get_text().strip())
             except ValueError: self.toast("Réseau ou passerelle invalide"); return
             S.en_fond(R.ajouter_route, lambda x: (self.toast("Route ajoutée" if x[0] else "Échec : " + x[1]), self.aller("plateau", False)), dev, en.get_text().strip(), eg.get_text().strip())
-        r.append(en); r.append(eg); r.append(bouton("Ajouter", "plus", "pilule", rappel=route)); c.append(r)
+        r.append(en); r.append(eg); r.append(bouton("Ajouter", "plus", "fantome", rappel=route)); c.append(r)
         nat = next(i["nature"] for i in L if i["dev"] == dev) if dev else ""
         if nat != "wifi":
             c.append(groupe_titre("Réseau autonome, sans box"))
@@ -285,7 +285,7 @@ class PagesReseau:
                 try: ipaddress.ip_address(i_)
                 except ValueError: self.toast("Adresse invalide (ex. 192.168.10.240)"); return
                 ecrire([y for y in RES if y[0].lower() != m_.lower()] + [(m_.replace("-", ":"), i_, n_ or "appareil")])
-            r.append(bouton("Réserver", "plus", "pilule", rappel=garder)); c.append(r)
+            r.append(bouton("Réserver", "plus", "fantome", rappel=garder)); c.append(r)
             c.append(groupe_titre("VLAN sur cette prise"))
             for v_ in [v_ for v_ in R.vlans() if v_["parent"] == dev]:
                 c.append(reglage("tag", "%s · n° %d" % (v_["nom"], v_["id"]), v_["adresse"] or ("sans adresse : le VLAN ne répond pas" if v_["actif"] else "inactif"),
@@ -297,7 +297,7 @@ class PagesReseau:
                 n_, m_, a_ = (x.get_text().strip() for x in ev)
                 if not n_.isdigit(): self.toast("Numéro du VLAN : un nombre entre 1 et 4094, celui réglé dans le switch"); return
                 S.en_fond(R.ajouter_vlan, lambda x: (self.toast("VLAN ajouté" if not isinstance(x, Exception) and x[0] else "Échec : %s" % (x if isinstance(x, Exception) else x[1])), self.aller("plateau", False)), dev, n_, m_, a_)
-            r.append(bouton("Ajouter", "plus", "pilule", rappel=vlan)); c.append(r)
+            r.append(bouton("Ajouter", "plus", "fantome", rappel=vlan)); c.append(r)
             c.append(label("Le port du switch doit laisser passer ce VLAN avec son étiquette (« tagged » ou « trunk »).", "petit", "attenue", wrap=True))
         c.append(groupe_titre("Depuis un autre lieu"))
         c.append(reglage("shield", "Accéder à ce réseau depuis la maison", "Par Tailscale : ce PC partage ses réseaux de tournage avec vos autres appareils",
@@ -389,7 +389,7 @@ class PagesReseau:
         for n, p in enumerate(L):
             resume = " · ".join("%s %s" % (x["dev"], "IP fixe " + x.get("adresse", "").split("/")[0] if x.get("mode") == "manual" else "auto") + ("" if x.get("internet", True) else " (local)") for x in p.get("interfaces", []))
             r = reglage("bookmark", p["nom"], (("Wi-Fi « %s » · " % p["wifi"]) if p.get("wifi") else "") + resume,
-                        droite=bouton("Appliquer", None, "pilule", rappel=lambda p=p: S.en_fond(R.appliquer_profil, lambda r: self.toast(("Profil « %s » appliqué" % p["nom"]) if not isinstance(r, Exception) and r[0] else "Partiellement appliqué : %s" % (r[1] if not isinstance(r, Exception) else r)), p)))
+                        droite=bouton("Appliquer", None, "fantome", rappel=lambda p=p: S.en_fond(R.appliquer_profil, lambda r: self.toast(("Profil « %s » appliqué" % p["nom"]) if not isinstance(r, Exception) and r[0] else "Partiellement appliqué : %s" % (r[1] if not isinstance(r, Exception) else r)), p)))
             c.append(r)
             ar = boite(False, 8, halign=Gtk.Align.END)
             def basc(on, n=n):

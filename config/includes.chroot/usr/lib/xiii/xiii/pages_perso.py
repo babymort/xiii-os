@@ -65,12 +65,11 @@ class PagesPerso:
                        "meteo": {"t": 14, "icone": "cloud-sun", "ciel": "Éclaircies", "ville": self.cfg.get("meteo_ville", "Paris")},
                        "agenda": [{"titre": "Tournage du clip", "debut": "2999-01-01T09:00", "quand": "demain à 9:00"}]}, open(f, "w"), ensure_ascii=False)
             subprocess.Popen(["env", "XIII_DEMO=1", "XIII_ACCUEIL_ECRAN=" + f, "xiii-accueil"])
-        c.append(reglage("monitor", "Aperçu", "Voir l'écran de connexion avec ces réglages (Échap pour quitter)", droite=bouton("Aperçu", None, "pilule", rappel=apercu)))
+        c.append(reglage("monitor", "Aperçu", "Voir l'écran de connexion avec ces réglages (Échap pour quitter)", droite=bouton("Aperçu", None, "fantome", rappel=apercu)))
         c.append(groupe_titre("Modèle"))
         for k, nom, desc in MOD:
             c.append(reglage("layout-template" if os.path.exists(theme.LUCIDE + "/layout-template.svg") else "layout-dashboard", nom, desc,
-                             droite=bouton("Choisi" if cfg.get("connexion_modele", "xiii") == k else "Choisir", None,
-                                                       "pilule" if cfg.get("connexion_modele", "xiii") == k else "fantome", rappel=lambda k=k: (self.regler(connexion_modele=k), self.aller("ecranconnexion", False)))))
+                             droite=bouton("Choisi" if cfg.get("connexion_modele", "xiii") == k else "Choisir", "check" if cfg.get("connexion_modele", "xiii") == k else None, "fantome", rappel=lambda k=k: (self.regler(connexion_modele=k), self.aller("ecranconnexion", False)))))
         c.append(groupe_titre("Widgets XIII"))
         W = list(cfg.get("connexion_widgets", ["meteo", "batterie"]))
         def bascule(w, on):
@@ -522,7 +521,7 @@ class PagesPerso:
             else: pic = vignette(cfg["fond"], 640, 260)
         f = Gtk.Frame(); f.set_child(pic); c.append(f)
         c.append(reglage("orbit" if os.path.exists(theme.LUCIDE + "/orbit.svg") else "image", "Choisir en anneau", "Les fonds tournent autour d'un grand aperçu, en plein écran (flèches, molette, Entrée)",
-                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-fonds"))))
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-fonds"))))
         c.append(groupe_titre("Fond dynamique"))
         from . import fonds_dynamiques as FD
         th = cfg.get("fond_dynamique") or ""
@@ -580,7 +579,7 @@ class PagesPerso:
         cfg = self.cfg
         pic = vignette(cfg["verrou_fond"], 640, 220)
         f = Gtk.Frame(); f.set_child(pic); c.append(f)
-        c.append(reglage("image", "Image de l'écran de verrouillage", "", droite=bouton("Parcourir", None, "pilule", rappel=lambda: self.choisir_image("verrou_fond"))))
+        c.append(reglage("image", "Image de l'écran de verrouillage", "", droite=bouton("Parcourir", None, "fantome", rappel=lambda: self.choisir_image("verrou_fond"))))
         c.append(reglage("image", "Utiliser le fond d'écran actuel", "", droite=bouton("Utiliser", None, "fantome", rappel=lambda: self.regler(verrou_fond=cfg["fond"]))))
         c.append(reglage("timer", "Verrouillage automatique", "Délai et options", clic=lambda: self.aller("alimentation")))
         c.append(reglage("lock", "Verrouiller maintenant", "Super + L", droite=bouton("Verrouiller", None, "fantome", rappel=lambda: S.detacher("xiii-verrou"))))
@@ -824,7 +823,7 @@ class PagesPerso:
                 carte.append(label(titre + ("  ✓" if cur == th else ""), "gras")); carte.append(label(desc, "petit", "attenue", wrap=True))
                 rb = boite(False, 6)
                 rb.append(bouton("Aperçu", "play", "fantome", rappel=lambda th=th, t=titre: A.fenetre_apercu(self.win, t, theme=th)))
-                rb.append(bouton("Actuelle" if cur == th else "Utiliser", None, "pilule" if cur == th else "fantome", rappel=lambda th=th: self.appliquer_animation(th)))
+                rb.append(bouton("Actuelle" if cur == th else "Utiliser", "check" if cur == th else None, "fantome", rappel=lambda th=th: self.appliquer_animation(th)))
                 carte.append(rb); g.append(carte)
             c.append(g)
         # ---- store d'animations (façon Bazzite)
@@ -849,7 +848,7 @@ class PagesPerso:
             carte.append(label(t["nom"] + ("  ✓" if cur == t["dossier"] else ""), "gras"))
             rb = boite(False, 6)
             rb.append(bouton("Aperçu", "play", "fantome", rappel=lambda t=t: S.en_fond(A.apercu_local, lambda f, t=t: A.fenetre_apercu(self.win, t["nom"], gif=f) if isinstance(f, str) else self.toast("Aperçu indisponible (connexion Internet ?)"), t["apercu"])))
-            if ok: rb.append(bouton("Actuelle" if cur == t["dossier"] else "Utiliser", None, "pilule" if cur == t["dossier"] else "fantome", rappel=lambda d=t["dossier"]: self.appliquer_animation(d)))
+            if ok: rb.append(bouton("Actuelle" if cur == t["dossier"] else "Utiliser", "check" if cur == t["dossier"] else None, "fantome", rappel=lambda d=t["dossier"]: self.appliquer_animation(d)))
             else: rb.append(bouton("Installer", "download", "pilule", rappel=lambda d=t["dossier"], n=t["nom"]: self.installer_animation(d, n)))
             carte.append(rb); g2.append(carte)
         c.append(g2)

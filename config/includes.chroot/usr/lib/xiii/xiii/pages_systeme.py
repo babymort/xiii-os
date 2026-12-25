@@ -358,7 +358,7 @@ class PagesSysteme:
         for k, nom, ic, desc, r in profils.PROFILS:
             det = ", ".join(x for x in (("silence" if r.get("dnd") else ""), {"performance": "performances max", "power-saver": "économie", "balanced": ""}.get(r.get("perf"), ""),
                                          ("jamais de veille" if r.get("eveil") else ""), ("lumière nocturne" if r.get("nuit") else "")) if x)
-            b = bouton("Actif" if k == cur else "Activer", None, "pilule" if k == cur else "fantome",
+            b = bouton("Actif" if k == cur else "Activer", "check" if k == cur else None, "fantome",
                        rappel=lambda k=k: (self.regler(profil=k, mode_tournage=(k == "tournage")), self.aller("profils", False)))
             c.append(reglage(ic, nom, desc, droite=b))
         c.append(reglage("gamepad-2", "Profil Jeu : lancer Steam en mode console", "Big Picture plein écran, à la manette", droite=interrupteur(self.cfg.get("jeu_console", False), lambda on: self.regler(jeu_console=on))))

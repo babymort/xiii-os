@@ -363,6 +363,17 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Limites : un programme téléchargé à la main n'est pas couvert ; un achat dans une boutique ne s'intercepte pas, on bloque la boutique.
 - Essai : `tests/partage.py`, à lancer en administrateur pour le blocage réel.
 
+## Fenêtres homogènes, fichiers découpés (25/12)
+
+- Règle : un seul bouton `pilule` visible à la fois. Une action répétée à chaque ligne, ou secondaire, est en `fantome`. Un choix en cours porte une coche, pas un bouton plein. Des onglets en haut d'une fenêtre : `onglet-haut` et `actif`, dans une boîte `barre-ensemble`.
+- `tests/fenetres.py` ouvre 67 applis et tous leurs onglets et vérifie cette règle et le titre. Une appli plein écran de régie se déclare dans `SANS_TITRE`.
+- `hote.py` : un dialogue ouvert par un outil embarqué (`transient_for=self.win`, `FileDialog.open(self.win…)`) est rattaché à la fenêtre qui l'accueille. Avant, GTK le refusait et rien ne s'ouvrait.
+- `appli.preparer` pose le fond du thème ; `theme.unifier` écrit les couleurs `@accent_bg_color`… en clair, pour les fenêtres sur fond noir.
+- `theme.py` est découpé : `palettes.py` (thèmes, couleurs), `styles.py` (feuilles de style), `theme.py` (icônes, fonds, application au système). `theme.` donne toujours accès à tout. Feuilles identiques à l'octet près avant et après, pour tous les thèmes.
+- `fichiers.py` est découpé : `fichiers_commun.py`, `fichiers_vues.py`, `fichiers_actions.py`.
+- Erreurs passées sous silence : `rapport.py` les note déjà. Aucune sur les 67 applis et les 92 pages.
+- Restent gros : `majordome.py` et `pages_suite.py`, communs avec la conversation GUSTAVE.
+
 ## Suites des outils (25/12)
 
 - Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.

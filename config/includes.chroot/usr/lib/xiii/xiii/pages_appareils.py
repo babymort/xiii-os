@@ -31,7 +31,7 @@ class PagesAppareils:
             vider(zone)
             if isinstance(L, Exception) or not L: zone.append(info("Aucun appareil trouvé. Mettez l'appareil en mode appairage puis relancez.")); return
             for d in L:
-                b = bouton("Appairer", None, "pilule")
+                b = bouton("Appairer", None, "fantome")
                 b.connect("clicked", lambda _b, d=d: (_b.set_sensitive(False), S.en_fond(S.bt_appairer, lambda r: self.aller("bluetooth", False), d["mac"])))
                 zone.append(reglage(None, d["nom"], d["mac"], droite=b, gicon=Gio.ThemedIcon.new(d["icone"])))
         c.append(reglage("plus", "Rechercher des appareils à proximité", "Casques, enceintes, souris, claviers, manettes…", droite=bouton("Rechercher", None, "pilule", rappel=scan)))
@@ -348,7 +348,7 @@ class PagesAppareils:
         v.append(label("Copier sur un appareil, coller sur l'autre — même Wi-Fi ou même réseau", "attenue")); h.append(v); c.append(h)
         c.append(groupe_titre("Avec un téléphone (iPhone ou Android)"))
         c.append(reglage("smartphone", "Ouvrir le partage avec le téléphone", "Un QR code à scanner : texte et photos dans les deux sens, sans appli à installer",
-                         droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-presse-telephone"))))
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-presse-telephone"))))
         c.append(groupe_titre("Avec mes autres PC OS XIII"))
         cfg = self.cfg
         c.append(reglage("monitor-smartphone" if os.path.exists(theme.LUCIDE + "/monitor-smartphone.svg") else "monitor", "Synchroniser le presse-papiers",
@@ -378,7 +378,7 @@ class PagesAppareils:
         etat(); GLib.timeout_add_seconds(3, etat)
         if S.pare_feu():
             c.append(reglage("flame", "Pare-feu actif", "Autoriser les autres PC à envoyer leur presse-papiers (port UDP 8743)",
-                             droite=bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "presse"]))))
+                             droite=bouton("Autoriser", None, "fantome", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "presse"]))))
         c.append(info("Texte seulement (jusqu'à 32 Ko), chiffré. Les mots de passe copiés depuis « Mots de passe » ou un autre gestionnaire ne sont jamais envoyés."))
 
     def p_telephone(self, c, cle):
@@ -389,7 +389,7 @@ class PagesAppareils:
         if not shutil.which("kdeconnect-cli") and not S.DEMO:
             c.append(info("Le module téléphone n'est pas installé (édition légère). Il pèse environ 150 Mo."))
             c.append(reglage("download", "Installer le module téléphone", "KDE Connect, depuis le Centre de logiciels",
-                             droite=bouton("Installer", None, "pilule", rappel=lambda: S.detacher(["xiii-logiciels", "--installer", "kdeconnect"]))))
+                             droite=bouton("Installer", None, "fantome", rappel=lambda: S.detacher(["xiii-logiciels", "--installer", "kdeconnect"]))))
             return
         c.append(info("Sur le téléphone : ouvrez KDE Connect, choisissez cet ordinateur et acceptez le jumelage. Ensuite les notifications du téléphone arrivent ici, "
                       "le presse-papiers est partagé et la musique de l'ordinateur se commande depuis le téléphone."))
@@ -415,7 +415,7 @@ class PagesAppareils:
                     d.append(bouton("Envoyer un fichier…", None, "fantome", rappel=lambda i=i: self._tel_fichier(i)))
                     d.append(bouton("SMS", None, "fantome", rappel=lambda: S.detacher("kdeconnect-sms")))
                 else:
-                    d.append(bouton("Jumeler", None, "pilule", rappel=lambda i=i: S.en_fond(S.sh, lambda r: (self.toast("Acceptez le jumelage sur le téléphone"), self.aller("telephone", False)), ["kdeconnect-cli", "-d", i, "--pair"])))
+                    d.append(bouton("Jumeler", None, "fantome", rappel=lambda i=i: S.en_fond(S.sh, lambda r: (self.toast("Acceptez le jumelage sur le téléphone"), self.aller("telephone", False)), ["kdeconnect-cli", "-d", i, "--pair"])))
                 zone.append(reglage("smartphone", n, "Jumelé" if apparie else "Disponible, pas encore jumelé", droite=d))
         S.en_fond(lister, rendu)
         c.append(reglage("refresh-cw", "Rechercher à nouveau", "", clic=lambda: self.aller("telephone", False)))

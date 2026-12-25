@@ -928,7 +928,7 @@ PY
 xiii-photos /tmp/photos-texte/paysage.jpg > /out/photos-retouche.log 2>&1 & sleep 3; wtype e; sleep 2.5; grim -s 0.5 /out/photos-retouche.png
 verifier "XIII Photos › retouche" "xiii.photos" /out/photos-retouche.log; pkill -f "xiii.photos"; sleep 0.5
 sh -n /usr/local/sbin/xiii-touches-remanentes && echo "OK        touches rémanentes : script d'activation (keyd)" >> $R || echo "ÉCHEC     script des touches rémanentes" >> $R
-grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
+grep -q '"xournalpp"' /usr/lib/xiii/xiii/pack.py && grep -q "Annoter, remplir ou signer" /usr/lib/xiii/xiii/fichiers*.py && echo "OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack" >> $R || echo "ÉCHEC     PDF annoter / signer" >> $R
 
 echo "== Modèles d'écran de connexion, convertisseur, Android natif" >> $R
 for m in epure xiii onze macos studio minimal partage multi regie; do
@@ -1244,7 +1244,7 @@ echo "== Agrandir XIII (upscale), FACTURO XIII, services en conteneurs" >> $R
 mkdir -p /tmp/up; python3 -c 'from PIL import Image; Image.new("RGB",(64,48),"orange").save("/tmp/up/p.png")'
 xiii-agrandir --cli --x4 /tmp/up/p.png > /tmp/up.log 2>&1
 python3 -c 'from PIL import Image; im=Image.open("/tmp/up/p (x4).png"); m=open("/tmp/up.log").read().split()[-1]; print(("OK        " if im.size==(256,192) else "ÉCHEC     ")+"agrandir ×4 : %dx%d (%s)" % (im.size+(m,)))' >> $R 2>&1 || echo "ÉCHEC     agrandir : $(tail -2 /tmp/up.log)" >> $R
-grep -q "Agrandir par IA" /usr/lib/xiii/xiii/fichiers.py && grep -q "self.agrandir" /usr/lib/xiii/xiii/photos.py && echo "OK        agrandir : clic droit et XIII Photos" >> $R || echo "ÉCHEC     agrandir : clic droit / Photos" >> $R
+grep -q "Agrandir par IA" /usr/lib/xiii/xiii/fichiers*.py && grep -q "self.agrandir" /usr/lib/xiii/xiii/photos.py && echo "OK        agrandir : clic droit et XIII Photos" >> $R || echo "ÉCHEC     agrandir : clic droit / Photos" >> $R
 xiii-agrandir /tmp/up/p.png > /out/agrandir.log 2>&1 & sleep 3; grim -s 0.5 /out/agrandir.png; pkill -f "from xiii.agrandir import"
 grep -q Traceback /out/agrandir.log && { echo "PLANTAGE  Agrandir XIII"; grep -A6 Traceback /out/agrandir.log | tail -6; } >> $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); sys.argv=["x","--test"]; from xiii.facturo import main; main()' > /tmp/fact.log 2>&1
@@ -1281,6 +1281,7 @@ timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/clarte.py" >> $R 2>/out/clarte
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/glace.py" >> $R 2>/out/glace.log || { echo "PLANTAGE  tests/glace.py"; tail -8 /out/glace.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/bords.py" >> $R 2>/out/bords.log || { echo "PLANTAGE  tests/bords.py"; tail -8 /out/bords.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/partage.py" >> $R 2>/out/partage.log || { echo "PLANTAGE  tests/partage.py"; tail -8 /out/partage.log; } >> $R
+timeout 600 python3 "${GITHUB_WORKSPACE:-.}/tests/fenetres.py" >> $R 2>/out/fenetres.log || { echo "PLANTAGE  tests/fenetres.py"; tail -8 /out/fenetres.log; } >> $R
 echo "== Améliorations de l'existant" >> $R
 timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
 place_facturo() {          # position de la fenêtre FACTURO, lue auprès de labwc-XIII

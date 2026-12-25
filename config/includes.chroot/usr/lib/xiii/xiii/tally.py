@@ -70,7 +70,7 @@ class Tally(Gtk.Application):
         # en-tête : titre, adresse, QR code général
         h = boite(False, 18, "hero")
         g = boite(True, 4, hexpand=True, valign=Gtk.Align.CENTER)
-        g.append(label("Tally", "hero-grand"))
+        g.append(label("Tally", "page-titre"))
         g.append(label("Les cadreurs scannent le QR code avec leur téléphone, choisissent leur caméra : l'écran passe au rouge à l'antenne, au vert en preview.", "attenue", wrap=True))
         self.l_url = label("", "accent", "gras"); g.append(self.l_url)
         rb = boite(False, 8, margin_top=8)
@@ -116,7 +116,7 @@ class Tally(Gtk.Application):
         nb = boite(False, 8, "reglage"); nb.append(ico("layout-grid", 20, "c"))
         nv = boite(True, 2, hexpand=True); nv.append(label("Reprendre les noms de SYNO ou PLANO", "reglage-titre"))
         nv.append(label(("Dernier export trouvé : " + os.path.basename(f)) if f else "Exportez la liste des sources (SYNO) ou le plan (PLANO) en .xiii.json", "reglage-sous", wrap=True)); nb.append(nv)
-        if f: nb.append(bouton("Reprendre", None, "pilule", rappel=lambda f=f: self.importer_noms(f)))
+        if f: nb.append(bouton("Reprendre", None, "fantome", rappel=lambda f=f: self.importer_noms(f)))
         nb.append(bouton("Choisir un fichier…", None, "fantome", rappel=self.choisir_noms)); v.append(nb)
         # lampes USB
         v.append(label("Lampes USB (blink(1))", "groupe-titre"))
@@ -125,7 +125,7 @@ class Tally(Gtk.Application):
         # boîtiers Wi-Fi
         v.append(label("Boîtiers Wi-Fi (ESP32 / M5Stack ATOM)", "groupe-titre"))
         v.append(reglage_simple("cpu", "Programmer un boîtier", "Branchez-le en USB : programme Tally XIII installé, Wi-Fi et caméra réglés, sans terminal",
-                                bouton("Programmer…", None, "pilule", rappel=self.boitier)))
+                                bouton("Programmer…", None, "fantome", rappel=self.boitier)))
         # téléphones et boîtiers
         v.append(label("Téléphones et boîtiers", "groupe-titre"))
         r = self.moteur.r

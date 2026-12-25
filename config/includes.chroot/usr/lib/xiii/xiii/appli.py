@@ -8,12 +8,16 @@ from .ui import *
 
 def preparer(css_en_plus="", noir=False):
     cfg = config.charger(); cfg = theme.nuit(cfg) if noir else cfg; couleurs(cfg)
-    css = Gtk.CssProvider(); css.load_from_string(theme.unifier("""
+    css = Gtk.CssProvider(); css.load_from_string(theme.unifier("window { background-color: %s; }" % theme.palette(cfg)["fond"] + """
         .volet { padding: 12px 8px; min-width: 210px; }
         .volet .onglet { border-radius: 12px; padding: 8px 12px; background: transparent; border: none; }
         .volet .onglet:hover { background: alpha(currentColor, .06); }
         .volet .onglet.actif { background: alpha(@accent_bg_color, .2); }
         .volet .onglet.actif label { font-weight: 700; }
+        .barre-ensemble { background: alpha(currentColor, .06); border-radius: 999px; padding: 4px; }
+        .onglet-haut { background: transparent; border: none; box-shadow: none; border-radius: 999px; padding: 6px 16px; min-height: 26px; }
+        .onglet-haut:hover { background: alpha(currentColor, .05); }
+        .onglet-haut.actif { background: @card_bg_color; box-shadow: 0 1px 3px rgba(0,0,0,.14); } .onglet-haut.actif label { font-weight: 600; }
         .chiffre { font-family: "IBM Plex Mono", monospace; }
         .carte { padding: 12px 16px; }
         .ligne-tab { padding: 6px 10px; border-radius: 12px; }

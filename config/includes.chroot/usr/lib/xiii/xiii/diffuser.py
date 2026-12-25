@@ -54,7 +54,7 @@ class Diffuser(Gtk.Application):
         c2.append(label("Vers une TV Chromecast ou Miracast", "gras"))
         if shutil.which("gnome-network-displays"):
             c2.append(label("« Écrans réseau » trouve les TV et clés Chromecast du réseau et les écrans Miracast (Wi-Fi Direct), puis y envoie l'écran.", "petit", "attenue", wrap=True))
-            c2.append(bouton("Chercher une TV", "tv", "pilule", rappel=lambda: S.detacher("gnome-network-displays")))
+            c2.append(bouton("Chercher une TV", "tv", "fantome", rappel=lambda: S.detacher("gnome-network-displays")))
         else:
             c2.append(label("L'appli « Écrans réseau » (gnome-network-displays) n'est pas installée : faites une mise à jour d'OS XIII, ou installez-la depuis le Centre de logiciels. "
                             "En attendant, la plupart des TV connectées ouvrent l'adresse ci-dessus dans leur navigateur.", "petit", "attenue", wrap=True))

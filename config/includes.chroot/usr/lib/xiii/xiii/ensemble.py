@@ -42,10 +42,10 @@ def main():
     def activer(_a):
         if app.get_active_window(): app.get_active_window().present(); return
         preparer(); w = Gtk.ApplicationWindow(application=app, title=nom, default_width=1120, default_height=760)
-        v = boite(True, 0); barre = boite(False, 6, "barre-ensemble", margin_top=10, margin_bottom=10, margin_start=16, margin_end=16); barre.set_halign(Gtk.Align.CENTER)
+        v = boite(True, 0); barre = boite(False, 2, "barre-ensemble", margin_top=10, margin_bottom=10, margin_start=16, margin_end=16); barre.set_halign(Gtk.Align.CENTER)
         pile = Gtk.Stack(vexpand=True, hexpand=True); v.append(barre); v.append(Gtk.Separator()); v.append(pile); w.set_child(v); B = {}
         def montrer(i):
-            for k, b in B.items(): (b.add_css_class if k == i else b.remove_css_class)("pilule"); (b.remove_css_class if k == i else b.add_css_class)("fantome")
+            for k, b in B.items(): (b.add_css_class if k == i else b.remove_css_class)("actif")
             if not pile.get_child_by_name(i): pile.add_named(contenu(i), i)
             pile.set_visible_child_name(i)
         def contenu(i):
@@ -58,7 +58,7 @@ def main():
             x = hote.embarquer(mod, args)[0] if mod else None
             return x or etat_vide("triangle-alert", "Cet outil n'a pas pu s'ouvrir ici", None, bouton("L'ouvrir à part", None, "pilule", rappel=lambda: __import__("subprocess").Popen(["gtk-launch", i])))
         for i, o in L:
-            B[i] = bouton(o, None, "fantome", rappel=lambda i=i: montrer(i)); barre.append(B[i])
+            B[i] = bouton(o, None, "onglet-haut", rappel=lambda i=i: montrer(i)); barre.append(B[i])
         GLib.idle_add(lambda: (montrer(voulu), False)[1]); w.present()           # après la construction : un ensemble peut lui-même être dans un espace
     app.connect("activate", activer); app.run(sys.argv[:1]); return app
 

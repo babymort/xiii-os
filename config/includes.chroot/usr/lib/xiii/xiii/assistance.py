@@ -70,7 +70,7 @@ class Assistance(Gtk.Application):
                        "(identifiant : xiii).", "attenue", wrap=True))
         self.e_adr = Gtk.Entry(placeholder_text="Adresse (ex. 192.168.1.20)"); a.append(self.e_adr)
         self.e_adr.connect("activate", lambda *_: self.aider())
-        a.append(bouton("Se connecter", "monitor-play" if os.path.exists("/usr/share/xiii/lucide/monitor-play.svg") else "monitor", "pilule", rappel=self.aider))
+        a.append(bouton("Se connecter", "monitor-play" if os.path.exists("/usr/share/xiii/lucide/monitor-play.svg") else "monitor", "fantome", rappel=self.aider))
         self.l_aide = label("", "attenue", wrap=True); a.append(self.l_aide)
         a.append(label("Par Internet : demandez-lui son identifiant RustDesk et saisissez-le dans RustDesk.", "attenue", wrap=True))
         a.append(bouton("Ouvrir RustDesk", "globe", "fantome", rappel=lambda: S.detacher(["xiii-pack", "rustdesk"])))

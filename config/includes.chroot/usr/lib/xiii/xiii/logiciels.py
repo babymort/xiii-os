@@ -336,7 +336,7 @@ class Centre(Gtk.Application):
                     return manq, err
                 S.en_fond(fond, lambda r: (pb.set_fraction(1), etat.set_text(("Rien à installer : tout est déjà là ✓" if not r[0] else
                                                                             ("Installé ✓" if not r[1] else "Terminé, sauf : " + ", ".join(r[1]))) if isinstance(r, tuple) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r)))
-            h.append(bouton("Tout installer", "download", "pilule", rappel=tout)); c.append(h)
+            h.append(bouton("Tout installer", "download", "fantome", rappel=tout)); c.append(h)
             c.append(label(" · ".join(x[1] for x in X), "petit", wrap=True))
             if note: c.append(label(note, "petit", "attenue", wrap=True))
             c.append(pb); c.append(etat); v.append(c)
@@ -370,12 +370,12 @@ class Centre(Gtk.Application):
         def maj(ok):
             vider(zone)
             if src.startswith("web:") or src == "inclus":
-                zone.append(bouton("Ouvrir", None, "pilule", rappel=lambda: lancer(src, cmd))); return
+                zone.append(bouton("Ouvrir", None, "fantome", rappel=lambda: lancer(src, cmd))); return
             if ok:
-                zone.append(bouton("Ouvrir", None, "pilule", rappel=lambda: lancer(src, cmd)))
+                zone.append(bouton("Ouvrir", None, "fantome", rappel=lambda: lancer(src, cmd)))
                 zone.append(bouton(None, "trash-2", "plat", tip="Retirer", rappel=lambda: S.en_fond(lambda: retirer(src), lambda r: S.en_fond(lambda: installe(src), maj))))
             else:
-                zone.append(bouton("Installer", "download", "pilule", rappel=go))
+                zone.append(bouton("Installer", "download", "fantome", rappel=go))
         def go():
             vider(zone); zone.append(Gtk.Spinner(spinning=True))
             S.en_fond(lambda: installer(src, lambda t: GLib.idle_add(lambda: (etat.set_text(t), False)[1])),

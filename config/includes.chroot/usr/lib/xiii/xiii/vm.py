@@ -67,7 +67,7 @@ class VM(Gtk.Application):
                 nom = os.path.basename(f)[:-5]
                 r = boite(False, 10, "reglage"); r.append(ico("app-window", 22, "c")); t = boite(True, 0, hexpand=True); t.append(label(nom.replace("-", " ").title(), "gras"))
                 t.append(label("Dossier partagé avec Windows : ~/XIII (réseau › « spice-webdav » dans Windows)", "petit", "attenue")); r.append(t)
-                r.append(bouton("Démarrer", "play", "pilule", rappel=lambda f=f: S.detacher(["sh", "-c", "cd %s && quickemu --vm %s --display sdl" % (shq(DOSSIER), shq(f))])))
+                r.append(bouton("Démarrer", "play", "fantome", rappel=lambda f=f: S.detacher(["sh", "-c", "cd %s && quickemu --vm %s --display sdl" % (shq(DOSSIER), shq(f))])))
                 r.append(bouton(None, "trash-2", "plat", tip="Supprimer cette machine", rappel=lambda f=f: self.supprimer(f))); self.v.append(r)
         e = label("", "petit", "attenue", wrap=True); pb = Gtk.ProgressBar(visible=False, show_text=True)
         c1 = boite(True, 6, "carte", margin_top=8); self.v.append(c1)
@@ -101,7 +101,7 @@ class VM(Gtk.Application):
                     t = open(f).read()
                     if "public_dir" not in t: open(f, "a").write('public_dir="%s"\nram="4G"\n' % os.path.expanduser("~/XIII"))
             S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Windows 11 est prêt : cliquez sur « Démarrer »."), self.rendu()))
-        b = bouton("Créer Windows 11", "plus", "pilule", rappel=creer); b.set_halign(Gtk.Align.START); b.set_sensitive(d["quickemu"] and d["virt"]); c2.append(b)
+        b = bouton("Créer Windows 11", "plus", "pilule" if d["quickemu"] else "fantome", rappel=creer); b.set_halign(Gtk.Align.START); b.set_sensitive(d["quickemu"] and d["virt"]); c2.append(b)
         self.v.append(pb); self.v.append(e)
         self.winapps(d)
         self.v.append(label("Conseil : essayez d'abord le double-clic sur le .exe (Wine, plus léger). La machine virtuelle sert pour ce qui refuse de fonctionner autrement. "
@@ -122,7 +122,7 @@ class VM(Gtk.Application):
             return go
         if not W.installe():
             def poser(): W.installer(d["ram_go"], lambda t: GLib.idle_add(etat.set_text, t)); S.detacher(["xdg-open", W.ECRAN]); return True
-            b = bouton("Installer", "download", "pilule", rappel=faire("Préparation…", poser, None)); b.set_sensitive(d["virt"] and d["ram_go"] >= 7.5 and d["libre_go"] >= 40); r.append(b)
+            b = bouton("Installer", "download", "fantome", rappel=faire("Préparation…", poser, None)); b.set_sensitive(d["virt"] and d["ram_go"] >= 7.5 and d["libre_go"] >= 40); r.append(b)
             if not b.get_sensitive(): etat.set_text("Il faut la virtualisation, 8 Go de mémoire et 40 Go libres.")
             return
         if W.allume():
