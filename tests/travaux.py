@@ -81,7 +81,7 @@ T.ordonner("pause"); i = T.ajouter(["Explique la focale"])[0]; time.sleep(.4); a
 i = None; AC.arreter_tout(); i = T.ajouter(["Explique le zoom"])[0]; time.sleep(.4); a = trav(i)["etat"]; AC.reprendre(); dire(a == "attente" and attendre(lambda: trav(i)["etat"] == "fait"), "« Tout arrêter » : la file attend la reprise")
 vie[0] = False; time.sleep(.2)
 i, j = T.ajouter(["Explique l'iris", "Écris c dans c.txt"]); T.changer(i, etat="encours", debut=time.time(), cid="c1"); T.changer(j, etat="encours", debut=time.time(), cid="c2"); RG._ajouter({"id": "z1", "t": 1, "outil": "ecrire_fichier", "phrase": "Écrire c.txt", "lot": "trav-%s-a" % j, "modifie": True, "etat": "fait", "res": "", "trace": []})
-G.ecrire_etat(actif="mini"); T.Service().debut(); a = (trav(i)["etat"], trav(j)["etat"]); T.changer(j, etat="encours"); G.ecrire_etat(actif="standard"); T.Service().debut()
+G.ecrire_etat(actif="mini"); T.Service().debut(); a = (trav(i)["etat"], trav(j)["etat"]); T.changer(j, etat="encours"); G.lent = lambda *a: False; G.ecrire_etat(actif="standard"); T.Service().debut()
 dire(a == ("attente", "coupe") and trav(j)["etat"] == "attente" and "à ne pas refaire :\n- Écrire c.txt" in T.demande(trav(j), False), "PC redémarré : rien de fait, on reprend ; déjà commencé, le petit modèle demande, le grand continue sans refaire")
 T.changer(i, etat="encours"); T.Service().debut(); dire(trav(i)["etat"] == "coupe", "coupé deux fois : il ne recommence pas sans fin")
 dire([aller("POST", "/api/travaux", x, b=J)[0] for x in ({"ajouter": []}, {"ajouter": "x"}, {"ajouter": [3]}, {"ordre": "x"}, {"ordre": "annuler", "travail": "inconnu"}, {"ajouter": ["a"] * 101})] == [400, 400, 400, 409, 409, 400], "ordres mal formés refusés"); T.modifier(lambda d: d["L"].clear())

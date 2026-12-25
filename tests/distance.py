@@ -58,7 +58,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError: recu.append("coupé")
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-G.ecrire_etat(actif="standard", etape="pret"); C.moteur = lambda usage="chat": ("http://127.0.0.1:%d/v1" % srv.server_port, "gustave", ""); G.pret = lambda: True; dits = []; G.notifier = lambda *a: dits.append(a)
+G.lent = lambda *a: False; G.ecrire_etat(actif="standard", etape="pret"); C.moteur = lambda usage="chat": ("http://127.0.0.1:%d/v1" % srv.server_port, "gustave", ""); G.pret = lambda: True; dits = []; G.notifier = lambda *a: dits.append(a)
 C.Dialogue.__init__.__defaults__ = (C.moteur,) + C.Dialogue.__init__.__defaults__[1:]
 D.PAGES = os.path.join(P, "../../share/xiii/gustave-web"); s = D.ouvrir(0); PORT = s.server_address[1]; HOTE = "t420.tail1234.ts.net"
 OUV = "482913"

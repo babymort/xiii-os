@@ -164,7 +164,7 @@ def prendre():
 
 def capable():
     """Une question peut-elle être traitée tout de suite, ici ou chez un autre ?"""
-    return G.pret() or bool(prendre())
+    return G.pret() or G.bientot() or bool(prendre())
 
 def ecarter(o, duree=120): _ecartes[o["id"]] = time.time() + duree
 

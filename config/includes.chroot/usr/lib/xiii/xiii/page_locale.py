@@ -7,7 +7,7 @@
 import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.parse
 from . import config, distance as D, emprunt, gustave as G
 
-BISCUIT = "gustave-ici"; PORT = 8016
+BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
 def _secret():
@@ -81,12 +81,17 @@ class Porte(D.Porte):
 class Serveur(D.Serveur):
     allow_reuse_address = sys.platform != "win32"                      # sous Windows, cette option laisserait un autre programme prendre le même port
 
-def ouvrir(port=PORT):
+_ici = [None]
+def servie(): return bool(_ici[0])
+def ouvrir(port=PORT, noter=True):
+    """noter=False : la fenêtre rapide ouvre sa propre porte, sans que les autres viennent s'y adresser."""
     for p in (port, 0):
         try: s = Serveur(("127.0.0.1", p), Porte); break
         except OSError: s = None
     if not s: return None
-    threading.Thread(target=s.serve_forever, daemon=True).start(); config.ecrire_json(os.path.join(G.DOSSIER, "page-locale.json"), {"port": s.server_port, "pid": os.getpid()}, 0o600); return s
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    if noter: _ici[0] = s; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(os.path.join(G.DOSSIER, "page-locale.json"), {"port": s.server_port, "pid": os.getpid()}, 0o600)
+    return s
 
 def _signe(t): return hmac.new(_secret().encode(), t.encode(), hashlib.sha256).hexdigest()
 def valable(p):

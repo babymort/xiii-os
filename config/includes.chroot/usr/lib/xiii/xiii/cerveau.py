@@ -144,7 +144,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
         return m
     finally: c.close()
 
-def pour_moteur(messages, ctx=8192):
+def pour_moteur(messages, ctx=8192, fixe=18500):
     """Ce qu'on envoie vraiment : la date devant la première question de chaque jour, les vieux résultats raccourcis, et le tout tient en mémoire."""
     L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1)
     for i, m in enumerate(messages):
@@ -154,7 +154,7 @@ def pour_moteur(messages, ctx=8192):
         if i == joint: c += "\n\n" + m["contexte"]                   # seulement le plus récent : les anciens états du programme n'aident plus
         if i == savoir: c = m["savoir"] + "\n\n" + c                 # de même pour le savoir-faire joint
         L.append(dict({k: v for k, v in m.items() if k in ("role", "tool_calls", "tool_call_id")}, content=c))
-    place = int((ctx - 4900) * 2.8)                                  # environ 2,8 caractères par mot-machine en français ; 4900 pour les consignes, les outils et la réponse
+    place = max(2500, int((ctx - 1500 - fixe / 3.2) * 2.8))          # environ 2,8 caractères par mot-machine en français ; fixe : consignes et outils, puis 1500 pour la réponse
     while len(L) > 2 and sum(len(m["content"]) + len(json.dumps(m.get("tool_calls", ""))) for m in L[1:]) > place:
         del L[1]
         while len(L) > 2 and L[1]["role"] != "user": del L[1]        # on repart toujours d'une question
@@ -225,7 +225,7 @@ class Dialogue:
     def petit(self):
         """Un petit modèle local ou emprunté : il lui faut les guides."""
         from . import gustave as G
-        return self.local() and G.petit(self.palier())
+        return self.local() and (G.petit if self.prete else G.guide)(self.palier())
 
     def emprunter(self):
         """Au début d'une demande : un PC plus capable est-il libre ?"""
@@ -243,9 +243,11 @@ class Dialogue:
 
     def appeler(self, L, outils=None, rattraper=True, flux=True, **o):
         """Un tour de modèle. Si le PC emprunté lâche, il est refait ici ; rattraper=False : lève emprunt.Perdu pour que l'appelant change de méthode."""
-        from . import emprunt
-        for _ in range(2):
+        from . import emprunt, gustave as G
+        for essai in range(3):
             url, modele, cle = self.cerveau(); t0 = time.time(); dernier = [0.0]
+            if modele == "gustave" and url == G.API and not G.pret() and G.bientot(): G.attendre_pret(self.arret.is_set, self.ecran.etat)          # un modèle qui démarre : la question l'attend
+            if self.arret.is_set(): return {}
             def penser(n):
                 if time.time() - dernier[0] > .8: dernier[0] = time.time(); self.ecran.etat("Réfléchit depuis %d s" % (time.time() - t0) if time.time() - t0 > 2 else "Réfléchit")
                 self.reflechi = max(self.reflechi, time.time() - t0)
@@ -253,6 +255,10 @@ class Dialogue:
                 m = appel(url, L, modele, cle, outils, self.ecran.flux if flux else None, self.arret, penser=penser, **o)
                 if modele == "gustave" and m.get("timings"): effort.mesurer(self.palier(), m["timings"])
                 return m
+            except (ConnectionError, http.client.HTTPException):     # le moteur vient de s'arrêter ou de changer de modèle : la même demande, une fois revenu
+                if self.arret.is_set(): return {}
+                if modele != "gustave" or url != G.API or essai > 1: raise
+                time.sleep(1); self.ecran.etat("Le modèle redémarre, je reprends"); G.attendre_pret(self.arret.is_set, self.ecran.etat) or time.sleep(2)
             except emprunt.Perdu as e:
                 if self.arret.is_set(): return {}
                 self.perdre(e)
@@ -388,7 +394,7 @@ class Dialogue:
             except Exception:
                 if self.arret.is_set(): return {}
                 raise
-        L = pour_moteur(self.messages, self.ctx()); m = un(L)
+        L = pour_moteur(self.messages, self.ctx(), len(self.messages[0]["content"]) + (len(json.dumps(schemas(self.outils), ensure_ascii=False)) if self.outils else 0)); m = un(L)
         if m.get("content") and not m.get("tool_calls") and tourne_en_rond(m["content"], self.messages):
             L[-1]["content"] += ("\n(Tu m'as déjà demandé ça et je viens de répondre. Ne repose pas la question : agis maintenant avec ce que j'ai dit, en choisissant toi-même ce qui manque.)")
             m = un(L, forcer=bool(self.outils))

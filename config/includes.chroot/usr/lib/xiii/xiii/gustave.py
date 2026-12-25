@@ -83,6 +83,10 @@ def lent(p, m=None):
     """Vrai si le modèle tient mais répondra au compte-gouttes : sans carte graphique, tout passe par le processeur."""
     m = m or materiel(); return m["vram"] < p[4] and p[4] < 20 and p[4] > (3 if m["avx2"] else 1.5)
 
+def guide(cle):
+    """Il répond mieux avec les guides : trop petit pour choisir ses outils, ou trop lent ici pour relire toutes les consignes (plusieurs minutes sans un mot, on le croirait en panne)."""
+    p = PAR_CLE.get(cle); return bool(p) and (petit(cle) or lent(p))
+
 def reglage():
     try: return json.load(open(REGLAGE))
     except Exception: return {}
@@ -115,6 +119,27 @@ def cle():
 
 def entetes():
     return {"Content-Type": "application/json", "Authorization": "Bearer " + cle()}
+
+def occupe():
+    """Le moteur écrit une réponse en ce moment."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/slots" % PORT, headers=entetes()), timeout=2) as r: return any(isinstance(x, dict) and x.get("is_processing") for x in json.load(r))
+    except Exception: return False
+
+def bientot():
+    """Pas prêt, mais il arrive : une question peut l'attendre."""
+    e = lire_etat(); return e.get("etape") == "demarrage" and time.time() - e.get("maj", 0) < 900
+
+def attendre_pret(arret=lambda: False, dire=lambda t: None, delai=600):
+    """Attend la fin d'un démarrage. Faux s'il n'y a rien à attendre."""
+    fin = time.time() + delai; vu = ""
+    while time.time() < fin and not arret():
+        if pret(): return True
+        if not bientot(): return False
+        t = message_etat()
+        if t != vu: vu = t; dire(t)
+        time.sleep(.4)
+    return False
 
 def pret():
     try:
@@ -243,30 +268,54 @@ def avec_parent():
     """Le moteur s'arrête avec nous : sinon il garde le port et la mémoire, et le suivant ne démarre plus."""
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)
 
-def commande(p, exe):
+def commande(p, exe, prudent=False):
+    """prudent : tout sur le processeur, pour un modèle que la carte graphique n'a pas supporté."""
     m = materiel(); aide = ""
     env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
     try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
     except Exception: pass
-    places = 2 if petit(p[0]) and "--parallel" in aide else 1        # petit modèle : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
-    ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 8192
+    places = 2 if guide(p[0]) and "--parallel" in aide else 1        # avec les guides : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
+    ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 12288        # les consignes et les outils d'un grand modèle en prennent près de 6000
     cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places),
            "--threads", str(max(1, m["coeurs"])), "--threads-batch", str(max(m["coeurs"], (os.cpu_count() or 2) - 1))]
     # de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
     for o, v in (("--parallel", str(places)), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
         if o in aide: cmd += [o, v]
     if "--api-key-file" in aide: cle(); cmd += ["--api-key-file", os.path.join(DOSSIER, "cle-api")]
-    if moteur_vulkan(exe): cmd += ["-ngl", "99"]                                     # tout sur la carte graphique quand le moteur Vulkan est là
+    if moteur_vulkan(exe):                                           # tout sur la carte graphique si elle le tient ; sinon le moteur partage lui-même. Forcer « tout » sur une carte trop petite le faisait tomber
+        if prudent: cmd += ["-ngl", "0"]
+        elif m["vram"] >= p[4] + 1.5 or not m["vram"]: cmd += ["-ngl", "99"]
+        elif "--fit" not in aide: cmd += ["-ngl", str(max(0, int(28 * (m["vram"] - 1.2) / p[4])))]
     return cmd, env, ctx, places
 
+def dit_un_mot(delai=180):
+    """Le moteur répond « présent » avant même de savoir s'il peut écrire : on lui fait dire un mot."""
+    q = urllib.request.Request(API + "/chat/completions", json.dumps({"model": "gustave", "messages": [{"role": "user", "content": "Dis oui."}], "max_tokens": 2, "chat_template_kwargs": {"enable_thinking": False}}).encode(), entetes())
+    try:
+        with urllib.request.urlopen(q, timeout=delai) as r: return bool(json.load(r).get("choices"))
+    except Exception: return False
+
+def pourquoi():
+    """La raison donnée par le moteur, en une phrase, d'après son journal."""
+    try: t = open(os.path.join(DOSSIER, "moteur.log"), encoding="utf-8", errors="replace").read()[-20000:].lower()
+    except OSError: return ""
+    for m, dit in ((r"unknown model architecture|unsupported model|unknown pre-tokenizer", "ce modèle est trop récent pour le moteur installé"), (r"out of device memory|erroroutofdevicememory|failed to allocate|unable to allocate|bad_alloc|cannot allocate|out of memory", "il manque de mémoire"),
+                   (r"invalid magic|tensor .* (?:not within|out of) (?:the )?file|corrupt|failed to read|unexpectedly reached end|incomplete", "son fichier est abîmé")):
+        if re.search(m, t): return dit
+    return ""
+
 def demarrer(p):
-    """Lance le modèle p et attend qu'il réponde : le processus, ou None s'il n'a pas démarré."""
-    exe = serveur_llama(); cmd, env, ctx, places = commande(p, exe)
+    """Lance le modèle p et vérifie qu'il écrit : le processus, ou None. La carte graphique refuse ? Il est essayé sur le processeur."""
+    return _demarrer(p) or (_demarrer(p, True) if moteur_vulkan(serveur_llama()) and pourquoi() != "son fichier est abîmé" else None)
+def _demarrer(p, prudent=False):
+    exe = serveur_llama(); cmd, env, ctx, places = commande(p, exe, prudent)
     ecrire_etat(palier=p[0], nom=p[1], etape="demarrage"); os.makedirs(LUS, exist_ok=True)
     pr = subprocess.Popen(cmd, env=env, stdout=open(os.path.join(DOSSIER, "moteur.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=avec_parent)
-    fin = time.time() + 300
+    fin = time.time() + max(300, p[4] * 25)                          # un gros fichier sur un disque lent : une minute par tranche de 2,5 Go
     while pr.poll() is None and time.time() < fin:
-        if pret(): ecrire_etat(etape="pret", actif=p[0], ctx=ctx, places=places, pid=pr.pid); return pr
+        if pret():
+            if not dit_un_mot(): break
+            ecrire_etat(etape="pret", actif=p[0], ctx=ctx, places=places, pid=pr.pid); return pr
         time.sleep(0.5)
     arreter(pr); return None
 
@@ -275,6 +324,12 @@ def arreter(pr):
         pr.terminate()
         try: pr.wait(15)
         except subprocess.TimeoutExpired: pr.kill(); pr.wait()
+
+def repli(ecartes, *mieux):
+    """Le modèle qui répondra à la place : d'abord un qui a déjà marché, puis le plus capable de ceux qui sont là ; un téléchargement seulement s'il n'y a rien."""
+    la = [k for k, p in PAR_CLE.tous().items() if k != "essai" and tient(p) and os.path.exists(modele_local(p))]
+    ordre = [*mieux, choisir() if choisir() in la else "", *sorted((k for k in la if not lent(PAR_CLE[k])), key=lambda k: -PAR_CLE[k][4]), *sorted(la, key=lambda k: PAR_CLE[k][4]), choisir(), "mini", "essai"]
+    return next(PAR_CLE[k] for k in ordre if k and k in PAR_CLE and k not in ecartes)
 
 def version_moteur():
     return int(os.path.getmtime(serveur_llama() or __file__))
@@ -329,13 +384,19 @@ def servir():
     trouver_competences.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
     travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller(); arriere.veiller(); partout.veiller(); veille_ia.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
-    pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""
+    from . import page_locale
+    if not page_locale.servie(): page_locale.ouvrir()                # la fenêtre de GUSTAVE et tous ses réglages (sous Windows, l'application l'a déjà ouverte)
+    pr = actif = bon = None; rates = {}; pannes = []; annonce = False; refus = ""; voulu, relance = reglage().get("palier"), reglage().get("relance")
     while True:
         try:
+            r = reglage()
+            if r.get("palier") != voulu or r.get("relance") != relance:                # la personne choisit, ou demande de réessayer : on oublie les échecs passés
+                if r.get("relance") != relance: rates.clear(); arreter(pr)
+                voulu, relance = r.get("palier"), r.get("relance"); rates.pop(palier()[0], None); ecrire_etat(erreur="")
             p = palier()
             if not tient(p) or p[0] in rates:                         # trop gros, ou n'a pas démarré ici : on le dit, et on garde un modèle qui marche
-                raison = "%s n'a pas démarré sur ce PC" % p[1] if p[0] in rates else "%s demande %d Go de mémoire" % (p[1], p[5])
-                p = next(PAR_CLE[k] for k in (actif, choisir(), "mini", "essai") if k and k not in rates)
+                raison = "%s n'a pas démarré sur ce PC%s" % (p[1], rates[p[0]] and " : " + rates[p[0]]) if p[0] in rates else "%s demande %d Go de mémoire" % (p[1], p[5])
+                p = repli(rates, actif, bon)
                 if raison != refus: refus = raison; notifier("GUSTAVE", "%s. %s répond à la place." % (raison, p[1]))
             else: refus = ""
             if lire_etat().get("refus", "") != refus: ecrire_etat(refus=refus)
@@ -343,16 +404,20 @@ def servir():
             if pr and pr.poll() is not None and actif == p[0]:        # arrêté tout seul en cours de route
                 ecrire_etat(etape="arrete", erreur="Le moteur s'est arrêté (code %d), relance" % pr.returncode)
                 pannes = [x for x in pannes if x > time.time() - 600] + [time.time()]
-                if len(pannes) > 2: rates.add(actif); actif = None; pannes = []; continue                      # il retombe sans cesse : modèle plus léger
+                if len(pannes) > 2: rates[actif] = "il s'arrête sans cesse"; bon = None if bon == actif else bon; actif = None; pannes = []; continue                      # il retombe sans cesse : modèle plus léger
                 time.sleep(5)
             if not (serveur_llama() and os.path.exists(modele_local(p))) or (vulkan() and not moteur_vulkan(serveur_llama()) and not lire_etat().get("vulkan_essaye")):
                 if not annonce: notifier("GUSTAVE se prépare", "Téléchargement de l'IA locale (%s, %s), une seule fois." % (p[1], go(p[4]))); annonce = True
                 installer(p[0])                                       # l'ancien modèle continue de répondre pendant ce temps
                 if palier()[0] != p[0] and palier()[0] not in rates and tient(palier()): continue           # le choix a encore changé entre-temps
-            arreter(pr); pr = demarrer(p)
+            if pr and pr.poll() is None:                              # il finit d'abord la réponse en cours, sans faire attendre sans fin
+                fin = time.time() + 180
+                while occupe() and time.time() < fin: ecrire_etat(suivant=p[1]); time.sleep(1)
+                ecrire_etat(suivant="")
+            ecrire_etat(etape="demarrage", nom=p[1], palier=p[0]); arreter(pr); pr = demarrer(p)
             if not pr and time.time() - os.path.getmtime(serveur_llama()) > 7 * 86400: installer_moteur(); pr = demarrer(p)       # moteur trop vieux pour ce modèle
-            if not pr: rates.add(p[0]); actif = None; continue
-            changement = actif not in (None, p[0]); actif = p[0]; menage(); chauffer()
+            if not pr: rates[p[0]] = pourquoi(); bon = None if bon == p[0] else bon or (actif if actif != p[0] else None); actif = None; continue
+            changement = actif not in (None, p[0]); actif = bon = p[0]; menage(); chauffer()
             if annonce or changement: notifier("GUSTAVE est prêt", "%s répond maintenant." % p[1]); annonce = False
         except StopIteration: ecrire_etat(etape="attente", erreur="Aucun modèle ne démarre sur ce PC (journal : ~/.local/share/xiii/gustave/moteur.log)"); time.sleep(300); rates.clear()
         except Exception as e:                                        # hors ligne, place manquante : on réessaie, plus tôt si le choix change
@@ -374,6 +439,7 @@ def message_etat():
     e = lire_etat(); et = e.get("etape", ""); pc = " : %d %%" % (100 * e["fait"] / e["total"]) if e.get("total") and et in ("moteur", "modele") else ""
     t = {"moteur": "Téléchargement du moteur" + pc, "modele": "Téléchargement de %s" % e.get("nom", "") + pc, "demarrage": "Démarrage de %s…" % e.get("nom", ""),
          "pret": "Prêt : %s" % e.get("nom", ""), "attente": "En attente : %s" % e.get("erreur", ""), "arrete": e.get("erreur", "")}.get(et, "GUSTAVE démarre avec le bureau…")
+    if et == "pret" and e.get("suivant"): t = "%s arrive dès cette réponse finie" % e["suivant"]
     if et in ("moteur", "modele") and e.get("actif") and pret(): t += " (%s répond en attendant)" % PAR_CLE.get(e["actif"], ("", "l'ancien"))[1]
     return t + (" · " + e["refus"] if e.get("refus") else "")
 

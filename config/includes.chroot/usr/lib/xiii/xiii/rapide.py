@@ -29,7 +29,7 @@ class Rapide(Gtk.Application):
         if LS.is_supported():
             LS.init_for_window(w); LS.set_namespace(w, "xiii-rapide"); LS.set_layer(w, LS.Layer.OVERLAY); LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 90); LS.set_keyboard_mode(w, LS.KeyboardMode.EXCLUSIVE)
         w.set_decorated(False); w.set_default_size(648, 548); b = Gtk.Box(css_classes=["rapide"], overflow=Gtk.Overflow.HIDDEN); w.set_child(b)
-        s = L.ouvrir(0); V.fermer[0] = lambda: GLib.idle_add(self.cacher); V.grand[0] = lambda cid: S.detacher(["xiii-gustave", "fenetre"] + (["--conversation", cid] if cid else []))
+        s = L.ouvrir(0, False); V.fermer[0] = lambda: GLib.idle_add(self.cacher); V.grand[0] = lambda cid: S.detacher(["xiii-gustave", "fenetre"] + (["--conversation", cid] if cid else []))
         if not s: b.append(label("GUSTAVE ne peut pas ouvrir sa page sur ce PC.", wrap=True, margin_top=24, margin_start=24, margin_end=24)); return
         v = self.vue = WebKit.WebView(network_session=WebKit.NetworkSession.new_ephemeral(), hexpand=True, vexpand=True); c = Gdk.RGBA(); c.parse("rgba(0,0,0,0)"); v.set_background_color(c)
         v.get_settings().set_property("enable-media-stream", True); ici = "http://127.0.0.1:%d/" % s.server_port

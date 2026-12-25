@@ -89,7 +89,7 @@ import datetime as DT; A_ = DT.date(2026, 12, 25); x = [PB.calendrier(t, A_) or 
 dire("5 dimanches** du 1er au 31 janvier 2027 : les 3, 10, 17, 24 et 31" in x[0] and "21 jours ouvrés" in x[1] and "16 jours** du 20 décembre 2026 au 5 janvier 2027" in x[2] and not any(x[3:]), "les jours se comptent sur le calendrier", x)
 
 # ---------------------------------------------------------------- les niveaux
-G.ecrire_etat(actif="standard", ctx=16384); G.materiel = lambda: {"ram": 16, "vram": 0, "avx2": True, "coeurs": 8, "gpu": ""}
+G.lent = lambda *a: False; G.ecrire_etat(actif="standard", ctx=16384); G.materiel = lambda: {"ram": 16, "vram": 0, "avx2": True, "coeurs": 8, "gpu": ""}
 dire(EF.demande_reglage("Mets la réflexion au maximum") == "maximum" and EF.demande_reglage("passe en réflexion faible") == "faible" and EF.demande_reglage("niveau de réflexion : auto") == "auto" and not EF.demande_reglage("mets le volume au maximum") and not EF.demande_reglage("quel est le niveau de réflexion d'un enfant ?"), "se règle en une phrase, sans confondre avec le volume", [EF.demande_reglage(x) for x in ("Mets la réflexion au maximum", "passe en réflexion faible", "niveau de réflexion : auto")])
 J_ = {"Salut !": "faible", "La capitale de la Turquie ?": "faible", "Explique-moi pourquoi le ciel est bleu": "moyen", "Analyse ce contrat et dis-moi les risques": "fort", "Si 3 machines font 3 pièces en 3 minutes, combien de machines faut-il pour 100 pièces ?": "fort"}
 dire(all(EF.juger(t) == n for t, n in J_.items()), "Auto juge la difficulté", {t: EF.juger(t) for t in J_})

@@ -7,6 +7,7 @@ MAISON = tempfile.mkdtemp(prefix="gustave-"); os.environ["HOME"] = MAISON
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else "/usr/lib/xiii")
 from xiii import gustave as G, cerveau as C, images as IM
 
+LENT_, G.lent = G.lent, lambda *a: False                             # comme sur un PC assez rapide ; le cas lent est essayé plus bas
 G.ecrire_etat(actif="standard")                                      # les grands modèles gardent la boucle d'outils essayée ici ; les petits passent par le majordome
 def dire(ok, texte): print(("OK        " if ok else "ÉCHEC     ") + texte, flush=True)
 
@@ -127,17 +128,22 @@ open(faux, "w").write('''#!%s
 import sys, http.server
 a = sys.argv
 if "--help" in a: print("--parallel --cache-ram --reasoning"); sys.exit()
-if "9B" in a[a.index("-m") + 1]: sys.exit(1)
+if "9B" in a[a.index("-m") + 1]: print("error: unknown model architecture: 'neuf'"); sys.exit(1)
+import os
+muet = os.path.basename(a[a.index("-m") + 1]) == "muette.gguf"                # se dit prêt, puis n'écrit jamais un mot
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(a[a.index("-m") + 1].encode())
-    def do_POST(self): self.rfile.read(int(self.headers["Content-Length"])); self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"choices": [{"message": {"content": "ok"}}]}')
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        if muet: self.send_response(500); self.end_headers(); return
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"choices": [{"message": {"content": "ok"}}]}')
     def log_message(self, *x): pass
 http.server.HTTPServer.allow_reuse_address = True
 http.server.HTTPServer(("127.0.0.1", int(a[a.index("--port") + 1])), H).serve_forever()
 ''' % sys.executable); os.chmod(faux, 0o755)
 for p in G.PALIERS: open(G.modele_local(p), "w").close()
 open(G.DOSSIER + "/modeles/ancien-modele.gguf", "w").close()
-G.PORT = 8093; G.API = "http://127.0.0.1:8093/v1"; G.vulkan = lambda: False; G.notifier = lambda *a: None
+G.lent = LENT_; G.PORT = 8093; G.API = "http://127.0.0.1:8093/v1"; G.vulkan = lambda: False; G.notifier = lambda *a: None
 G.materiel = lambda: {"ram": 15.5, "avx2": True, "vram": 0, "gpu": "", "coeurs": 2}
 import urllib.request
 def sert():
@@ -150,6 +156,7 @@ def attendre(f, s=20):
         time.sleep(0.2)
     return 0
 import warnings; warnings.simplefilter("ignore")
+dict.__setitem__(G.PAR_CLE, "muette", ("muette", "Muette", "a/b", "muette.gguf", 2.0, 5, {})); G.PAR_CLE.livres.add("muette")
 pid = os.fork()
 if not pid:
     try: G.servir()
@@ -162,7 +169,17 @@ try:
     G.regler(palier="puissant"); b = attendre(lambda: "32 Go" in G.lire_etat().get("refus", "")); time.sleep(3)
     dire(b and sert() == F["mini"], "GUSTAVE : modèle trop gros = refusé avec la raison, l'actuel continue · %s" % G.message_etat())
     G.regler(palier="standard"); b = attendre(lambda: "pas démarré" in G.lire_etat().get("refus", "") and sert(), 30)
-    dire(b and sert() == F["leger"], "GUSTAVE : modèle qui ne démarre pas = retour à un modèle qui marche · %s" % G.message_etat())
+    dire(b and sert() == F["mini"] and "trop récent" in G.message_etat(), "GUSTAVE : modèle qui ne démarre pas = retour à celui d'avant, avec la raison · %s" % G.message_etat())
+    k = "muette"; open(G.modele_local(G.PAR_CLE[k]), "w").close(); os.remove(G.modele_local(G.PAR_CLE["leger"]))
+    G.regler(palier=k); b = attendre(lambda: G.PAR_CLE[k][1] in G.lire_etat().get("refus", "") and sert() and G.lire_etat().get("etape") == "pret", 30); t = G.lire_etat()
+    dire(b and sert() == F["mini"] and t["etape"] == "pret", "GUSTAVE : un modèle qui se dit prêt sans savoir écrire est écarté, sans rien télécharger d'autre · %s" % G.message_etat())
+    open(G.modele_local(G.PAR_CLE["leger"]), "w").close(); G.regler(palier="leger"); dire(attendre(lambda: G.lire_etat().get("etape") == "demarrage" and not G.pret(), 10) and G.bientot() and G.attendre_pret() and sert() == F["leger"], "GUSTAVE : une question posée pendant le changement attend le nouveau modèle")
+    G.regler(palier="standard"); b = attendre(lambda: "pas démarré" in G.lire_etat().get("refus", "") and sert(), 30); os.utime(G.modele_local(G.PAR_CLE["standard"])); G.regler(relance=time.time()); c = attendre(lambda: not G.lire_etat().get("refus"), 10); dire(b and c and attendre(lambda: sert() == F["leger"], 20), "GUSTAVE : « Relancer » oublie les échecs, réessaie, puis revient encore à un modèle qui marche")
+    import http.client; from xiii import page_locale as PL; dire(PL.port_ouvert() and PL.port_ouvert() == json.load(open(G.DOSSIER + "/page-locale.json"))["port"], "GUSTAVE : le service ouvre sa page, sur OS XIII aussi")
     G.regler(palier="mini"); attendre(lambda: sert() == F["mini"])
 finally: os.kill(pid, signal.SIGKILL); os.waitpid(pid, 0)
+V_, M_ = G.moteur_vulkan, G.materiel; G.moteur_vulkan = lambda e: True; ngl = lambda v, k, pr=False: (G.materiel.__class__, setattr(G, "materiel", lambda: {"ram": 32, "avx2": True, "vram": v, "gpu": "x", "coeurs": 4}), G.commande(G.PAR_CLE[k], faux, pr)[0])[2]
+x = [(c[c.index("-ngl") + 1] if "-ngl" in c else "") for c in (ngl(12, "standard"), ngl(4, "standard"), ngl(12, "standard", True))]; G.moteur_vulkan, G.materiel = V_, M_
+dire(x[0] == "99" and 0 < int(x[1]) < 99 and x[2] == "0", "GUSTAVE : une carte graphique trop petite ne reçoit qu'une partie du modèle", ) if True else None
+dire(G.guide("mini") and G.guide("standard") and not G.petit("standard"), "GUSTAVE : sur un PC sans carte graphique, un modèle moyen garde les guides et répond vite")
 dire(attendre(lambda: not sert(), 5), "GUSTAVE : service coupé = moteur coupé (port et mémoire libérés)")
