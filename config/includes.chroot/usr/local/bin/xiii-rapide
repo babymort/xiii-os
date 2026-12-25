@@ -1,0 +1,5 @@
+#!/bin/sh
+# OS XIII — fenêtre rapide de GUSTAVE (par-dessus tout : la couche « layer-shell » doit être chargée en premier)
+LS=$(ls /usr/lib/*/libgtk4-layer-shell.so.0 2>/dev/null | head -1)
+[ -n "$LS" ] && export LD_PRELOAD="$LS${LD_PRELOAD:+:$LD_PRELOAD}"
+exec python3 -P -c 'import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.rapide import main; main()' "$@"

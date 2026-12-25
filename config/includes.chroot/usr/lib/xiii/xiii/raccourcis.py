@@ -68,7 +68,7 @@ COMMANDES = {
     "xiii-parametres": ("Paramètres", "Applications"),
     "xiii-fichiers": ("Explorateur de fichiers", "Applications"),
     "xiii-taches": ("Gestionnaire des tâches", "Applications"),
-    "xiii-ia": ("Demander à une IA", "Applications"),
+    "xiii-ia": ("Demander à une IA", "Applications"), "xiii-rapide": ("Question rapide à GUSTAVE, sur ce qui est à l'écran", "Applications"),
     "xiii-voix": ("Commandes vocales", "Applications"),
     "claude-desktop": ("Claude", "Applications"),
     "xiii-claude-code": ("Claude Code dans le projet", "Applications"),

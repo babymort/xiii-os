@@ -10,7 +10,7 @@ import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, s
 from . import accords as A, config, ecoute, ecran, gustave as G, invites, liaison, ordis, pousser
 
 PAGES = config.partage("gustave-web")
-FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"

@@ -97,6 +97,7 @@
     <keybind key="W-c"><action name="Execute" command="claude-desktop" /></keybind>
     <keybind key="W-S-c"><action name="Execute" command="xiii-claude-code" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot --app-id=fr.xiii.terminal" /></keybind>
+    <keybind key="C-A-g"><action name="Execute" command="xiii-rapide" /></keybind>
     <keybind key="W-j"><action name="Execute" command="xiii-ia" /></keybind>
     <keybind key="W-A-s"><action name="Execute" command="xiii-acces --lecteur" /></keybind>
     <keybind key="W-equal"><action name="ZoomIn" /></keybind>

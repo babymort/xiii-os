@@ -3,8 +3,8 @@
 const $ = i => document.getElementById(i), H = (n, p = {}, ...e) => { const x = Object.assign(document.createElement(n), p); x.append(...e.filter(y => y != null)); return x; };
 let pcId = "", noms = {}, auto = false, conseil = "", ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
 /* Le PC choisi (GD4) : les demandes passent par celui qui sert la page. Ce qui touche à cet appareil reste chez lui. */
-const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
-const lien = id => "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
+const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|rapide|grandes|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
+const RAPIDE = location.pathname === "/rapide"; const lien = id => RAPIDE ? "/rapide" : "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
 async function api(u, d) {
   const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
   if (r.status === 401) { porte(j.ici); throw Error(""); } if (r.status === 423) { fermer(j); throw Error(""); } if (!r.ok) throw Error(j.erreur || "Le PC ne répond pas"); return j;
@@ -97,14 +97,15 @@ async function reprendre() { const id = ici; try { const c = await api("/api/con
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tout").hidden) { if (occupe) reprendre(); else pc(); } });
 
 const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce PC ?"];
-function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
+function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
   ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
-  t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length) {                             /* pendant qu'il répond : la suite attend son tour (GD6) */
+  t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length && !RAPIDE) {                             /* pendant qu'il répond : la suite attend son tour (GD6) */
     try { await api("/api/travaux", { ajouter: [t] }); $("texte").value = ""; taille(); etat("Ajouté aux travaux"); pc(); } catch (x) { etat(x.message); } return; }
+  if (RAPIDE && t && !occupe) return envoyerRapide(t);
   if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
   occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), dossier: ici ? undefined : lieu }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); }
 }
@@ -178,7 +179,7 @@ $("parler").onclick = async () => {
 /* --- liste et état --- */
 async function lister() { const r = await api("/api/conversations").catch(() => null); if (!r) return; $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
 function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; $("parler").hidden = !e.voix; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
+async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = RAPIDE ? "GUSTAVE" : e.pc; $("ntravaux").textContent = e.travaux || ""; $("parler").hidden = !e.voix; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
 /* Un invité (GD8) n'a que son projet : pas d'autre PC, pas de travaux, pas d'écran. */
 let invite = null; function commeInvite(i) { const neuf = JSON.stringify(i || null) !== JSON.stringify(invite); invite = i || null; document.body.classList.toggle("invite", !!i); if (!i || !neuf) return; $("ouvrirreglages").textContent = "Quitter ce projet"; $("joindre").hidden = i.role !== "demander"; if ($("fil").querySelector(".vide")) neuve(); }
 const fermerVolet = () => document.body.classList.remove("volet");
@@ -318,5 +319,43 @@ async function demarrer() {
   const h = location.hash, g = garde("pc"); auto = g === "auto"; pcId = ""; const r = await api("/api/etat").catch(x => x); if (r instanceof Error && !r.message) return; if (r.coupe && await ouvrirSecours()) return;
   $("secours").hidden = true; $("tout").hidden = false; if (/^[0-9a-f]{8}$/.test(g || "") && !lireLien(h).id) { pcId = g; if (await api("/api/etat").then(() => false, x => !!x.message)) { pcId = ""; etat("L'autre PC ne répond pas"); } } await aller(h);
 }
+/* --- la fenêtre rapide : une question, la réponse, et l'on revient à ce qu'on faisait. L'écran n'est lu que si la question en parle, ou si l'on appuie sur « Regarder ». --- */
+let regardOn = null, vueN = -1;
+function dessinerRegard(r) { $("regard").hidden = !r.ecran; $("voirdit").textContent = (regardOn ? "Regarde " : "Regarder ") + (r.titre ? "« " + r.titre + " »" : "l'écran"); $("voir").setAttribute("aria-pressed", String(!!regardOn)); $("voir").title = regardOn ? "Tes questions portent sur l'écran. Appuie pour arrêter." : "Poser la question sur ce qui est à l'écran"; }
+let regardVu = {}; async function relireVue() { const r = await api("/api/rapide").catch(() => null); if (!r) return; regardVu = r; if (r.vue !== vueN) { if (vueN >= 0 && !occupe && r.vue) { neuve(); etat(""); } vueN = r.vue; regardOn = null; $("texte").focus(); } dessinerRegard(r); }
+async function envoyerRapide(t) {
+  occuper(true); try { const r = await api("/api/rapide", { faire: "demander", id: ici || "", texte: t, ecran: regardOn }); $("texte").value = ""; taille(); ici = r.id; suite = 0; $("engrand").hidden = false; suivre(); } catch (x) { occuper(false); etat(x.message || "GUSTAVE ne répond pas"); }
+}
+const cacher = () => api("/api/rapide", { faire: "fermer" }).catch(() => {});
+if (RAPIDE) {
+  document.title = "GUSTAVE rapide"; document.body.classList.add("rapide"); $("cacher").hidden = false; $("menu").hidden = $("lieu").hidden = $("joindre").hidden = true; $("texte").placeholder = "Une question ? « Résume cette page »"; $("qui").disabled = true;
+  $("cacher").onclick = cacher; $("engrand").onclick = async () => { await api("/api/rapide", { faire: "grand", id: ici || "" }).catch(x => etat(x.message)); cacher(); };
+  $("voir").onclick = () => { regardOn = !regardOn; dessinerRegard(regardVu); $("texte").focus(); };
+  addEventListener("keydown", e => { if (e.key === "Escape") cacher(); }); addEventListener("focus", () => { relireVue(); $("texte").focus(); }); setInterval(() => { if (!document.hidden) relireVue(); }, 1500); relireVue();
+}
+
+/* --- grandes IA : Claude et Gemini, avec l'abonnement de la personne. Seulement devant ce PC. --- */
+let gsuivi = 0; const grande = d => api("/api/grandes", d);
+async function dessinerGrandes(r) {
+  r ||= await api("/api/grandes"); $("lgrandes").replaceChildren(...r.ia.map(x => {
+    const c = x.connexion, faire = (f, t, fort) => H("button", { className: fort ? "fort" : "", textContent: t, onclick: async e => { e.target.disabled = true; $("gerreur").textContent = ""; try { await dessinerGrandes(await grande({ faire: f, ia: x.ia })); } catch (y) { $("gerreur").textContent = y.message; e.target.disabled = false; } } });
+    const B = [], dit = x.installation ? `Installation de ${x.programme}. Une à trois minutes.` : x.erreur ? x.erreur : c && c.etat !== "fini" ? { ouvre: "La page officielle s'ouvre dans ton navigateur", attend: "Termine la connexion dans ton navigateur", verifie: "Vérification", rate: c.dit }[c.etat] : !x.installe ? `Il faut d'abord ${x.programme}, le programme officiel. Il s'installe tout seul.` : !x.connecte ? (x.dit && x.dit !== "Pas encore connecté" ? x.dit : "Pas encore connecté") : x.dit + (x.repos ? `. Limite atteinte, de retour ${x.repos}` : "");
+    if (x.installation) ; else if (!x.installe) B.push(faire("installer", x.erreur ? "Réessayer" : "Installer", true)); else if (c && ["ouvre", "attend", "verifie"].includes(c.etat)) B.push(faire("annuler", "Annuler")); else if (!x.connecte) B.push(faire("connecter", c?.etat === "rate" ? "Recommencer" : "Se connecter", true)); else if (x.relie) B.push(faire("retirer", "Ne plus utiliser")); else B.push(faire("relier", "Utiliser", true));
+    if (x.relie && x.connecte && r.ia.filter(y => y.relie && y.connecte).length > 1 && r.premier !== x.ia) B.push(faire("premier", "Demander d'abord"));
+    const vieux = $("gcode-" + x.ia), plus = c?.etat === "attend" ? H("form", { className: "gcode", onsubmit: async e => { e.preventDefault(); $("gerreur").textContent = ""; try { await dessinerGrandes(await grande({ faire: "code", ia: x.ia, valeur: $("gcode-" + x.ia).value })); } catch (y) { $("gerreur").textContent = y.message; } } },
+      H("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", textContent: "La page ne s'est pas ouverte ?" }), H("label", { htmlFor: "gcode-" + x.ia, textContent: "Si la page affiche un code, colle-le ici" }), H("div", { className: "paire" }, H("input", { id: "gcode-" + x.ia, autocomplete: "off", spellcheck: false, value: vieux?.value || "", required: true }), H("button", { textContent: "Valider" }))) : null;
+    return H("section", { className: "grande" }, H("div", { className: "choix" }, H("div", {}, H("b", { textContent: x.nom }), H("p", { textContent: dit })), H("div", { className: "paire" }, ...B)), plus);
+  }));
+  $("greglages").hidden = !r.ia.some(x => x.relie && x.connecte); $("gmode").value = r.mode; $("gplafond").value = r.plafond; $("gcompte").textContent = r.aujourdhui ? `Aujourd'hui : ${r.aujourdhui} question${r.aujourdhui > 1 ? "s" : ""}` : "";
+  clearTimeout(gsuivi); if ($("grandes").open && r.ia.some(x => x.installation || ["ouvre", "attend", "verifie"].includes(x.connexion?.etat))) gsuivi = setTimeout(() => document.activeElement?.id?.startsWith("gcode-") ? suivreGrandes() : dessinerGrandes().catch(() => {}), 1500);
+}
+/* Pendant que la personne colle son code, on ne redessine rien sous ses doigts, sauf quand c'est fini. */
+async function suivreGrandes() { const r = await api("/api/grandes").catch(() => null); if (r && r.ia.some(x => x.connexion?.etat === "attend")) gsuivi = setTimeout(suivreGrandes, 1500); else if (r) dessinerGrandes(r); }
+$("ouvrirgrandes").onclick = async () => { $("gerreur").textContent = ""; fermerVolet(); $("grandes").showModal(); $("lgrandes").replaceChildren(H("p", { textContent: "Vérification des comptes" })); try { await dessinerGrandes(); } catch (x) { $("gerreur").textContent = x.message; } };
+for (const [i, quoi, f] of [["gmode", "mode", v => v], ["gplafond", "plafond", Number]]) $(i).onchange = async e => { try { await grande({ faire: "regler", quoi, valeur: f(e.target.value) }); } catch (x) { $("gerreur").textContent = x.message; } };
+if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { $("ouvrirgrandes").hidden = false; dessinerRaccourci(r.raccourci); }, () => {});
+function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
+$("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
+
 /* Arrivée par le QR code : le code est après le #, il ne part donc dans aucun journal. */
 const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();

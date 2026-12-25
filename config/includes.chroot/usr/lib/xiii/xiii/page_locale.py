@@ -1,6 +1,7 @@
 # OS XIII — la page de GUSTAVE sur son propre ordinateur (GS4) : la fenêtre de l'application Windows, et de tout PC sans le bureau d'OS XIII.
 # La même page que le téléphone (distance.py), servie sur 127.0.0.1 seulement. Pas de code d'association : un laissez-passer à usage unique, donné par le
 # programme qui ouvre la fenêtre, pose un biscuit propre à ce navigateur. Un site ouvert ailleurs ne peut ni le lire ni envoyer une demande (Host et Origin vérifiés).
+# Cette page a en plus la fenêtre rapide (regard.py) et la connexion aux grandes IA (renfort.py), qui ne se règlent jamais depuis un téléphone.
 #   ouvrir() → serveur      adresse(port) → l'adresse à ouvrir une fois      fenetre(port) : ouvre la page comme une application, depuis n'importe quel programme de ce compte
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.parse
@@ -31,10 +32,41 @@ class Porte(D.Porte):
 
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path in ("/api/rapide", "/api/grandes"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
+            if not self.entree() or not self.lie(): return
+            from . import regard, renfort
+            return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
         if u.path != "/entrer": return super().do_GET()
         if not self.entree(): return
         if not valable(dict(urllib.parse.parse_qsl(u.query)).get("p", "")): return self.rendre(403, {"erreur": "Ce lien a déjà servi. Ouvre GUSTAVE depuis son icône."})
-        self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
+        self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/rapide" if "&rapide" in "&" + u.query else "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
+
+    def do_POST(self):
+        if self.path not in ("/api/rapide", "/api/grandes"): return super().do_POST()
+        if not self.entree(True) or not self.lie(): return
+        try:
+            n = int(self.headers.get("Content-Length", "")); assert 0 < n <= D.TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
+        except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
+        from . import accords as A, cerveau as C, regard as V, renfort
+        try:
+            if self.path == "/api/grandes":
+                f, k = str(c.get("faire")), str(c.get("ia") or c.get("quoi") or ""); renfort.ordonner(f, k, c.get("valeur"))
+                if f in ("relier", "retirer", "connecter", "installer"): A.noter("Ce PC", "Grande IA", "%s : %s" % (f, k))
+                return self.rendre(200, renfort.panneau())
+            f, cid = c.get("faire"), str(c.get("id") or "")
+            if cid and not D.CID.fullmatch(cid): raise ValueError("Conversation incorrecte")
+            if f == "fermer": V.fermer[0]()
+            elif f == "grand": V.grand[0](cid)
+            elif f == "raccourci" and V.raccourci[0]: V.raccourci[0][1](str(c.get("valeur"))); return self.rendre(200, V.etat())
+            elif f == "demander":
+                t = c.get("texte")
+                if not isinstance(t, str) or not t.strip(): raise ValueError("Écrivez une demande")
+                if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
+                if C.moteur()[1] == "gustave" and not G.pret(): return self.rendre(503, {"erreur": G.message_etat()})
+                A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"))})
+            else: raise ValueError("Demande inconnue")
+        except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
+        self.rendre(200)
 
     def porte(self, u, c): self.rendre(404)                            # ni code d'ouverture ni association : c'est la session de l'ordinateur qui protège
 
@@ -56,8 +88,9 @@ def valable(p):
     if not fin.isdigit() or not hmac.compare_digest(h, _signe(t)) or not n < int(fin) < n + 90 or p in _servis: return False
     _servis[p] = int(fin); return True
 
-def adresse(port):
-    t = "%d-%s" % (time.time() + 60, secrets.token_hex(16)); return "http://127.0.0.1:%d/entrer?p=%s.%s" % (port, t, _signe(t))
+def adresse(port, plus=""):
+    """plus : « &rapide » pour la fenêtre rapide, « #… » pour une conversation."""
+    t = "%d-%s" % (time.time() + 60, secrets.token_hex(16)); return "http://127.0.0.1:%d/entrer?p=%s.%s%s" % (port, t, _signe(t), plus)
 
 def port_ouvert():
     """Le port de la page si GUSTAVE la sert en ce moment, sinon 0."""
@@ -73,11 +106,11 @@ def navigateurs():
     if sys.platform == "darwin": return [x for x in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge") if os.path.isfile(x)]
     return [x for x in map(shutil.which, ("chromium", "google-chrome", "microsoft-edge", "brave-browser")) if x]
 
-def fenetre(port):
+def fenetre(port, plus="", taille="1100,780"):
     """Ouvre la page dans une fenêtre à elle ; à défaut, dans le navigateur habituel."""
-    a = adresse(port)
+    a = adresse(port, plus)
     for x in navigateurs():
-        try: subprocess.Popen([x, "--app=" + a, "--window-size=1100,780"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
+        try: subprocess.Popen([x, "--app=" + a, "--window-size=" + taille], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
         except OSError: pass
     import webbrowser
     return webbrowser.open(a)

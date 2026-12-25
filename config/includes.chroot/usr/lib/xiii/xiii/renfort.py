@@ -4,11 +4,12 @@
 # On leur confie une question entière et on lit la réponse. Ils ne pilotent jamais les outils de GUSTAVE et ne voient ni fichier, ni message, ni agenda.
 # Jamais de crédits : une clé payante ou un dépassement facturé fait arrêter l'échange, et GUSTAVE répond seul.
 # Application développée par Matthieu Lamotte.
-import os, re, json, time, shutil, signal, tempfile, threading, subprocess
+import base64, os, re, sys, json, time, shutil, signal, tempfile, threading, subprocess
 from . import config, registre as J
 from .francais import plat
 
 IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity")}
+OU = "Grandes IA, dans la colonne de gauche de la fenêtre de GUSTAVE" if sys.platform == "win32" else "Paramètres › GUSTAVE › Grandes IA"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
 PLAFOND = 40                                                         # questions par jour, réglable
 SILENCE = 180                                                        # secondes sans un mot : on n'attend plus
@@ -22,7 +23,9 @@ class Pas(Exception):
 
 # --- les programmes officiels
 def programme(k):
-    return shutil.which(IA[k][2]) or next((p for p in (os.path.expanduser("~/.local/bin/" + IA[k][2]),) if os.access(p, os.X_OK)), None)
+    n = IA[k][2]; L = [os.path.expanduser("~/.local/bin/" + n)]         # où l'éditeur le pose, même si le chemin des programmes ne le sait pas encore
+    if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe")]
+    return shutil.which(n) or next((p for p in L if os.path.isfile(p) and os.access(p, os.X_OK)), None)
 
 def reglage():
     from . import gustave as G
@@ -53,7 +56,12 @@ def compte(k):
 
 def installer(k):
     """Pose le programme officiel, depuis son éditeur. Rend « » ou la raison de l'échec."""
-    if k == "claude":                                                # dépôt d'Anthropic, déjà connu de l'OS
+    if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
+        try: r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s | iex"
+                                % ("https://claude.ai/install.ps1" if k == "claude" else "https://antigravity.google/cli/install.ps1")], capture_output=True, timeout=1200).returncode
+        except (OSError, subprocess.TimeoutExpired): r = 1
+        if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
+    elif k == "claude":                                              # dépôt d'Anthropic, déjà connu de l'OS
         r = subprocess.run(["pkexec", "sh", "-c", "apt-get update && apt-get install -y --no-install-recommends claude-code"], capture_output=True, text=True).returncode
     else:
         d = tempfile.mkdtemp(prefix="xiii-")
@@ -69,6 +77,92 @@ def connecter(k):
     cmd = '"$0" auth login --claudeai' if k == "claude" else '"$0" login'
     dit = "Connexion à %s, par %s.\\nUne page s'ouvre dans votre navigateur : identifiez-vous comme d'habitude.\\nGUSTAVE ne voit ni votre mot de passe ni le code.\\n\\n" % (IA[k][0], IA[k][3])
     return subprocess.Popen(["foot", "--app-id=fr.xiii.connexion", "--title=Connexion à " + IA[k][0], "sh", "-c", 'printf "%b" "$1"; ' + cmd + ' || { printf "\\nLa connexion n\'a pas abouti. Entrée pour fermer. "; read x; }', programme(k), dit], start_new_session=True)
+
+PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|antigravity\.google|auth\.antigravity\.google)/[^\s\x1b\x07\"'<>]+")
+class Connexion:
+    """La même connexion officielle, sans terminal : le programme du service ouvre sa page dans le navigateur. S'il demande un code affiché par cette page, la personne le recopie
+    dans GUSTAVE, qui le lui passe tel quel sans le garder. etat : ouvre, attend, verifie, fini, rate."""
+    def __init__(self, k, fini=None):
+        self.k, self.fini, self.url, self.etat, self.dit, self.texte = k, fini, "", "ouvre", "", ""; p = programme(k)
+        if not p: self.etat, self.dit = "rate", "%s n'est pas installé" % IA[k][3]; return
+        c = [p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"]; self.maitre = None
+        if k == "gemini" and sys.platform == "win32":                # il lui faut une vraie console : elle s'ouvre à part, et se ferme quand c'est fini
+            self.p = subprocess.Popen(c, creationflags=0x10); threading.Thread(target=self._attendre, daemon=True).start(); return
+        if k == "gemini":                                            # il lui faut un terminal : on lui en donne un, invisible
+            import pty
+            self.maitre, e = pty.openpty(); self.p = subprocess.Popen(c, stdin=e, stdout=e, stderr=e, start_new_session=True, env=dict(os.environ, TERM="dumb")); os.close(e)
+        else: self.p = subprocess.Popen(c, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        threading.Thread(target=self._lire, daemon=True).start()
+
+    def _lire(self):
+        n = self.maitre if self.maitre is not None else self.p.stdout.fileno()
+        while True:
+            try: b = os.read(n, 4096)
+            except OSError: break
+            if not b: break
+            self.texte = (self.texte + b.decode("utf-8", "replace"))[-20000:]; m = PAGES_OFFICIELLES.search(self.texte)
+            if m and self.texte[m.end():m.end() + 1] and self.etat == "ouvre": self.url, self.etat = m.group(0), "attend"
+        self._attendre()
+
+    def _attendre(self):
+        try: self.p.wait(900)
+        except subprocess.TimeoutExpired: self.annuler()
+        if self.etat == "rate": return
+        self.etat = "verifie"; ok, t = compte(self.k)
+        if ok: relier(self.k)
+        self.etat, self.dit = ("fini", t) if ok else ("rate", t if t != "Pas encore connecté" else "La connexion n'a pas abouti. Recommence, et va jusqu'au bout de la page.")
+        self.texte = ""; self.fini and self.fini(ok)
+
+    def code(self, c):
+        """Le code affiché par la page officielle, passé au programme officiel."""
+        c = str(c).strip()
+        if self.etat != "attend" or not re.fullmatch(r"[\w.~#/+=-]{4,2000}", c): return False
+        try:
+            if self.maitre is not None: os.write(self.maitre, c.encode() + b"\r")
+            else: self.p.stdin.write(c.encode() + b"\n"); self.p.stdin.flush()
+        except OSError: return False
+        self.etat = "verifie"; return True
+
+    def annuler(self):
+        self.etat, self.dit = "rate", "Connexion annulée"
+        try: os.killpg(self.p.pid, signal.SIGTERM)
+        except (OSError, AttributeError): pass
+
+# --- pour la page de GUSTAVE (l'application Windows, et tout PC sans les Paramètres d'OS XIII)
+_cours = {}; _comptes = {}                                           # ia : ce qui est en cours ; dernier état connu du compte
+def panneau(frais=False):
+    """Où en est chaque IA, pour la page. L'état du compte se redemande au plus une fois par minute."""
+    R = []
+    for k, (nom, _e, _c, prog) in IA.items():
+        p = programme(k); x = _cours.get(k); c = x if isinstance(x, Connexion) else None; t = _comptes.get(k)
+        if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
+        R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
+                  "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
+    return dict(reglage(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
+
+def ordonner(faire, k="", valeur=None):
+    """Une demande de la page. Lève ValueError si elle n'a pas de sens."""
+    from . import gustave as G
+    if faire == "regler":
+        if k == "mode" and valeur in ("demande", "auto", "non"): return G.regler(renfort=valeur)
+        if k == "plafond" and valeur in (0, 10, 20, 40, 100): return G.regler(renfort_plafond=valeur)
+        raise ValueError("Réglage inconnu")
+    if k not in IA: raise ValueError("IA inconnue")
+    x = _cours.get(k)
+    if faire == "installer":
+        if x == "pose": return
+        _cours[k] = "pose"
+        def poser(): r = installer(k); _cours[k] = ("rate", r) if r else None; _comptes.pop(k, None)
+        threading.Thread(target=poser, daemon=True).start()
+    elif faire == "connecter":
+        if isinstance(x, Connexion) and x.etat in ("ouvre", "attend", "verifie"): x.annuler()
+        _comptes.pop(k, None); _cours[k] = Connexion(k, lambda ok: ok and _cours.pop(k, None))
+    elif faire == "code":
+        if not isinstance(x, Connexion) or not x.code(valeur or ""): raise ValueError("Ce code n'a pas la bonne forme, ou la connexion est déjà finie")
+    elif faire == "annuler": isinstance(x, Connexion) and x.annuler(); _cours.pop(k, None)
+    elif faire in ("relier", "retirer"): relier(k, faire == "relier")
+    elif faire == "premier": relier(k, False); G.regler(renfort_ia=[k] + reglage()["ia"])
+    else: raise ValueError("Demande inconnue")
 
 # --- mesure et repos
 _verrou = threading.Lock()
@@ -94,11 +188,12 @@ def repos(k):
 def heure(t): return time.strftime("%H h %M" if time.strftime("%j", time.localtime(t)) == time.strftime("%j") else "le %d/%m à %H h %M", time.localtime(t))
 
 # --- l'échange
-def _commande(k, p, voix):
+def _commande(k, p, voix, image=None):
     c = CONSIGNES + (VOIX if voix else "")
     if k == "claude":
-        return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
-                "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"], lambda q: q
+        return [p, "-p", *(["--input-format", "stream-json"] if image else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
+                "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"], \
+            lambda q: q if not image else json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(image).decode()}}, {"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
     s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
     return [p, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", json.dumps(s)], \
         lambda q: json.dumps({"event": "user", "message": {"content": c + "\n\n" + q}}, ensure_ascii=False) + "\n"
@@ -108,7 +203,7 @@ COMPTE = re.compile(r"log ?in|logged|authenticat|sign ?in|oauth|expired|credenti
 def _raison(k, t):
     n = IA[k][0]
     if LIMITE.search(t): return Pas("La limite de ton abonnement %s est atteinte pour le moment" % n, time.time() + 3600)
-    if COMPTE.search(t): return Pas("%s demande de se reconnecter : Paramètres › GUSTAVE › Grandes IA" % n, time.time() + 900)
+    if COMPTE.search(t): return Pas("%s demande de se reconnecter : %s" % (n, OU), time.time() + 900)
     return Pas("%s n'a pas répondu (%s)" % (n, re.sub(r"\s+", " ", t).strip()[:120] or "sans raison donnée"))
 
 class _Prise:
@@ -118,13 +213,13 @@ class _Prise:
         try: os.killpg(self.p.pid, signal.SIGTERM)
         except OSError: pass
 
-def echanger(k, question, flux=None, arret=None, voix=False):
-    """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas."""
+def echanger(k, question, flux=None, arret=None, voix=False, image=None):
+    """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas. image : un PNG montré avec la question (Claude seulement)."""
     prog = programme(k)
-    if not prog: raise Pas("%s n'est pas installé : Paramètres › GUSTAVE › Grandes IA" % IA[k][3])
-    cmd, forme = _commande(k, prog, voix); d = tempfile.mkdtemp(prefix="xiii-renfort-")        # dossier vide : rien à lire autour, aucune consigne de projet
-    err = open(d + "/../%s.err" % os.path.basename(d), "w+"); os.unlink(err.name)
-    try: p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, start_new_session=True)
+    if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
+    cmd, forme = _commande(k, prog, voix, image if k == "claude" else None); d = tempfile.mkdtemp(prefix="xiii-renfort-")        # dossier vide : rien à lire autour, aucune consigne de projet
+    err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
+    try: p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True)
     except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
     prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
     def veiller():
@@ -216,23 +311,23 @@ def voulu(d, texte):
 def _nue(texte):
     v = _separer(texte); return v[1] if v else texte
 
-def _outil(d, voix):
-    def f(question, ia): return echanger(ia, question, d.ecran.flux, d.arret, voix)
+def _outil(d, voix, image=None):
+    def f(question, ia): return echanger(ia, question, d.ecran.flux, d.arret, voix, **({"image": image} if image else {}))
     return ("grande_ia", "Confie une question à une grande IA.", {"properties": {}, "required": []}, False, f)
 
-def confier(d, question, ordre, carte, pourquoi=""):
+def confier(d, question, ordre, carte, pourquoi="", image=None):
     """Pose la question à la première IA disponible. carte : montrer d'abord ce qui part. Rend (réponse ou None, raison)."""
     raison = ""; voix = getattr(d.ecran, "voix", False); fil = _fil(d)
-    if aujourdhui() >= reglage()["plafond"] > 0: return None, "Tu as atteint ton plafond de %d questions par jour aux grandes IA. Il se règle dans Paramètres › GUSTAVE › Grandes IA" % reglage()["plafond"]
+    if aujourdhui() >= reglage()["plafond"] > 0: return None, "Tu as atteint ton plafond de %d questions par jour aux grandes IA. Il se règle ici : %s" % (reglage()["plafond"], OU)
     envoi = ("Échanges précédents, pour le contexte :\n" + "\n".join("Question : %s\nRéponse : %s" % (a, b[:3000]) for a, b in fil) + "\n\nNouvelle question :\n" if fil else "") + question
     for k in ordre:
         if repos(k): raison = "%s se repose jusqu'à %s" % (IA[k][0], heure(repos(k))); continue
         def montrer(phrase):
             avant = d.toujours
-            ok = d.ecran.autoriser("Demander à %s ?\n%sPart chez %s, avec ton abonnement%s :\n%s" % (IA[k][0], pourquoi, IA[k][1], ", à la suite de vos échanges" if fil else "", question if len(question) < 1500 else question[:1500] + " […] (%d caractères en tout)" % len(question)))
+            ok = d.ecran.autoriser("Demander à %s ?\n%sPart chez %s, avec ton abonnement%s :\n%s" % (IA[k][0], pourquoi, IA[k][1], (", à la suite de vos échanges" if fil else "") + (", avec l'image de ce que tu as à l'écran" if image and k == "claude" else ""), question if len(question) < 1500 else question[:1500] + " […] (%d caractères en tout)" % len(question)))
             if d.toujours and not avant: d.toujours = avant; d.renfort_ok = True        # « ne plus demander » vaut ici pour les grandes IA, pas pour les fichiers
             return ok
-        issue = {}; o = _outil(d, voix)
+        issue = {}; o = _outil(d, voix, image if k == "claude" else None)
         def f(question, ia, g=o[4]):
             _noter(ia)
             try: issue["r"] = g(question, ia)
@@ -256,7 +351,7 @@ def explicite(d, texte):
     ia, q = v; A = actives()
     if ia and ia not in A or not A:
         if ia and not A and not re.search(r"\b(?:gemini|ia)\b", plat(texte)) and not programme("claude"): return None        # « demande à Claude s'il vient » : ici, Claude est peut-être quelqu'un
-        return "%s n'est pas encore relié. Ça se fait en deux clics, avec ton abonnement : Paramètres › GUSTAVE › Grandes IA." % (IA[ia][0] if ia else "Aucune grande IA")
+        return "%s n'est pas encore relié. Ça se fait en deux clics, avec ton abonnement : %s." % (IA[ia][0] if ia else "Aucune grande IA", OU)
     r, raison = confier(d, q, [ia] if ia else A, bool(PERSO.search(plat(q))), "Cette question semble personnelle.\n")
     if r is not None: return r
     if raison == "refus": return "D'accord, je n'ai rien envoyé."
