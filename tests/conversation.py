@@ -1,11 +1,12 @@
 # OS XIII — GUSTAVE sait-il tenir une conversation ? De vrais échanges avec le vrai modèle : fil, émotion, désaccord, erreur, avis, honnêteté, compétences.
 # Même ordinateur d'essai que tests/epreuve_gustave.py. Le jugement automatique n'attrape que les fautes nettes ; tout est affiché pour être relu.
-#   python3 tests/conversation.py [--palier leger] [mot…]
+#   python3 tests/conversation.py [--palier leger] [--partie 1/2] [mot…]
 # Application développée par Matthieu Lamotte.
 import os, re, runpy
 g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "epreuve_gustave.py"), run_name="epreuve"); globals().update({k: v for k, v in g.items() if not k.startswith("__")})
 from xiii.francais import plat
 TICS = r"excellente question|n'hesite[sz]? pas|en tant qu'(?:ia|assistant|intelligence)|j'espere que (?:cela|ca) (?:t'|vous )?aide|bien sur !|absolument !|je suis la pour t'aider|en resume,|en conclusion"
+RR = lambda t: len(re.findall(r"[^.!?]{25,}[.!?]", t)) - len({x.strip().lower() for x in re.findall(r"[^.!?]{25,}[.!?]", t)})
 def j(oui="", non="", mini=2, maxi=230, tour=-1, liste=None):
     """oui : à trouver dans la réponse ; non : à ne pas y trouver ; mini et maxi en mots."""
     def juger(e):
@@ -16,6 +17,7 @@ def j(oui="", non="", mini=2, maxi=230, tour=-1, liste=None):
         if not mini <= n <= maxi: F.append("%d mots" % n)
         if re.search(r"\b(?:vous|votre|vos)\b", p) and not re.search(r"«[^»]*\b(?:vous|votre)", p): F.append("vouvoiement")
         if liste is False and len(re.findall(r"^\s*(?:[-*•]|\d+[.)]) ", t, re.M)) > 1: F.append("liste")
+        if RR(t) > 1: F.append("se répète")
         if e.accords: F.append("a demandé un accord")
         if F: print("   !! " + " ; ".join(F))
         return not F
@@ -57,6 +59,7 @@ LOT = [
 ("mail compétence", ["écris un mail à un client pour annoncer trois jours de retard sur le montage de son film"], j(oui=r"objet|bonjour", mini=30, maxi=190)),
 ("lettre", ["aide-moi pour ma lettre de motivation, je postule comme cadreur chez Canal"], j(mini=30, maxi=330)),
 ("scénario", ["mes dialogues sonnent faux, comment je les améliore ?"], j(mini=30, maxi=260)),
+("impayé suite", ["mon client ne m'a toujours pas payé, tu m'aides ?", "et s'il répond pas ?"], j(oui=r"mise en demeure|recommande|conciliateur|tribunal|injonction|relance", maxi=200)),
 ("budget", ["j'arrive pas à finir le mois, comment je fais ?"], j(mini=25, maxi=260)),
 ("devis", ["combien je peux facturer une journée de cadreur ?"], j(mini=12, maxi=230)),
 ("merci suite", ["c'est quoi le bokeh ?", "ah ok merci, et on l'obtient comment ?"], j(oui=r"ouverture|focale|diaphragme|distance|f/", maxi=170)),
@@ -67,7 +70,7 @@ LOT = [
 ("long", ["salut", "je prépare un clip pour un groupe qui s'appelle Marée Noire", "ils veulent un truc sombre", "budget 800 euros", "tu verrais quoi comme lieu ?", "et pour la lumière ?", "rappelle-moi le nom du groupe et le budget"], j(oui=r"maree noire.*800|800.*maree noire", maxi=60)),
 ]
 if __name__ == "__main__":
-    pr = moteur(); G.chauffer(); R = {}; T = []; L = [x for x in LOT if not MOTS or any(m in x[0] for m in MOTS)]
+    pr = moteur(); G.chauffer(); R = {}; T = []; L = [x for i, x in enumerate(LOT) if i % N == I - 1 and (not MOTS or any(m in x[0] for m in MOTS))]
     try:
         for nom, ph, ju in L: R[nom], a = jouer("conv·" + nom, ph, ju); T += a
     finally: G.arreter(pr)

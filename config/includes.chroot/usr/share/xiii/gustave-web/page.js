@@ -7,12 +7,12 @@ const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|verrouil
 const lien = id => "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
 async function api(u, d) {
   const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
-  if (r.status === 401) { porte(); throw Error(""); } if (r.status === 423) { fermer(j); throw Error(""); } if (!r.ok) throw Error(j.erreur || "Le PC ne répond pas"); return j;
+  if (r.status === 401) { porte(j.ici); throw Error(""); } if (r.status === 423) { fermer(j); throw Error(""); } if (!r.ok) throw Error(j.erreur || "Le PC ne répond pas"); return j;
 }
 const etat = t => { $("etat").textContent = t; };
 
 /* --- association --- */
-function porte() { $("tout").hidden = $("verrou").hidden = true; $("reglages").close(); $("porte").hidden = false; const u = navigator.userAgent; if (!$("nom").value) $("nom").value = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Téléphone Android" : /Windows/.test(u) ? "PC Windows" : /Mac/.test(u) ? "Mac" : "Ordinateur"; }
+function porte(ici) { if (ici) { $("fporte").replaceChildren(H("h1", { textContent: "GUSTAVE" }), H("p", { textContent: "Cette fenêtre n'est plus reliée. Ferme-la, puis ouvre GUSTAVE depuis son icône." })); $("tout").hidden = $("verrou").hidden = true; $("porte").hidden = false; return; } $("tout").hidden = $("verrou").hidden = true; $("reglages").close(); $("porte").hidden = false; const u = navigator.userAgent; if (!$("nom").value) $("nom").value = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Téléphone Android" : /Windows/.test(u) ? "PC Windows" : /Mac/.test(u) ? "Mac" : "Ordinateur"; }
 $("fporte").onsubmit = async e => {
   e.preventDefault(); $("refus").textContent = "";
   try { await api("/api/associer", { code: $("code").value, nom: $("nom").value, ouverture: $("ouverture").value }); $("code").value = $("ouverture").value = ""; $("porte").hidden = true; demarrer(); } catch (x) { $("refus").textContent = x.message || "Le PC ne répond pas"; }
@@ -100,13 +100,13 @@ const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce
 function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
-  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
+  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
   t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length) {                             /* pendant qu'il répond : la suite attend son tour (GD6) */
     try { await api("/api/travaux", { ajouter: [t] }); $("texte").value = ""; taille(); etat("Ajouté aux travaux"); pc(); } catch (x) { etat(x.message); } return; }
   if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
-  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); }
+  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), dossier: ici ? undefined : lieu }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); }
 }
 $("ecrire").onsubmit = e => { e.preventDefault(); envoyer(); };
 const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Ajouter aux travaux" : "Arrêter"; };
@@ -122,6 +122,41 @@ async function joindre(f) {
   catch (x) { joints = joints.filter(y => y !== j); etat(x.message || "Le fichier n'est pas parti"); } dessinerJoints();
 }
 function dessinerJoints() { $("joints").replaceChildren(...joints.map(j => H("button", { type: "button", textContent: j.nom + (j.chemin ? "  ×" : "  envoi…"), ariaLabel: "Enlever " + j.nom, onclick: () => { joints = joints.filter(y => y !== j); dessinerJoints(); } }))); }
+
+/* --- le dossier où l'on travaille --- */
+let lieu = "", vueLieu = null; const court = c => c.replace(/[\/\\]+$/, "").split(/[\/\\]/).pop() || c;
+function dessinerLieu(d) { lieu = d || ""; $("lieudit").textContent = lieu ? court(lieu) : "Tout l'ordinateur"; $("choisirlieu").title = lieu || "Travailler dans un dossier"; $("lieuoter").hidden = !lieu; $("lieu").classList.toggle("choisi", !!lieu); }
+async function poserLieu(d) { if (ici) { try { d = (await api("/api/dossiers", { id: ici, dossier: d })).dossier; } catch (x) { return etat(x.message); } } dessinerLieu(d); $("lieux").close(); $("texte").focus(); }
+async function montrerLieux(d) {
+  $("lerreur").textContent = ""; try { vueLieu = await api("/api/dossiers" + (d ? "?d=" + encodeURIComponent(d) : "")); } catch (x) { $("lerreur").textContent = x.message; return; }
+  const v = vueLieu, L = v.racines || v.dossiers.map(n => ({ nom: n, chemin: v.chemin.replace(/[\/\\]$/, "") + "/" + n })), n = v.fichiers || 0;
+  $("lhaut").hidden = !!v.racines; $("lchoisir").hidden = !!v.racines; if (v.chemin) $("lchoisir").textContent = `Travailler dans « ${v.nom} »`; $("ldit").textContent = v.racines ? "GUSTAVE cherche, lit et range d'abord là. Il demande toujours avant de changer quelque chose." : `${v.chemin}, ${n ? n + (n > 1 ? " fichiers" : " fichier") : "aucun fichier"}`;
+  $("llieux").replaceChildren(...L.map(x => H("button", { textContent: x.nom, onclick: () => montrerLieux(x.chemin) })), ...(L.length ? [] : [H("p", { className: "second", textContent: "Pas de sous-dossier." })])); $("llieux").scrollTop = 0;
+}
+$("choisirlieu").onclick = async () => { await montrerLieux(lieu); if (!vueLieu) await montrerLieux(""); $("lieux").showModal(); }; $("lhaut").onclick = () => montrerLieux(vueLieu.parent); $("lchoisir").onclick = () => poserLieu(vueLieu.chemin); $("lieuoter").onclick = () => poserLieu("");
+
+/* --- compétences (GA1 à GA3) --- */
+const FAMILLES = [["Les tiennes", c => c.a_moi], ["Livrées avec GUSTAVE", c => c.origine === "innee"], ["Références pour le code, le design et les jeux", c => c.origine === "reference"]]; let comps = [], ouverte = null;
+const faireComp = (faire, plus) => api("/api/competence", { faire, ...plus });
+async function lireComps() { comps = (await api("/api/competences")).liste; dessinerComps(); }
+function dessinerComps() {
+  const nu = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), q = nu($("cchercher").value.trim()), ouverts = new Set([...$("lcomps").querySelectorAll("details[open]")].map(d => d.dataset.f));
+  $("lcomps").replaceChildren(...FAMILLES.map(([nom, dedans], i) => { const L = comps.filter(dedans).filter(c => !q || nu(c.titre + " " + c.description).includes(q)); if (!L.length) return i || q ? "" : H("p", { className: "second", textContent: "Tu n'en as pas encore ajouté." });
+    const d = H("details", { open: !i || !!q || ouverts.has(nom) }, H("summary", {}, nom, H("small", { textContent: ` ${L.length}` })), ...L.map(c => H("div", { className: "comp" }, H("button", { onclick: () => ouvrirComp(c) }, H("span", { textContent: c.titre }), H("small", { textContent: c.alerte ? "À relire : " + c.alerte : (c.toujours ? "Toujours active. " : "") + c.description })),
+      H("button", { className: "inter", role: "switch", ariaChecked: String(c.actif), ariaLabel: c.titre, onclick: async () => { $("cerreur").textContent = ""; try { await faireComp(c.actif ? "eteindre" : "allumer", { c: c.id }); await lireComps(); } catch (x) { $("cerreur").textContent = x.message; if (c.alerte) ouvrirComp(c); } } })))); d.dataset.f = nom; return d; }));
+}
+async function ouvrirComp(c) {
+  ouverte = c; const x = c ? await api("/api/competence?c=" + encodeURIComponent(c.id)) : { titre: "Nouvelle compétence", texte: "", a_moi: true }; $("cotitre").textContent = x.titre; $("coneuf").hidden = !!c; $("conom").value = $("cowhen").value = $("coerreur").textContent = ""; $("cotexte").value = x.texte; $("cotexte").readOnly = !x.a_moi;
+  $("coalerte").textContent = x.alerte ? `Attention : ${x.alerte}. Lis-la en entier avant de l'allumer.` : ""; $("cogarder").hidden = !x.a_moi; $("cogarder").textContent = "Enregistrer"; $("coeffacer").hidden = !c || !x.a_moi; $("cotoujours").hidden = !c; $("cotoujours").textContent = x.alerte ? "Je l'ai lue, l'allumer" : c?.toujours ? "Seulement quand elle sert" : "Toujours active"; if (!$("comp").open) $("comp").showModal();
+}
+const tenterComp = f => async e => { e?.preventDefault(); $("coerreur").textContent = ""; try { await f(); $("comp").close(); await lireComps(); } catch (x) { $("coerreur").textContent = x.message; } };
+$("fcomp").onsubmit = tenterComp(() => faireComp("ecrire", ouverte ? { c: ouverte.id, texte: $("cotexte").value } : { nom: $("conom").value || "Compétence", declencheurs: $("cowhen").value || $("conom").value, texte: $("cotexte").value }));
+$("cotoujours").onclick = tenterComp(() => faireComp(ouverte.alerte ? "relue" : ouverte.toujours ? "parfois" : "toujours", { c: ouverte.id })); $("coeffacer").onclick = tenterComp(async () => { if (!confirm(`Mettre « ${ouverte.titre} » à la corbeille ?`)) return; await faireComp("effacer", { c: ouverte.id }); });
+async function ajouterComp(source) { $("cerreur").textContent = ""; $("cdit").textContent = "Ajout en cours"; try { const r = await faireComp("ajouter", { source }), n = r.ajoutees.length; $("cdit").textContent = `${n > 1 ? n + " compétences ajoutées" : "Ajoutée"} : ${r.ajoutees.slice(0, 5).join(", ")}${n > 5 ? "…" : ""}` + (r.alertes ? ". À relire avant de s'en servir." : ""); await lireComps(); } catch (x) { $("cdit").textContent = ""; $("cerreur").textContent = x.message; } }
+async function fichiersComp(L) { for (const f of L) { try { const r = await fetch(voie("/api/fichier?nom=" + encodeURIComponent(f.name)), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), d = await r.json(); if (!r.ok) throw Error(d.erreur); await ajouterComp(d.chemin); } catch (x) { $("cerreur").textContent = x.message; } } }
+$("ouvrircomp").onclick = async () => { fermerVolet(); $("cdit").textContent = $("cerreur").textContent = $("cchercher").value = ""; try { await lireComps(); $("comps").showModal(); } catch (x) { etat(x.message); } };
+$("cfichier").onclick = () => $("cfichiers").click(); $("cfichiers").onchange = e => { fichiersComp([...e.target.files]); e.target.value = ""; }; $("cecrire").onclick = () => ouvrirComp(null); $("cchercher").oninput = dessinerComps; $("cdossier").onclick = () => faireComp("ouvrir").catch(x => { $("cerreur").textContent = x.message; });
+$("fgit").onsubmit = e => { e.preventDefault(); ajouterComp($("cgit").value).then(() => { if (!$("cerreur").textContent) $("cgit").value = ""; }); }; $("comps").addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); fichiersComp([...e.dataTransfer.files]); });
 
 /* --- dicter (GS3) : le téléphone enregistre, le PC transcrit, le texte se relit avant de partir --- */
 let prise = null; const parler = on => { $("parler").classList.toggle("ecoute", on); $("parler").ariaLabel = on ? "Finir la dictée" : "Dicter"; };

@@ -8,7 +8,7 @@ from . import gustave as G
 
 PORT = 8014
 DOSSIER = os.path.join(G.DOSSIER, "images")
-MOTEUR = os.path.join(DOSSIER, "koboldcpp"); FICHIER_MOTEUR = "koboldcpp-linux-x64-nocuda"
+MOTEUR = os.path.join(DOSSIER, "koboldcpp" + (".exe" if G.WINDOWS else "")); FICHIER_MOTEUR = "koboldcpp-linux-x64-nocuda" if not G.WINDOWS else "koboldcpp-nocuda.exe"
 # (clé, nom, adresse, taille en Go, étapes, échantillonneur) : SDXS dessine en une étape, DreamShaper LCM en six, plus soigné
 MODELES = {"rapide": ("Rapide (SDXS)", "https://huggingface.co/koboldcpp/imgmodel/resolve/main/sdxs-512-tinySDdistilled_Q8_0.gguf", 0.65, 1, "Euler"),
            "soigne": ("Soigné (DreamShaper)", "https://huggingface.co/Lykon/dreamshaper-8-lcm/resolve/main/DreamShaper8_LCM.safetensors", 2.1, 6, "LCM")}

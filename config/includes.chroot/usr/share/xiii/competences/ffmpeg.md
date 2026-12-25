@@ -2,7 +2,7 @@
 name: ffmpeg
 titre: FFmpeg
 description: Convertir, couper, compresser en ligne de commande
-forts: ffmpeg, convertir (?:une|ma|cette|des|mes) videos?, compresser (?:une|ma|cette) video, h264, h265, prores
+forts: ffmpeg, h264, h265, prores
 faibles: mp4, mov, codec, extraire
 ---
 - Demande ou suppose le nom du fichier d'entrée ; ne remplace jamais l'original.

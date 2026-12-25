@@ -11,4 +11,4 @@ faibles: scene, histoire, film
 - Entre le plus tard possible, sors dès que c'est joué.
 - Dialogue : les gens ne disent pas ce qu'ils pensent. Fais-leur demander autre chose. Pas d'explication à voix haute de ce que les deux savent déjà. Une voix différente par personnage : longueur, mots, silences.
 - Écris ce qu'on voit et entend, au présent. « Elle range la lettre sans l'ouvrir » plutôt que « elle est triste ».
-- Format : INT. CUISINE - NUIT, action, NOM, réplique. Une page fait environ une minute.
+- Une page de scénario fait environ une minute à l'écran.

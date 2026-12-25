@@ -10,6 +10,7 @@
 import os, re, sys, json, time, glob, shutil, secrets, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
 
 PORT = 8013
+WINDOWS = sys.platform == "win32"                                     # l'application GUSTAVE pour Windows emploie ce même fichier
 API = "http://127.0.0.1:%d/v1" % PORT
 DOSSIER = os.path.expanduser("~/.local/share/xiii/gustave")
 ETAT = os.path.join(DOSSIER, "etat.json")
@@ -30,6 +31,9 @@ PAR_CLE = {p[0]: p for p in PALIERS}
 # --- matériel ---
 @functools.lru_cache(1)
 def materiel():
+    if WINDOWS:
+        import gustave_windows as W                                   # fourni par l'application Windows (Suite XIII, gustave/poste/compat/windows)
+        return W.materiel()
     m = {"ram": 0.0, "avx2": False, "vram": 0.0, "gpu": "", "coeurs": os.cpu_count() or 2}
     try: m["ram"] = round(int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) / 1048576, 1)
     except Exception: pass
@@ -52,6 +56,7 @@ def materiel():
 @functools.lru_cache(1)
 def vulkan():
     """Vrai si une carte graphique répond en Vulkan (pas llvmpipe) : sinon le moteur processeur est plus sûr (ex. T420, HD 3000)."""
+    if WINDOWS: return materiel()["vram"] >= 2                          # carte graphique à part : son pilote apporte Vulkan. Une puce intégrée n'irait pas plus vite que le processeur
     try: o = subprocess.run(["vulkaninfo", "--summary"], capture_output=True, text=True, timeout=10).stdout
     except Exception: return False
     return bool(re.search(r"deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(DISCRETE|INTEGRATED)_GPU", o))
@@ -147,7 +152,7 @@ def verifier(f, empreinte):
 
 def serveur_llama():
     for base in (os.path.join(DOSSIER, "moteur"), MOTEUR_SYSTEME):            # celui de l'utilisateur (Vulkan) passe avant celui de l'image
-        for chemin in glob.glob(base + "/**/llama-server", recursive=True):
+        for chemin in glob.glob(base + "/**/llama-server" + (".exe" if WINDOWS else ""), recursive=True):
             if os.access(chemin, os.X_OK): return chemin
     return None
 
@@ -156,7 +161,7 @@ def versions_sans_api(depot, modele):
     q = urllib.request.Request("https://github.com/%s/releases.atom" % depot, headers={"User-Agent": "OS-XIII-GUSTAVE"}); R = []
     for v in re.findall(r"/releases/tag/([^\"<>]+)", urllib.request.urlopen(q, timeout=30).read().decode()):
         A = []
-        for nom in (modele % v, modele.replace("ubuntu", "ubuntu-vulkan") % v):
+        for nom in (modele % v, modele.replace("ubuntu", "ubuntu-vulkan").replace("win-cpu", "win-vulkan") % v):
             u = "https://github.com/%s/releases/download/%s/%s" % (depot, v, nom)
             try: A.append({"name": nom, "browser_download_url": u, "size": int(urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers=q.headers), timeout=30).headers.get("Content-Length") or 0)})
             except OSError: pass                                  # version encore en cours de mise en ligne
@@ -164,21 +169,22 @@ def versions_sans_api(depot, modele):
     return R
 
 def installer_moteur(dest=None):
-    """Dernière version de llama.cpp pour Linux x64 : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
+    """Dernière version de llama.cpp pour ce système (x64) : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
     dest = dest or os.path.join(DOSSIER, "moteur")
     # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
+    sorte, modele = ("win", "llama-%s-bin-win-cpu-x64.zip") if WINDOWS else ("ubuntu", "llama-%s-bin-ubuntu-x64.tar.gz")
     try: rel = json.load(urllib.request.urlopen(q, timeout=30))
-    except urllib.error.HTTPError: rel = versions_sans_api("ggml-org/llama.cpp", "llama-%s-bin-ubuntu-x64.tar.gz")
+    except urllib.error.HTTPError: rel = versions_sans_api("ggml-org/llama.cpp", modele)
     autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
     veut_vk = vulkan(); a = None
     for x in rel:                       # une version en cours de mise en ligne peut n'avoir que quelques archives : on passe à la suivante
-        actifs = [y for y in x.get("assets", []) if re.search(r"\.(zip|tar\.gz)$", y["name"]) and "ubuntu" in y["name"]
+        actifs = [y for y in x.get("assets", []) if re.search(r"\.(zip|tar\.gz)$", y["name"]) and re.search(r"\b%s\b" % sorte, y["name"])
                   and re.search(r"x64|x86_64|amd64", y["name"]) and not autres.search(y["name"])]
         vk = [y for y in actifs if "vulkan" in y["name"]]; cpu = [y for y in actifs if "vulkan" not in y["name"]]
         a = ((vk if veut_vk else []) + cpu + vk or [None])[0]
         if a: break
-    if not a: raise OSError("Aucun moteur llama.cpp pour Linux x64 dans les dix dernières versions")
+    if not a: raise OSError("Aucun moteur llama.cpp pour ce système dans les dix dernières versions")
     z = os.path.join(DOSSIER, a["name"]); telecharger(a["browser_download_url"], z, "moteur", a.get("size", 0) / 1073741824); verifier(z, a.get("digest"))
     shutil.rmtree(dest, ignore_errors=True); os.makedirs(dest, exist_ok=True)
     if z.endswith(".zip"):
@@ -190,7 +196,7 @@ def installer_moteur(dest=None):
     os.remove(z); ecrire_etat(moteur=a["name"])
 
 def moteur_vulkan(exe):
-    return bool(exe) and bool(glob.glob(os.path.join(os.path.dirname(exe), "libggml-vulkan*.so*")))
+    return bool(exe) and bool(glob.glob(os.path.join(os.path.dirname(exe), "ggml-vulkan*.dll" if WINDOWS else "libggml-vulkan*.so*")))
 
 def modele_local(p):
     return os.path.join(DOSSIER, "modeles", p[3])
@@ -373,6 +379,7 @@ def fenetre(question=None, conversation=None):
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gtk, Gio
     from . import agent, appli
+    from . import systeme as S_
     from .ui import boite, label, bouton, vider
     app = Gtk.Application(application_id="fr.xiii.Gustave", flags=Gio.ApplicationFlags.NON_UNIQUE)
     def act(_a):
@@ -381,6 +388,7 @@ def fenetre(question=None, conversation=None):
         ch = agent.Chat("gustave", "GUSTAVE", API, "gustave", pret, message_etat); ch.set_hexpand(True)
         g = boite(True, 6, margin_top=12, margin_start=10, margin_end=10); g.set_size_request(260, -1)
         g.append(bouton("Nouvelle conversation", "plus", "fantome", rappel=lambda: ch.nouvelle()))
+        g.append(bouton("Compétences", "book-open", "fantome", rappel=lambda: S_.detacher(["xiii-parametres", "--page", "gustavesait"])))
         lst = boite(True, 2); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(lst); g.append(label("Historique", "petit", "attenue")); g.append(sc)
         def remplir():
             vider(lst)

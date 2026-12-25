@@ -181,7 +181,8 @@ def classe():
 def enfant():
     """Une demande, puis on s'arrête. Le dossier personnel devient le projet : « crée un dossier » le crée là."""
     sortie = os.fdopen(os.dup(1), "w", encoding="utf-8"); os.dup2(2, 1); G.DOSSIER; os.environ["HOME"] = VUE; q = json.loads(sys.stdin.readline())        # G a déjà ses chemins, dans MOI
-    from . import cerveau as C, outils_gustave as O
+    from . import cerveau as C, competences, outils_gustave as O
+    competences.INVITE = True
     def propre(t): return t.replace("ton dossier personnel", "le dossier du projet").replace("sur l'ordinateur", "dans le projet")
     refuses = []
     def franc(t): return t if not refuses or refuses[0] in t else "Je ne peux pas : %s." % refuses[0]        # « rien de prévu » serait faux : l'invité n'a pas accès à l'agenda

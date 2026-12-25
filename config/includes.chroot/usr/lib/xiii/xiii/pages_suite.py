@@ -141,6 +141,7 @@ class PagesSuite:
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
+        c.append(reglage("book-open", "Compétences", "Ce que GUSTAVE sait faire, et les vôtres à ajouter", clic=lambda: self.aller("gustavesait")))
         c.append(reglage("zap", "Grandes IA", "Claude et Gemini en renfort pour les questions difficiles, avec votre abonnement", clic=lambda: self.aller("gustaveia")))
         c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))
         c.append(reglage("list-checks", "Travaux", "Plusieurs demandes à la suite, avec leur avancement et leur bilan", clic=lambda: self.aller("gustavetravaux")))
@@ -164,6 +165,55 @@ class PagesSuite:
             if enc: pb.set_fraction(min(1, e["fait"] / e["total"])); pb.set_text("%.1f / %.1f Go" % (e["fait"] / 1073741824, e["total"] / 1073741824))
             return True
         maj(); GLib.timeout_add_seconds(2, maj)
+
+    def p_gustavesait(self, c, cle):
+        """Les compétences de GUSTAVE (GA1) : voir, allumer, ajouter, écrire, retirer."""
+        from . import competences as K
+        d = K.dossier(); L = K.toutes(); revenir = lambda: self.aller("gustavesait", False)
+        c.append(info("Une compétence est un savoir-faire écrit, que GUSTAVE ressort quand la demande s'y prête. Déposez un fichier .md, un dossier ou un .zip dans Documents › GUSTAVE › Compétences : il s'en sert dès la question suivante. "
+                      "Les skills de Claude marchent tels quels."))
+        z = boite(False, 8); z.append(bouton("Ouvrir le dossier", "folder", "pilule", rappel=lambda: S.detacher(["xdg-open", d]))); z.append(bouton("Écrire", "pencil", "fantome", rappel=lambda: self._competence(None))); c.append(z)
+        def ajouter(v):
+            def fini(r): self.toast("Ajoutée : %s" % ", ".join(x["titre"] for x in r[:4]) if isinstance(r, list) else str(r)); revenir()
+            if v.strip(): S.en_fond(K.ajouter, fini, v.strip())
+        e = Gtk.Entry(placeholder_text="https://github.com/…", width_chars=30); e.connect("activate", lambda w: ajouter(w.get_text()))
+        b = boite(False, 8); b.append(e); b.append(bouton("Ajouter", "download", "fantome", rappel=lambda: ajouter(e.get_text()))); c.append(reglage("cloud", "Depuis GitHub", "Un dépôt, un dossier ou un fichier SKILL.md", droite=b))
+        def ligne(x):
+            def basculer(v):
+                try: K.basculer(x["id"], v)
+                except ValueError as err: self.toast(str(err)); revenir()
+            return reglage("triangle-alert" if x["alerte"] else "book-open", x["titre"], "À relire avant de l'allumer : " + x["alerte"] if x["alerte"] else ("Toujours active. " if x["toujours"] else "") + x["description"], droite=interrupteur(x["actif"], basculer), clic=lambda: self._competence(x))
+        for t, o in (("Les vôtres", ("deposee", "apprise")), ("Livrées avec GUSTAVE", ("innee",)), ("Références pour le code, le design et les jeux", ("reference",))):
+            G_ = [x for x in L if x["origine"] in o]; c.append(groupe_titre("%s (%d)" % (t, len(G_)) if G_ else t))
+            if not G_: c.append(info("Vous n'en avez pas encore ajouté."))
+            elif o == ("deposee", "apprise"): [c.append(ligne(x)) for x in G_]
+            else:
+                x = Gtk.Expander(label="Tout voir"); v = boite(True, 6); x.set_child(v); c.append(x)
+                x.connect("notify::expanded", lambda w, _p, v=v, G_=G_: w.get_expanded() and not v.get_first_child() and [v.append(ligne(y)) for y in G_] and None)      # 175 lignes : dessinées seulement si on les demande
+
+    def _competence(self, x):
+        """Lire, modifier ou écrire une compétence."""
+        from . import competences as K
+        moi = not x or x["origine"] in ("deposee", "apprise"); w = Gtk.Window(title=x["titre"] if x else "Nouvelle compétence", default_width=640, default_height=560, transient_for=self.get_root() if hasattr(self, "get_root") else None, modal=True); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); w.set_child(v)
+        nom, mots_ = Gtk.Entry(placeholder_text="Nom"), Gtk.Entry(placeholder_text="Mots qui la réveillent, séparés par des virgules")
+        if not x: v.append(nom); v.append(mots_)
+        elif x["alerte"]: v.append(info("Attention : %s. Lisez-la en entier avant de l'allumer." % x["alerte"]))
+        tv = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, editable=moi, top_margin=8, bottom_margin=8, left_margin=8, right_margin=8); tv.update_property([Gtk.AccessibleProperty.LABEL], ["Texte de la compétence"])
+        tv.get_buffer().set_text((open(x["fichier"], encoding="utf-8", errors="replace").read() if moi else K.contenu(x)) if x else ""); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(tv); v.append(sc); b = boite(False, 8); v.append(b)
+        def faire(f, *a, **k):
+            try: f(*a, **k)
+            except (ValueError, OSError) as e: return self.toast(str(e))
+            w.close(); self.aller("gustavesait", False)
+        def texte(): t = tv.get_buffer(); return t.get_text(t.get_start_iter(), t.get_end_iter(), False)
+        def effacer():
+            from . import registre as J
+            from .outils_gustave import PAR_NOM
+            J.executer(PAR_NOM["mettre_a_la_corbeille"], {"cible": K.racine(x)}, "Mettre à la corbeille la compétence « %s »" % x["titre"])
+        if moi: b.append(bouton("Enregistrer", "check", "pilule", rappel=lambda: faire(K.ecrire, nom.get_text() or "Compétence", texte(), declencheurs=mots_.get_text() or nom.get_text(), i=x["id"] if x else None)))
+        if x and x["alerte"]: b.append(bouton("Je l'ai lue, l'allumer", None, "fantome", rappel=lambda: faire(lambda: (K.relue(x["id"]), K.basculer(x["id"], True)))))
+        elif x: b.append(bouton("Seulement quand elle sert" if x["toujours"] else "Toujours active", None, "fantome", rappel=lambda: faire(K.toujours, x["id"], not x["toujours"])))
+        if x and moi: b.append(bouton("Mettre à la corbeille", "trash-2", "fantome", rappel=lambda: faire(effacer)))
+        w.present()
 
     def p_gustaveia(self, c, cle):
         """Claude et Gemini avec l'abonnement de la personne (GC3 à GC6)."""

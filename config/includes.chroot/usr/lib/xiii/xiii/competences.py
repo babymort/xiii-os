@@ -13,6 +13,7 @@ from .francais import plat, mots, liste
 ORIGINES = {"innee": "Innée", "reference": "Référence", "deposee": "Déposée", "apprise": "Apprise"}
 MAXI_FICHIER, MAXI_ZIP, MAXI_NOMBRE = 400_000, 40 << 20, 600
 _verrou = threading.RLock(); _cache = {}
+INVITE = False                                                       # vrai dans le bac à sable d'un invité (invites.py) : les compétences de la personne ne le regardent pas
 
 def donnees(): return config.partage("competences")
 
@@ -169,7 +170,9 @@ def _signature(d):
     return tuple((f, os.stat(f).st_mtime_ns, os.stat(f).st_size) for f in _trouver(d) if os.path.exists(f))
 
 def _deposees():
-    d = dossier(); s = _signature(d)
+    d = dossier(False)
+    if INVITE or not os.path.isdir(d): return []                       # une question ne crée rien : le dossier naît avec la page, le service ou la première compétence
+    s = _signature(d)
     with _verrou:
         if _cache.get("s") == s: return _cache["L"]
         e = _etat(); relues = e.get("relues", {}); R, vus = [], set()

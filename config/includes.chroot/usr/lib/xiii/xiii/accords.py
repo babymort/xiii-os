@@ -27,13 +27,15 @@ def deposer(texte, source, cid=""):
     n = secrets.token_hex(6); os.makedirs(_f("accords"), mode=0o700, exist_ok=True)
     _ecrire(_f("accords", n + ".json"), {"n": n, "t": time.time(), "texte": texte[:4000], "source": source, "cid": cid, "pid": os.getpid()}); return n
 
+def _vivant(pid): return os.path.exists("/proc/%d" % pid) if os.path.isdir("/proc/self") else pid == os.getpid()        # hors de Linux, un seul programme pose les demandes
+
 def en_attente():
     """Les demandes sans réponse, la plus ancienne d'abord. Celles d'un programme disparu sont effacées."""
     R = []
     for x in sorted(os.listdir(_f("accords"))) if os.path.isdir(_f("accords")) else []:
         if not x.endswith(".json"): continue
         d = _lire(_f("accords", x))
-        if not d or time.time() - d["t"] > DUREE + 60 or not os.path.exists("/proc/%d" % d["pid"]): _oter(_f("accords", x)); _oter(_f("accords", x[:-5] + ".rep")); continue
+        if not d or time.time() - d["t"] > DUREE + 60 or not _vivant(d["pid"]): _oter(_f("accords", x)); _oter(_f("accords", x[:-5] + ".rep")); continue
         if not os.path.exists(_f("accords", d["n"] + ".rep")): R.append(d)
     return sorted(R, key=lambda d: d["t"])
 

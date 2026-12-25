@@ -288,15 +288,18 @@ class Majordome:
         def r(x): return re.match(r"(?:%s)" % x, p)
         def s(x): return re.search(r"\b(?:%s)\b" % x, p)
         dd_ = self.dossier_nomme
+        x = conduite.directe(texte, p0)
+        if x and not MEM.question(texte): self.note("discuter", sujet=""); return x
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
 
         if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:(?!//)\s*\S", p): return self.discuter(texte)
 
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
+        if conduite.SITUATIONS and self.fil() and len(p0.split()) > 5 and conduite.situation(texte, [1])[0] == "reproche": return self.discuter(texte)        # « t'as rien compris, je parle de… » : la suite de l'échange, pas une commande
         x = self.g_droits(p0.strip(" ?!."), texte.strip(" ?!."))
         if x: return x
-        x = self.g_competences(p0.strip(" ?!."), texte.strip())
+        x = self.dire_competences(p0.strip(" ?!."), texte.strip())
         if x: return x
         x = self.g_point(p, p0)
         if x: return x
@@ -630,7 +633,7 @@ class Majordome:
         if not s("combien de temps") and re.search(r"\bcombien (?:de |j'ai de |y a de |d')|\bcombien j'ai", p) and g and not self.fichier_dit(o) and not s("faire|dure|coute|poids|pese"): return self.g_compter(o)
         if g and re.match(r"(?:est-ce que )?j'ai (?:de la |des |du |encore des )", p) and q and not self.fichier_dit(o): return self.g_compter(o)
         if re.search(r"\b(?:quels?|quelles?|qu'est-ce qui|les|mes)\b.*\b(?:prennent|prend|occupent?) (?:le plus|beaucoup|trop|toute?) |\bles plus (?:gros|grosses|lourds?|lourdes?)\b", p) and s("place|espace|fichiers?|videos?|photos?|dossiers?") and not SUPPR_OUVRE.match(p):
-            L = sorted(F.fichiers(dd, g) if dd else F.fichiers(F.MAISON, g, True), key=os.path.getsize, reverse=True)[:5]; self.faire("chercher_fichiers", motif="*"); self.note("chercher", fichiers=L)
+            L = sorted(F.fichiers(dd, g) if dd else F.fichiers(F.travail() or F.MAISON, g, True), key=os.path.getsize, reverse=True)[:5]; self.faire("chercher_fichiers", motif="*"); self.note("chercher", fichiers=L)
             return self.dire("Les plus gros :\n" + "\n".join("- **%s** (%s), %s" % (os.path.basename(x), S.humain(os.path.getsize(x)), self.dans(os.path.dirname(x))) for x in L)) if L else self.dire("Il n'y a aucun fichier.")
         if (g or s("fichiers?|telechargements?")) and re.search(r"\b(?:plus (?:gros|lourd|grand|petit|recent|ancien|vieu?x|vieille|leger)\w*|derni(?:er|ere)s?)\b", p) and not (SUPPR_OUVRE.match(p)): return self.g_extreme(o)
         m = re.match(r"(?:j'ai besoin|j'aurais besoin) (?:de |du |d')(?:l'|la |un |une |le )?(.{3,40})$", p1)
@@ -648,7 +651,7 @@ class Majordome:
         if dd and re.search(r"\b(?:qu'est-ce qu|ce qu'il y a|ce que j'ai|il y a quoi|y a quoi|ya quoi|(?:y a|j'ai) (?:quelque chose|un truc|des trucs|des choses|rien)|quoi|contenu|liste|montre|affiche|regarde|j'ai quoi|que contient|contient)", p) and not s("fichier \\w+\\.\\w+"): return self.g_lister(o)
 
         if F.extensions(p) and not re.search(r"\w\.\w", p) and re.match(r"(?:c'est quoi|quels?|quelles?|j'ai quoi|il y a quoi|montre|liste|affiche)", p):
-            L = F.fichiers(dd, F.extensions(p)) if dd else F.fichiers(F.MAISON, F.extensions(p), True); self.faire("chercher_fichiers", motif="*" + next(iter(F.extensions(p)))); self.note("lister", fichiers=L)
+            L = F.fichiers(dd, F.extensions(p)) if dd else F.fichiers(F.travail() or F.MAISON, F.extensions(p), True); self.faire("chercher_fichiers", motif="*" + next(iter(F.extensions(p)))); self.note("lister", fichiers=L)
             return self.dire(("%s :\n" % pluriel(len(L), "fichier") + "\n".join("- **%s**, dans %s" % (os.path.basename(x), court(os.path.dirname(x))) for x in L[:12])) if L else "Tu n'as aucun fichier de ce type.")
 
         m = r(r"imprime[rz]?(?:[- ](?:moi|le|la|les))?\s*")
@@ -656,7 +659,7 @@ class Majordome:
             f, r_ = self.un(o[m.end():], "imprimer", "quoi"); return r_ if r_ else self.g_imprimer([f])
 
         # lire et répondre d'après un fichier
-        if re.fullmatch(r"(?:liste[rz]?|montre|affiche)(?:[- ]moi)? (?:tous )?(?:les|mes) (?:fichiers|dossiers)(?: et (?:les |mes )?(?:fichiers|dossiers))?\W*", p): return self.g_lister("dossier personnel")
+        if re.fullmatch(r"(?:liste[rz]?|montre|affiche)(?:[- ]moi)? (?:tous )?(?:les|mes) (?:fichiers|dossiers)(?: et (?:les |mes )?(?:fichiers|dossiers))?\W*", p): return self.g_lister("ici" if F.travail() else "dossier personnel")
         m = re.match(r"(?:lis|lire|lit|resume[rz]?|resumer|relis|parcours|analyse[rz]?|corrige[rz]?|traduis)\b(?:[- ](?:moi|le|la|les))?\s*(.*)", p)
         if m and p.startswith("analyse") and not s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau|ca") and not re.search(r"\w+\.\w{2,4}\b", p) and not self.fichier_dit(o): return self.discuter(o)       # « analyse le cinéma de genre » : un sujet, pas un fichier
         if m and (s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau") or re.search(r"\w+\.\w{2,4}\b", p) or re.match(r"\w+[- ](?:le|la)\b", p)): return self.g_lire(re.split(r"(?i)\s*(?:,|\bet\b)\s+(?:dis|donne|explique|r[ée]sume|fais|trouve|montre)|\s+pour (?:me |savoir)|\s+en (?:une|deux|trois|\d|quelques|fran|angl|bref)", o[m.start(1):])[0], demande=o)
@@ -727,18 +730,21 @@ class Majordome:
         from . import recherche as R, renfort
         x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
         if x is not None: self.note("discuter", sujet=""); return x
-        if R.utile(texte):
-            r = self.g_web(texte, seul=True)
+        H = self.fil(); nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
+        o_ = conduite.oeuvre(texte) if nom not in ("reproche", "suite") else ""; doute_ = nom == "insistance" and len(avant) < 160 and re.search(r"\b(?:qui|quand|combien|capitale|annee|quel(?:le)?s?|c'est quoi|ou (?:est|se))\b", plat(avant)) and not R.A_MOI.search(plat(avant)) and not re.search(r"\d\s*[-+*x/]\s*\d", avant)
+        if R.utile(texte) or R.mode() == "auto" and (o_ or doute_):          # l'actualité, une œuvre qu'il inventerait, un fait mis en doute : les pages décident, pas sa mémoire
+            r = self.g_web(avant if doute_ and not R.utile(texte) else texte, seul=True)
             if r is not None: return r
-        H = self.fil(); nom, consigne, taille = conduite.situation(texte, H)
+        if o_: self.note("discuter", sujet=""); return "Je ne connais pas assez « %s » pour t'en parler, et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_
         if self.d.danger: nom, consigne, taille = "danger", conduite.ENSUITE, 260
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte}]
-        o = {"max_tokens": 900 if long or bloc else taille or 320, "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
+        o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         r = self.modele(DISCUTER, H + q, temperature=.3, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
         if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
+        r = conduite.adoucir(nom, r)
         if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
@@ -761,15 +767,21 @@ class Majordome:
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""
         from . import competences as K
-        if nom in ("peine", "deuil", "joie", "toi", "bavardage") or re.match(r"\W*(?:corrige|traduis|traduction)", p): return ""
-        seule = K.trouver(self.dernier["competence"]) if nom in ("suite", "insistance", "reproche") and self.dernier.get("competence") else None
-        try: b, N = K.pour(texte, 1900, seule=getattr(self, "imposee", None) or seule)
+        from . import gustave as G
+        if nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage") or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p): return ""
+        imposee = getattr(self, "imposee", None); court_ = (G.lire_etat().get("actif") or "mini") in ("essai", "mini") and not imposee
+        if court_ and (conduite.ECRIT.match(p) or conduite.PRODUIRE.search(p)):          # le plus petit modèle recopierait la fiche : seulement celles de la personne, qu'elle a écrites pour ça
+            mien = next((x for x in K.choisir(texte, 2) if x["origine"] in ("deposee", "apprise")), None)
+            if not mien: return ""
+            imposee = mien
+        seule = K.trouver(self.dernier["competence"]) if (nom in ("suite", "insistance") or nom == "reproche" and len(texte.split()) < 6) and self.dernier.get("competence") else None
+        try: b, N = K.pour(texte, 1900, seule=imposee or seule)
         except (OSError, ValueError, KeyError): return ""
         self.dernier["competence"] = N[0] if N else ""
         if N: self.d.ecran.outil("Compétence : " + N[0])
         return b
 
-    def g_competences(self, p, texte):
+    def dire_competences(self, p, texte):
         """« Quelles sont tes compétences ? », « ajoute cette compétence : … », « retiens cette façon de faire », « utilise la compétence X pour … »."""
         if not re.search(r"\bcompetences?\b|\bskills?\b|\bfacon de faire\b|\bcette (?:methode|facon)\b|\bquand je te (?:dis|demande)\b", p): return None
         from . import competences as K
@@ -898,20 +910,20 @@ class Majordome:
             if all(len(x) == 1 for x in L): return [x[0] for x in L], None, True
         ext = F.extensions(p) if not re.search(r"\w\.\w", p) else set()
         if ext and not [x for x in mots(p) if "." + x not in ext and "." + x.rstrip("s") not in ext and not any(re.search(c[2], x) for c in F.CONNUS)]:
-            d = self.dossier_nomme(t); L = F.fichiers(d, ext) if d else F.fichiers(F.MAISON, ext, True); return L, d, bool(re.search(r"\b(?:mes|les|tous|toutes|des|ces)\b", p))
+            d = self.dossier_nomme(t); L = F.fichiers(d, ext) if d else F.fichiers(F.travail() or F.MAISON, ext, True); return L, d, bool(re.search(r"\b(?:mes|les|tous|toutes|des|ces)\b", p))
         if re.search(r"\b(?:derni(?:er|ere)|plus (?:gros|grosse|lourd|lourde|grand|grande|petit|petite|recent|recente|ancien|ancienne|vieux|vieille))\b", p):
             x = self.extreme(t); return ([x] if x else []), None, True
         if re.fullmatch(r"(?:l'|la |le )?(?:original|originale|ancien|ancienne|premiere? version)", p) and self.dernier.get("source"): return [x for x in self.dernier["source"] if os.path.exists(x)], None, True
         g = F.genre(p); m = re.search(r"\s(?:de|du|des|dans|sur|depuis)\s+((?:mes |mon |ma |le |la |les |du |dossier )*(?:%s|dossier .+))$" % "|".join(c[2] for c in F.CONNUS), p); d = F.dossier_dit(t[m.start(1):]) if m else None
         reste = t[:m.start()] if m else t; noms = [x for x in mots(reste) if not any(re.fullmatch(r, x) for _g, r in F.GENRES)]
         if not noms and g and re.search(r"\b(?:mes|les|tous|toutes|des|ces)\b|s\b", p):                # tout un genre
-            d = d or {"vidéo": F.connu("Vidéos"), "photo": F.connu("Images"), "son": F.connu("Musique")}.get(g)
-            L = F.fichiers(d, g) if d and os.path.isdir(d) else [x for x in F.fichiers(F.MAISON, g, True)]
+            d = d or (None if F.travail() else {"vidéo": F.connu("Vidéos"), "photo": F.connu("Images"), "son": F.connu("Musique")}.get(g))
+            L = F.fichiers(d, g) if d and os.path.isdir(d) else [x for x in F.fichiers(F.travail() or F.MAISON, g, True)]
             return L, d, True
         if not noms and d and re.search(r"\btout|\bfichiers\b|contenu", p): return F.fichiers(d), d, True
         if re.fullmatch(r"(?:le |mon )?(?:dossier )?(?:%s)" % "|".join(c[2] for c in F.CONNUS), p): return F.fichiers(F.dossier_dit(t)), F.dossier_dit(t), True
         if g and noms and not d and re.match(r"(?:mes|les|tous|toutes)\b", p) and not any(any(F._proche(x, n) for n in mots(os.path.basename(y))) for x in noms for y, _e in F.parcourir()): return self.cibles("mes " + {"vidéo": "vidéos", "photo": "photos", "son": "sons"}.get(g, g + "s"))
-        if g and not noms: d = d or {"vidéo": F.connu("Vidéos"), "photo": F.connu("Images"), "son": F.connu("Musique")}.get(g); return F.fichiers(d, g) if d else F.fichiers(F.MAISON, g, True), d, False        # « la photo » : laquelle ?
+        if g and not noms: d = d or (None if F.travail() else {"vidéo": F.connu("Vidéos"), "photo": F.connu("Images"), "son": F.connu("Musique")}.get(g)); return F.fichiers(d, g) if d else F.fichiers(F.travail() or F.MAISON, g, True), d, False        # « la photo » : laquelle ?
         L = F.trouver(reste, racine=d) if d and os.path.isdir(d) else F.trouver(reste)
         if re.search(r"\bdossier\b", p) and F.trouver(reste, True): L = F.trouver(reste, True)
         return L or F.trouver(reste, True), d, False
@@ -928,7 +940,7 @@ class Majordome:
     def note(self, geste, **k): self.dernier.update(k, geste=geste)
 
     def g_lister(self, dossier):
-        d = self.dossier_nomme(dossier) or F.dossier_dit(dossier) or (self.dernier.get("dossier") if not mots(dossier) else None)
+        d = self.dossier_nomme(dossier) or F.dossier_dit(dossier) or (self.dernier.get("dossier") or F.travail() if not mots(dossier) else None)
         if not d or not os.path.isdir(d): return self.dire("Je ne trouve pas le dossier « %s »." % nu(dossier))
         self.faire("lister_dossier", dossier=d); g = F.genre(re.sub(r"\b(?:images|photos|videos|musique|documents)\b", "", plat(dossier)))
         D = sorted((x for x in os.listdir(d) if not x.startswith(".") and os.path.isdir(os.path.join(d, x)) and not J.interdit(os.path.join(d, x))), key=plat); L = F.fichiers(d, g); self.note("lister", dossier=d, fichiers=L)
@@ -948,13 +960,13 @@ class Majordome:
         return self.dire("J'en ai trouvé %d :\n%s" % (len(L), "\n".join("- **%s**, dans %s" % (os.path.basename(x), court(os.path.dirname(x))) for x in L[:8])))
 
     def g_compter(self, t):
-        g = F.genre(t); d = self.dossier_nomme(t); L = F.fichiers(d, g) if d else F.fichiers(F.MAISON, g, True); self.faire("lister_dossier", dossier=d or "~"); self.note("compter", fichiers=L, dossier=d)
+        g = F.genre(t); d = self.dossier_nomme(t); L = F.fichiers(d, g) if d else F.fichiers(F.travail() or F.MAISON, g, True); self.faire("lister_dossier", dossier=d or "~"); self.note("compter", fichiers=L, dossier=d)
         return self.dire("%s %s." % (pluriel(len(L), g) if L else "Aucun fichier de ce type", "dans " + court(d) if d else "sur l'ordinateur"))
 
     def extreme(self, t):
         """Le plus gros, le dernier, le plus ancien… des fichiers dont parle le texte."""
         p = plat(t); d = self.dossier_nomme(t) or (F.connu("Téléchargements") if "telechargement" in p else None); g = F.genre(re.sub(r"\b(?:telechargements?|documents|images)\b", "", p)) or (F.genre(p) if not d else None)
-        L = F.fichiers(d, g) if d else F.fichiers(F.MAISON, g, True); temps = bool(re.search(r"recent|dernier|ancien|vieu|vieille", p)); inverse = bool(re.search(r"petit|leger|ancien|vieu|vieille", p))
+        L = F.fichiers(d, g) if d else F.fichiers(F.travail() or F.MAISON, g, True); temps = bool(re.search(r"recent|dernier|ancien|vieu|vieille", p)); inverse = bool(re.search(r"petit|leger|ancien|vieu|vieille", p))
         return sorted(L, key=os.path.getmtime if temps else os.path.getsize, reverse=not inverse)[0] if L else None
 
     def g_extreme(self, t):
@@ -981,13 +993,13 @@ class Majordome:
         if m: t = "%s dans %s" % (m.group(2), m.group(1))
         x = re.match(r"(?i)^(.+?)\s+(?:dans|sur)\s+(.+)$", t); L = coupe(x.group(1) if x else t)
         if plusieurs and len(L) > 1:
-            d = F.dossier_dit(x.group(2), F.MAISON) if x else F.MAISON; faits = [n for n in L if not (self.faire("creer_dossier", dossier=os.path.join(d, n)) or "Erreur").startswith("Erreur")]
+            d = F.dossier_dit(x.group(2), F.MAISON) if x else F.travail() or F.MAISON; faits = [n for n in L if not (self.faire("creer_dossier", dossier=os.path.join(d, n)) or "Erreur").startswith("Erreur")]
             self.note("creer_dossier", dossier=d, fichiers=[os.path.join(d, n) for n in faits]); return self.dire("C'est fait : dossiers %s créés %s." % (liste(["**%s**" % n for n in faits]), self.dans(d)) if faits else "D'accord, je n'ai rien fait.")
         if sous:
-            d = os.path.join(F.dossier_dit(x.group(2), F.MAISON) if x else F.MAISON, nu(x.group(1) if x else t)); S_ = coupe(sous.group(1)); faits = [n for n in S_ if not (self.faire("creer_dossier", dossier=os.path.join(d, n)) or "Erreur").startswith("Erreur")]
+            d = os.path.join(F.dossier_dit(x.group(2), F.MAISON) if x else F.travail() or F.MAISON, nu(x.group(1) if x else t)); S_ = coupe(sous.group(1)); faits = [n for n in S_ if not (self.faire("creer_dossier", dossier=os.path.join(d, n)) or "Erreur").startswith("Erreur")]
             self.note("creer_dossier", dossier=os.path.dirname(d), fichiers=[d]); return self.dire("C'est fait : dossier **%s** créé %s, avec %s." % (os.path.basename(d), self.dans(os.path.dirname(d)), liste(faits)) if faits else "D'accord, je n'ai rien fait.")
         m = re.search(r"(?i)^(.*?)\s+(?:dans|sur|sous|à l'intérieur de|a l'interieur de)\s+(.+)$", t); nom, ou = (m.group(1), m.group(2)) if m else (t, "")
-        d = F.dossier_dit(ou, F.MAISON) if ou else self.dernier.get("dossier") if self.dernier.get("geste") == "creer_dossier" else F.MAISON
+        d = F.dossier_dit(ou, F.MAISON) if ou else self.dernier.get("dossier") if self.dernier.get("geste") == "creer_dossier" else F.travail() or F.MAISON
         nom = re.sub(r"[/\0]", "-", nu(re.sub(r"(?i)^(?:qui s'appelle|nommé|appelé|intitulé)\s+", "", nom)))
         if not nom: return self.demande("Comment je l'appelle ?", "creer_dossier", "t")
         p = os.path.join(d, nom)
@@ -995,7 +1007,7 @@ class Majordome:
         r = self.faire("creer_dossier", dossier=p); self.note("creer_dossier", dossier=d, fichiers=[p]); return self.dire(self.suite(r, "C'est fait : dossier **%s** créé %s." % (nom, self.dans(d))))
 
     def g_ecrire(self, t, sorte="note"):
-        p = plat(t); d = F.connu("Bureau") if re.search(r"\b(?:sur (?:le |mon )?bureau)\b", p) else self.dossier_nomme(t) or F.connu("Documents")
+        p = plat(t); d = F.connu("Bureau") if re.search(r"\b(?:sur (?:le |mon )?bureau)\b", p) else self.dossier_nomme(t) or F.travail() or F.connu("Documents")
         t = re.sub(r"(?i)\s*\b(?:sur|dans)\s+(?:le |mon |mes )?(?:bureau|documents|dossier \w+)\b", "", " " + t).strip()
         m = re.search(r"(?i)\b(?:nommée?|appelée?|intitulée?|qui s'appelle)\s+[«\"]?([\w .'’-]+?)[»\"]?(?=\s+(?:avec|qui|contenant)\b|\s*:|$)", t); nom = m.group(1).strip() if m else ""
         if m: t = (t[:m.start()] + t[m.end():]).strip()
@@ -1074,7 +1086,7 @@ class Majordome:
     def doc_ecrire(self, texte, nom, ext, ou="", mot="", dossier=""):
         """Écrit le document au bon endroit (dossier nommé, projet ouvert, sinon Documents) sans jamais écraser."""
         from . import documents as D
-        n, _f = D.fiche_projet(); pr = os.path.expanduser("~/XIII/%s/03_Documents" % n) if n else ""; p = plat(ou); d = dossier or (F.connu("Bureau") if re.search(r"\bsur (?:le |mon )?bureau\b", p) else os.path.isdir(pr) and pr or F.connu("Documents"))
+        n, _f = D.fiche_projet(); pr = os.path.expanduser("~/XIII/%s/03_Documents" % n) if n else ""; p = plat(ou); d = dossier or (F.connu("Bureau") if re.search(r"\bsur (?:le |mon )?bureau\b", p) else F.travail() or os.path.isdir(pr) and pr or F.connu("Documents"))
         nom = re.sub(r"[/\0:*?\"<>|]+", " ", nu(nom)).strip(" .")[:70] or "Document"; f = os.path.join(d, nom + ext); k = 2
         while os.path.exists(f): f = os.path.join(d, "%s %d%s" % (nom, k, ext)); k += 1
         r = self.faire("creer_document", fichier=f, contenu=texte); ok = bool(r and r.startswith("Écrit")); self.note("document", fichiers=[f] if ok else [])

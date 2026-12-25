@@ -64,11 +64,33 @@ class Chat(Gtk.Box):
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); self.tv.add_controller(k); s.append(self.tv)
         b = boite(False, 6); b.append(bouton(None, "rotate-ccw", "plat", taille=14, tip="Nouvelle conversation", rappel=self.nouvelle))
         if modele == "gustave": self.b_mod = bouton("", None, "plat", "ag-modele", tip="Choisir le modèle", rappel=self.menu_modeles); b.append(self.b_mod); self.maj_modele()
+        self.b_lieu = None
+        if modele == "gustave" and self.USAGE == "chat": self.b_lieu = bouton("", None, "plat", "ag-modele", rappel=self.menu_lieu); b.append(self.b_lieu); self.maj_lieu()
         self.l_etat = label("", "petit", "attenue", hexpand=True, ellipsize=True); b.append(self.l_etat)
         from . import config, theme
         P = theme.palette(config.charger()); self.encre = P.get("sur_encre") or theme.sur_accent(P["accent"])     # flèche lisible sur le bouton plein
         self.b_env = bouton(None, "arrow-up", "pilule", taille=14, role=self.encre, tip="Envoyer (Entrée)", rappel=lambda: self.d.arret.arreter() if self.occupe else self.envoyer())
         b.append(self.b_env); s.append(b); self.append(s); self.nouvelle(); self.connect("map", lambda _w: GLib.idle_add(lambda: (self.tv.grab_focus(), False)[1]))
+
+    # --- dossier de travail ---
+    def maj_lieu(self):
+        if not self.b_lieu: return
+        d = self.d.dossier; x = boite(False, 5); x.append(ico("folder", 13)); x.append(label(os.path.basename(d) if d else "Tout l'ordinateur", "petit", ellipsize=True)); self.b_lieu.set_child(x); self.b_lieu.set_tooltip_text(d or "Travailler dans un dossier")
+
+    def menu_lieu(self):
+        """Choisir le dossier où cette conversation cherche, lit et range d'abord."""
+        if self.occupe: return
+        def poser(d): self.d.dossier = d; self.maj_lieu(); self.garder()
+        def choisi(dl, r):
+            from .distance import permis
+            try: d = os.path.realpath(dl.select_folder_finish(r).get_path() or "")
+            except GLib.Error: return
+            poser(d) if permis(d) else self.l_etat.set_text("Ce dossier ne peut pas être choisi")
+        def ouvrir(): Gtk.FileDialog(title="Travailler dans un dossier", accept_label="Choisir").select_folder(self.get_root(), None, choisi)
+        if not self.d.dossier: return ouvrir()
+        pop = Gtk.Popover(has_arrow=False, position=Gtk.PositionType.TOP); pop.set_parent(self.b_lieu); v = boite(True, 2)
+        v.append(bouton("Choisir un autre dossier", "folder", "plat", taille=13, rappel=lambda: (pop.popdown(), ouvrir()))); v.append(bouton("Revenir à tout l'ordinateur", "x", "plat", taille=13, rappel=lambda: (pop.popdown(), poser(""))))
+        pop.set_child(v); pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup()
 
     # --- modèle ---
     def maj_modele(self):
@@ -120,7 +142,7 @@ class Chat(Gtk.Box):
         """Rouvre une conversation de l'historique."""
         if self.occupe: return
         d = json.load(open(os.path.join(HISTO, cid + ".json"))); self.nouvelle(); self.id = self.id if cid.startswith("prog-") else cid        # le compte rendu d'une tâche programmée se continue dans une nouvelle conversation
-        self.d.messages = self.d.messages[:1] + [m for m in d["messages"] if m["role"] != "system"]
+        self.d.messages = self.d.messages[:1] + [m for m in d["messages"] if m["role"] != "system"]; self.d.dossier = d.get("dossier", ""); self.maj_lieu()
         for m in self.d.messages[1:]:
             if m["role"] == "user": self.bulle_moi(m["content"])
             elif m["role"] == "assistant" and m.get("content"): self.texte(m["content"])
@@ -130,7 +152,7 @@ class Chat(Gtk.Box):
         u = [m["content"] for m in self.d.messages if m["role"] == "user"]
         if not u or self.USAGE != "chat": return
         os.makedirs(HISTO, exist_ok=True)
-        config.ecrire_json(os.path.join(HISTO, self.id + ".json"), {"titre": u[0][:60], "messages": self.d.messages}, 0o600, ensure_ascii=False)
+        config.ecrire_json(os.path.join(HISTO, self.id + ".json"), dict({"titre": u[0][:60], "messages": self.d.messages}, **({"dossier": self.d.dossier} if self.d.dossier else {})), 0o600, ensure_ascii=False)
         if self.change: self.change()
 
     def nouvelle(self):

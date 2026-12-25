@@ -9,7 +9,7 @@
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
 from . import accords as A, config, ecoute, ecran, gustave as G, invites, liaison, ordis, pousser
 
-PAGES = "/usr/share/xiii/gustave-web"
+PAGES = config.partage("gustave-web")
 FICHIERS = {"/": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -69,6 +69,32 @@ def dossiers():
     for d in ("/media/" + os.path.basename(m), "/run/media/" + os.path.basename(m)): voir(d, 2)
     return [x.replace(m, "~", 1) if x.startswith(m + "/") else x for x in R[:400]]
 
+def racines():
+    """Par où commencer : dossier personnel, dossiers connus, disques et clés."""
+    from .francais import CONNUS, connu
+    m = os.path.expanduser("~"); R = [("Dossier personnel", m)] + [(n, connu(n)) for n, _c, _r in CONNUS]
+    if sys.platform == "win32": R += [("Disque %s:" % x, x + ":/") for x in "CDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.isdir(x + ":/")]
+    else: R += [(e.name, e.path) for d in ("/media/" + os.path.basename(m), "/run/media/" + os.path.basename(m), "/mnt", "/Volumes") if os.path.isdir(d) for e in sorted(os.scandir(d), key=lambda e: e.name) if e.is_dir() and (d != "/mnt" or os.path.ismount(e.path))]
+    vus = set(); return [{"nom": n, "chemin": p} for n, p in R if p and os.path.isdir(p) and not (p in vus or vus.add(p))]
+
+def permis(p):
+    """Un dossier qu'on peut montrer et choisir : pas les coins cachés, ni ceux des mots de passe, ni ceux interdits à GUSTAVE."""
+    from . import registre as J
+    from .outils_gustave import SECRET
+    return os.path.isdir(p) and not SECRET.search(p.replace("\\", "/") + "/") and "/." not in p.replace("\\", "/") and not J.interdit(p) and p not in ("/", "/proc", "/sys", "/dev")
+
+def regarder(d):
+    """Les sous-dossiers d'un dossier, pour en choisir un."""
+    p = os.path.realpath(os.path.expanduser(d))
+    if not permis(p): raise ValueError("Ce dossier ne peut pas être ouvert ici")
+    try: E = [e for e in os.scandir(p) if not e.name.startswith((".", "$"))]
+    except OSError: raise ValueError("Windows refuse l'accès à ce dossier" if sys.platform == "win32" else "Ce dossier est protégé")
+    def est(e):
+        try: return e.is_dir()
+        except OSError: return False
+    S = sorted((e.name for e in E if est(e)), key=str.lower); h = os.path.dirname(p)
+    return {"chemin": p, "nom": os.path.basename(p) or p, "parent": h if h != p and permis(h) else "", "dossiers": S[:300], "fichiers": sum(not est(e) for e in E)}
+
 def nettoyer_nom(n): return re.sub(r"[^\w .'()-]", "", str(n)).strip()[:40] or "Appareil"
 
 def utiliser_code(code):
@@ -127,16 +153,22 @@ class Fil:
 
     def penser(self, texte): self.d.demander(texte)
 
+    def travailler(self, d):
+        """Le dossier où cette conversation travaille. Vide : tout l'ordinateur."""
+        p = os.path.realpath(os.path.expanduser(d)) if d else ""
+        if p and not permis(p): raise ValueError("Ce dossier ne peut pas être choisi")
+        self.d.dossier = p; self.garder()
+
     def relire(self):
         """La même conversation a pu continuer dans la fenêtre du PC."""
         try: t = os.stat(self.fichier).st_mtime_ns
         except OSError: return
-        if t != self.lu and not self.occupe: self.lu = t; self.d.messages = self.d.messages[:1] + [m for m in _lire(self.fichier, {}).get("messages", []) if m["role"] != "system"]
+        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
 
     def garder(self):
         u = next((m["content"] for m in self.d.messages if m["role"] == "user"), None)
         if not u: return
-        os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, {"titre": u[:60].split("\n")[0], "messages": self.d.messages}, 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
+        os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": u[:60].split("\n")[0], "messages": self.d.messages}, **({"dossier": self.d.dossier} if self.d.dossier else {})), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
 
     def dire(self, t, **k):
         with self.c: self.brouillon = None; self.E.append(dict(k, t=t)); self.c.notify_all()
@@ -254,6 +286,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import cerveau as C
             if u.path == "/api/conversations": return self.rendre(200, {"liste": invites.conversations(a)})
             I = a["invite"]; return self.rendre(200, {"pc": I["projet"], "appareil": a["nom"], "invite": {"qui": I["qui"], "projet": I["projet"], "role": I["role"], "fin": I["fin"]}, "pret": C.moteur()[1] != "gustave" or G.pret(), "message": "GUSTAVE se prépare", "arret": False, "accords": [], "modele": "", "voix": ecoute.possible()})
+        if u.path == "/api/dossiers":
+            try: return self.rendre(200, regarder(q["d"]) if q.get("d") else {"racines": racines()})
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+        if u.path in ("/api/competences", "/api/competence"): return self.competences(u.path, q)
         if u.path == "/api/ecran": return self.ecran(q)
         if u.path == "/api/ecrans":
             try: ecran.permis(); return self.rendre(200, {"mode": ecran.mode(), "sorties": ecran.sorties()})
@@ -272,7 +308,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         f = (invites.fil(a, q["id"]) if a.get("genre") == "invite" else fil(q["id"])) if CID.fullmatch(q.get("id", "")) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/conversation":
-            f.relire(); return self.rendre(200, {"id": f.id, "occupe": f.occupe, "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
+            f.relire(); return self.rendre(200, {"id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
@@ -286,6 +322,34 @@ class Porte(http.server.BaseHTTPRequestHandler):
         except ecran.Pas as e: return self.rendre(503, {"erreur": str(e)})
         except ValueError: return self.rendre(400)
         self.rendre(200, r[0], "image/jpeg", X_Vue=r[1]) if r else self.rendre(204, b"")
+
+    def competences(self, u, q):
+        """Ce que GUSTAVE sait faire : la liste, ou le texte d'une compétence."""
+        from . import competences as K
+        if u == "/api/competences": return self.rendre(200, {"dossier": K.dossier(), "liste": [dict({k: x[k] for k in ("id", "titre", "description", "origine", "actif", "toujours", "alerte", "version", "auteur", "licence", "declencheurs")}, a_moi=x["origine"] in ("deposee", "apprise")) for x in K.toutes()]})
+        x = next((x for x in K.toutes() if x["id"] == q.get("c")), None)
+        if not x: return self.rendre(404, {"erreur": "Compétence introuvable"})
+        moi = x["origine"] in ("deposee", "apprise"); return self.rendre(200, {"titre": x["titre"], "texte": open(x["fichier"], encoding="utf-8", errors="replace").read() if moi else K.contenu(x), "annexes": K.annexes(x), "a_moi": moi, "alerte": x["alerte"]})
+
+    def competence(self, c):
+        from . import cerveau as C, competences as K, registre as J
+        from .outils_gustave import PAR_NOM
+        i, f = str(c.get("c") or ""), c.get("faire")
+        try:
+            if f in ("allumer", "eteindre"): K.basculer(i, f == "allumer")
+            elif f in ("toujours", "parfois"): K.toujours(i, f == "toujours")
+            elif f == "relue": K.relue(i); K.basculer(i, True)
+            elif f == "ecrire": i = K.ecrire(str(c.get("nom") or "Compétence")[:80], str(c.get("texte") or ""), str(c.get("description") or "")[:400], str(c.get("declencheurs") or "")[:300], i=i or None)
+            elif f == "ajouter": R = K.ajouter(str(c.get("source") or "")); A.noter(self.nom_appareil, "Compétence ajoutée", ", ".join(x["titre"] for x in R[:5])); return self.rendre(200, {"ajoutees": [x["titre"] for x in R], "alertes": sum(bool(x["alerte"]) for x in R)})
+            elif f == "effacer":
+                x = next((x for x in K.toutes() if x["id"] == i), None); p = x and K.racine(x)
+                if not p: raise ValueError("Une compétence livrée avec GUSTAVE s'éteint, elle ne s'efface pas")
+                r = J.executer(PAR_NOM["mettre_a_la_corbeille"], {"cible": p}, "Mettre à la corbeille la compétence « %s »" % x["titre"])[0] or ""
+                if r.startswith(("Erreur", "Échec")): raise ValueError(r.split(" : ", 1)[-1])
+            elif f == "ouvrir": S_ = __import__("xiii.systeme", fromlist=["detacher"]); S_.detacher(["xdg-open", K.dossier()])
+            else: raise ValueError("Demande inconnue")
+        except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
+        self.rendre(200, {"c": i})
 
     @staticmethod
     def compte():
@@ -381,6 +445,12 @@ class Porte(http.server.BaseHTTPRequestHandler):
             A.noter(self.nom_appareil, "Accord donné" if c.get("ok") is True else "Accord refusé", (A._lire(A._f("accords", c["n"] + ".json")) or {}).get("texte", "").split("\n")[0]); return self.rendre(200)
         if u.path in ("/api/travaux", "/api/reveil", "/api/avis"): return self.confier(u.path, a, c)
         cid = str(c.get("id") or "")
+        if u.path == "/api/competence": return self.competence(c)
+        if u.path == "/api/dossiers":
+            f = fil(cid) if CID.fullmatch(cid) else None
+            if not f or f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
+            try: f.travailler(str(c.get("dossier") or "")); return self.rendre(200, {"dossier": f.d.dossier})
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
         if u.path == "/api/main":
             try: ecran.permis("main"); ecran.prevenir(self.nom_appareil, "main"); ecran.agir(c.get("g") if isinstance(c.get("g"), list) else [], str(c.get("s") or "")); return self.rendre(200)
             except ecran.Pas as e: return self.rendre(503, {"erreur": str(e)})
@@ -474,6 +544,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
             if f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond déjà ici"})
             if sum(x.occupe and not x.attend for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
+            if not invite and not cid and c.get("dossier"):
+                try: f.travailler(str(c["dossier"]))
+                except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})
 

@@ -8,8 +8,9 @@ from . import systeme as S, francais as F, registre as J
 MAISON = os.path.expanduser("~")
 
 def chemin(p):
-    p = os.path.expanduser((p or "~").strip())
-    return p if os.path.isabs(p) else os.path.join(MAISON, p)
+    p = os.path.expanduser((p or F.travail() or "~").strip()); d = F.travail()
+    if os.path.isabs(p): return p
+    return os.path.join(d if d and (os.path.exists(os.path.join(d, p)) or not os.path.exists(os.path.join(MAISON, re.split(r"[/\\]", p)[0]))) else MAISON, p)
 
 def existant(p, dossier=False):
     """Le même, mais un nom approximatif suffit : « brouillon.txt » se trouve sur le Bureau, « telechargements » dans Téléchargements."""

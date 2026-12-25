@@ -25,7 +25,7 @@ def schemas(outils):
 
 def systeme():
     """Consignes fixes : aucune date ni donnée changeante ici, sinon le modèle doit tout relire à chaque question."""
-    return ("Tu es GUSTAVE, l'assistant d'OS XIII (Linux). Tu parles en français à la personne devant l'écran, en la tutoyant, et tu agis sur son ordinateur.\n"
+    return ("Tu es GUSTAVE, l'assistant %s. Tu parles en français à la personne devant l'écran, en la tutoyant, et tu agis sur son ordinateur.\n"
             "- Va droit au but : fais ce qui est demandé avec tes outils, puis donne le résultat en une ou deux phrases. Pas d'introduction, pas de liste de propositions.\n"
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
@@ -33,7 +33,7 @@ def systeme():
             "- Tu es aussi un bon technicien de tournage (cadre, lumière, son, montage). À une question de culture ou de conseil, réponds avec tes connaissances, concrètement.\n"
             "- Pour un travail de métier (écrire, chiffrer, filmer, coder, vendre, concevoir…), l'outil competence donne une méthode sûre ; une est parfois déjà jointe à la question.\n"
             "Les règles de rapidité ci-dessus valent quand tu agis sur l'ordinateur. Le reste est une conversation.\n%s\n"
-            "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % (conduite.CHARTE, MAISON))
+            "Dossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % ("de cet ordinateur (Windows)" if sys.platform == "win32" else "d'OS XIII (Linux)", conduite.CHARTE, MAISON))
 
 def date_du_jour():
     d = datetime.datetime.now(); J = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -118,7 +118,8 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
             for ch in d.get("choices") or []:
                 de = ch.get("delta") or {}
                 if de.get("content"):
-                    texte += de["content"]
+                    texte += de["content"]; n = len(texte)
+                    if modele == "gustave" and n > 300 and n // 60 > (n - len(de["content"])) // 60 and boucle(texte): return {"role": "assistant", "content": nettoyer(boucle(texte)), "timings": infos}
                     if flux: flux(nettoyer(texte))
                 for a in de.get("tool_calls") or []:
                     x = appels.setdefault(a.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}); f = a.get("function") or {}
@@ -146,6 +147,18 @@ def pour_moteur(messages, ctx=8192):
 
 OUI = re.compile(r"\W*(oui|ok|okay|d'accord|vas[- ]y|go|fais[- ]le|c'est bon|exact|parfait|yes|bien s[uû]r|allez)\b", re.I)
 
+def boucle(texte):
+    """Un petit modèle peut se mettre à répéter les mêmes lignes sans fin. Rend le texte coupé avant la répétition, ou « »."""
+    if texte.count("```") % 2: return ""                             # dans un programme, des lignes identiques sont normales
+    L = [x.strip() for x in re.split(r"\n+|(?<=[.!?]) ", texte)]; vus = {}
+    for i, x in enumerate(L[:-1]):
+        if len(x) > 11 and not x.startswith("|"): vus.setdefault(x.lower(), []).append(i)
+    k = min((v[1] for v in vus.values() if len(v) > 2), default=0)
+    if not k: return ""
+    p = 0
+    for x in L[:k]: p = texte.index(x, p) + len(x)
+    return texte[:p].rstrip()
+
 def tourne_en_rond(texte, messages):
     """Vrai si le modèle redit ce qu'il a déjà dit, ou repose une question après un simple « oui »."""
     i = max((k for k, m in enumerate(messages) if m["role"] == "user"), default=0)
@@ -171,7 +184,7 @@ class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
-        self.arret = Arret(); self.toujours = False; self.precedente = None; self.lot = self.origine = ""; self.vider()
+        self.arret = Arret(); self.toujours = False; self.dossier = ""; self.precedente = None; self.lot = self.origine = ""; self.vider()
 
     def vider(self):
         from . import majordome, codeur
@@ -179,7 +192,7 @@ class Dialogue:
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = self.danger = False; self.renfort = ""; self.renfort_non = 0
 
     def demander(self, texte, contexte=""):
-        self.messages[0]["content"] = self.consignes(); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
+        self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             from . import souvenirs
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
@@ -229,6 +242,7 @@ class Dialogue:
         try: b, N = K.pour(texte, 14000 if ctx > 20000 else 5200 if ctx > 9000 else 2400); a = K.annonce() if sum(m["role"] == "user" for m in self.messages) == 1 else ""
         except (OSError, ValueError, KeyError) as e: return print("compétences :", e, file=sys.stderr)
         if self.danger: b = "[%s]" % conduite.ENSUITE; N = []
+        if F.travail() and not any(self.dossier in (m.get("jour") or "") for m in self.messages): self.messages[-1]["jour"] = (self.messages[-1].get("jour", "") + "\nDossier de travail choisi : %s. Un nom de fichier sans chemin s'y trouve ; ce qui est créé va là." % self.dossier).strip()
         if a: self.messages[-1]["jour"] = (self.messages[-1].get("jour", "") + "\n" + a).strip()
         if b: self.messages[-1]["savoir"] = b
         if N: self.ecran.outil("Compétence : " + F.liste(N))

@@ -1,9 +1,14 @@
 # OS XIII — comprendre le français courant sans modèle : dates, dossiers, fichiers nommés à peu près. Sert à GUSTAVE.
 # Application développée par Matthieu Lamotte.
-import os, re, datetime, difflib, functools, unicodedata
+import os, re, datetime, difflib, functools, threading, unicodedata
 from gi.repository import GLib
 
 MAISON = os.path.expanduser("~")
+_ici = threading.local()                                               # le dossier de travail de la conversation en cours : chacune tourne dans son fil
+def travail(d=False):
+    """Le dossier où la conversation travaille (« Travailler dans un dossier »), ou None. travail(chemin) le choisit pour ce fil."""
+    if d is not False: _ici.d = d if d and os.path.isdir(d) else None
+    return getattr(_ici, "d", None)
 
 def plat(t):
     """Sans accents ni majuscules, de la même longueur : une position trouvée ici vaut dans le texte d'origine."""
@@ -116,6 +121,9 @@ def _proche(a, b): return a == b or not re.search(r"\d", a + b) and ((len(a) > 3
 def trouver(texte, dossiers=False, racine=None):
     """Fichiers (ou dossiers) dont le nom ressemble à ce qui est dit, les plus ressemblants d'abord : « le contrat avec léa » → « contrat Lea.pdf »."""
     t = texte.strip(" «»\"'`.,;:!?"); direct = os.path.expanduser(t)
+    if racine is None and travail():                                   # d'abord là où l'on travaille, ailleurs seulement si rien n'y ressemble
+        L = trouver(texte, dossiers, travail())
+        if L: return L
     for p in (direct if os.path.isabs(direct) else os.path.join(racine or MAISON, direct),):
         if t and os.path.exists(p) and os.path.isdir(p) == dossiers:
             from .registre import interdit
@@ -139,6 +147,7 @@ def dossier_dit(texte, defaut=None):
     p = plat(texte)
     for n, _c, r in CONNUS:
         if re.search(r"\b(?:%s)\b" % r, p): return connu(n)
+    if travail() and re.search(r"\b(?:ici|ce dossier|dossier de travail|dossier courant|dossier choisi)\b", p) or travail() and p.strip(" .!?") in ("", "dossier", "le dossier", "les fichiers", "mes fichiers", "fichiers"): return travail()
     if re.search(r"\b(dossier personnel|mon pc|mon ordi\w*|partout|home)\b", p): return MAISON
     L = trouver(texte, True); return L[0] if L else defaut
 

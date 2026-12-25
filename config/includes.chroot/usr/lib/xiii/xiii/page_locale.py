@@ -1,0 +1,83 @@
+# OS XIII — la page de GUSTAVE sur son propre ordinateur (GS4) : la fenêtre de l'application Windows, et de tout PC sans le bureau d'OS XIII.
+# La même page que le téléphone (distance.py), servie sur 127.0.0.1 seulement. Pas de code d'association : un laissez-passer à usage unique, donné par le
+# programme qui ouvre la fenêtre, pose un biscuit propre à ce navigateur. Un site ouvert ailleurs ne peut ni le lire ni envoyer une demande (Host et Origin vérifiés).
+#   ouvrir() → serveur      adresse(port) → l'adresse à ouvrir une fois      fenetre(port) : ouvre la page comme une application, depuis n'importe quel programme de ce compte
+# Application développée par Matthieu Lamotte.
+import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.parse
+from . import config, distance as D, gustave as G
+
+BISCUIT = "gustave-ici"; PORT = 8016
+_servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
+def _f(): return os.path.join(G.DOSSIER, "page-locale")
+def _secret():
+    """Ce que doit contenir le biscuit. Gardé d'une session à l'autre : une fenêtre restée ouverte continue de marcher après un redémarrage de GUSTAVE."""
+    try: s = open(_f(), encoding="utf-8").read().strip()
+    except OSError: s = ""
+    if len(s) < 40:
+        s = secrets.token_urlsafe(40); os.makedirs(G.DOSSIER, exist_ok=True)
+        with open(os.open(_f(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f: f.write(s)
+    return s
+
+class Porte(D.Porte):
+    def entree(self, ecrit=False):
+        self.close_connection = True; h = self.headers.get("Host", ""); ok = h == "127.0.0.1:%d" % self.server.server_port and (not ecrit or self.headers.get("Origin") == "http://" + h)
+        if not ok: self.rendre(403, {"erreur": "Refusé"})
+        return ok
+
+    def lie(self, ferme=False):
+        m = re.search(r"(?:^|;\s*)%s=([\w-]+)" % BISCUIT, self.headers.get("Cookie", ""))
+        if not m or not hmac.compare_digest(m.group(1), _secret()): self.rendre(401, {"erreur": "Ouvre GUSTAVE depuis son icône", "ici": True}); return None
+        self.nom_appareil = "Ce PC"; return {"id": "ici", "nom": "Ce PC", "genre": "ici"}
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        if u.path != "/entrer": return super().do_GET()
+        if not self.entree(): return
+        if not valable(dict(urllib.parse.parse_qsl(u.query)).get("p", "")): return self.rendre(403, {"erreur": "Ce lien a déjà servi. Ouvre GUSTAVE depuis son icône."})
+        self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
+
+    def porte(self, u, c): self.rendre(404)                            # ni code d'ouverture ni association : c'est la session de l'ordinateur qui protège
+
+class Serveur(D.Serveur):
+    allow_reuse_address = sys.platform != "win32"                      # sous Windows, cette option laisserait un autre programme prendre le même port
+
+def ouvrir(port=PORT):
+    for p in (port, 0):
+        try: s = Serveur(("127.0.0.1", p), Porte); break
+        except OSError: s = None
+    if not s: return None
+    threading.Thread(target=s.serve_forever, daemon=True).start(); config.ecrire_json(os.path.join(G.DOSSIER, "page-locale.json"), {"port": s.server_port, "pid": os.getpid()}, 0o600); return s
+
+def _signe(t): return hmac.new(_secret().encode(), t.encode(), hashlib.sha256).hexdigest()
+def valable(p):
+    """Un laissez-passer signé avec le secret de ce compte, de moins d'une minute, jamais employé."""
+    t, _s, h = p.rpartition("."); fin = t.partition("-")[0]; n = time.time()
+    for k in [k for k, f in _servis.items() if f < n]: del _servis[k]
+    if not fin.isdigit() or not hmac.compare_digest(h, _signe(t)) or not n < int(fin) < n + 90 or p in _servis: return False
+    _servis[p] = int(fin); return True
+
+def adresse(port):
+    t = "%d-%s" % (time.time() + 60, secrets.token_hex(16)); return "http://127.0.0.1:%d/entrer?p=%s.%s" % (port, t, _signe(t))
+
+def port_ouvert():
+    """Le port de la page si GUSTAVE la sert en ce moment, sinon 0."""
+    try:
+        p = json.load(open(os.path.join(G.DOSSIER, "page-locale.json"), encoding="utf-8"))["port"]; c = http.client.HTTPConnection("127.0.0.1", p, timeout=3); c.request("GET", "/api/etat"); r = c.getresponse(); return p if r.status == 401 and b'"ici"' in r.read() else 0
+    except (OSError, ValueError, KeyError, http.client.HTTPException): return 0
+
+def navigateurs():
+    """Ceux qui savent ouvrir une page en fenêtre d'application, sans onglets ni barre d'adresse."""
+    if sys.platform == "win32":
+        L = [os.path.join(os.environ.get(b, ""), *c.split("/")) for c in ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe", "BraveSoftware/Brave-Browser/Application/brave.exe") for b in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA") if os.environ.get(b)]
+        return [x for x in L if os.path.isfile(x)]
+    if sys.platform == "darwin": return [x for x in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge") if os.path.isfile(x)]
+    return [x for x in map(shutil.which, ("chromium", "google-chrome", "microsoft-edge", "brave-browser")) if x]
+
+def fenetre(port):
+    """Ouvre la page dans une fenêtre à elle ; à défaut, dans le navigateur habituel."""
+    a = adresse(port)
+    for x in navigateurs():
+        try: subprocess.Popen([x, "--app=" + a, "--window-size=1100,780"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
+        except OSError: pass
+    import webbrowser
+    return webbrowser.open(a)
