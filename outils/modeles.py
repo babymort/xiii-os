@@ -42,22 +42,40 @@ granite-3b|Granite 4.1 3B|IBM|ibm-granite/granite-4.1-3b-GGUF|discuter|Petit et 
 qwen-vl-2b|Qwen 3 VL 2B|Alibaba|unsloth/Qwen3-VL-2B-Instruct-GGUF|voir|Décrit une image et lit du texte, sur presque tous les PC.
 qwen-vl-4b|Qwen 3 VL 4B|Alibaba|unsloth/Qwen3-VL-4B-Instruct-GGUF|voir|Voit bien les captures d'écran et les documents.
 qwen-vl-8b|Qwen 3 VL 8B|Alibaba|unsloth/Qwen3-VL-8B-Instruct-GGUF|voir|Le plus précis des trois pour lire une image.
+muse15-30b|Muse Glimmer 1.5 30B|Meta|unsloth/Muse-Glimmer-1.5-30B-GGUF|reflechir code|Sorti le 18 décembre 2026. Très fort en code sur une carte de 24 Go.
+qwen4-35b|Qwen 4 35B A3B|Alibaba|unsloth/Qwen4-35B-A3B-GGUF|discuter ecrire reflechir code voir|Sorti en décembre 2026. Un grand modèle qui reste rapide. 48 Go de mémoire.
+gpt-oss-120b|GPT-OSS 120B|OpenAI|ggml-org/gpt-oss-120b-GGUF|reflechir code|Raisonnement solide. Pour une station de travail de 80 Go.
+qwen-122b|Qwen 3.5 122B A10B|Alibaba|unsloth/Qwen3.5-122B-A10B-GGUF|ecrire reflechir code voir|Très polyvalent. Pour une station de travail de 96 Go.
+glm-flash-5|GLM 5.3 Flash, compact|Z.ai|unsloth/GLM-5.3-Flash-GGUF|reflechir code|Fait pour les longs travaux de code. 128 Go de mémoire conseillés.|UD-Q2_K_XL
+glm-flash-5g|GLM 5.3 Flash|Z.ai|unsloth/GLM-5.3-Flash-GGUF|reflechir code|Le même, plus précis. 256 Go de mémoire conseillés.|UD-Q4_K_XL
+deepseek-4|DeepSeek V4.1 Flash, compact|DeepSeek|unsloth/DeepSeek-V4.1-Flash-1214-GGUF|reflechir code|Parmi les plus forts modèles libres. 384 Go de mémoire conseillés.|UD-Q2_K_XL
+deepseek-4g|DeepSeek V4.1 Flash|DeepSeek|unsloth/DeepSeek-V4.1-Flash-1214-GGUF|reflechir code|Le plus puissant du catalogue. Un serveur de 768 Go, ou beaucoup de patience.|UD-Q4_K_XL
 """.strip().split("\n")
 LIBRES = ("apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "gemma", "llama3.2", "cc-by-sa-4.0")
 def lire(u): return json.load(urllib.request.urlopen(urllib.request.Request("https://huggingface.co" + u, headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=60))
 QUANT = ["Q4_K_M", "UD-Q4_K_M", "Q4_K_XL", "UD-Q4_K_XL", "MXFP4", "UD-IQ4_XS", "Q4_K_S", "IQ4_XS", "Q4_0", "Q4"]
+PARTIE = re.compile(r"-\d{5}-of-\d{5}\.gguf$", re.I)
+def suite(A, voulu=""):
+    """Les fichiers d'un très grand modèle, dans l'ordre : le premier de la meilleure version en 4 bits, ou de celle demandée."""
+    C = {}
+    for a in A:
+        if PARTIE.search(a["path"]) and not re.search(r"mmproj|imatrix|mtp|draft|dflash|dspark|eagle", a["path"], re.I): C.setdefault(PARTIE.sub("", a["path"]), []).append(a)
+    for q in [voulu] if voulu else QUANT:
+        for n in sorted(C):
+            if re.search(r"(?:^|[-._/])%s$" % re.escape(q), n, re.I): return sorted(C[n], key=lambda a: a["path"])
+    return []
 def fichier(A):
-    G = [a for a in A if a["path"].lower().endswith(".gguf") and a["size"] > 2e8 and not re.search(r"mmproj|imatrix|-of-|/mtp|mtp-|draft|dflash|assistant", a["path"], re.I)]
+    G = [a for a in A if a["path"].lower().endswith(".gguf") and a["size"] > 2e8 and not re.search(r"mmproj|imatrix|-of-|/mtp|mtp-|draft|dflash|assistant|eagle", a["path"], re.I)]
     for q in QUANT:
         X = [a for a in G if re.search(r"(?:^|[-._/])%s\.gguf$" % re.escape(q), a["path"], re.I)]
         if X: return min(X, key=lambda a: a["path"].count("/"))
 def main():
     R, manque = [], []
     for l in L:
-        cle, nom, auteur, depot, metiers, dit = l.split("|"); metiers = metiers.split()
+        cle, nom, auteur, depot, metiers, dit, voulu = (l + "|").split("|")[:7]; metiers = metiers.split()
         try:
             d = lire("/api/models/" + depot); A = lire("/api/models/%s/tree/main?recursive=true" % depot); lic = next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), "")
-            a = fichier(A); v = None
+            a = None if voulu else fichier(A); v = None; S = [] if a else suite(A, voulu); a = a or (S[0] if S else None)
             if not a: manque.append("%s : aucun fichier 4 bits (%s)" % (cle, ", ".join(x["path"] for x in A if x["path"].endswith(".gguf"))[:200])); continue
             if lic not in LIBRES: manque.append("%s : licence « %s »" % (cle, lic)); continue
             if "voir" in metiers:
@@ -66,7 +84,8 @@ def main():
             if not metiers: manque.append(cle + " : pas de fichier de vision"); continue
             x = {"cle": cle, "nom": nom, "auteur": auteur, "depot": depot, "fichier": a["path"], "octets": a["size"], "sha256": (a.get("lfs") or {}).get("oid", ""), "licence": lic, "metiers": metiers, "dit": dit, "version": d.get("sha", "")}
             if v: x["vision"] = {"fichier": v["path"], "octets": v["size"], "sha256": (v.get("lfs") or {}).get("oid", "")}
-            R.append(x); print("%-15s %-55s %6.2f Go  %s%s" % (cle, a["path"], a["size"] / 1e9, lic, "  + " + v["path"] if v else ""), flush=True)
+            if S[1:]: x["suite"] = [{"fichier": y["path"], "octets": y["size"], "sha256": (y.get("lfs") or {}).get("oid", "")} for y in S[1:]]
+            R.append(x); print("%-15s %-55s %6.2f Go  %s%s" % (cle, a["path"], (sum(y["size"] for y in S) or a["size"]) / 1e9, lic, "  + " + v["path"] if v else ""), flush=True)
         except Exception as e: manque.append("%s : %s (%s)" % (cle, e, depot))
     print("\nManquent :\n" + "\n".join(manque)); 
     if "--voir" not in sys.argv:
