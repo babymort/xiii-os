@@ -56,9 +56,10 @@ def actions(i):
     from . import registre as J
     return [x for x in reversed(J.lire(n=400)) if str(x.get("lot", "")).startswith("trav-%s-" % i)]
 
-def bilan(i, texte=""):
+def bilan(i, texte="", L=None):
+    """L : des lignes du journal choisies autrement (commun.py)."""
     faits, rates, F = [], [], []
-    for x in actions(i):
+    for x in actions(i) if L is None else L:
         (faits if x["etat"] == "fait" else rates).append(x["phrase"].split("\n")[0][:160] + ("" if x["etat"] in ("fait", "refuse") or not x.get("res") else " : " + x["res"].split("\n")[0].removeprefix("Erreur : ")[:160]) + (" (refusé)" if x["etat"] == "refuse" else ""))
         for v in x.get("trace") or [] if x["etat"] == "fait" else []:
             F += v[1] if v[0] == "cree" else [v[1]] if v[0] == "ecrit" else [b for _a, b in v[1]] if v[0] == "deplace" else []

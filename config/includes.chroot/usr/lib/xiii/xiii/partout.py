@@ -1,6 +1,6 @@
-# OS XIII — le même GUSTAVE sur tous ses PC (GA11) : compétences, mémoire et choix de modèles suivent d'un PC à l'autre.
+# OS XIII — le même GUSTAVE sur tous ses PC (GA11) : compétences, mémoire, choix de modèles et réglages suivent d'un PC à l'autre.
 #   Chaque PC tient un registre : pour chaque compétence, chaque ligne de mémoire, chaque choix, sa valeur et l'heure de son dernier changement. Le changement le plus récent gagne.
-#   Deux chemins, au choix ou ensemble : la liaison directe entre PC reliés (emprunt.py, ordis.py), à autoriser des DEUX côtés ; un dossier du Drive, ou n'importe quel dossier synchronisé (OneDrive, Dropbox, disque réseau).
+#   Trois chemins, au choix ou ensemble : le relais Google, chiffré (commun.py), qui porte aussi les conversations ; la liaison directe entre PC reliés (emprunt.py, ordis.py), à autoriser des DEUX côtés ; un dossier du Drive, ou n'importe quel dossier synchronisé (OneDrive, Dropbox, disque réseau).
 #   Dans un dossier, chaque PC n'écrit que son propre fichier (GUSTAVE/Partout/ID.gustave-pc, un zip) et lit ceux des autres : jamais deux PC sur le même fichier.
 # Ne partent jamais : clés, comptes, adresses de serveurs, accès à distance, conversations, fichiers. Le modèle de base reste propre à chaque PC ; un modèle trop lourd pour un PC y est remplacé, sans toucher au choix des autres.
 # Avant d'appliquer ce qui arrive, un point de retour est pris (arriere.py). Si beaucoup de compétences disparaissent d'un coup, rien n'est retiré ailleurs sans l'accord de la personne.
@@ -9,7 +9,8 @@ import glob, hashlib, http.client, io, json, os, re, secrets, socket, sys, threa
 from . import arriere as RE, competences as K, config, gustave as G, modeles as MO, moteurs as M, souvenirs as S
 
 TOUS, MAXI, EXT = 60, 80 << 20, ".gustave-pc"
-QUOI = {"competences": "cer", "memoire": "m", "modeles": "g"}           # c fichiers, e états, r corrections ; m mémoire ; g modèles
+QUOI = {"competences": "cer", "memoire": "m", "modeles": "g", "reglages": "s"}           # c fichiers, e états, r corrections ; m mémoire ; g modèles ; s réglages
+REGLAGES = {"effort": ("auto", "faible", "moyen", "fort", "maximum"), "consigne": str, "web": ("auto", "demande", "non"), "avec": ("", "claude"), "claude_modele": ("opus", "sonnet", "haiku"), "apprendre": bool}          # ce qui est un goût de la personne ; jamais les droits, les dossiers interdits ni l'accès à distance, propres à chaque PC
 CHOIX = ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner", "filmer")
 INTERDIT = re.compile(r'[<>:"\\|?*\x00-\x1f]|(?:^|/)\.{1,2}(?:/|$)|(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|/|$)|[. ](?:/|$)', re.I)
 _etats = {}; _seul = threading.RLock()
@@ -20,7 +21,7 @@ def _f(): return os.path.join(G.DOSSIER, "partout.json")
 def _json(f, sinon):
     try: d = json.load(open(f, encoding="utf-8")); return d if isinstance(d, type(sinon)) else sinon
     except (OSError, ValueError): return sinon
-def reglage(): r = G.reglage().get("partout"); return dict({"actif": False, "competences": True, "memoire": True, "modeles": True, "pcs": [], "accueille": [], "dossier": "", "drive": False}, **(r if isinstance(r, dict) else {}))
+def reglage(): r = G.reglage().get("partout"); return dict({"actif": False, "competences": True, "memoire": True, "modeles": True, "reglages": True, "pcs": [], "accueille": [], "dossier": "", "drive": False}, **(r if isinstance(r, dict) else {}))
 def regler(**kv): G.regler(partout=dict(reglage(), **kv))
 def actif(): return bool(reglage()["actif"])
 def _lire():
@@ -49,8 +50,10 @@ def ici():
             if v and v != "auto" and g != "adresse": R["g/" + m] = {"v": v, "fiche": M.fiche(v)} if v in G.PAR_CLE.perso() else {"v": v}
         n = M.melange().get("nom")
         if n: R["g/nom"] = {"v": n}
+    if r["reglages"]: x = G.reglage(); R.update({"s/" + k: x[k] for k, V in REGLAGES.items() if k in x and x[k] is not None and _permis(k, x[k])})
     return R
 
+def _permis(k, v): V = REGLAGES.get(k); return isinstance(v, V) and len(str(v)) < 6000 if isinstance(V, type) else V is not None and v in V
 def relever(d, maintenant=None):
     """Note dans le registre ce qui a changé ici. Rend vrai si quelque chose a bougé."""
     a = ici(); I = d["items"]; n = maintenant or time.time(); neuf = not d["id"]; bouge = False; attente = d.get("disparues", 0)
@@ -95,7 +98,8 @@ def _bon(k, x):
     """Un élément venu d'ailleurs a-t-il la bonne forme ? Rien n'est cru sur parole."""
     if not isinstance(k, str) or len(k) > 400 or not isinstance(x, dict) or type(x.get("t")) not in (int, float) or not 0 <= x["t"] < 1e11: return False
     v = x.get("v"); g, _s, r = k.partition("/")
-    if not r or g not in ("c", "e", "r", "m", "g"): return False
+    if not r or g not in ("c", "e", "r", "m", "g", "s"): return False
+    if g == "s": return r in REGLAGES and (bool(x.get("x")) or _permis(r, v))
     if g == "c" and (INTERDIT.search(r) or r.startswith("/") or r.count("/") > 8): return False
     if g == "e" and not re.fullmatch(r"(?:eteintes|allumees|toujours|relues)/[a-z0-9-]{1,80}", r): return False
     if g == "r" and not re.fullmatch(r"[a-z0-9-]{1,80}", r): return False
@@ -175,6 +179,8 @@ def _appliquer(d, N, C):
         S.ecrire(list(T.values())[-S.MAXI:])
     for k, x in N.items():
         if k[0] == "g": _choisir(d, k, x)
+    E = {k[2:]: None if x.get("x") else x["v"] for k, x in N.items() if k[0] == "s"}
+    if E: G.regler(**E)
 
 def _choisir(d, k, x):
     """Un choix de modèle fait ailleurs. S'il ne convient pas à ce PC, celui d'ici reste, et le choix des autres n'est pas touché."""
@@ -283,21 +289,34 @@ def _avec_drive():
         DR.monter(p, c); _etats["monte"] = h
     return n
 
+def _avec_google():
+    """Le relais dans le compte Google de la personne : un paquet chiffré par PC."""
+    from . import commun as CO
+    V = _etats.setdefault("google", {}); n = 0
+    for i, b in CO.paquets(V):
+        if i == _lire()["id"]: continue
+        try: e, C = ouvrir(b)
+        except Pas: continue
+        n += _prendre(e, C, "Google")
+    with _Main(): d = _lire(); h = empreinte(d["items"]); b = None if _etats.get("google_monte") == h else paquet(d)
+    if b: V["p/" + d["id"]] = CO.deposer_paquet(d["id"], b); _etats["google_monte"] = h
+    return n
+
 def _prevenir(nom, n): _etats["recu"] = {"nom": nom, "n": n, "t": time.time()}
 def passer():
     """Un passage complet, par tous les chemins choisis. Rend le nombre de changements reçus."""
-    from . import emprunt as EM
+    from . import commun as CO, emprunt as EM
     if not actif(): return 0
     with _Main():
         d = _lire()
         if relever(d): _garder(d)
     r = reglage(); n = 0; E = {}
-    chemins = [(o["id"], o["nom"], lambda o=o: _avec(o)) for o in EM.sources() if o["id"] in r["pcs"]] + ([("dossier", "Dossier", lambda: _avec_dossier(r["dossier"]))] if r["dossier"] else []) + ([("drive", "Google Drive", _avec_drive)] if r["drive"] else [])
+    chemins = [(o["id"], o["nom"], lambda o=o: _avec(o)) for o in EM.sources() if o["id"] in r["pcs"]] + ([("dossier", "Dossier", lambda: _avec_dossier(r["dossier"]))] if r["dossier"] else []) + ([("drive", "Google Drive", _avec_drive)] if r["drive"] else []) + ([("google", "Google", _avec_google)] if CO.relie() else [])
     for i, nom, f in chemins:
         try: n += f(); E[i] = {"t": time.time()}
         except Pas as e: E[i] = {"erreur": str(e)}
         except (OSError, ValueError, KeyError) as e:
-            E[i] = {"erreur": str(e) if i == "drive" else "Le dossier ne se laisse pas écrire" if i == "dossier" else "Éteint, ou GUSTAVE n'y tourne pas"}
+            E[i] = {"erreur": str(e) if i in ("drive", "google") else "Le dossier ne se laisse pas écrire" if i == "dossier" else "Éteint, ou GUSTAVE n'y tourne pas"}
             if i == "drive": _etats.pop("drive", None)
     config.ecrire_json(os.path.join(G.DOSSIER, "partout-etat.json"), {"t": time.time(), "L": E, "recu": _etats.get("recu")}, 0o600, ensure_ascii=False); return n
 

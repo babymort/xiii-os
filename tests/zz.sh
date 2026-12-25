@@ -308,6 +308,9 @@ python3 "${GITHUB_WORKSPACE:-.}/tests/recherche.py" >> $R 2>/out/recherche-tests
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/avec_claude.py" >> $R 2>/out/gustave-claude.log || { echo "PLANTAGE  tests/avec_claude.py"; tail -8 /out/gustave-claude.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/reglages.py" >> $R 2>/out/gustave-reglages.log || { echo "PLANTAGE  tests/reglages.py"; tail -8 /out/gustave-reglages.log; } >> $R
+timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/puissance.py" >> $R 2>/out/puissance.log || { echo "PLANTAGE  tests/puissance.py"; tail -8 /out/puissance.log; } >> $R
+timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/apprendre.py" >> $R 2>/out/apprendre.log || { echo "PLANTAGE  tests/apprendre.py"; tail -8 /out/apprendre.log; } >> $R
+timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/commun.py" >> $R 2>/out/commun.log || { echo "PLANTAGE  tests/commun.py"; tail -8 /out/commun.log; } >> $R
 T0=$(date +%s)
 timeout 120 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G
 A=(G.versions_sans_api("ggml-org/llama.cpp","llama-%s-bin-ubuntu-x64.tar.gz") or [{"assets":[]}])[0]["assets"]

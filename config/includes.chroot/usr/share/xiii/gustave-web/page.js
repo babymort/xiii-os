@@ -68,7 +68,7 @@ function montrer(e) {
   if (e.t !== "rapides") $("fil").querySelector(".rapides")?.remove();
   if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; $("fil").scrollTop = 1e9; if (occupe) etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); }
   else if (e.t === "reponse") poser(reponseVue(e)); else if (e.t === "plan") montrerPlan(e.etapes); else if (e.t === "options") montrerOptions(e); else if (e.t === "choisi") choisi(e);
-  else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); } else if (e.t === "etat") etat(e.texte);
+  else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); } else if (e.t === "etat") etat(e.texte);
   else if (e.t === "video") poser(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}`) }));
   else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}`) }, H("img", { alt: "Image de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}&e=${e.i ?? ""}`) })));
   else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); etat("Travaille"); }
@@ -83,9 +83,14 @@ function carte(e) { if (!$("a" + e.n)) poser(fiche(e)); etat("Attend ton accord"
 /* Accords venus d'ailleurs : une tâche programmée, le PC, une autre conversation. */
 let montres = "";
 function attente(e) {
-  const L = e.accords.filter(a => a.cid !== ici || !occupe), k = JSON.stringify([e.arret, L.map(a => a.n)]); if (k === montres) return; montres = k;
-  $("attente").replaceChildren(...e.arret ? [H("div", { className: "bandeau" }, H("span", { textContent: "Tout est arrêté." }), H("button", { textContent: "Reprendre", onclick: () => arreter(false) }))] : [], ...L.map(a => fiche(Object.assign(a, { source: a.source + ", " + new Date(a.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) }), pc)));
+  const L = e.accords.filter(a => a.cid !== ici || !occupe), p = RAPIDE ? null : e.puissance, k = JSON.stringify([e.arret, L.map(a => a.n), p?.id]); if (k === montres) return; montres = k;
+  $("attente").replaceChildren(...e.arret ? [H("div", { className: "bandeau" }, H("span", { textContent: "Tout est arrêté." }), H("button", { textContent: "Reprendre", onclick: () => arreter(false) }))] : [], ...p ? [conseilPuissance(p)] : [], ...L.map(a => fiche(Object.assign(a, { source: a.source + ", " + new Date(a.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) }), pc)));
   $("arret").textContent = e.arret ? "Reprendre" : "Tout arrêter"; $("arret").dataset.on = e.arret ? "1" : "";
+}
+/* Le PC a été mesuré : un autre modèle lui irait mieux. Dit une fois, rien ne change sans son accord. */
+function conseilPuissance(p) {
+  const dire = v => async () => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("/api/regler", { s: "modele", f: "proposition", v }); if (v) etat(`« ${p.nom} » arrive`); montres = ""; pc(); } catch (x) { etat(x.message); b.querySelectorAll("button").forEach(x => { x.disabled = false; }); } };
+  const b = H("div", { className: "accord" }, H("div", {}, H("b", { textContent: p.mieux ? "Ton PC peut faire mieux" : "Un modèle plus vif irait mieux à ton PC" }), H("p", { className: "second", textContent: p.dit })), H("div", { className: "b" }, H("button", { textContent: "Garder l'actuel", onclick: dire(false) }), H("button", { className: "fort", textContent: `Passer à « ${p.nom} » (${String(p.go).replace(".", ",")} Go)`, onclick: dire(true) }))); return b;
 }
 async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); } catch (x) { etat(x.message); } fermerVolet(); pc(); }
 $("arret").onclick = () => { if ($("arret").dataset.on) return arreter(false); if (confirm("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
@@ -170,7 +175,19 @@ function editer(m, e) {
 async function refaire(n, texte) { if (occupe) return etat("Attends la fin de sa réponse"); try { await conversation({ faire: "reprendre", n, texte }); const L = [...$("fil").children], i = L.findIndex(x => x.dataset.n === String(n)); if (i >= 0) L.slice(i).forEach(x => x.remove()); occuper(true); suite = 0; suivre(); } catch (x) { etat(x.message); } }
 function reponseVue(e) {
   const v = mise(e.texte); if (e.par && NOMS_IA[e.par]) v.prepend(H("p", { className: "par", textContent: NOMS_IA[e.par] })); if (RAPIDE || e.enroute) return v;
-  const c = petit("Copier", async () => { await copier(e.texte); c.textContent = "Copié"; setTimeout(() => { c.textContent = "Copier"; }, 1500); }); v.append(H("div", { className: "sous" }, c, invite ? null : petit("Refaire", ev => { const q = [...$("fil").querySelectorAll(".moi")].findLast(m => m.compareDocumentPosition(ev.target) & 4); if (q?.dataset.n) refaire(+q.dataset.n, ""); }))); return v;
+  const c = petit("Copier", async () => { await copier(e.texte); c.textContent = "Copié"; setTimeout(() => { c.textContent = "Copier"; }, 1500); }); v.append(H("div", { className: "sous" }, c, invite || mode.prive || !NOMS_IA[e.par] || e.n === undefined ? null : petit("Garder la méthode", () => apprendre(e.n)), invite ? null : petit("Refaire", ev => { const q = [...$("fil").querySelectorAll(".moi")].findLast(m => m.compareDocumentPosition(ev.target) & 4); if (q?.dataset.n) refaire(+q.dataset.n, ""); }))); return v;
+}
+/* GUSTAVE apprend de Claude : la méthode est écrite par l'IA qui a répondu, relue ici, et gardée seulement si la personne le veut. */
+let apn = -1, apsuite = 0;
+function proposerApprendre(e) {
+  if (RAPIDE || invite) return; const b = poser(H("div", { className: "accord apprend" }, H("div", {}, H("b", { textContent: `${e.par} a montré comment faire` }), H("p", { className: "second", textContent: "GUSTAVE peut garder sa méthode et refaire ce genre de travail seul, sans Internet. Tu la relis avant." })),
+    H("div", { className: "b" }, H("button", { textContent: "Non merci", onclick: async () => { b.remove(); const r = await conversation0("/api/apprendre", { faire: "refuser" }).catch(() => ({})); if (r.fini) etat("Je ne le proposerai plus. Réglages, Mémoire, pour le remettre."); } }), H("button", { className: "fort", textContent: "Voir la méthode", onclick: () => { b.remove(); apprendre(e.n); } }))));
+}
+async function apprendre(n) { apn = n; $("aperreur").textContent = ""; dessinerApprendre({ etape: "encours", dit: "Un instant" }); $("apprend").showModal(); try { dessinerApprendre(await conversation0("/api/apprendre", { faire: "preparer", n })); } catch (x) { dessinerApprendre({ etape: "rate", dit: x.message }); } }
+function dessinerApprendre(r) {
+  clearTimeout(apsuite); const pret = r.etape === "pret"; $("apdit").textContent = r.dit || ""; $("apdit").classList.toggle("tourne", r.etape === "encours"); $("fap").hidden = !pret; $("aprefaire").hidden = r.etape !== "rate"; $("apfini").hidden = true;
+  if (pret) { for (const k of ["titre", "quand", "mots", "texte"]) $("ap" + k).value = r.fiche[k]; $("apretire").textContent = r.alerte ? "Attention : " + r.alerte + "." : r.retire.length ? "Remplacé pour rester entre nous : " + r.retire.join(", ") + "." : "Relis : aucun nom ni chemin ne doit y rester."; $("apdit").textContent = `Écrite par ${r.par}. Corrige ce que tu veux.`; }
+  if (r.etape === "encours") apsuite = setTimeout(async () => { if ($("apprend").open) try { dessinerApprendre(await conversation0("/api/apprendre", { faire: "etat" })); } catch (x) { dessinerApprendre({ etape: "rate", dit: x.message }); } }, 1500);
 }
 function montrerPlan(L) {
   const fini = L.filter(x => x.etat === "fait").length, v = H("div", { className: "plan" }, H("b", { textContent: fini === L.length ? "Plan terminé" : `Plan, ${fini} sur ${L.length}` }), H("ol", {}, ...L.map(x => { const l = H("li", { className: x.etat }, H("span", { className: "case", ariaHidden: "true" }), H("span", { textContent: x.texte }), H("span", { className: "cache", textContent: { fait: ", fait", en_cours: ", en cours", a_faire: "" }[x.etat] })); return l; })));
@@ -485,7 +502,7 @@ $("trouvee").addEventListener("close", () => { if ($("melange").open) dessinerVe
 /* --- le même GUSTAVE sur tous les PC (GA11) --- */
 const partout = d => melange({ faire: "partout", ...d }), poheure = t => { const d = new Date(t * 1000), h = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " à " + h; };
 const potente = d => mtente("poerreur", async e => { const c = e?.currentTarget; $("podit").textContent = "Mise à jour en cours"; try { await dessinerPartout(await partout(typeof d === "function" ? d(c) : d)); } catch (x) { await dessinerPartout(); throw x; } });
-async function dessinerPartout(r) { r ||= await partout(); $("poactif").checked = r.actif; $("pocorps").hidden = !r.actif; for (const q of ["competences", "memoire", "modeles"]) $("po" + q).checked = r[q];
+async function dessinerPartout(r) { r ||= await partout(); $("poactif").checked = r.actif; $("pocorps").hidden = !r.actif; for (const q of ["competences", "memoire", "modeles", "reglages"]) $("po" + q).checked = r[q];
   $("pomemoire").disabled = r.memoire_coupee; $("podemande").hidden = !r.disparues; $("podisparues").textContent = r.disparues ? `${r.disparues} compétences ne sont plus sur ce PC. Rien n'a été retiré des autres.` : "";
   const suivi = e => e.erreur ? H("p", { className: e.erreur.startsWith("Éteint") ? "second" : "erreur", textContent: e.erreur }) : e.t ? H("p", { className: "second", textContent: "Vu à " + poheure(e.t) }) : "";
   $("popcs").replaceChildren(...r.pcs.length ? r.pcs.map(p => { const c = H("input", { type: "checkbox", checked: p.coche }); c.onchange = potente(c => ({ quoi: "pc", id: p.id, valeur: c.checked })); return H("div", {}, H("label", { className: "coche" }, c, " " + p.nom), p.coche ? suivi(p.etat) : ""); }) : [H("p", { className: "second", textContent: "Aucun PC relié. Va dans « PC de la maison » pour en relier un." })], r.pcs.length ? H("p", { className: "second", textContent: "À cocher sur les deux PC." }) : "");
@@ -552,6 +569,12 @@ if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => {
 function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
 $("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
 
+$("fap").onsubmit = async e => {
+  e.preventDefault(); $("aperreur").textContent = ""; try { const r = await conversation0("/api/apprendre", { faire: "garder", ...Object.fromEntries(["titre", "quand", "mots", "texte"].map(k => [k, $("ap" + k).value])) });
+    $("fap").hidden = true; $("apdit").textContent = `C'est retenu : « ${r.titre} ». GUSTAVE s'en servira quand tu lui demanderas ce genre de chose.`; $("apfini").hidden = false; $("apessai").hidden = !local; $("apessai").onclick = async () => { const q = [...$("fil").querySelectorAll(".moi")].findLast(m => +m.dataset.n < apn)?.firstChild.textContent || ""; try { bcomp = r.id; await melange({ faire: "banc-lancer", metier: "discuter", question: q, a: { modele: "base" }, b: { modele: "base", competence: r.id } }); bchoisi = false; bvu = ""; $("apprend").close(); $("btitre").textContent = "Avec et sans la méthode"; $("banc").showModal(); suivreBanc(); } catch (x) { $("aperreur").textContent = x.message; } }; } catch (x) { $("aperreur").textContent = x.message; }
+};
+$("aprefaire").onclick = () => apprendre(apn); $("apok").onclick = $("apjeter").onclick = () => $("apprend").close();
+
 /* --- tous les réglages de GUSTAVE, dans sa fenêtre : reglages.py décrit chaque rubrique, la page la dessine --- */
 let hrub = "", htenu = "", hsuite = 0, hguette = 0, hliste = []; const hdire = (t, mal) => { $("hudit").textContent = t || ""; $("hudit").classList.toggle("erreur", !!mal); }, etroit = matchMedia("(max-width:760px)");
 const VERS = { effort: "ouvrireffort", grandes: "ouvrirgrandes", comps: "ouvrircomp", voisins: "ouvrirvoisins", melange: "ouvrirmelange", reglages: "ouvrirreglages" };
@@ -565,7 +588,7 @@ async function montrerRub(s) { hdire(); try { poserRub(await api("/api/regler?s=
 /* La rubrique se redessine sous les doigts : le bouton qui avait la main la garde, un champ en cours de saisie n'est jamais effacé. */
 function poserRub(p) {
   clearTimeout(hsuite); clearTimeout(hguette); const a = document.activeElement, tenu = $("hupage").contains(a) ? a.dataset.f || a.id : htenu, haut = $("hupage").scrollTop, change = p.id !== hrub; hrub = p.id;
-  $("hupage").replaceChildren(H("h3", { textContent: p.titre }), ...p.L.map(dessinerLigne)); $("huretour").hidden = !(p.retour || etroit.matches); $("huretour").dataset.vers = p.retour || ""; if (!change) $("hupage").scrollTop = haut;
+  $("hupage").replaceChildren(H("h3", { textContent: p.titre }), ...p.L.map(dessinerLigne)); $("huretour").hidden = !(p.retour || etroit.matches); $("huretour").dataset.vers = p.retour || ""; $("hupage").scrollTop = change ? 0 : haut;
   if (tenu) ([...$("hupage").querySelectorAll("[data-f],[id]")].find(e => (e.dataset.f || e.id) === tenu))?.focus({ preventScroll: true });
   htenu = ""; if (p.suivre) hsuite = setTimeout(suivreRub, p.suivre * 1000); if (p.guette) hguette = setTimeout(guetterRub, 2000);
 }

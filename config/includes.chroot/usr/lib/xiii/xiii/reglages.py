@@ -51,6 +51,7 @@ def liste():
          ("grandes", "Claude, Gemini et ChatGPT", ("Reliés : %s." if len(RF.actives()) > 1 else "Relié : %s.") % enumerer([RF.IA[k][0] for k in RF.actives()]) if RF.actives() else "Avec ton compte, sans clé ni crédits.", "grandes"),
          ("comps", "Compétences", "Ce que GUSTAVE sait faire, et les tiennes à ajouter.", "comps"), ("memoire", "Mémoire", "Ce qu'il retient de toi.", ""), ("internet", "Internet", "Quand il a le droit de chercher.", ""),
          ("droits", "Droits et journal", "Lecture seule, dossiers interdits, et tout ce qu'il a fait.", ""), ("programmes", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails. »", ""),
+         ("commun", "Mon GUSTAVE partout", "Les mêmes conversations et réglages sur tes PC, et ton téléphone, par ton compte Google." if not G.reglage().get("commun") else "Relié par ton compte Google.", ""),
          ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
     if OS: R += [("distance", "Téléphone et accès à distance", "Lui parler de partout, par une liaison privée.", "")]
     R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Ce PC", "Laisser travailler, relancer, vérifier.", "")]
@@ -61,12 +62,22 @@ def panneau(s):
     if not f: raise Pas("Rubrique inconnue")
     nom = next((x["nom"] for x in liste() if x["id"] == r), r); d = f(etape) if etape else f(); return dict({"id": s, "titre": nom, "retour": r if etape else ""}, **(d if isinstance(d, dict) else {"L": d}))
 
-def _modele(_e=""):
-    from . import cerveau as C, ia_code as IC, moteurs as MO
+def _puissance():
+    from . import puissance as PU
+    d = PU.panneau(); q = PU.proposition(); L = [ligne("Mesurer ce PC", d["dit"] or ("Mesuré le %s. À refaire après un changement de matériel." % quand(d["mesure"]) if d["mesure"] else "GUSTAVE lit et écrit un texte d'essai, puis en déduit la vitesse de chaque modèle. Une vingtaine de secondes, rien ne sort du PC."), None if d["encours"] else bouton("Refaire" if d["mesure"] else "Mesurer", "mesurer", not d["mesure"]))]
+    if d["mesure"] and next(x for x in d["modeles"] if x["ideal"])["actif"]: L.append(texte("Tu as déjà le modèle idéal pour ce PC."))
+    L.append(titre("Les modèles de GUSTAVE, du plus vif au plus capable"))
+    for x in d["modeles"]: L.append(ligne(x["nom"] + (", idéal pour ce PC" if x["ideal"] else ""), x["dit"] + (" Il répond en ce moment." if x["actif"] else " %s à télécharger si besoin." % G.go(x["go"]) if x["tient"] else ""), bouton("Choisir", "palier:" + x["id"], x["ideal"]) if x["tient"] and not x["actif"] else None))
+    return {"titre": "Puissance de ce PC", "L": L, "suivre": 2 if d["encours"] else 0}
+
+def _modele(e_=""):
+    from . import cerveau as C, ia_code as IC, moteurs as MO, puissance as PU
+    if e_ == "puissance": return _puissance()
     e = G.lire_etat(); m = G.materiel(); p = G.PAR_CLE.get(e.get("actif")); v = G.reglage().get("palier", "auto"); enc = e.get("etape") in ("moteur", "modele") and e.get("total")
     L = [{"t": "etat", "nom": p[1] if p else "GUSTAVE se prépare", "dit": G.message_etat(), "part": min(1, e["fait"] / e["total"]) if enc else None}]
     if C.choix() != "local": L.append(ligne("Les réponses viennent de %s" % C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0], "Avec ta clé. Le modèle de ce PC se repose.", bouton("Revenir au modèle de ce PC", "local", True)))
     L += [ligne("Modèle de base", "%s Le changement se fait sans redémarrer : l'actuel répond pendant le téléchargement, et il revient si le nouveau ne marche pas." % ("Automatique : le mieux adapté à ce PC." if v == "auto" else "Choisi par toi : %s." % MO.nommer(v)), aller("Changer", "metier:discuter")),
+          ligne("Puissance de ce PC", "Mesuré. Le modèle idéal ici : « %s »." % G.PAR_CLE[PU.ideal()][1] if PU.lue() else "Mesure la vitesse réelle de ce PC et propose le modèle qui lui va le mieux.", bouton("Voir" if PU.lue() else "Mesurer", "etape:modele/puissance")),
           ligne("Un modèle par métier", "Code, réflexion, écriture, traduction, images, vidéos.", aller("Choisir", "melange")),
           ligne("Il ne répond plus ?", "Relance le moteur et oublie les échecs passés.", bouton("Relancer", "relancer")), ligne("Essayer", "Une question courte pour vérifier qu'il répond.", bouton("Essayer", "essayer"))]
     x = suivi("essai")
@@ -76,8 +87,9 @@ def _modele(_e=""):
     return {"L": L + [texte("Ce PC : %.0f Go de mémoire%s." % (m["ram"], ", carte graphique %s de %.0f Go" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée"))], "suivre": 2 if enc or e.get("etape") == "demarrage" or x.get("etat") == "encours" else 6}
 
 def _memoire(_e=""):
-    from . import souvenirs as M
-    R = M.lire(); L = [ligne("Retenir ce que je dis de moi", "Prénom, équipe, matériel, projets, préférences. Gardé sur ce PC. Avec un modèle en ligne, la mémoire part avec ta question.", bascule(M.active(), "memoire"))]
+    from . import apprendre as AP, souvenirs as M
+    n = G.reglage().get("appris") or 0
+    R = M.lire(); L = [ligne("Retenir ce que je dis de moi", "Prénom, équipe, matériel, projets, préférences. Gardé sur ce PC. Avec un modèle en ligne, la mémoire part avec ta question.", bascule(M.active(), "memoire")), ligne("Proposer d'apprendre de Claude", "Quand Claude, Gemini ou ChatGPT réussit ce que GUSTAVE ne savait pas faire, il propose d'en garder la méthode. Tu la relis avant. %s" % ("%d méthode%s gardée%s jusqu'ici." % (n, "s" * (n > 1), "s" * (n > 1)) if n else "Aucune pour l'instant."), bascule(AP.actif(), "apprendre"), aller("Voir", "comps") if n else None)]
     if not R: L.append(texte("Rien pour l'instant. Dis par exemple « je m'appelle… », « ma caméra c'est… » ou « retiens que… »."))
     for rub in M.RUBRIQUES:
         ici = [(i, x) for i, x in enumerate(R) if x[0] == rub]
@@ -148,6 +160,37 @@ def _distance(e=""):
     return L
 _attend = {}
 
+def _commun(e=""):
+    from . import commun as CO, partout as PA
+    d = CO.lire(); r = CO.relie()
+    if e == "creer" and not r:
+        return {"titre": "Brancher mon compte Google", "L": [texte("C'est le même principe que le « Drive du projet » de la Suite XIII : un script à toi, dans un classeur à toi. Il ne voit que ce classeur, ni tes mails ni ton Drive."),
+            titre("1. Un classeur"), ligne("Crée un classeur et nomme-le GUSTAVE", "Avec le compte Google que tu veux utiliser.", {"g": "lien", "nom": "Ouvrir Google Sheets", "url": "https://sheets.new"}),
+            titre("2. Le script"), ligne("Copie le script", "Dans le classeur : menu Extensions, puis Apps Script. Efface ce qui s'y trouve, colle, puis enregistre avec la disquette.", bouton("Copier le script", "script", True)),
+            titre("3. L'autorisation"), texte("En haut, à côté d'« Exécuter », choisis « installer », puis clique sur « Exécuter ». Google demande ton accord et prévient que l'application n'est pas validée : c'est normal, elle est à toi. Clique sur « Paramètres avancés », puis « Accéder à… », puis « Autoriser »."),
+            titre("4. La mise en ligne"), texte("Clique sur « Déployer », « Nouveau déploiement ». Avec la roue dentée, choisis « Application Web ». Exécuter en tant que : Moi. Qui a accès : Tout le monde. Clique sur « Déployer », puis copie l'adresse qui finit par /exec."),
+            texte("« Tout le monde » veut dire : sans avoir à se connecter à Google. Sans la clé de tes appareils, le script refuse tout."),
+            titre("5. C'est fini"), form("relier", "Brancher", champ("adresse", "Adresse de l'application Web", ex="https://script.google.com/macros/s/…/exec"), champ("google", "Sur un nouveau PC, retrouver mon GUSTAVE", "choix", "oui", options=(("oui", "Depuis mon compte Google, le plus simple"), ("non", "Avec une ligne que je copie moi-même"))) ),
+            texte("Depuis ton compte Google : la clé est écrite dans le classeur. Quelqu'un qui entrerait dans ton compte Google pourrait alors lire tes conversations. Avec une ligne copiée, il n'y trouverait que des données chiffrées.")]}
+    if not r:
+        return [texte("Tes conversations, tes réglages, ta mémoire et tes compétences te suivent sur tous tes PC. Et tu parles à GUSTAVE depuis ton téléphone, de partout : la demande part au PC que tu choisis, il travaille, la réponse revient."),
+                texte("Tout passe par un classeur dans ton compte Google, chiffré avant de partir."), ligne("Brancher mon compte Google", "Cinq minutes, une seule fois.", bouton("Commencer", "etape:commun/creer", True)),
+                titre("Un autre PC est déjà branché ?"), form("adopter", "Retrouver mon GUSTAVE", champ("lien", "Ligne du relais", "secret", ex="https://script.google.com/…#p=…"), fort=False), texte("Elle est dans ton classeur Google « GUSTAVE », onglet « Nouveau PC ». Sinon, sur l'autre PC : cette même page, « Relier un autre PC ».")]
+    if e == "telephone": return {"titre": "Relier un téléphone", "L": [form("telephone", "Afficher le code", champ("nom", "Nom du téléphone", ex="Pixel de Matt"))]}
+    if e.startswith("telephone/"):
+        i = e.partition("/")[2]; T = CO.telephones().get(i)
+        if not T: raise Pas("Ce téléphone n'est plus relié.")
+        from . import qr as Q
+        _qr[0] = Q.png(CO.lien_telephone(i)); return {"titre": "Relier « %s »" % T["nom"], "retour": "commun", "L": [{"t": "code", "code": T["nom"], "qr": True, "dit": "1. Vise ce code avec l'appareil photo du téléphone.\n2. Choisis un code d'ouverture, dans l'heure qui vient.\n3. Dans le menu du navigateur, choisis « Ajouter à l'écran d'accueil ».\n\nGoogle affiche un bandeau au-dessus de la page : elle vient de ton script."}, ligne("Pas d'appareil photo ?", "Ce lien ouvre GUSTAVE : envoie-le seulement à toi-même.", bouton("Copier le lien", "lien-telephone:" + i))]}
+    t = d.get("erreur"); L = [ligne("Relais branché", (t + ". Nouvel essai tout seul.") if t else "Dernière visite : %s. %d conversations en commun." % (quand(d["vu"]) if d.get("vu") else "en cours", sum(bool(x.get("h")) for x in (d.get("conv") or {}).values())), bouton("Mettre à jour maintenant", "maintenant")), titre("Ce qui te suit")]
+    L += [ligne("Conversations", "Sauf celles « sans trace » et les tâches programmées. Une image ou un document créé reste sur le PC où il a été fait.", bascule(d.get("conversations", True), "conversations")), ligne("Réglages, mémoire, compétences et choix de modèles", "Tes droits, tes dossiers interdits, tes clés et tes comptes restent propres à chaque PC.", bascule(PA.actif(), "partout"))]
+    L += [titre("Mes téléphones"), ligne("Relier un téléphone", "Pour parler à GUSTAVE hors de la maison, sans rien installer.", bouton("Relier", "etape:commun/telephone", True))]
+    for i, x in CO.telephones().items():
+        vu = (d.get("tels_vus") or {}).get(i); ok = CO.accepte(i); L.append(ligne(x["nom"], "Il n'a pas encore le droit de parler à ce PC. Relié depuis %s." % x.get("pc", "un autre PC") if not ok else ("Vu ici le %s." % quand(vu) if vu else "Pas encore venu sur ce PC.") + ("" if x.get("code") else " Il n'a pas encore choisi son code."),
+            bouton("L'accepter ici", "accepter:" + i, True) if not ok else bouton("Son code", "etape:commun/telephone/" + i) if not x.get("code") else None, bouton("Retirer", "oter-telephone:" + i, sur="Retirer %s de tous tes PC ?" % x["nom"])))
+    L += [titre("Mes PC"), ligne("Relier un autre PC", "Copie cette ligne, puis colle-la sur l'autre PC, à cette même page. Elle ouvre tout ton GUSTAVE : ne la donne à personne.", bouton("Copier la ligne", "lien")), ligne("Retrouver mon GUSTAVE depuis mon compte Google", "La même ligne, écrite dans ton classeur. Pratique, mais qui entre dans ton compte Google entre alors aussi ici.", bascule(d.get("chez_google"), "chez-google"))]
+    return {"L": L + [ligne("Quitter le relais", "Ce PC garde ce qu'il a. Les autres continuent.", bouton("Quitter", "couper", sur="Ne plus partager GUSTAVE depuis ce PC ?"))], "suivre": 5}
+
 def _gustav0(e=""):
     from . import boitier as B, distance as D
     if e == "ajouter":
@@ -183,7 +226,7 @@ def _pc(_e=""):
     p = os.path.join(G.DOSSIER, "modeles"); n = sum(os.path.getsize(os.path.join(p, f)) for f in os.listdir(p)) / 1e9 if os.path.isdir(p) else 0
     return {"L": L + [ligne("Place prise par les modèles", G.go(n), aller("Voir", "melange")), ligne("Moteur", G.lire_etat().get("moteur") or "Livré avec le système", bouton("Mettre à jour", "moteur"))] + ([texte(suivi("moteur")["dit"], suivi("moteur")["etat"] == "rate")] if suivi("moteur") else []), "suivre": 3 if "encours" in (x.get("etat"), suivi("moteur").get("etat")) else 0}
 
-RUBRIQUES = {"modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "distance": _distance, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
+RUBRIQUES = {"modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
 
 # ---------------------------------------------------------------- ce que la page demande
 def guetter():
@@ -288,8 +331,17 @@ def _arreter(A, *_a):
     from . import distance as D
     A.arreter_tout(); D.arreter_fils(); _noter("Tout arrêter"); return "Tout est arrêté."
 
-GESTES = {("modele", "relancer"): _relancer, ("modele", "essayer"): _essayer, ("modele", "local"): lambda *_a: _cerveau(""), ("modele", "cerveau"): _cerveau, ("pc", "moteur"): lambda *_a: lancer("moteur", lambda _e: (G.installer_moteur(), G.regler(relance=time.time()), "Moteur à jour, GUSTAVE redémarre.")[2], "Téléchargement du moteur.") or "",
-          ("memoire", "memoire"): lambda _q, v, _k: G.regler(memoire=bool(v)) or "", ("memoire", "oublier"): _oublier, ("memoire", "oublier-tout"): _mod("souvenirs", lambda M, *_a: M.vider() or "GUSTAVE a tout oublié."), ("memoire", "fichier-memoire"): _mod("souvenirs", lambda M, *_a: _ouvrir(M.fichier()) or ""),
+def _relier(CO, _q, _v, K): CO.relier(K.get("adresse", ""), K.get("google") == "oui"); return "C'est branché. Tes conversations partent, chiffrées."
+def _adopter(CO, _q, _v, K): CO.adopter(K.get("lien", "")); return "C'est branché. Tes conversations et tes réglages arrivent dans la minute."
+def _telephone(CO, _q, _v, K): return {"vers": "commun/telephone/" + CO.ajouter_telephone(K.get("nom", ""))}
+def _maintenant(CO, *_a):
+    from . import partout
+    n = CO.synchroniser(); partout.passer(); return "À jour. %s" % ("%d conversation%s reçue%s." % (n, "s" * (n > 1), "s" * (n > 1)) if n else "Rien de neuf ailleurs.")
+def _conversations(CO, _q, v, _k): CO.noter(conversations=bool(v), rev=0); return ""
+def _palier(MO, q, *_a):
+    MO.choisir("discuter", q); return "« %s » arrive. L'actuel répond en attendant." % MO.nommer(q)
+GESTES = {("modele", "mesurer"): _mod("puissance", lambda P, *_a: P.lancer() or {"vers": "modele/puissance"}), ("modele", "palier"): _mod("moteurs", _palier), ("modele", "proposition"): _mod("puissance", lambda P, _q, v, _k: P.repondre(bool(v)) or ""), ("modele", "relancer"): _relancer, ("modele", "essayer"): _essayer, ("modele", "local"): lambda *_a: _cerveau(""), ("modele", "cerveau"): _cerveau, ("pc", "moteur"): lambda *_a: lancer("moteur", lambda _e: (G.installer_moteur(), G.regler(relance=time.time()), "Moteur à jour, GUSTAVE redémarre.")[2], "Téléchargement du moteur.") or "",
+          ("memoire", "apprendre"): lambda _q, v, _k: G.regler(apprendre=bool(v), refus_apprendre=0) or "", ("memoire", "memoire"): lambda _q, v, _k: G.regler(memoire=bool(v)) or "", ("memoire", "oublier"): _oublier, ("memoire", "oublier-tout"): _mod("souvenirs", lambda M, *_a: M.vider() or "GUSTAVE a tout oublié."), ("memoire", "fichier-memoire"): _mod("souvenirs", lambda M, *_a: _ouvrir(M.fichier()) or ""),
           ("internet", "web"): lambda _q, v, _k: G.regler(web=_parmi(v, ("auto", "demande", "non"))) or "",
           ("droits", "lecture"): lambda _q, v, _k: G.regler(lecture_seule=bool(v)) or "", ("droits", "interdire"): _mod("registre", _interdire), ("droits", "permettre"): _mod("registre", lambda J, q, *_a: J.permettre(q) or ""), ("droits", "defaire"): _mod("registre", _defaire), ("droits", "vider-journal"): _mod("registre", lambda J, *_a: J.vider() or "Journal effacé."),
           ("programmes", "programmer"): _mod("programmes", _programmer), ("programmes", "jouer"): _mod("programmes", _jouer), ("programmes", "deprogrammer"): _mod("programmes", lambda P, q, *_a: P.retirer(q) or "Retirée."), ("programmes", "pause"): _mod("programmes", lambda P, q, v, _k: P.activer(q, bool(v)) or ""),
@@ -298,5 +350,9 @@ GESTES = {("modele", "relancer"): _relancer, ("modele", "essayer"): _essayer, ("
           ("distance", "lier"): _mod("ordis", _lier), ("distance", "delier"): _mod("ordis", lambda OR, q, *_a: OR.retirer(q) or "Retiré."), ("distance", "reveiller"): _mod("ordis", lambda OR, q, *_a: OR.reveiller(q) or "Réveil envoyé. Il lui faut une à deux minutes, s'il est branché par câble."),
           ("distance", "drive"): lambda q, _v, _k: G.regler(drive=q) or "Le dossier GUSTAVE arrive dans ton Drive.", ("distance", "drive-non"): lambda *_a: G.regler(drive="") or "", ("distance", "compte-google"): _mod("systeme", lambda S, *_a: S.detacher(["gnome-online-accounts-gtk"]) and "" or ""),
           ("distance", "ecran"): _mod("ecran", lambda E, _q, v, _k: G.regler(ecran_distance=_parmi(v, E.MODES)) or ""), ("distance", "inviter"): _mod("invites", _inviter), ("distance", "oter-invite"): _mod("invites", lambda IN, q, *_a: IN.retirer(q) or "Retirée."),
+          ("commun", "script"): _mod("commun", lambda CO, *_a: {"copier": CO.script(CO.preparer()), "dit": "Script copié. Colle-le dans Apps Script.", "vers": "commun/creer"}), ("commun", "relier"): _mod("commun", _relier), ("commun", "adopter"): _mod("commun", _adopter), ("commun", "telephone"): _mod("commun", _telephone),
+          ("commun", "lien-telephone"): _mod("commun", lambda CO, q, *_a: {"copier": CO.lien_telephone(q), "dit": "Lien copié.", "vers": "commun/telephone/" + q}), ("commun", "accepter"): _mod("commun", lambda CO, q, *_a: CO.accepter(q) or "Il peut maintenant parler à ce PC."), ("commun", "oter-telephone"): _mod("commun", lambda CO, q, *_a: CO.retirer_telephone(q) or "Retiré."),
+          ("commun", "maintenant"): _mod("commun", _maintenant), ("commun", "conversations"): _mod("commun", _conversations), ("commun", "partout"): _mod("partout", lambda P, _q, v, _k: P.regler(actif=bool(v)) or ""), ("commun", "lien"): _mod("commun", lambda CO, *_a: {"copier": CO.lien(), "dit": "Ligne copiée. Colle-la sur l'autre PC, puis efface-la de ton presse-papiers."}),
+          ("commun", "chez-google"): _mod("commun", lambda CO, _q, v, _k: CO.garder_cle(bool(v)) or ""), ("commun", "couper"): _mod("commun", lambda CO, *_a: CO.couper() or "Ce PC a quitté le relais."),
           ("gustav0", "perso"): _mod("distance", lambda D, q, v, _k: D.changer(q, perso=bool(v)) or ""), ("logiciels", "oter-site"): _mod("pont", lambda PT, q, *_a: PT.retirer(q) or "Retiré."), ("logiciels", "cle"): lambda *_a: {"copier": G.cle(), "dit": "Clé copiée."},
           ("logiciels", "cle-api"): _mod("ia_code", _cle_api), ("logiciels", "tester-cle"): _mod("ia_code", _tester_cle), ("logiciels", "effacer-cle"): _mod("ia_code", _effacer_cle), ("logiciels", "openjarvis"): _mod("ia_code", _openjarvis), ("logiciels", "atelier"): _mod("ia_code", _atelier), ("pc", "poste"): _mod("poste", _poste)}

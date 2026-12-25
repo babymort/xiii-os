@@ -81,6 +81,10 @@ def go(n):
 
 def lent(p, m=None):
     """Vrai si le modèle tient mais répondra au compte-gouttes : sans carte graphique, tout passe par le processeur."""
+    if m is None:                                                    # ce PC a été mesuré : on sait, on n'estime plus
+        from . import puissance
+        v = puissance.prevoir(p)
+        if v: return p[4] < 20 and (v[1] < 5 or v[0] < 40)
     m = m or materiel(); return m["vram"] < p[4] and p[4] < 20 and p[4] > (3 if m["avx2"] else 1.5)
 
 def guide(cle):
@@ -388,12 +392,13 @@ def servir():
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
     import threading
-    from . import boitier, distance, drive, emprunt, moteurs, pont, recherche, arriere, partout, travaux, trouver_competences, veille_ia
+    from . import boitier, commun, distance, drive, emprunt, moteurs, pont, recherche, arriere, partout, travaux, trouver_competences, veille_ia
     threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
     trouver_competences.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
-    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller(); arriere.veiller(); partout.veiller(); veille_ia.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
-    from . import page_locale
+    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller(); arriere.veiller(); partout.veiller(); commun.veiller(); veille_ia.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
+    from . import page_locale, puissance
+    puissance.au_besoin()                                            # mesure ce PC une fois, au repos, pour proposer le modèle qui lui va
     if not page_locale.servie(): page_locale.ouvrir()                # la fenêtre de GUSTAVE et tous ses réglages (sous Windows, l'application l'a déjà ouverte)
     if sys.platform != "linux": threading.Thread(target=_chaque_minute, daemon=True).start()             # sous OS XIII, la barre (ou xiii-poste) lance les tâches programmées
     pr = actif = bon = None; rates = {}; pannes = []; annonce = False; refus = ""; voulu, relance = reglage().get("palier"), reglage().get("relance")

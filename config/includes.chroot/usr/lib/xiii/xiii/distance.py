@@ -229,7 +229,9 @@ class Fil:
                 except OSError as e: print("distance :", e, file=sys.stderr)
                 with self.c:                                         # ce qu'elle a écrit pendant la réponse passe à la suite, dans la même conversation
                     q = self.file.pop(0) if self.file and not self.d.arret.is_set() else None
-                    if q is None: self.occupe = False; self.dire("fin"); break
+                    if q is None:
+                        from . import apprendre
+                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
                     self.moi(q)
             if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
@@ -335,7 +337,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/etat":
             from . import cerveau as C, drive, fils
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"; o = local and emprunt.prendre()
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            if a.get("genre") == "ici": from . import puissance
+            return self.rendre(200, {**({"puissance": puissance.proposition()} if a.get("genre") == "ici" else {}), "pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -540,6 +543,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/arreter": f.file.clear(); f.d.arret.arreter(); return self.rendre(200)
         if u.path == "/api/choisir": return self.rendre(200) if f.repondre(c.get("n"), c.get("valeur")) else self.rendre(404, {"erreur": "Cette question n'attend plus de réponse"})
         if u.path == "/api/conversation": return self.conversation(f, c)
+        if u.path == "/api/apprendre":
+            from . import apprendre
+            try: return self.rendre(200, apprendre.ordonner(f, c))
+            except (ValueError, TypeError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(404)
 
     def conversation(self, f, c):

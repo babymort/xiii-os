@@ -1,18 +1,2 @@
-<!-- @license lucide-static v1.73.0 - ISC -->
-<svg
-  class="lucide lucide-sparkles"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="#f0b378"
-  stroke-width="1.6"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-  <path d="M20 2v4" />
-  <path d="M22 4h-4" />
-  <circle cx="4" cy="20" r="2" />
-</svg>
+<!-- Logo de GUSTAVE et de Gustav0 : le zéro qui regarde. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="#f0b378" transform="translate(12 12) scale(.225) translate(-50 -50)"><path fill-rule="evenodd" d="M50 4C71.08 4 84 21.48 84 50C84 78.52 71.08 96 50 96C28.92 96 16 78.52 16 50C16 21.48 28.92 4 50 4ZM50 17.0C62.60 17.0 71 30.20 71 50C71 69.80 62.60 83.0 50 83.0C37.40 83.0 29 69.80 29 50C29 30.20 37.40 17.0 50 17.0Z"/><path d="M34.5 38.0a5.5 5.5 0 0 1 11 0v14a5.5 5.5 0 0 1 -11 0ZM54.5 38.0a5.5 5.5 0 0 1 11 0v14a5.5 5.5 0 0 1 -11 0Z"/></g></svg>
