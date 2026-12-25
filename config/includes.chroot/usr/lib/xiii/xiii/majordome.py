@@ -229,7 +229,7 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
-        x = self.g_programmes(texte)
+        x = self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes
         if x: return x
         parties = self.couper(texte); R = []
         for t in parties:
@@ -447,7 +447,7 @@ class Majordome:
             if a: self.note("aide"); self.attente = {"geste": "ouvrir", "manque": "quoi", "args": {"defaut": a[0]}}; return self.dire("**%s** est fait pour ça : %s. Je l'ouvre ?" % (a[1], a[2].split(" | ")[0].strip().rstrip(".")))
 
         # images
-        if self.dernier.get("image") and der == "image" and len(W) < 9 and not VERBE.match(p) and not q and re.search(r"\b(?:de nuit|la nuit|de jour|en (?:noir|couleur|bleu|rouge|vert|hiver|ete)|plus|moins|vu de|avec|sans|style|facon|sous la|au (?:lever|coucher))\b", p): return self.g_image(self.dernier["image"] + ", " + o)
+        if self.dernier.get("image") and der == "image" and len(W) < 9 and not VERBE.match(p) and not q and re.search(r"\b(?:de nuit|la nuit|de jour|en (?:noir|couleur|bleu|rouge|vert|hiver|ete)|plus|moins|vu de|avec|sans|style|facon|sous la|au (?:lever|coucher))\b", p): return self.g_changer(o)
         m = r(r"(?:dessine[rz]?(?:[- ]moi)?|(?:%s|genere[rz]?(?:[- ]moi)?|imagine[rz]?|realise[rz]?(?:[- ]moi)?|il me faut)\s+(?:une? |des |le |la )?(?:nouvelle? |petite? |belle? |jolie? )?(?=(?:image|photo|logo|dessin|illustration|affiche|visuel|fond d'ecran|icone|portrait|paysage)))\s*" % CREE)
         if m and not s("dossier"): return self.g_image(re.sub(r"(?i)^(?:une? )?(?:image|photo|dessin|illustration|visuel)s? (?:de |d'|du |des |avec |qui |représentant )?", "", o[m.end():]))
 
@@ -1590,6 +1590,55 @@ class Majordome:
         if self.d.arret.is_set(): return ""
         r = self.faire("creer_image", description=en or d, format="paysage" if re.search(r"paysage|large|16/9|fond d'ecran", plat(d)) else "portrait" if re.search(r"portrait|vertical|affiche", plat(d)) else "carre"); self.note("image", image=d, fichiers=[r.split(" : ", 1)[1]] if r and " : " in r and not r.startswith("Erreur") else [])
         return self.dire(self.suite(r, "Voilà « %s », dans Images/GUSTAVE." % d))
+    IMAGE_ = re.compile(r"\b(?:photos?|images?|dessins?|affiches?|logos?|captures?|illustrations?|portraits?)\b"); FICHIER_IMAGE = re.compile(r"(?i)\"([^\"]+\.(?:jpe?g|png|webp|heic|bmp|tiff?))\"|«\s*([^»]+\.(?:jpe?g|png|webp|heic|bmp|tiff?))\s*»|([^\s\"«»,;:]+\.(?:jpe?g|png|webp|heic|bmp|tiff?))\b")
+    def g_atelier(self, t):
+        """Retoucher, agrandir ou redessiner une image (GA7). None si la phrase parle d'autre chose."""
+        p = plat(t).strip(" .!?")
+        if len(p.split()) > 30 or re.match(r"(?:comment|pourquoi|c'est quoi|qu'est-ce|quel|est-ce que (?:c'est|je))", p) or re.search(r"\b(?:fond d'ecran|l'ecran|mon ecran|fenetre)\b", p) or self.dernier.get("geste") != "image" and not re.search(r"\b(?:retouch|mets|mettre|met |pass|rend|fai[st]|transform|converti|tourn|pivot|retourn|recadr|eclairci|assombri|redress|flout|augment|mont|baiss|diminu|reduis|renforc|agrandi|upscal|doubl|rechauff|refroidi|amelior|ajout|enlev|retir|effac|remplac|chang|vignett)\w*", p): return None
+        from . import atelier_image as AI
+        m = self.FICHIER_IMAGE.search(t); L = [x for x in self.dernier.get("fichiers") or [] if os.path.exists(x)]; L = L if L and all(AI.est_image(x) for x in L) else []
+        r, dit = AI.gestes(p); grand = AI.AGRANDIR.search(p); contenu = re.search(r"\b(?:ajout|enlev|retir|effac|remplac|chang)\w*", p)
+        if m: n = next(g for g in m.groups() if g); F_ = [x for x in self.cibles(n)[0] if AI.est_image(x) and plat(os.path.basename(n)) in plat(os.path.basename(x))]
+        elif re.search(r"\bderniere? (?:photo|image|capture)\b", p): F_ = [x for x in [self.extreme(re.search(r"(?i)derni[eè]re? (?:photo|image|capture).{0,60}", t).group(0))] if x and AI.est_image(x)]
+        elif L and (self.IMAGE_.search(p) or re.search(r"-(?:l[ae]s?|moi)\b|\b(?:l[ae]s?) (?:mettre|passer|rendre|tourner|agrandir|recadrer|retoucher)\b|\bl'(?:agrandir|eclaircir|assombrir)\b|\b(?:le fond|l'arriere[- ]plan|le ciel)\b", p) or self.dernier.get("geste") == "image" and len(p.split()) < 9): F_ = L
+        elif (r or grand) and self.IMAGE_.search(p) and not re.search(r"\b(?:ecran|fond d'ecran|fenetre|interface|page|video|texte|document|site|carte|icone)s?\b", p):
+            if re.search(r"\bmes\b|\b(?:toutes?|tous) les\b", p): return self.dire("Dis-moi lesquelles : donne leur nom, ou joins-les à ta demande. Je fais une copie de chacune, les originales restent.")
+            return self.dire("Quelle image ? Donne-moi son nom, ou joins-la à ta demande.")
+        else: return None
+        if not (r or grand or contenu): return None
+        if m and not F_: return self.dire("Je ne trouve pas « %s »." % next(g for g in m.groups() if g))
+        if not F_: return None
+        if not (r or grand):
+            if re.search(r"\b(?:taches?|liste|agenda|rappel|rendez-vous|memos?|notes?|evenement|nom|format|dossier|corbeille|favoris)\b", p) or re.match(r"(?:supprime|efface|enleve|retire)\w*(?:[- ](?:la|le|les|moi))?(?: (?:cette |la |le |les |ces )?(?:photos?|images?|dessins?))?$", p): return None
+            return self.g_changer(t) if len(F_) == 1 else None
+        N = []
+        for f in F_[:20]:
+            if r:
+                x = self.faire("retoucher_image", fichier=f, demande=p)
+                if self.refus: return ""
+                if not x or x.startswith("Erreur"): return self.dire(self.suite(x, ""))
+                f = x.split(" : ", 1)[1]
+            if grand:
+                x = self.faire("agrandir_image", fichier=f, **({"facteur": AI.facteur(p)} if AI.facteur(p) else {}))
+                if self.refus: return ""
+                if not x or x.startswith("Erreur"): return self.dire(self.suite(x, ""))
+                f = x.split(" : ", 1)[1]
+            N.append(f)
+            if self.d.arret.is_set(): break
+        self.note("image", fichiers=N, source=F_); q = "agrandie" if grand and not dit else ", ".join(dit) + (", agrandie" if grand else "")
+        return self.dire(("Voilà ta copie %s : **%s**." % (q, os.path.basename(N[0])) if len(N) == 1 else "Voilà %d copies, %s." % (len(N), q)) + (" Ce PC n'a pas la carte graphique qu'il faut pour inventer des détails : c'est plus grand et un peu plus net, sans plus." if grand and "sans IA" in x else "") + " L'originale n'a pas bougé.")
+    def g_changer(self, o):
+        """« Ajoute un chapeau », « la même de nuit » : repart du dernier dessin."""
+        from . import images as IM
+        f = next((x for x in self.dernier.get("fichiers") or [] if os.path.exists(x)), "")
+        if not f or not IM.dessine(f):
+            if not f and self.dernier.get("image"): return self.g_image(self.dernier["image"] + ", " + o)
+            return self.dire("Sur une photo, je règle la lumière, les couleurs, le cadrage et la taille, mais je ne change pas ce qu'elle montre. Ça, je ne le fais que sur les images que j'ai dessinées.")
+        en = self.modele(DISCUTER, [{"role": "user", "content": "Traduis en anglais : " + o}], flux=False, temperature=0, max_tokens=60).strip(" \"«».\n").split("\n")[0]
+        if self.d.arret.is_set(): return ""
+        r = self.faire("retoucher_image", fichier=f, demande=en or o); ok = r and " : " in r and not r.startswith("Erreur")
+        if ok: self.note("image", image=(self.dernier.get("image") or "") + ", " + o, fichiers=[r.split(" : ", 1)[1]], source=[f])
+        return self.dire(self.suite(r, "Voilà la nouvelle version, dans Images/GUSTAVE. L'ancienne est toujours là."))
     def g_calcul(self, e):
         v = calculer(e)
         if v is None: return None

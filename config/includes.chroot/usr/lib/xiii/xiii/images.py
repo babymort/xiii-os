@@ -2,9 +2,9 @@
 # processeurs sans AVX2 (ThinkPad T420) et sur toute carte graphique Vulkan. Moteur et modèle se téléchargent à la première image.
 # Le moteur ne tourne que pendant le dessin : rien ne reste en mémoire après.
 # Application développée par Matthieu Lamotte.
-import os, re, json, time, base64, datetime, subprocess, urllib.request
+import os, re, json, math, time, base64, struct, hashlib, datetime, subprocess, urllib.request
 from gi.repository import GLib
-from . import gustave as G
+from . import config, gustave as G
 
 PORT = 8014
 DOSSIER = os.path.join(G.DOSSIER, "images")
@@ -22,6 +22,7 @@ DITS = {"rapide": "Une image en une étape. Suit la demande de loin.", "soigne":
 LICENCES = {"rapide": "openrail++", "soigne": "creativeml-openrail-m", "xl": "openrail++", "klein": "apache-2.0", "zimage": "apache-2.0"}
 GRANDES = {"carre": (1024, 1024), "paysage": (1216, 832), "portrait": (832, 1216)}        # ceux-là dessinent mal en petit
 TAILLES = {"carre": (512, 512), "paysage": (768, 512), "portrait": (512, 768)}
+FORCE = .62                                                             # ce qu'on laisse changer en redessinant : assez pour passer à la nuit, pas assez pour perdre la composition
 REFUS = re.compile(r"\b(nude|naked|nudity|nsfw|porn\w*|topless|erotic\w*|hentai|lingerie|sexual\w*|sexy|undress\w*)\b", re.I)
 
 def choisir():
@@ -59,10 +60,30 @@ def commande(exe, modele, k):
     for o, _u, f in fichiers(k): c += [o, f]
     return c + (["--sdvaeauto", "--sdquant", "1"] if k == "soigne" else ["--sdflashattention"] if k in JOINTS else [])
 
-def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None):
-    """Dessine l'image et rend son chemin (Images › GUSTAVE)."""
+def rangement(): return os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or os.path.expanduser("~"), "GUSTAVE")
+# --- ce que GUSTAVE a dessiné lui-même : empreinte du fichier → description. Lui seul peut être redessiné (atelier_image.py)
+def _f_dessins(): return os.path.join(DOSSIER, "dessins.json")
+def _dessins():
+    try: return json.load(open(_f_dessins(), encoding="utf-8"))
+    except (OSError, ValueError): return {}
+def _empreinte(f):
+    with open(f, "rb") as o: return hashlib.file_digest(o, "sha256").hexdigest()
+def dessine(f):
+    """La description de cette image si GUSTAVE l'a dessinée, sinon « »."""
+    try: return str(_dessins().get(_empreinte(f)) or "")
+    except OSError: return ""
+def noter(f, description): d = _dessins(); d[_empreinte(f)] = description[:600]; os.makedirs(DOSSIER, exist_ok=True); config.ecrire_json(_f_dessins(), dict(list(d.items())[-2000:]), 0o600, ensure_ascii=False)
+def _taille(f):
+    """Largeur et hauteur d'un PNG, au multiple de 64 voulu par les modèles, 1216 au plus."""
+    with open(f, "rb") as o: b = o.read(24)
+    if b[:8] != b"\x89PNG\r\n\x1a\n": raise ValueError("ce dessin n'est plus au format d'origine")
+    l, h = struct.unpack("!2I", b[16:24]); k = min(1, 1216 / max(l, h)); return tuple(max(256, round(x * k / 64) * 64) for x in (l, h))
+
+def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None, source=None, demande=""):
+    """Dessine l'image et rend son chemin (Images › GUSTAVE). source : un dessin de GUSTAVE dont on repart, avec ce qu'il faut changer."""
+    if source and not dessine(source): raise ValueError("je ne redessine que mes propres images")
     if REFUS.search(description): raise ValueError("je ne dessine pas d'images de nu ni sexuelles")
-    k = modele if modele in MODELES else choisir(); exe, modele = preparer(k, dire); _n, _u, _g, etapes, ech = MODELES[k]; T = GRANDES if MODELES[k][2] > 2.5 and G.materiel()["vram"] >= 5 else TAILLES; l, h = T.get(format, T["carre"])
+    k = modele if modele in MODELES else choisir(); k = "soigne" if source and k == "rapide" and G.materiel()["ram"] >= 6.5 else k; exe, modele = preparer(k, dire); _n, _u, _g, etapes, ech = MODELES[k]; T = GRANDES if MODELES[k][2] > 2.5 and G.materiel()["vram"] >= 5 else TAILLES; l, h = _taille(source) if source else T.get(format, T["carre"])
     tmp = os.path.join(DOSSIER, "tmp"); os.makedirs(tmp, exist_ok=True)              # le moteur se déplie ici, pas en mémoire (/tmp)
     journal = os.path.join(DOSSIER, "moteur.log"); t0 = time.time(); dire("Je prépare l'image…")
     pr = subprocess.Popen(commande(exe, modele, k), env=dict(os.environ, TMPDIR=tmp), stdout=open(journal, "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent)
@@ -74,12 +95,15 @@ def creer(description, format="carre", dire=lambda t: None, dossier=None, modele
             except OSError: time.sleep(0.5)
         dire("Je dessine…")
         corps = {"prompt": description, "width": l, "height": h, "steps": etapes, "cfg_scale": 1, "sampler_name": ech, "seed": -1}
-        q = urllib.request.Request("http://127.0.0.1:%d/sdapi/v1/txt2img" % PORT, json.dumps(corps).encode(), {"Content-Type": "application/json"})
+        if source:
+            with open(source, "rb") as s: im = base64.b64encode(s.read()).decode()
+            corps.update({"init_images": [im], "send_as_refimg": 1, "prompt": "Same image, " + demande} if k == "klein" else {"init_images": [im], "denoising_strength": FORCE, "steps": math.ceil(etapes / FORCE)})
+        q = urllib.request.Request("http://127.0.0.1:%d/sdapi/v1/%s" % (PORT, "img2img" if source else "txt2img"), json.dumps(corps).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(q, timeout=1800) as r: L = json.load(r).get("images") or []
         if not L or not L[0]: raise OSError("le moteur n'a pas rendu d'image (journal : %s)" % journal)
     finally: G.arreter(pr)
-    d = dossier or os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or os.path.expanduser("~"), "GUSTAVE"); os.makedirs(d, exist_ok=True)
+    d = dossier or rangement(); os.makedirs(d, exist_ok=True)
     nom = re.sub(r"[^\w]+", " ", description).strip()[:40] or "image"
     f = os.path.join(d, "%s %s.png" % (datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S"), nom))
     with open(f, "wb") as s: s.write(base64.b64decode(L[0].split(",")[-1]))
-    G.ecrire_etat(image_s=round(time.time() - t0, 1)); return f
+    noter(f, description); G.ecrire_etat(image_s=round(time.time() - t0, 1)); return f

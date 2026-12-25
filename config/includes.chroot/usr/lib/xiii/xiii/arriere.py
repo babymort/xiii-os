@@ -18,7 +18,8 @@ def _json(f, sinon):
 def _ecrire(f, d): os.makedirs(os.path.dirname(f), exist_ok=True); config.ecrire_json(f, d, 0o600, ensure_ascii=False)
 class _Seul:
     """Une seule main à la fois, d'un programme à l'autre."""
-    def __enter__(self): os.makedirs(_d(), exist_ok=True); self.f = open(_d(".verrou"), "a"); fcntl.flock(self.f, fcntl.LOCK_EX)
+    def __init__(self, nom=".verrou"): self.nom = nom
+    def __enter__(self): os.makedirs(_d(), exist_ok=True); self.f = open(_d(self.nom), "a"); fcntl.flock(self.f, fcntl.LOCK_EX)
     def __exit__(self, *_a): self.f.close()
 
 def _fichiers():

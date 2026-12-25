@@ -133,8 +133,21 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if a and a.get("genre") in genres and ipaddress.ip_address(self.client_address[0]).is_private: return a
         self.rendre(401, {"erreur": "Ce boîtier n'est plus associé"}); return None
 
+    def partager(self, n=None):
+        """Le même GUSTAVE sur un PC relié (GA11) : seulement si la personne l'a coché sur ce PC."""
+        from . import partout
+        a = self.lie(("voisin",))
+        if not a: return
+        if not partout.permis(a): return self.rendre(403, {"erreur": "À cocher aussi sur ce PC"})
+        if n is not None and not 0 < n <= partout.MAXI: return self.rendre(413, {"erreur": "Trop gros"})
+        if n: self.request.settimeout(120)
+        s, d = partout.recevoir(a, self.lire(n) if n else None)
+        if not isinstance(d, bytes): return self.rendre(s, d)
+        self.send_response(s); self.send_header("Content-Type", "application/zip"); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
+
     def do_GET(self):
         from . import ordis
+        if self.path == "/partout": return self.partager()
         if self.path not in ("/etat", "/etat?parle"): return self.rendre(404)
         a = self.lie(("boitier", "voisin"))
         if not a: return
@@ -144,6 +157,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         try: self.reste = max(0, int(self.headers.get("Content-Length", "")))
         except ValueError: self.reste = 0
+        if self.path == "/partout": return self.partager(self.reste)
         if self.path == "/ecouter":                                  # le son de la phrase, transcrit ici, jamais gardé (GS3)
             if not self.lie(): return
             try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= E.MAXI * 32000

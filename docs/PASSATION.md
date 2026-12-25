@@ -220,6 +220,20 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `banc.py` : deux passages l'un après l'autre, mêmes consignes, sans outil. Le chargement du modèle n'est pas compté. `a_prendre` dans `moteurs.json` : modèles à télécharger pour comparer, sans les choisir. Le métier « Voir » ne se compare pas encore.
 - Essais : `tests/arriere.py`, et la partie banc de `tests/moteurs.py`. Pas encore passé par ZZ.
 
+### Retouche et agrandissement (GA7), 25/12
+- `atelier_image.py` : `gestes()` lit la phrase, `retouche.py` (Photos XIII) applique, `agrandir.py` agrandit. Rien de tout ça n'invente : l'original reste, une copie se range à côté.
+- `changer()` redessine en partant d'une image, **seulement** si `images.dessine()` la reconnaît : `dessins.json` garde l'empreinte de chaque dessin de GUSTAVE. C'est voulu : un modèle local n'a aucun garde-fou contre le détournement de la photo d'une vraie personne. Ne pas ouvrir ce chemin aux photos.
+- `majordome.g_atelier` passe avant le découpage des phrases (« en noir et blanc » contient « et »). Une nouvelle tournure se teste avec la liste NON de `tests/atelier_image.py`.
+- Windows : Pillow se pose au premier usage si l'installateur ne l'a pas mis. `agrandir.py` y prend une version fixe de Real-ESRGAN, contrôlée par son empreinte. Sans carte graphique (T420), agrandissement classique, annoncé comme tel.
+
+### Le même GUSTAVE partout (GA11), 25/12
+- `partout.py` : un registre par PC, chaque élément porte l'heure de son dernier changement, le plus récent gagne. Un retrait est un élément marqué, jamais une absence.
+- Clés du registre : `c/` fichier de compétence, `e/` état (éteinte, allumée, toujours, relue), `r/` corrections, `m/` ligne de mémoire, `g/` modèle d'un métier. Un nouveau genre s'ajoute dans `ici()`, `_bon()` et `_appliquer()`.
+- Liaison : `/partout` (boitier.py) et `/api/partout` (distance.py), refusés tant que l'appareil n'est pas dans `accueille`. Prêter son modèle ne donne donc pas accès à la mémoire. Le relais `/pc/ID/` ne laisse pas passer cette route.
+- Dossier : `GUSTAVE/Partout/ID.gustave-pc`, un fichier par PC. OS XIII y va par l'API Drive, Windows par le dossier de Google Drive : c'est le même endroit.
+- `ecarts` : choix d'un autre PC que celui-ci ne peut pas suivre. Sans lui, le petit PC déferait le choix du gros.
+- Essais : `tests/partout.py`, `tests/atelier_image.py`. Pas encore passé par ZZ. Jamais essayé avec un vrai Google Drive.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

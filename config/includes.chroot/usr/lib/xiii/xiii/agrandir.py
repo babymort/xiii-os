@@ -8,7 +8,7 @@
 # Clic droit › Agrandir (Upscale), et Photos XIII › bouton « Agrandir ».
 # Avec une carte NVIDIA : moteur « diffusion » KandiSuperRes (ai-forever), plus lent mais qui redessine les détails.
 # Application développée par Matthieu Lamotte.
-import os, sys, json, glob, shutil, subprocess, tempfile, zipfile, urllib.request
+import os, sys, json, glob, shutil, hashlib, subprocess, tempfile, zipfile, urllib.request
 from . import config
 
 DOSSIER = os.path.expanduser("~/.local/share/xiii/realesrgan")
@@ -19,13 +19,22 @@ MODELES = {"photo": "realesrgan-x4plus", "dessin": "realesrgan-x4plus-anime", "v
 
 
 def moteur():
-    b = os.path.join(DOSSIER, "realesrgan-ncnn-vulkan")
+    b = os.path.join(DOSSIER, "realesrgan-ncnn-vulkan" + (".exe" if os.name == "nt" else ""))
     if os.access(b, os.X_OK): return b
     return shutil.which("realesrgan-ncnn-vulkan") or shutil.which("upscayl-bin")
 
 
 def installer(progres=lambda t: None):
     """Télécharge Real-ESRGAN ncnn (binaire + modèles) depuis GitHub. amd64 uniquement (pas de version ARM publiée)."""
+    if os.name == "nt":                                              # l'application Windows : une version connue, contrôlée à l'octet près
+        progres("Téléchargement du moteur d'agrandissement (45 Mo)…"); os.makedirs(DOSSIER, exist_ok=True); z = os.path.join(DOSSIER, "moteur.zip")
+        config.telecharger("https://github.com/%s/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip" % DEPOT, z)
+        with open(z, "rb") as f: bon = hashlib.file_digest(f, "sha256").hexdigest() == "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+        if bon:
+            with zipfile.ZipFile(z) as f: f.extractall(DOSSIER)
+        os.remove(z)
+        if not bon: raise RuntimeError("le téléchargement est abîmé")
+        return moteur()
     if os.uname().machine not in ("x86_64", "amd64"): raise RuntimeError("moteur IA non publié pour ce processeur (%s)" % os.uname().machine)
     progres("Recherche du moteur Real-ESRGAN…")
     req = urllib.request.Request("https://api.github.com/repos/%s/releases?per_page=10" % DEPOT, headers={"User-Agent": "OS-XIII"})

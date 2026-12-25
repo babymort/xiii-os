@@ -62,7 +62,7 @@ def bilan(i, texte=""):
         (faits if x["etat"] == "fait" else rates).append(x["phrase"].split("\n")[0][:160] + ("" if x["etat"] in ("fait", "refuse") or not x.get("res") else " : " + x["res"].split("\n")[0].removeprefix("Erreur : ")[:160]) + (" (refusé)" if x["etat"] == "refuse" else ""))
         for v in x.get("trace") or [] if x["etat"] == "fait" else []:
             F += v[1] if v[0] == "cree" else [v[1]] if v[0] == "ecrit" else [b for _a, b in v[1]] if v[0] == "deplace" else []
-        if x["etat"] == "fait" and x["outil"] in ("creer_image", "capture_ecran") and " : " in x.get("res", ""): F.append(x["res"].split(" : ", 1)[1].strip())
+        if x["etat"] == "fait" and x["outil"] in ("creer_image", "retoucher_image", "agrandir_image", "capture_ecran") and " : " in x.get("res", ""): F.append(x["res"].split(" : ", 1)[1].strip())
     return {"texte": texte[:2000], "faits": faits[:40], "rates": rates[:20], "fichiers": [p for p in dict.fromkeys(F) if os.path.isfile(p)][:60]}
 
 def demande(x, petit):

@@ -346,6 +346,13 @@ def o_creer_image(description, format="carre"):
     from . import images
     f = images.creer(description, format, DIRE[0]); J.trace("cree", [f]); return "Image créée : " + f
 
+def o_retoucher_image(fichier, demande):
+    from . import atelier_image as AI
+    return AI.o_retoucher(fichier, demande)
+def o_agrandir_image(fichier, facteur=0):
+    from . import atelier_image as AI
+    return AI.o_agrandir(fichier, facteur)
+
 def o_ouvrir(cible):
     if re.match(r"\w+://", cible): S.detacher(["xdg-open", cible]); return "Ouvert : " + cible
     if os.path.exists(chemin(cible)): S.detacher(["xdg-open", chemin(cible)]); return "Ouvert : " + chemin(cible)
@@ -457,6 +464,8 @@ OUTILS = [
     ("ouvrir", "Ouvre à l'écran une appli par son nom, un fichier, un dossier ou une adresse web. À utiliser pour « ouvre / lance / affiche ».", P_("cible", cible="string"), False, o_ouvrir),
     ("creer_image", "Dessine une NOUVELLE image à partir d'une description. À utiliser pour « crée / dessine / génère une image, un logo, une photo ».",
      P_("description", description={"type": "string", "description": "en anglais, détaillée"}, format=CHOIX("carre", "paysage", "portrait")), False, o_creer_image),
+    ("retoucher_image", "Retouche une image existante : noir et blanc, sépia, lumière, contraste, couleurs, netteté, recadrer, tourner. L'original reste.", P_("fichier demande", fichier="string", demande={"type": "string", "description": "en français, par exemple : en noir et blanc, un peu plus claire, en carré"}), False, o_retoucher_image),
+    ("agrandir_image", "Agrandit une image et la rend plus nette. L'original reste.", P_("fichier", fichier="string", facteur={"type": "integer", "description": "2 ou 4"}), False, o_agrandir_image),
     ("regarder_image", "Regarde une image du PC et répond à une question dessus : contenu, texte écrit, couleurs, cadrage.", P_("fichier", fichier="string", question="string"), False, o_regarder_image),
     ("capture_ecran", "Photographie ce qui est affiché à l'écran. Ne crée pas d'image.", P_(), False, o_capture),
     ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus, les tâches programmées ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "programmes", "applis")), False, o_consulter),
@@ -527,7 +536,7 @@ def resume(nom, args):
             "renommer_en_lot": apercu_renommage(a) if nom == "renommer_en_lot" else "",
             "lister_dossier": "Regarder dans %s" % _ou(a.get("dossier")), "lire_fichier": "Lire %s" % _ou(a.get("fichier")),
             "chercher_fichiers": "Chercher « %s »%s" % (a.get("motif"), " dans " + _ou(a["dossier"]) if a.get("dossier") else ""), "ouvrir": "Ouvrir %s" % _ou(a.get("cible")),
-            "creer_image": "Créer une image : %s" % a.get("description"), "regarder_image": "Regarder %s" % _ou(a.get("fichier")), "capture_ecran": "Capturer l'écran",
+            "creer_image": "Créer une image : %s" % a.get("description"), "retoucher_image": "Retoucher %s : %s" % (_ou(a.get("fichier")), a.get("demande")), "agrandir_image": "Agrandir %s" % _ou(a.get("fichier")), "regarder_image": "Regarder %s" % _ou(a.get("fichier")), "capture_ecran": "Capturer l'écran",
             "consulter": "Regarder %s" % {"taches": "les tâches", "agenda": "l'agenda", "boite": "la Boîte XIII", "programmes": "les tâches programmées"}.get(a.get("quoi"), "les applis"),
             "ajouter_tache": "Ajouter la tâche « %s »%s" % (a.get("titre"), " pour " + _moment(a["echeance"]) if a.get("echeance") else ""),
             "ajouter_evenement": "Ajouter « %s » à l'agenda, %s" % (a.get("titre"), _moment(a.get("debut"))),

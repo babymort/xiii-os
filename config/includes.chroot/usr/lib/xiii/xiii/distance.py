@@ -277,6 +277,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if not a: return
         if u.path.startswith("/pc/"): return self.vers_pc(a, u)
         if u.path == "/api/pc": return self.rendre(200, ordis.ici())
+        if u.path == "/api/partout":
+            from . import partout
+            return self.rendre(*partout.recevoir(a))
         if u.path == "/api/pcs":
             L = ordis.liste("frais" in q); return self.rendre(200, {"liste": L, "conseil": ordis.conseil(L)})
         if u.path == "/api/travaux":
@@ -369,7 +372,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def vers_pc(self, a, u, n=None):
         """/pc/ID/api/… : la même demande, faite à un PC lié. Seulement depuis une page, jamais d'un PC à un autre par un troisième."""
         m = re.fullmatch(r"/pc/([0-9a-f]{8})(/api/[a-z]+)", u.path); o = ordis.trouver(m.group(1)) if m else None
-        if not o or a.get("genre") == "pc" or m.group(2) not in ordis.PERMIS: return self.rendre(404, {"erreur": "Ce PC n'est plus lié"})
+        if not o or a.get("genre") == "pc" or m.group(2) not in ordis.PERMIS or m.group(2) == "/api/partout": return self.rendre(404, {"erreur": "Ce PC n'est plus lié"})
         if m.group(2) == "/api/suivre": _ouverts[a["id"]] = time.time() + 3600     # la page reste ouverte tant qu'elle suit une réponse
         ordis.relayer(self, o, m.group(2) + ("?" + u.query if u.query else ""), n); m.group(2) == "/api/suivre" and _ouverts.update({a["id"]: time.time()})
 
@@ -424,6 +427,13 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 if v: A.noter(a["nom"], "Fichier déposé", p); w, r = next(iter(invites.vues(v["dossiers"]).items())); p = w + os.path.expanduser(p)[len(r):]
                 return self.rendre(200, {"chemin": p})
             except OSError: return self.rendre(507, {"erreur": "Le fichier n'est pas arrivé en entier, ou le disque du PC est plein"})
+        if u.path == "/api/partout":                                 # un PC lié partage son GUSTAVE avec le nôtre (GA11), s'il est coché ici
+            from . import partout
+            a = self.lie()
+            if not a: return
+            if not partout.permis(a): return self.rendre(403, {"erreur": "À cocher aussi sur ce PC"})
+            if not 0 < n <= partout.MAXI: return self.rendre(413, {"erreur": "Trop gros"})
+            s, d = partout.recevoir(a, self.rfile.read(n)); return self.rendre(s, d, "application/zip" if isinstance(d, bytes) else "application/json; charset=utf-8")
         if u.path == "/api/voix":                                     # une phrase dite dans le téléphone (GS3) : transcrite ici, jamais gardée
             if not self.lie(): return
             if not 0 < n <= ecoute.MAXI * 32000: return self.rendre(413, {"erreur": "Une minute au plus"})

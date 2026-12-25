@@ -497,6 +497,9 @@ def ordonner(c):
         if f == "points": RE.relever(); return {"points": RE.points()[:40]}
         if f == "apercu": return {"dit": RE.apercu(c.get("valeur"))}
         return {"dit": RE.revenir(c.get("valeur"))}
+    if f == "partout":
+        from . import partout
+        return partout.ordonner(c) if c.get("quoi") else partout.panneau()
     if str(f).startswith("banc"):
         from . import banc as BA
         if f == "banc": return dict(BA.etat(), telecharge=etat().get("telecharge"))
