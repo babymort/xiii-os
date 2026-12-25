@@ -5,7 +5,7 @@
 #   changer(f, demande)     redessine en partant de l'image (« la même de nuit »). Seulement pour un dessin fait par GUSTAVE (images.dessine) : le contenu d'une photo ne se change pas
 # Sous Windows, la bibliothèque d'images (Pillow) se pose toute seule au premier usage.
 # Application développée par Matthieu Lamotte.
-import os, re, subprocess, sys
+import os, re, sys
 from . import gustave as G, images as IM
 from .francais import plat
 
@@ -13,18 +13,7 @@ LUES = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic")
 MAXI = 50_000_000                                                      # points de l'image rendue : au-delà, un petit PC n'a plus de mémoire
 def est_image(f): return str(f).lower().endswith(LUES)
 
-def _pillow(dire=lambda t: None):
-    try: import PIL; return
-    except ImportError: pass
-    d = os.path.join(os.environ.get("GUSTAVE_DOSSIER") or "", "bibliotheques")
-    if not G.WINDOWS or not os.environ.get("GUSTAVE_DOSSIER"): raise OSError("il manque la bibliothèque d'images (Pillow)")
-    dire("Je prépare l'atelier d'images, une seule fois")
-    exe = os.path.join(os.path.dirname(sys.executable), "python.exe")
-    r = subprocess.run([exe if os.path.exists(exe) else sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--only-binary", ":all:", "--target", d, "pillow==13.0.0"], capture_output=True, text=True, timeout=600)
-    if d not in sys.path: sys.path.append(d)
-    import importlib; importlib.invalidate_caches()
-    try: import PIL
-    except ImportError: raise OSError("la bibliothèque d'images n'a pas pu être téléchargée. Ce PC est-il connecté ?") from (print("pillow :", r.stderr[-400:], file=sys.stderr) or None)
+def _pillow(dire=lambda t: None): IM.bibliotheque("PIL", "pillow==13.0.0", dire)
 
 # --- comprendre
 _G = [(r"\b(?:noir et blanc|noir & blanc|n ?& ?b|nb)\b", "filtre", "nb", "en noir et blanc"), (r"\bsepia\b", "filtre", "sepia", "en sépia"), (r"\b(?:style |facon |effet |look )(?:film|argentique|pellicule)\b", "filtre", "film", "façon pellicule"),
@@ -82,10 +71,10 @@ def agrandir(f, fois=0, dire=lambda t: None):
         except Exception as e: print("agrandir :", e, file=sys.stderr)
     dire("J'agrandis l'image"); p, comment = AG.agrandir_image(f, fois, "dessin" if IM.dessine(f) and re.search(r"\b(?:logo|cartoon|drawing|illustration|anime|flat|icon)\b", IM.dessine(f)) else "photo", bool(AG.moteur()) and G.vulkan()); return _suite(f, p), fois, comment
 
-def changer(f, demande, dire=lambda t: None):
+def changer(f, demande, dire=lambda t: None, arret=None):
     d = IM.dessine(f)
     if not d: raise ValueError("je ne change que le contenu des images que j'ai dessinées. Sur une photo, je règle la lumière, les couleurs, le cadrage et la taille")
-    return IM.creer(demande + ", " + d, dire=dire, source=f, demande=demande)
+    return IM.creer(demande + ", " + d, dire=dire, source=f, demande=demande, arret=arret)
 
 # --- les outils
 def o_retoucher(fichier, demande):
@@ -93,7 +82,7 @@ def o_retoucher(fichier, demande):
     f = O.chemin(fichier)
     if not os.path.isfile(f) or not est_image(f): return "Erreur : ce n'est pas une image."
     r, dit = gestes(demande)
-    try: p = retoucher(f, r, O.DIRE[0]) if r else changer(f, demande, O.DIRE[0])
+    try: p = retoucher(f, r, O.DIRE[0]) if r else changer(f, demande, O.DIRE[0], O.ARRET[0])
     except (ValueError, OSError) as e: return "Erreur : %s." % e
     J.trace("cree", [p]); return "Image créée : " + p
 def o_agrandir(fichier, facteur=0):

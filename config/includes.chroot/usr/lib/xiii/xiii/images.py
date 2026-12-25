@@ -2,7 +2,7 @@
 # processeurs sans AVX2 (ThinkPad T420) et sur toute carte graphique Vulkan. Moteur et modèle se téléchargent à la première image.
 # Le moteur ne tourne que pendant le dessin : rien ne reste en mémoire après.
 # Application développée par Matthieu Lamotte.
-import os, re, json, math, time, base64, struct, hashlib, datetime, subprocess, urllib.request
+import os, re, sys, json, math, time, base64, fcntl, struct, hashlib, datetime, threading, subprocess, urllib.request
 from gi.repository import GLib
 from . import config, gustave as G
 
@@ -30,28 +30,88 @@ def choisir():
     if k in MODELES and avis(k).startswith("Trop"): k = "auto"
     return k if k in MODELES else "soigne" if (m["avx2"] and m["ram"] >= 11) or m["vram"] >= 4 else "rapide"
 
+def nom(k): return MODELES[k][0]
+def go(k): return MODELES[k][2]
 def fichiers(k): return [(o, u, os.path.join(DOSSIER, k + "-" + os.path.basename(u))) for o, u in JOINTS.get(k, {}).items()]
 def present(k): return os.path.exists(os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))) and all(os.path.exists(f) for _o, _u, f in fichiers(k))
+def poids(k): return round(sum(os.path.getsize(f) for f in [os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)) / 1e9, 1)
+def effacer(k): [os.remove(f) for f in [os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)]
 def avis(k):
     m = G.materiel(); go = MODELES[k][2]
     if go < 2.5: return ""
     if m["ram"] < go + 3.5 and m["vram"] < go: return "Trop lourd pour ce PC : il faudrait environ %d Go de mémoire" % round(go + 4)
     return "" if m["vram"] >= min(go, 5.5) else "Plusieurs minutes par image sans carte graphique"
 
-def preparer(k, dire=lambda t: None):
-    """Télécharge ce qui manque ; rend (moteur, modèle)."""
-    nom, url, go, _e, _s = MODELES[k]; modele = os.path.join(DOSSIER, os.path.basename(url))
-    def suivre(quoi): return lambda f, t: dire("Je télécharge %s, une seule fois : %d %%" % (quoi, 100 * f / t if t else 0))
+class Arrete(OSError):
+    """La personne a appuyé sur Arrêter."""
+def bibliotheque(module, paquet, dire=lambda t: None):
+    """Une bibliothèque Python livrée avec OS XIII. Sous Windows, elle se pose toute seule au premier usage."""
+    import importlib
+    try: importlib.import_module(module); return
+    except ImportError: pass
+    d = os.path.join(os.environ.get("GUSTAVE_DOSSIER") or "", "bibliotheques")
+    if not G.WINDOWS or not os.environ.get("GUSTAVE_DOSSIER"): raise OSError("il manque la bibliothèque %s" % module)
+    dire("Je prépare l'atelier d'images, une seule fois"); exe = os.path.join(os.path.dirname(sys.executable), "python.exe")
+    r = subprocess.run([exe if os.path.exists(exe) else sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--only-binary", ":all:", "--no-deps", "--target", d, paquet], capture_output=True, text=True, timeout=900)
+    if d not in sys.path: sys.path.append(d)
+    importlib.invalidate_caches()
+    try: importlib.import_module(module)
+    except ImportError: print("pip :", r.stderr[-400:], file=sys.stderr); raise OSError("un outil d'images n'a pas pu être téléchargé. Ce PC est-il connecté ?") from None
+
+def preparer_moteur(dire=lambda t: None):
     if not os.path.exists(MOTEUR):
         q = urllib.request.Request("https://api.github.com/repos/LostRuins/koboldcpp/releases/latest", headers={"User-Agent": "OS-XIII-GUSTAVE"})
         try: a = next(x for x in json.load(urllib.request.urlopen(q, timeout=30))["assets"] if x["name"] == FICHIER_MOTEUR)
         except urllib.error.HTTPError: a = {"browser_download_url": "https://github.com/LostRuins/koboldcpp/releases/latest/download/" + FICHIER_MOTEUR}      # API de GitHub saturée
-        neuf = MOTEUR + ".neuf"; G.telecharger(a["browser_download_url"], neuf, "image", 0.12, suivre("le moteur d'images"))
+        neuf = MOTEUR + ".neuf"; G.telecharger(a["browser_download_url"], neuf, "image", 0.12, lambda f, t: dire("Je télécharge le moteur d'images, une seule fois : %d %%" % (100 * f / t if t else 0)))
         G.verifier(neuf, a.get("digest")); os.chmod(neuf, 0o755); os.replace(neuf, MOTEUR)
-    if not os.path.exists(modele): G.telecharger(url, modele, "image", go, suivre("le modèle d'images " + nom))
+    return MOTEUR
+
+def preparer(k, dire=lambda t: None):
+    """Télécharge ce qui manque ; rend (moteur, modèle)."""
+    nom_, url, go_, _e, _s = MODELES[k]; modele = os.path.join(DOSSIER, os.path.basename(url)); preparer_moteur(dire)
+    def suivre(quoi): return lambda f, t: dire("Je télécharge %s, une seule fois : %d %%" % (quoi, 100 * f / t if t else 0))
+    if not os.path.exists(modele): G.telecharger(url, modele, "image", go_, suivre("le modèle d'images " + nom_))
     for _o, u, f in fichiers(k):
         if not os.path.exists(f): G.telecharger(u, f, "image", 0, suivre("la suite du modèle d'images"))
     return MOTEUR, modele
+
+def journal(): return os.path.join(DOSSIER, "moteur.log")
+def tourner(cmd, corps, chemin="txt2img", dire=lambda t: None, verbe="Je dessine", delai=1800, arret=None):
+    """Démarre le moteur, lui passe une demande, dit où il en est, l'arrête. Un seul à la fois sur ce PC. Lève Arrete si la personne arrête."""
+    tmp = os.path.join(DOSSIER, "tmp"); os.makedirs(tmp, exist_ok=True)              # le moteur se déplie ici, pas en mémoire (/tmp)
+    stop = lambda: arret is not None and arret.is_set(); base = "http://127.0.0.1:%d/sdapi/v1/" % PORT; pr = None
+    with open(os.path.join(DOSSIER, ".moteur"), "a") as v:
+        while True:
+            try: fcntl.flock(v, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+            except OSError: dire("Une autre création est en cours, j'attends mon tour"); time.sleep(1)
+            if stop(): raise Arrete("arrêté")
+        try:
+            t0 = time.time(); dire("Je prépare le moteur"); pr = subprocess.Popen(cmd, env=dict(os.environ, TMPDIR=tmp), stdout=open(journal(), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent)
+            while True:
+                if stop(): raise Arrete("arrêté")
+                if pr.poll() is not None: raise OSError("le moteur d'images ne démarre pas (journal : %s)" % journal())
+                if time.time() - t0 > 600: raise OSError("le moteur d'images ne répond pas")
+                try: urllib.request.urlopen(base + "sd-models", timeout=2).read(); break
+                except OSError: time.sleep(0.5)
+            dire(verbe); cle = os.urandom(6).hex(); fini = {}
+            def demander():
+                q = urllib.request.Request(base + chemin, json.dumps(dict(corps, genkey=cle)).encode(), {"Content-Type": "application/json"})
+                try:
+                    with urllib.request.urlopen(q, timeout=delai) as r: fini["r"] = json.load(r)
+                except Exception as e: fini["e"] = e
+            th = threading.Thread(target=demander, daemon=True); th.start(); vu = 0
+            while th.is_alive():
+                th.join(.25)
+                if stop(): raise Arrete("arrêté")
+                if time.time() - vu < 2 or not th.is_alive(): continue
+                vu = time.time()
+                try: a = json.load(urllib.request.urlopen(base + "progress?genkey=" + cle, timeout=3)).get("progress") or 0
+                except (OSError, ValueError, AttributeError): continue
+                if 0 < a < 1: dire("%s : %d %%" % (verbe, 100 * a))
+            if "e" in fini: raise OSError("le moteur d'images s'est arrêté en route (journal : %s)" % journal()) from fini["e"]
+            return fini["r"] if isinstance(fini["r"], dict) else {}
+        finally: pr and G.arreter(pr)
 
 def commande(exe, modele, k):
     m = G.materiel(); c = [exe, "--sdmodel", modele, "--host", "127.0.0.1", "--port", str(PORT), "--quiet", "--skiplauncher", "--sdthreads", str(m["coeurs"])]
@@ -79,29 +139,17 @@ def _taille(f):
     if b[:8] != b"\x89PNG\r\n\x1a\n": raise ValueError("ce dessin n'est plus au format d'origine")
     l, h = struct.unpack("!2I", b[16:24]); k = min(1, 1216 / max(l, h)); return tuple(max(256, round(x * k / 64) * 64) for x in (l, h))
 
-def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None, source=None, demande=""):
+def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None, source=None, demande="", arret=None):
     """Dessine l'image et rend son chemin (Images › GUSTAVE). source : un dessin de GUSTAVE dont on repart, avec ce qu'il faut changer."""
     if source and not dessine(source): raise ValueError("je ne redessine que mes propres images")
     if REFUS.search(description): raise ValueError("je ne dessine pas d'images de nu ni sexuelles")
     k = modele if modele in MODELES else choisir(); k = "soigne" if source and k == "rapide" and G.materiel()["ram"] >= 6.5 else k; exe, modele = preparer(k, dire); _n, _u, _g, etapes, ech = MODELES[k]; T = GRANDES if MODELES[k][2] > 2.5 and G.materiel()["vram"] >= 5 else TAILLES; l, h = _taille(source) if source else T.get(format, T["carre"])
-    tmp = os.path.join(DOSSIER, "tmp"); os.makedirs(tmp, exist_ok=True)              # le moteur se déplie ici, pas en mémoire (/tmp)
-    journal = os.path.join(DOSSIER, "moteur.log"); t0 = time.time(); dire("Je prépare l'image…")
-    pr = subprocess.Popen(commande(exe, modele, k), env=dict(os.environ, TMPDIR=tmp), stdout=open(journal, "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent)
-    try:
-        while True:
-            if pr.poll() is not None: raise OSError("le moteur d'images ne démarre pas (journal : %s)" % journal)
-            if time.time() - t0 > 300: raise OSError("le moteur d'images ne répond pas")
-            try: urllib.request.urlopen("http://127.0.0.1:%d/sdapi/v1/sd-models" % PORT, timeout=2).read(); break
-            except OSError: time.sleep(0.5)
-        dire("Je dessine…")
-        corps = {"prompt": description, "width": l, "height": h, "steps": etapes, "cfg_scale": 1, "sampler_name": ech, "seed": -1}
-        if source:
-            with open(source, "rb") as s: im = base64.b64encode(s.read()).decode()
-            corps.update({"init_images": [im], "send_as_refimg": 1, "prompt": "Same image, " + demande} if k == "klein" else {"init_images": [im], "denoising_strength": FORCE, "steps": math.ceil(etapes / FORCE)})
-        q = urllib.request.Request("http://127.0.0.1:%d/sdapi/v1/%s" % (PORT, "img2img" if source else "txt2img"), json.dumps(corps).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(q, timeout=1800) as r: L = json.load(r).get("images") or []
-        if not L or not L[0]: raise OSError("le moteur n'a pas rendu d'image (journal : %s)" % journal)
-    finally: G.arreter(pr)
+    t0 = time.time(); corps = {"prompt": description, "width": l, "height": h, "steps": etapes, "cfg_scale": 1, "sampler_name": ech, "seed": -1}
+    if source:
+        with open(source, "rb") as s: im = base64.b64encode(s.read()).decode()
+        corps.update({"init_images": [im], "send_as_refimg": 1, "prompt": "Same image, " + demande} if k == "klein" else {"init_images": [im], "denoising_strength": FORCE, "steps": math.ceil(etapes / FORCE)})
+    L = tourner(commande(exe, modele, k), corps, "img2img" if source else "txt2img", dire, arret=arret).get("images") or []
+    if not L or not L[0]: raise OSError("le moteur n'a pas rendu d'image (journal : %s)" % journal())
     d = dossier or rangement(); os.makedirs(d, exist_ok=True)
     nom = re.sub(r"[^\w]+", " ", description).strip()[:40] or "image"
     f = os.path.join(d, "%s %s.png" % (datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S"), nom))

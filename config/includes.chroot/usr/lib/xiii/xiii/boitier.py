@@ -152,7 +152,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         a = self.lie(("boitier", "voisin"))
         if not a: return
         if self.path == "/etat?parle" and a["genre"] == "boitier": E.chauffer()                  # il vient d'entendre son nom
-        e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret") + (("prete", "ctx") if a["genre"] == "voisin" else ())})
+        e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret") + (("prete", "ctx", "video") if a["genre"] == "voisin" else ())})
 
     def do_POST(self):
         try: self.reste = max(0, int(self.headers.get("Content-Length", "")))
@@ -170,6 +170,13 @@ class Porte(http.server.BaseHTTPRequestHandler):
             try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= emprunt.TAILLE; c = json.loads(self.lire(n)); assert isinstance(c, dict)
             except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
             self.request.settimeout(300); return emprunt.preter(self, a["nom"], c)
+        if self.path == "/video":                                    # un PC relié demande une vidéo : un texte entre, un fichier sort (videos.py)
+            a = self.lie(("voisin",))
+            if not a: return
+            try: assert 0 < self.reste <= 20000; c = json.loads(self.lire(self.reste)); assert isinstance(c, dict)
+            except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
+            from . import videos
+            return videos.preter(self, a["nom"], c)
         try: n = int(self.headers.get("Content-Length", "")); assert 0 <= n <= 20000; c = json.loads(self.lire(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
         if self.path == "/lier":

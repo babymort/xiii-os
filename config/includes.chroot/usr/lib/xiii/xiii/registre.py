@@ -8,7 +8,7 @@ import os, re, json, time, shutil, hashlib, threading, uuid
 from . import gustave as G
 
 GARDEES, COPIE_MAXI = 600, 5 << 20
-ECRIT = {"creer_image", "retoucher_image", "agrandir_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action", "arreter_programme"}      # modifient quelque chose sans demander d'accord
+ECRIT = {"creer_image", "retoucher_image", "agrandir_image", "creer_video", "animer_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action", "arreter_programme"}      # modifient quelque chose sans demander d'accord
 CHEMINS = ("fichier", "dossier", "source", "destination", "cible", "chemins")
 _ici = threading.local(); _verrou = threading.Lock()
 
@@ -27,6 +27,8 @@ def interdit(p, L=None):
     """Vrai si ce chemin est un dossier interdit, ou dedans (liens suivis)."""
     p = os.path.realpath(p) + "/"; return any(p.startswith(d + "/") for d in (interdits() if L is None else L))
 
+# ce qu'un outil vient de créer et qui se montre dans la conversation
+MONTRE = re.compile(r"(?:Image créée|Vidéo créée|Capture enregistrée)(?: \([^)\n]*\))? : (.+\.(?:png|jpe?g|webp|mp4|avi))$", re.I)
 def modifie(o): return bool(o[3]) or o[0] in ECRIT
 def refus(o, args):
     """Pourquoi cette action est impossible, ou « »."""

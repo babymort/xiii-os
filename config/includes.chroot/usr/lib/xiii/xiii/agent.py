@@ -192,8 +192,11 @@ class Chat(Gtk.Box):
 
     def image(self, res):
         """Image créée ou capture : montrée dans la conversation, un clic l'ouvre."""
-        m = re.match(r"(?:Image créée|Capture enregistrée) : (.+\.png)$", res)
+        from .registre import MONTRE
+        m = MONTRE.match(res)
         if not m or not os.path.exists(m.group(1)): return
+        if m.group(1).lower().endswith((".mp4", ".avi")):
+            v = Gtk.Video.new_for_filename(m.group(1)); v.set_loop(True); v.set_autoplay(True); v.set_size_request(380, 230); v.set_halign(Gtk.Align.START); v.add_css_class("ag-image"); return self.ajouter(v)
         im = Gtk.Picture.new_for_filename(m.group(1)); im.set_size_request(280, 280); im.set_content_fit(Gtk.ContentFit.CONTAIN)
         b = Gtk.Button(child=im, halign=Gtk.Align.START, tooltip_text="Ouvrir l'image", overflow=Gtk.Overflow.HIDDEN); b.add_css_class("ag-image"); b.connect("clicked", lambda _b: S.detacher(["xdg-open", m.group(1)])); self.ajouter(b)
 

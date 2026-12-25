@@ -58,7 +58,7 @@ if "--reel" in sys.argv:
 
 # --- le catalogue
 T = G.PAR_CLE.tous(); F = G.PAR_CLE.fiches; dire(len(F) >= 30 and all(MO.valide(x) for x in F.values()) and all(re.search("[éèàêô ]", x["dit"]) and x["licence"] for x in F.values()), "%d modèles au catalogue, chacun avec empreinte et licence" % len(F))
-dire(all(k in F for v in M.ORDRE for k in M.ORDRE[v].split() if v != "dessiner") and all(k in IM.MODELES for k in M.ORDRE["dessiner"].split()), "les conseils ne citent que des modèles du catalogue")
+dire(all(k in F for v in M.ORDRE for k in M.ORDRE[v].split() if v not in M.REGLAGES) and all(k in M.studio(v).MODELES for v in M.REGLAGES for k in M.ORDRE[v].split()), "les conseils ne citent que des modèles du catalogue")
 dire(len({os.path.basename(G.modele_local(p)) for p in T.values()}) == len(T), "deux modèles n'ont jamais le même fichier")
 PC = {"T420": {"ram": 7.6, "avx2": False, "vram": 0, "gpu": "", "coeurs": 2}, "portable": {"ram": 15.5, "avx2": True, "vram": 0, "gpu": "", "coeurs": 6}, "tour": {"ram": 31.2, "avx2": True, "vram": 12, "gpu": "x", "coeurs": 8}}
 def sur(n): G.materiel = lambda: PC[n]
@@ -163,7 +163,7 @@ faux = {"gustave": 1, "nom": "x", "metiers": {"code": {"modele": dict(G.PAR_CLE.
 import http.client
 p = PL.ouvrir(0); h = http.client.HTTPConnection("127.0.0.1", p.server_port, timeout=10); bis = {"Cookie": PL.BISCUIT + "=" + PL._secret()}
 def page(m, c=None, e=bis): h.request(m, "/api/melange", None if c is None else json.dumps(c), dict(e, **({"Origin": "http://127.0.0.1:%d" % p.server_port, "Content-Type": "application/json"} if c is not None else {}))); r = h.getresponse(); return r.status, json.loads(r.read())
-a, r = page("GET"); dire(a == 200 and len(r["metiers"]) == 7 and "secret-9" not in json.dumps(r) and page("GET", e={})[0] == 401, "la page : sept métiers, jamais une clé")
+a, r = page("GET"); dire(a == 200 and len(r["metiers"]) == 8 and "secret-9" not in json.dumps(r) and page("GET", e={})[0] == 401, "la page : huit métiers, jamais une clé")
 dire(page("POST", {"faire": "choisir", "metier": "code", "valeur": "coder-7b"})[0] == 200 and M.choisi("code") == "coder-7b" and page("POST", {"faire": "examiner", "fichier": "../../../etc/passwd"})[0] == 400 and page("POST", {"faire": "x"})[0] == 400, "choisir marche ; lire ailleurs que dans le dossier des mélanges, non")
 M.effacer("coder-7b"); dire(M.choisi("code") == "" and not os.path.exists(G.modele_local(G.PAR_CLE["coder-7b"])), "effacer un modèle libère la place et son métier"); G.regler(palier="mini"); dire("modèle de base" in leve(M.effacer, "mini"), "jamais le modèle de base")
 print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); M._demander(""); time.sleep(1); os._exit(bool(rates))

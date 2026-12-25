@@ -8,7 +8,7 @@
 import concurrent.futures, glob, http.client, json, os, re, secrets, shutil, socket, ssl, threading, time
 from . import config, gustave as G, liaison
 
-PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/arreter", "/api/accord", "/api/arret", "/api/fichier", "/api/voix", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis", "/api/ecran", "/api/ecrans", "/api/main", "/api/modele", "/api/partout"}
+PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/arreter", "/api/accord", "/api/arret", "/api/fichier", "/api/voix", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis", "/api/ecran", "/api/ecrans", "/api/main", "/api/modele", "/api/partout", "/api/video"}
 _verrou = threading.RLock(); _demande = threading.Lock(); _vu = {"t": 0, "L": []}; _reseau = {"t": 0, "d": {}}
 
 def _f(): return os.path.join(G.DOSSIER, "ordis.json")
@@ -132,11 +132,11 @@ def cartes():
 
 def ici():
     """Ce PC, vu d'un autre."""
-    from . import accords as A, cerveau as C, distance as D, emprunt, travaux as T
+    from . import accords as A, cerveau as C, distance as D, emprunt, travaux as T, videos
     k = C.choix(); local = k == "local"; e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); d = shutil.disk_usage(os.path.expanduser("~"))
     return {"nom": socket.gethostname(), "pret": not local or G.pret(), "message": G.message_etat() if local else "", "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(k, ("OpenJarvis",))[0],
             "rang": emprunt.rang(e.get("actif")) if local else len(G.PALIERS), "occupe": sum(f.occupe and not f.attend for f in list(D._fils.values())), "file": len([x for x in T.lire()["L"] if x["etat"] == "attente"]),
-            "libre": d.free // 10**9, "total": d.total // 10**9, "accords": len(A.en_attente()), "arret": A.arrete(), "cartes": cartes(), "prete": emprunt.ouvert(), "ctx": e.get("ctx", 8192)}
+            "libre": d.free // 10**9, "total": d.total // 10**9, "accords": len(A.en_attente()), "arret": A.arrete(), "cartes": cartes(), "prete": emprunt.ouvert(), "video": videos.pret_a_preter(), "ctx": e.get("ctx", 8192)}
 
 def liste(frais=False):
     """[ce PC, puis les autres] : {id, nom, en_ligne, vu, …état}. Demandé à tous en même temps, gardé dix secondes."""

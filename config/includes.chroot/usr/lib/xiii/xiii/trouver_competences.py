@@ -63,16 +63,17 @@ def _date(t):
     except ValueError: return 0
 def _licence(r): x = (r.get("license") or {}).get("spdx_id") or ""; return "" if x == "NOASSERTION" else x
 
-def _dedans(r, M):
-    """La compétence de ce dépôt qui convient le mieux, ou None."""
+def _dedans(r, M, voulu=None):
+    """La compétence de ce dépôt qui convient le mieux, ou None. voulu : celle de ce dossier, sans choisir."""
     A = [t for t in _api("/repos/%s/git/trees/HEAD?recursive=1" % r["full_name"]).get("tree", []) if t.get("type") == "blob"]
     S = [t["path"] for t in A if t["path"].split("/")[-1].lower() == "skill.md" and not re.search(r"(?:^|/)(?:tests?|examples?|templates?|\.git\w*)/", t["path"], re.I)]
+    if voulu is not None: S = [p for p in S if os.path.dirname(p) == voulu]
     if not S: return None
     p = min(S, key=lambda p: (-_parle(M, p), p.count("/"), len(p)))
-    if len(S) > 1 and not _parle(M, p): return None                # un recueil dont aucune compétence ne porte ce sujet dans son nom
+    if voulu is None and len(S) > 1 and not _parle(M, p): return None                # un recueil dont aucune compétence ne porte ce sujet dans son nom
     d = os.path.dirname(p); pre = d + "/" if d else ""
     t = _lire("https://raw.githubusercontent.com/%s/HEAD/%s" % (r["full_name"], urllib.parse.quote(p)), K.MAXI_FICHIER).decode("utf-8", "replace"); C, corps = K.entete(t)
-    if len(t) > K.MAXI_FICHIER or len(corps) < 80 or not _parle(M, t): return None
+    if len(t) > K.MAXI_FICHIER or len(corps) < 80 or voulu is None and not _parle(M, t): return None
     autres = [os.path.dirname(y) + "/" for y in S if y != p and len(os.path.dirname(y)) > len(d)]
     F = [x for x in A if x["path"].startswith(pre) and not any(x["path"].startswith(y) for y in autres)]
     return {"depot": r["full_name"], "dossier": d, "nom": C.get("name") or os.path.basename(d) or r["name"], "description": (C.get("description") or r.get("description") or "").strip(), "texte": t, "licence": C.get("license") or C.get("licence") or _licence(r),
@@ -114,6 +115,15 @@ def chercher(besoin, dire=lambda t: None):
         for x in R: _props[x["id"]] = x
         for k in list(_props)[:-30]: del _props[k]
     return [fiche(x) for x in R]
+
+def reprendre(depot, dossier, remplace):
+    """Prépare la version d'aujourd'hui d'une compétence déjà installée : elle se relit et s'essaie comme une nouvelle, puis prend la place de l'ancienne. Rend son identifiant."""
+    try: r = _api("/repos/%s" % depot); L = _dedans(r, [], dossier)
+    except (OSError, KeyError) as e: raise Pas("Je n'arrive pas à relire cette compétence sur GitHub.") from e
+    if not L: raise Pas("Cette compétence a changé de place sur GitHub.")
+    L["id"] = _cle(depot + "!", dossier); L["note"], L["avis"] = convient(L); L["remplace"] = remplace
+    with _verrou: _props[L["id"]] = L
+    return L["id"]
 
 def _prop(i):
     x = _props.get(str(i))
@@ -182,8 +192,13 @@ def installer(i):
     """Range ce qui a été contrôlé, tel quel. Rend la compétence installée."""
     x = _prop(i); preparer(i); d = os.path.join(quarantaine(), x["id"])
     with _verrou:
-        dest = K._place(x["nom"].replace("-", " ").capitalize()); shutil.copytree(d, dest)
-        K.config.ecrire_json(os.path.join(dest, ".origine.json"), {"depot": x["depot"], "dossier": x["dossier"], "adresse": x["adresse"], "version": x["version"], "date": x["date"], "licence": x["licence"], "installee": time.strftime("%Y-%m-%d"), "alerte": x["controle"]["alerte"]}, 0o644, ensure_ascii=False)
+        a = next((y for y in K._deposees() if y["id"] == x["remplace"]), None) if x.get("remplace") else None
+        if a and os.path.basename(a["fichier"]).lower() == "skill.md" and os.path.dirname(os.path.realpath(os.path.dirname(a["fichier"]))) == os.path.realpath(K.dossier()):        # mise à jour : même dossier ; l'ancienne reste dans « Revenir en arrière »
+            from . import arriere
+            arriere.relever(); dest = os.path.dirname(a["fichier"]); shutil.rmtree(dest)
+        else: dest = K._place(x["nom"].replace("-", " ").capitalize())
+        shutil.copytree(d, dest)
+        K.config.ecrire_json(os.path.join(dest, ".origine.json"), {"depot": x["depot"], "dossier": x["dossier"], "adresse": x["adresse"], "version": x["version"], "date": x["date"], "licence": x["licence"], "installee": time.strftime("%Y-%m-%d"), "alerte": x["controle"]["alerte"], "texte": hashlib.sha256(open(os.path.join(dest, "SKILL.md"), "rb").read()).hexdigest()}, 0o644, ensure_ascii=False)
         shutil.rmtree(d, ignore_errors=True); _props.pop(x["id"], None); K._cache.clear()
     f = os.path.join(dest, "SKILL.md"); return next((y for y in K._deposees() if os.path.realpath(y["fichier"]) == os.path.realpath(f)), None) or (_ for _ in ()).throw(Pas("Elle n'a pas pu être rangée."))
 

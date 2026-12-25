@@ -135,7 +135,7 @@ def _etat(o):
     try: s, e = _demande(o, "/etat", delai=3)[:2] if o["par"] == "maison" else ordis.appeler(o, "/api/pc", delai=4)
     except OSError: return {"id": o["id"], "nom": o["nom"], "par": o["par"], "allume": False}
     if s != 200: return {"id": o["id"], "nom": o["nom"], "par": o["par"], "allume": True, "refuse": s in (401, 403)}
-    return dict({k: e.get(k) for k in ("nom", "pret", "modele", "rang", "occupe", "arret", "prete", "ctx")}, id=o["id"], par=o["par"], allume=True)
+    return dict({k: e.get(k) for k in ("nom", "pret", "modele", "rang", "occupe", "arret", "prete", "ctx", "video")}, id=o["id"], par=o["par"], allume=True)
 
 def relever(tout_de_suite=False):
     """Demande leur état à tous, en même temps. Rend et garde la liste."""

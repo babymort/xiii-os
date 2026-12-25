@@ -7,7 +7,7 @@
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, pousser
+from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, pousser, registre
 
 PAGES = config.partage("gustave-web")
 FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
@@ -127,7 +127,8 @@ def appareil(jeton):
         return x
 
 # --- conversations
-IMAGE = re.compile(r"(?:Image créée|Capture enregistrée) : (.+\.png)$")
+GENRES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "mp4": "video/mp4", "avi": "video/x-msvideo"}
+def genre_de(p): return "video" if p.lower().endswith((".mp4", ".avi")) else "image"
 CID = re.compile(r"[\w-]{1,40}")
 
 def _montrer(messages):
@@ -137,7 +138,7 @@ def _montrer(messages):
         c = m.get("content")
         if m["role"] == "user": R.append({"t": "moi", "texte": c})
         elif m["role"] == "assistant" and c: R.append({"t": "reponse", "texte": c})
-        elif m["role"] == "tool" and IMAGE.match(c or ""): R.append({"t": "image", "n": i})
+        elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
     return R
 
 class Fil:
@@ -180,7 +181,8 @@ class Fil:
     def outil(self, t): self.dire("outil", texte=t.split("\n")[0])
     def etat(self, t): self.dire("etat", texte=t)
     def resultat(self, _n, r):
-        if IMAGE.match(r): self.dire("image", n=-1, f=IMAGE.match(r).group(1))
+        v = registre.MONTRE.match(r)
+        if v: self.dire(genre_de(v.group(1)), n=-1, f=v.group(1))
     def autoriser(self, texte):
         n = A.deposer(texte, "À distance", self.id); self.dire("accord", n=n, texte=texte)
         def prevenir():                                              # page fermée ou téléphone en veille
@@ -382,9 +384,15 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def image(self, f, q):
         """Seulement une image que GUSTAVE a annoncée dans cette conversation, jamais un chemin venu de la page."""
-        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else IMAGE.match(f.d.messages[1 + n]["content"]).group(1); b = open(p, "rb").read()
+        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else registre.MONTRE.match(f.d.messages[1 + n]["content"]).group(1); t = os.path.getsize(p); g = GENRES[p.rsplit(".", 1)[1].lower()]; o = open(p, "rb")
         except (ValueError, KeyError, IndexError, AttributeError, TypeError, OSError): return self.rendre(404)
-        self.rendre(200, b, "image/png")
+        with o:                                                       # un téléphone lit une vidéo par morceaux (Range)
+            m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "")); a = int(m.group(1)) if m else 0; z = min(int(m.group(2)) if m and m.group(2) else t - 1, t - 1)
+            if m and a > z: return self.rendre(416)
+            self.send_response(206 if m else 200); self.entetes(g); self.send_header("Accept-Ranges", "bytes"); self.send_header("Content-Length", str(z - a + 1))
+            if m: self.send_header("Content-Range", "bytes %d-%d/%d" % (a, z, t))
+            self.end_headers(); o.seek(a); n = z - a + 1
+            while n > 0 and (b := o.read(min(n, 1 << 16))): self.wfile.write(b); n -= len(b)
 
     def suivre(self, f, q):
         """Événements au fil de l'eau. « depuis » : le numéro du prochain attendu, pour reprendre après une coupure du réseau."""
@@ -458,6 +466,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path in ("/api/defi", "/api/ouvrir", "/api/code", "/api/quitter"): return self.porte(u.path, c)
         a = self.lie()
         if not a: return
+        if u.path == "/api/video":                                    # un PC lié sans carte graphique demande une vidéo au nôtre (videos.py)
+            from . import videos
+            return videos.preter(self, a["nom"], c) if a.get("genre") == "pc" else self.rendre(403, {"erreur": "Refusé"})
         if u.path == "/api/modele":                                   # un PC lié emprunte notre modèle (emprunt.py)
             return emprunt.preter(self, a["nom"], c) if a.get("genre") == "pc" else self.rendre(403, {"erreur": "Refusé"})
         if u.path == "/api/verrouiller": _ouverts.pop(a["id"], None); return self.rendre(200)

@@ -10,7 +10,7 @@ from . import arriere as RE, competences as K, config, gustave as G, modeles as 
 
 TOUS, MAXI, EXT = 60, 80 << 20, ".gustave-pc"
 QUOI = {"competences": "cer", "memoire": "m", "modeles": "g"}           # c fichiers, e états, r corrections ; m mémoire ; g modèles
-CHOIX = ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner")
+CHOIX = ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner", "filmer")
 INTERDIT = re.compile(r'[<>:"\\|?*\x00-\x1f]|(?:^|/)\.{1,2}(?:/|$)|(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|/|$)|[. ](?:/|$)', re.I)
 _etats = {}; _seul = threading.RLock()
 class Pas(ValueError):
@@ -178,11 +178,11 @@ def _appliquer(d, N, C):
 
 def _choisir(d, k, x):
     """Un choix de modèle fait ailleurs. S'il ne convient pas à ce PC, celui d'ici reste, et le choix des autres n'est pas touché."""
-    from . import cerveau as C, images as IM, renfort as RF
+    from . import cerveau as C, renfort as RF
     m = k[2:]; v = "" if x.get("x") else x["v"]["v"]; g, _p, i = v.partition(":"); d["ecarts"].pop(k, None)
     if m == "nom": return M.renommer(v or "Mon GUSTAVE")
     ok = True; f = None if x.get("x") else x["v"].get("fiche")
-    if m == "dessiner": ok = not v or v in IM.MODELES and not IM.avis(v).startswith("Trop")
+    if m in M.REGLAGES: ok = not v or v in M.studio(m).MODELES and not M.studio(m).avis(v).startswith("Trop")
     elif g == "compte": ok = i in RF.actives()
     elif g == "cle": ok = i in C.en_ligne()
     elif v:
@@ -191,7 +191,7 @@ def _choisir(d, k, x):
             ok = v in G.PAR_CLE and not M.avis(G.PAR_CLE[v], m == "discuter").startswith("Trop")
         except ValueError: ok = False
     if ok:
-        try: return M.choisir(m, v or ("auto" if m == "dessiner" else ""))
+        try: return M.choisir(m, v or ("auto" if m in M.REGLAGES else ""))
         except ValueError: pass
     d["ecarts"][k] = [x.get("v"), ici().get(k)]
 

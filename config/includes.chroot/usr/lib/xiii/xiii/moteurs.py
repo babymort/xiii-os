@@ -19,7 +19,12 @@ METIERS = {"discuter": ("Discuter et agir", "Le modèle de base. Il comprend tes
            "ecrire": ("Écrire", "Mails, scénarios, articles, discours."),
            "traduire": ("Traduire", "D'une langue à l'autre."),
            "voir": ("Voir les images", "Photos jointes, captures, ce que tu as à l'écran. Rien ne sort de ce PC."),
-           "dessiner": ("Dessiner", "« Dessine-moi… »")}
+           "dessiner": ("Dessiner", "« Dessine-moi… »"),
+           "filmer": ("Faire des vidéos", "« Fais une vidéo de… », ou « anime ce dessin ». Il faut une carte graphique.")}
+REGLAGES = {"dessiner": "images", "filmer": "videos"}                  # ces deux métiers ont leur propre moteur (images.py, videos.py)
+def studio(metier):
+    from . import images, videos
+    return {"dessiner": images, "filmer": videos}.get(metier)
 COMPTES = {"claude": "Claude", "gemini": "Gemini", "chatgpt": "ChatGPT"}
 class Pas(ValueError):
     """Une phrase à montrer."""
@@ -35,31 +40,31 @@ def melange():
     m = G.reglage().get("melange"); return m if isinstance(m, dict) else {}
 def choisi(metier):
     if metier == "discuter": return G.reglage().get("palier", "auto")
-    if metier == "dessiner": return G.reglage().get("images", "auto")
+    if metier in REGLAGES: return G.reglage().get(REGLAGES[metier], "auto")
     return str(melange().get(metier) or "")
 def nom(): return str(melange().get("nom") or "Mon GUSTAVE")
 def adresses(): return _json(os.path.expanduser("~/.config/xiii/gustave-adresses.json"), {})
 def nommer(v):
     """Ce choix, en clair."""
-    from . import cerveau as C, images as IM
+    from . import cerveau as C
     if v in ("", None): return "Le modèle de base"
     if v == "auto": return "Automatique"
     g, _p, i = v.partition(":")
     if g == "compte": return "%s, avec ton compte" % COMPTES.get(i, i)
     if g == "cle": return "%s, avec ta clé" % C.EN_LIGNE.get(i, (i,))[0]
     if g == "adresse": return adresses().get(i, {}).get("nom", "Serveur retiré")
-    p = G.PAR_CLE.get(v); return p[1] if p else IM.MODELES[v][0] if v in IM.MODELES else v
+    p = G.PAR_CLE.get(v); return p[1] if p else next((s.nom(v) for s in map(studio, REGLAGES) if v in s.MODELES), v)
 
 def choisir(metier, v):
-    from . import cerveau as C, images as IM
+    from . import cerveau as C
     v = str(v or "")
     if metier not in METIERS: raise Pas("Métier inconnu")
     if metier == "discuter":
         if v != "auto" and v not in G.PAR_CLE: raise Pas("Modèle inconnu")
         return G.regler(palier=v, cerveau="local")
-    if metier == "dessiner":
-        if v != "auto" and v not in IM.MODELES: raise Pas("Modèle inconnu")
-        return G.regler(images=v)
+    if metier in REGLAGES:
+        if v != "auto" and v not in studio(metier).MODELES: raise Pas("Modèle inconnu")
+        return G.regler(**{REGLAGES[metier]: v})
     g, _p, i = v.partition(":")
     if v and not (g == "compte" and i in COMPTES and metier != "voir" or g == "cle" and i in C.EN_LIGNE or g == "adresse" and i in adresses() or v in G.PAR_CLE): raise Pas("Modèle inconnu")
     if metier == "voir" and v in G.PAR_CLE and not fiche(v).get("vision"): raise Pas("Ce modèle ne voit pas les images")
@@ -85,10 +90,10 @@ def liste(metier):
     from . import cerveau as C, images as IM, renfort as RF
     mieux = _mieux(metier); R = _liste(metier, C, IM, RF); [x.update(conseille=True) for x in R if x["id"] == mieux]; return sorted(R, key=lambda x: not x.get("conseille"))
 def _mieux(metier):
-    from . import images as IM
     if metier == "discuter": return G.choisir()
-    return next((k for k in ORDRE.get(metier, "").split() if (k in IM.MODELES and not IM.avis(k) if metier == "dessiner" else k in G.PAR_CLE and not avis(G.PAR_CLE[k]))), "")
+    return next((k for k in ORDRE.get(metier, "").split() if (k in studio(metier).MODELES and not studio(metier).avis(k) if metier in REGLAGES else k in G.PAR_CLE and not avis(G.PAR_CLE[k]))), "")
 def _liste(metier, C, IM, RF):
+    if metier == "filmer": s = studio(metier); return [{"id": k, "nom": v["nom"], "dit": v["dit"], "go": s.go(k), "la": s.present(k), "avis": s.avis(k), "genre": "local", "licence": v["licence"]} for k, v in s.MODELES.items()]
     if metier == "dessiner": return [{"id": k, "nom": v[0], "dit": IM.DITS.get(k, ""), "go": v[2], "la": IM.present(k), "avis": IM.avis(k), "genre": "local", "licence": IM.LICENCES.get(k, "")} for k, v in IM.MODELES.items()]
     R = []
     for k, p in sorted(G.PAR_CLE.tous().items(), key=lambda x: x[1][4]):
@@ -133,6 +138,8 @@ def ajouter(x):
     L = [y for y in MO.lire(MO.PERSO) if y.get("cle") != x["cle"]] + [x]; _ecrire(MO.PERSO, L[-40:]); return x["cle"]
 def effacer(k):
     """Retire les fichiers d'un modèle ; et sa fiche, si la personne l'avait ajouté."""
+    m_, _s, i = k.partition(":")
+    if m_ in REGLAGES and i in studio(m_).MODELES: return studio(m_).effacer(i)
     p = G.PAR_CLE.get(k)
     if not p: raise Pas("Modèle inconnu")
     if G.lire_etat().get("actif") == k or G.palier()[0] == k: raise Pas("C'est le modèle de base : choisis-en un autre d'abord.")
@@ -143,7 +150,10 @@ def effacer(k):
         except OSError: time.sleep(.3)                               # Windows : le moteur n'a pas encore lâché le fichier
     if k in G.PAR_CLE.perso(): _ecrire(MO.PERSO, [y for y in MO.lire(MO.PERSO) if y.get("cle") != k])
 def sur_ce_pc():
-    return [{"id": k, "nom": p[1], "go": round((os.path.getsize(G.modele_local(p)) + (os.path.getsize(fichier_vision(k)) if os.path.exists(fichier_vision(k)) else 0)) / 1e9, 1), "sert": k == G.palier()[0] or k == G.lire_etat().get("actif") or k in melange().values()} for k, p in G.PAR_CLE.tous().items() if os.path.exists(G.modele_local(p))]
+    L = [{"id": k, "nom": p[1], "go": round((os.path.getsize(G.modele_local(p)) + (os.path.getsize(fichier_vision(k)) if os.path.exists(fichier_vision(k)) else 0)) / 1e9, 1), "sert": k == G.palier()[0] or k == G.lire_etat().get("actif") or k in melange().values()} for k, p in G.PAR_CLE.tous().items() if os.path.exists(G.modele_local(p))]
+    for m in REGLAGES:                                               # les gros modèles de dessin et de vidéo s'effacent aussi
+        s = studio(m); L += [{"id": m + ":" + k, "nom": s.nom(k), "go": s.poids(k), "sert": choisi(m) == k} for k in s.MODELES if s.present(k)]
+    return L
 
 def ajouter_adresse(nom_, url, modele="", cle=""):
     """Un serveur compatible OpenAI : Ollama, LM Studio, un autre PC, un service en ligne. Essayé avant d'être gardé."""
@@ -230,7 +240,7 @@ def prendre(metier):
     """Le moteur de ce métier : un dictionnaire pour Dialogue.prete, ou None si c'est le modèle de base, ou s'il n'est pas prêt."""
     from . import cerveau as C
     v = choisi(metier); g, _p, i = v.partition(":")
-    if metier in ("discuter", "dessiner") or not v or g == "compte": return None
+    if metier in ("discuter", *REGLAGES) or not v or g == "compte": return None
     if g in ("cle", "adresse"): return source(v)
     p = G.PAR_CLE.get(v); from .emprunt import _ecartes
     if not p or not present(v, metier) or not cohabite(p) or v in etat().get("erreurs", {}) or _ecartes.get(v, 0) > time.time() or metier != "voir" and v == G.lire_etat().get("actif"): return None
@@ -365,7 +375,7 @@ def o_regarder(fichier, question="Décris cette image."):
 # --- un mélange tout prêt pour ce PC
 STYLES = {"equilibre": ("Équilibré", ("code", "ecrire", "voir")), "code": ("Développeur", ("code", "reflechir")), "creation": ("Création", ("ecrire", "voir", "dessiner")), "complet": ("Complet", ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner"))}
 ORDRE = {"code": "muse-30b coder-30b qwen-27b devstral-24b coder-14b gpt-oss-20b coder-7b coder-1.5b", "reflechir": "qwen-27b gemma-31b gpt-oss-20b ministral-14b phi-14b r1-8b ministral-8b-r qwen-think-4b phi-mini", "ecrire": "gemma-31b gemma-26b ministral-14b gemma-12b ministral-8b gemma-e4b ministral-3b gemma-e2b",
-         "traduire": "eurollm-9b gemma-trad", "voir": "gemma-26b gemma-12b qwen-vl-8b qwen-vl-4b qwen-vl-2b", "dessiner": "zimage klein xl soigne rapide"}
+         "traduire": "eurollm-9b gemma-trad", "voir": "gemma-26b gemma-12b qwen-vl-8b qwen-vl-4b qwen-vl-2b", "dessiner": "zimage klein xl soigne rapide", "filmer": "wan-5b wan-petit"}
 def proposer(style):
     """Pour chaque métier du style, le meilleur modèle qui tient ici sans ramer. Regroupe : un modèle qui sert à deux métiers ne se télécharge qu'une fois."""
     from . import images as IM
@@ -387,7 +397,7 @@ def exportable():
         v = choisi(m); g = v.partition(":")[0]
         if m == "discuter" and v == "auto": M[m] = {"auto": True}; continue        # l'autre PC prendra celui qui lui va
         if not v or v == "auto" or g in ("cle", "adresse"): continue
-        M[m] = {"compte": v[7:]} if g == "compte" else {"dessin": v} if m == "dessiner" else {"modele": fiche(v)} if fiche(v) else {"palier": v}
+        M[m] = {"compte": v[7:]} if g == "compte" else {"dessin": v} if m == "dessiner" else {"video": v} if m == "filmer" else {"modele": fiche(v)} if fiche(v) else {"palier": v}
     return M
 def exporter(competences=False):
     """Le contenu d'un fichier .gustave."""
@@ -423,7 +433,7 @@ def trouves():
     return R[:30]
 def lire_melange(d):
     """Vérifie un mélange venu d'ailleurs. Rend {nom, metiers: {métier: choix}, fiches, competences, dit: [ce qui va se passer]}. Lève Pas."""
-    from . import images as IM, renfort as RF
+    from . import renfort as RF
     if not isinstance(d, dict) or d.get("gustave") != VERSION or not isinstance(d.get("metiers"), dict): raise Pas("Ce fichier n'est pas un mélange de GUSTAVE, ou il vient d'une version plus récente.")
     R = {"nom": re.sub(r"[\x00-\x1f<>/\\:*?\"|]", " ", str(d.get("nom") or "")).strip()[:40] or "Mélange reçu", "metiers": {}, "fiches": [], "competences": [], "dit": [], "go": 0.0}; compte = set()
     for m, x in d["metiers"].items():
@@ -431,8 +441,9 @@ def lire_melange(d):
         t = METIERS[m][0]
         if m == "discuter" and x.get("auto") is True: R["metiers"][m] = "auto"; R["dit"].append("%s : automatique, ici %s" % (t, G.PAR_CLE[G.choisir()][1])); continue
         if x.get("compte") in COMPTES: R["metiers"][m] = "compte:" + x["compte"]; R["dit"].append("%s : %s%s" % (t, COMPTES[x["compte"]], "" if x["compte"] in RF.actives() else ", à relier ici dans « Grandes IA »")); continue
-        if m == "dessiner":
-            if x.get("dessin") in IM.MODELES: a = IM.avis(x["dessin"]); R["metiers"][m] = "auto" if a.startswith("Trop") else x["dessin"]; R["dit"].append("%s : %s" % (t, IM.MODELES[x["dessin"]][0] if R["metiers"][m] != "auto" else "automatique, l'autre est trop lourd ici"))
+        if m in REGLAGES:
+            s = studio(m); v = x.get("dessin" if m == "dessiner" else "video")
+            if v in s.MODELES: a = s.avis(v); R["metiers"][m] = "auto" if a.startswith("Trop") else v; R["dit"].append("%s : %s" % (t, s.nom(v) if R["metiers"][m] != "auto" else "automatique, l'autre est trop lourd ici"))
             continue
         if x.get("palier") in G.PAR_CLE.base: k = x["palier"]; p = G.PAR_CLE[k]; f = {}
         else:
@@ -463,7 +474,7 @@ def importer(d, dossier_modeles="", competences=True):
     R = lire_melange(d); [ajouter(f) for f in R["fiches"]]
     if dossier_modeles and os.path.isdir(dossier_modeles):
         for m, k in R["metiers"].items():
-            if k not in G.PAR_CLE or m == "dessiner": continue
+            if k not in G.PAR_CLE or m in REGLAGES: continue
             f = fiche(k)
             for (dest, n), sha in zip(_fichiers(k, m == "voir"), (f.get("sha256"), (f.get("vision") or {}).get("sha256"))):
                 s = os.path.join(dossier_modeles, n)
@@ -497,6 +508,9 @@ def ordonner(c):
         if f == "points": RE.relever(); return {"points": RE.points()[:40]}
         if f == "apercu": return {"dit": RE.apercu(c.get("valeur"))}
         return {"dit": RE.revenir(c.get("valeur"))}
+    if f == "veille":
+        from . import veille_ia
+        return veille_ia.ordonner(c)
     if f == "partout":
         from . import partout
         return partout.ordonner(c) if c.get("quoi") else partout.panneau()

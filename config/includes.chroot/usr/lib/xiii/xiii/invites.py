@@ -203,6 +203,6 @@ def enfant():
     dit = "\nLa personne est un invité, %s, sur le projet « %s ». Tu ne vois que les fichiers de ce projet, dans %s. %s Pour tout le reste de l'ordinateur, réponds que seul le propriétaire y a accès." % (q["qui"], q["projet"], VUE, "Chaque changement attend l'accord du propriétaire." if ecrit else "Tu peux lire, jamais modifier.")
     from . import majordome as MJ
     for n in [n for n in dir(MJ.Majordome) if n.startswith("g_") and n not in GESTES]:        # le guide des petits modèles lit parfois lui-même (agenda, messages…) : ces gestes-là n'existent pas ici
-        setattr(MJ.Majordome, n, (lambda self, *a, **k: None) if n in ("g_atelier", "g_programmes", "g_droits", "g_point", "g_memoire") else lambda self, *a, **k: self.dire("Je ne peux pas : %s." % (refuses.append(HORS % q["projet"]) or refuses[0])))
+        setattr(MJ.Majordome, n, (lambda self, *a, **k: None) if n in ("g_atelier", "g_filmer", "g_veille", "g_programmes", "g_droits", "g_point", "g_memoire") else lambda self, *a, **k: self.dire("Je ne peux pas : %s." % (refuses.append(HORS % q["projet"]) or refuses[0])))
     e = Ecran(); d = C.Dialogue(e, outils=outils, consignes=lambda: C.systeme() + dit); d.messages += q["messages"]
     d.demander(q["texte"]); e.sortir("messages", [dict(m, content=propre(franc(m["content"]) if i == len(d.messages) - 1 else m["content"])) if m["role"] == "assistant" and isinstance(m.get("content"), str) else m for i, m in enumerate(d.messages) if i])

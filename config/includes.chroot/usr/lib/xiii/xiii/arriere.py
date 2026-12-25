@@ -9,7 +9,7 @@ import datetime, fcntl, hashlib, json, os, re, sys, threading, time
 from . import competences as K, config, gustave as G, modeles as MO
 from .francais import plat
 
-GARDES, MAXI, CLES = 40, 2_000_000, ("palier", "images", "melange", "cerveau")
+GARDES, MAXI, CLES = 40, 2_000_000, ("palier", "images", "videos", "melange", "cerveau")
 _vus = {}
 def _d(*x): return os.path.join(G.DOSSIER, "retours", *x)
 def _json(f, sinon):
@@ -54,7 +54,7 @@ def dire(a, b):
     from . import moteurs as M
     R = []; x, y = a["reglages"], b["reglages"]; nom = lambda v: M.nommer(v or "")
     if x.get("palier", "auto") != y.get("palier", "auto"): R.append("%s : %s" % (M.METIERS["discuter"][0], nom(y.get("palier", "auto"))))
-    if x.get("images", "auto") != y.get("images", "auto"): R.append("%s : %s" % (M.METIERS["dessiner"][0], nom(y.get("images", "auto"))))
+    R += ["%s : %s" % (M.METIERS[m][0], nom(y.get(r, "auto"))) for m, r in M.REGLAGES.items() if x.get(r, "auto") != y.get(r, "auto")]
     if x.get("cerveau", "local") != y.get("cerveau", "local"): R.append("Chat : %s" % ("modèle de ce PC" if y.get("cerveau", "local") == "local" else y["cerveau"].capitalize()))
     p, q = x.get("melange") or {}, y.get("melange") or {}; R += ["%s : %s" % (M.METIERS[k][0], nom(q.get(k))) for k in M.METIERS if (p.get(k) or "") != (q.get(k) or "")]
     p, q = a["fichiers"], b["fichiers"]; fiche = lambda f: f.lower().endswith(".md") and (f.lower().endswith("skill.md") or "/" not in f); dos = lambda f: f.split("/")[0]; n = {dos(f) for f in q if fiche(f) and f not in p}; m = {dos(f) for f in p if fiche(f) and f not in q}

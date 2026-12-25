@@ -234,6 +234,21 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `ecarts` : choix d'un autre PC que celui-ci ne peut pas suivre. Sans lui, le petit PC déferait le choix du gros.
 - Essais : `tests/partout.py`, `tests/atelier_image.py`. Pas encore passé par ZZ. Jamais essayé avec un vrai Google Drive.
 
+### Vidéos (GA8), 25/12
+- `videos.py` : même moteur que les images. `images.tourner()` démarre KoboldCpp, suit l'avancement et l'arrête ; un seul à la fois sur le PC (`.moteur`). Tout ce qui crée une image ou une vidéo passe par là, et « Arrêter » le coupe.
+- Modèles et empreintes dans `videos.MODELES`, relevés par `outils/videos.py` (partie « releve videos » de l'épreuve, à remettre dans la liste au besoin). Le fichier umt5 est commun aux deux Wan : `effacer()` ne le retire que s'il ne sert plus.
+- Le moteur rend un WebP animé et un AVI. Le WebP réunit les images semblables : `enregistrer()` les remet, sinon la vidéo accélère. L'AVI ne sert que pour le son (LTX).
+- Animer une image : seulement un dessin de GUSTAVE, comme pour la retouche. Ne pas ouvrir ce chemin aux photos.
+- Sans carte graphique : `chez()` cherche un PC relié qui a déjà un modèle de vidéo, `demander_a()` lui passe la description par `/video` (maison) ou `/api/video` (Tailscale). Seul un texte part. Sinon `impossible()` explique et prépare la description pour l'application Gemini.
+- `registre.MONTRE` : ce qui s'affiche dans la conversation (images jpg comprises, qui manquaient depuis GA7, et vidéos). `/api/image` répond aux demandes par morceaux.
+- Jamais essayé : une vraie carte graphique, LTX, deux vrais PC. Essais : `tests/videos.py`.
+
+### Veille (GA12), 25/12
+- `veille_ia.py` (`veille.py` est l'écran de veille d'OS XIII). Trois sources : version suivante d'une famille employée, compétences GitHub changées, modèles très suivis. Cinq propositions au plus.
+- `nom()` lit famille, version, taille et particularités dans le nom d'un dépôt. Une particularité (coder, vl…) doit être la même des deux côtés.
+- Mettre à jour une compétence : `trouver_competences.reprendre()` prépare la nouvelle version, qui passe par le contrôle habituel ; `installer()` remplace alors l'ancienne sur place.
+- Essais : `tests/veille_ia.py`, et `--reel` dans l'épreuve. GA8 et GA12 : pas encore passés par ZZ.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

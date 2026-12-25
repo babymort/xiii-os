@@ -229,7 +229,7 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
-        x = self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes
+        x = self.g_filmer(texte) or self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes
         if x: return x
         parties = self.couper(texte); R = []
         for t in parties:
@@ -299,6 +299,8 @@ class Majordome:
         if conduite.SITUATIONS and self.fil() and len(p0.split()) > 5 and conduite.situation(texte, [1])[0] == "reproche": return self.discuter(texte)        # « t'as rien compris, je parle de… » : la suite de l'échange, pas une commande
         from . import arriere as RE
         if RE.DEMANDE.search(p0): return self.g_revenir(p0)
+        from . import veille_ia as VI
+        if VI.DEMANDE.search(p0): return self.g_veille()
         x = self.g_droits(p0.strip(" ?!."), texte.strip(" ?!."))
         if x: return x
         x = self.dire_competences(p0.strip(" ?!."), texte.strip())
@@ -853,6 +855,12 @@ class Majordome:
         RE.relever(); i, _quoi = RE.choisir(p)
         if not i: return self.dire("Rien n'a changé depuis, côté modèles et compétences : il n'y a rien à remettre.")
         r = self.faire("revenir_en_arriere", quand=p); return self.dire(self.suite(r, (r or "").replace("Retour fait. ", "C'est remis. ") + " Si tu changes d'avis, dis « remets GUSTAVE comme avant »."))
+    def g_veille(self):
+        """« Il existe mieux que tes modèles ? » (GA12) : il regarde, il n'installe rien."""
+        from . import veille_ia as VI
+        self.d.ecran.outil("Regarder s'il existe mieux que mes modèles et mes compétences")
+        try: return self.dire(VI.en_clair(VI.regarder(self.d.ecran.etat)))
+        except ValueError as e: return self.dire(str(e))
     def g_chercher_competence(self, besoin):
         """Trois propositions prises sur GitHub (GA4) ; la réponse suivante en choisit une."""
         from . import trouver_competences as TR
@@ -1627,6 +1635,45 @@ class Majordome:
             if self.d.arret.is_set(): break
         self.note("image", fichiers=N, source=F_); q = "agrandie" if grand and not dit else ", ".join(dit) + (", agrandie" if grand else "")
         return self.dire(("Voilà ta copie %s : **%s**." % (q, os.path.basename(N[0])) if len(N) == 1 else "Voilà %d copies, %s." % (len(N), q)) + (" Ce PC n'a pas la carte graphique qu'il faut pour inventer des détails : c'est plus grand et un peu plus net, sans plus." if grand and "sans IA" in x else "") + " L'originale n'a pas bougé.")
+    POLI = r"(?:(?:gustave|stp|s'il te plait|tu (?:peux|pourrais)|peux-tu|est-ce que tu peux|je (?:veux|voudrais)(?: que tu)?|j'aimerais(?: que tu)?|allez|maintenant|et)[ ,]+)*(?:me |m'|la |le |l')?"
+    FILMER = re.compile(r"^%s(?:cree?[rsz]?|fai[st](?:es)?|faire|fasses|genere[rsz]?|imagine[rsz]?|realise[rsz]?|produi[st]|produire|fabrique[rsz]?)(?:[- ]moi)? (?:une?|la) (?:petite? |courte? |nouvelle? |belle? |jolie? )*(?:video|clip(?: video)?|animation|sequence video|plan video)\b" % POLI)
+    ANIMER = re.compile(r"^%s(?:anime[rsz]?|fai[st] bouger|faire bouger|met[st]? en mouvement|mettre en mouvement|donne[rz]? vie a)(?:[- ]moi)?(?:$|[- ,]+(?:l[ae]\b|l'image|l'illustration|cette (?:image|illustration|photo|affiche)|la (?:photo|derniere image)|ce (?:dessin|logo|portrait)|le (?:dessin|logo|portrait)|ton dessin|ca\b|ce que tu (?:as|viens de) (?:dessine|dessiner)))|^%smets?[- ](?:la|le)[- ]en mouvement\b" % (POLI, POLI))
+    def g_filmer(self, t):
+        """« Fais une vidéo d'un phare », « anime-la » (GA8). None si la phrase parle d'autre chose : monter, convertir ou couper une vidéo existante."""
+        p = plat(t).strip(" .!?")
+        if len(p) != len(t.strip(" .!?")) or len(p.split()) > 80: p = plat(re.sub(r"\s+", " ", t)).strip(" .!?"); t = re.sub(r"\s+", " ", t).strip(" .!?")
+        else: t = t.strip(" .!?")
+        s = re.search(r"\b(?:de |d'environ |en |pendant )?(\d{1,2}|deux|trois|quatre|cinq|six|sept|huit) ?s(?:ec(?:ondes?)?)?\b", p); N = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8}; duree = min(8, N.get(s.group(1)) or int(s.group(1))) if s else 3
+        m = self.ANIMER.match(p)
+        if m:
+            L = [x for x in self.dernier.get("fichiers") or [] if os.path.exists(x) and x.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
+            if len(L) != 1: return None
+            return self.g_animer(L[0], t[m.end():].strip(" ,:.") if len(t) == len(p) else "")
+        m = self.FILMER.match(p)
+        if not m or re.search(r"\b(?:avec|de|a partir de|depuis) (?:mes|mon|ma|ces|cette|ce|les|toutes|tous) .{0,20}\b(?:photos?|videos?|rush(?:s|es)?|images?|fichiers?|clips?|plans?|dossier)\b|\w\.(?:mp4|mov|mkv|avi|jpe?g|png)\b|\b(?:scenario|script|montage|sous-titres?|idees? de)\b", p): return None
+        d = t if len(t) == len(p) else p
+        if s: d = d[:s.start()] + " " * (s.end() - s.start()) + d[s.end():]
+        d = re.sub(r"(?i)\b(?:au |en )?(?:format )?(?:vertical(?:e)?|story|reel|tiktok|short|carr[ée]e?|portrait)\b", " ", d[m.end():]); d = re.sub(r"(?i)^[\s,:]*(?:(?:de |d'|du |des |avec |qui montre |montrant |o[uù] (?:l'on |on )?(?:voit )?|sur |pour montrer )\s*)?", "", re.sub(r"\s+", " ", d)).strip(" ,:.")
+        return self.g_video(d, duree, "portrait" if re.search(r"\b(?:vertical\w*|story|reel|tiktok|short|portrait)\b", p) else "carre" if re.search(r"\bcarree?\b", p) else "paysage")
+    def _anglais(self, t): return self.modele(DISCUTER, [{"role": "user", "content": "Traduis en anglais : " + t}], flux=False, temperature=0, max_tokens=140).strip(" \"«».\n").split("\n")[0] or t
+    def g_video(self, description, duree=3, format="paysage"):
+        d = (description or "").strip(" .!?")
+        if len(d) < 3: return self.demande("Une vidéo de quoi ?", "video", "description", duree=duree, format=format)
+        en = self._anglais(d)
+        if self.d.arret.is_set(): return ""
+        r = self.faire("creer_video", description=en, duree=duree, format=format)
+        if r and r.startswith("Impossible ici. "): self.note("video", fichiers=[]); return self.dire(r[16:])
+        if r and r.startswith("Vidéo créée"): self.note("video", fichiers=[r.split(" : ", 1)[1]])
+        return self.dire(self.suite(r, "Voilà « %s », dans Vidéos/GUSTAVE%s." % (d, ", faite %s" % r.split(")")[0].split("(")[1] if r and r.startswith("Vidéo créée (") else "")))
+    def g_animer(self, fichier, mouvement=""):
+        from . import images as IM
+        if not IM.dessine(fichier): return self.dire("Je ne mets en mouvement que les images que j'ai dessinées, pas les photos. Demande-moi un dessin, puis dis « anime-le ».")
+        en = self._anglais(mouvement) if len(mouvement) > 3 else ""
+        if self.d.arret.is_set(): return ""
+        r = self.faire("animer_image", fichier=fichier, **({"mouvement": en} if en else {}))
+        if r and r.startswith("Impossible ici. "): return self.dire(r[16:])
+        if r and r.startswith("Vidéo créée"): self.note("video", fichiers=[r.split(" : ", 1)[1]], source=[fichier])
+        return self.dire(self.suite(r, "Voilà ton dessin en mouvement, dans Vidéos/GUSTAVE."))
     def g_changer(self, o):
         """« Ajoute un chapeau », « la même de nuit » : repart du dernier dessin."""
         from . import images as IM
