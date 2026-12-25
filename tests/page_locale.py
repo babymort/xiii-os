@@ -28,7 +28,7 @@ dire(dem("GET", "/api/etat")[0] == 401 and dem("GET", "/api/competences")[0] == 
 r = dem("GET", q); dire(r[0] == 303 and "HttpOnly" in r[2]["Set-Cookie"] and "SameSite=Strict" in r[2]["Set-Cookie"], "Le laissez-passer ouvre la page"); bis[0] = r[2]["Set-Cookie"].split(";")[0]
 dire(dem("GET", q)[0] == 403 and dem("GET", "/entrer?p=x")[0] == 403, "Il ne sert qu'une fois"); r = dem("GET", "/api/etat"); dire(r[0] == 200 and r[1]["appareil"] == "Ce PC", "La page connaît ce PC", r)
 dire(dem("GET", "/api/etat", Host="localhost:%d" % port)[0] == 403 and dem("GET", "/api/etat", Host="site-piege.example")[0] == 403 and dem("POST", "/api/arret", {}, Origin="https://site-piege.example")[0] == 403 and dem("POST", "/api/associer", {"code": "x", "ouverture": "284619"})[0] in (400, 403, 404), "Un site piégé ne passe pas")
-dire(L.port_ouvert() == port and not L.valable(L.adresse(port).split("p=")[1][:-1] + "0") and not L.valable("%d-x.%s" % (time.time() - 5, L._signe("%d-x" % (time.time() - 5)))), "Laissez-passer faux ou périmé refusé ; la page en marche se retrouve")
+dire(L.port_ouvert() == port and not L.valable((lambda p: p[:-1] + "10"[p[-1] == "1"])(L.adresse(port).split("p=")[1])) and not L.valable("%d-x.%s" % (time.time() - 5, L._signe("%d-x" % (time.time() - 5)))), "Laissez-passer faux ou périmé refusé ; la page en marche se retrouve")
 dire(b"ouvrircomp" in dem("GET", "/")[1] and dem("GET", "/page.js")[0] == 200, "La page est servie")
 
 # --- dossiers
