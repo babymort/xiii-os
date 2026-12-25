@@ -335,7 +335,18 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Un panneau n'a pas d'ombre portée : sa fenêtre a sa taille exacte, l'ombre serait coupée aux coins.
 - `config.modifier` retire le paysage vivant en passant à Glace et le rend ensuite (`avant_glace`).
 - Fonds : `outils/fond-glace.py`. L'idée vient de Nava OS (dépôt public RealNava) ; aucun code, logo ni fond n'en est repris.
-- Essai : `tests/glace.py`. À regarder pendant l'audit : la page d'accueil du mode Production demande 1488 px de large, thème Studio compris.
+- Essai : `tests/glace.py`.
+
+## Tableaux de bord des modes, suite (25/12)
+
+- `Bord.suivre(zone, lire, dessiner, s)` : relit une donnée hors de l'écran tant que la carte est visible, et ne redessine que si elle change. À employer pour toute carte vivante.
+- SCRIPTO → OS : le pont de `suite.py` envoie plans et prises (message « horaires », clé `scripte`), gardés par `horaires.py`. Lecture seule : écrire dans SCRIPTO pendant qu'il est ouvert serait écrasé.
+- Caméras : `/api/etat` de Tally XIII. Si toutes les régies sont injoignables, les caméras sont dites coupées, jamais en direct.
+- `rendus.py` : programmes connus qui ont un fichier de sortie ouvert en écriture (`/proc/<pid>/fdinfo`). Un nouveau logiciel s'ajoute dans `MOTEURS`.
+- Jeux : `jeux.dernieres()`, `jeux.jaquette()` ; `xiii-console --jouer CONSOLE JEU` relance sans la fenêtre. `console.commande()` donne la commande d'un jeu.
+- `Production.AU_CHOIX` : cartes proposées dans « Personnaliser » et absentes au départ (`ajoutees` dans la disposition).
+- Une carte d'une colonne doit tenir dans 266 px, sinon le tableau dépasse d'un écran de 1440.
+- Essai : `tests/bords.py`.
 
 ## Suites des outils (25/12)
 

@@ -14,6 +14,7 @@ def garder(m):
     d = lire(); f, c = m.get("feuille") or {}, m.get("conducteurs") or []
     if f.get("jours"): d["feuille"] = f
     if c: d["conducteurs"] = c
+    if (m.get("scripte") or {}).get("plans"): d["scripte"] = m["scripte"]
     if d: config.ecrire_json(FICHIER, d, 0o600, ensure_ascii=False)
 
 

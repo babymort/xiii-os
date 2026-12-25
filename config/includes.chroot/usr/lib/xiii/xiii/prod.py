@@ -53,6 +53,33 @@ class Anneau(Gtk.DrawingArea):
             e = cr.text_extents(self.sous); cr.move_to(cx - e.width / 2 - e.x_bearing, cy + r * .42); cr.show_text(self.sous)
 
 
+class Barre(Gtk.DrawingArea):
+    """Barre horizontale : longueur f, dont une part pleine."""
+    def __init__(self, f, plein, p, texte):
+        super().__init__(content_height=10, content_width=120, hexpand=True, valign=Gtk.Align.CENTER, tooltip_text=texte)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [texte])
+        def dessin(_a, cr, w, h):
+            L = max(h, w * f); coul = rgb(p["pilule"] if p.get("studio") else p["accent"])
+            for l, a in ((L, .25), (L * plein, 1)):
+                if l < h: continue
+                cr.set_source_rgba(*coul, a); cr.arc(h / 2, h / 2, h / 2, 1.5708, 4.7124); cr.arc(l - h / 2, h / 2, h / 2, -1.5708, 1.5708); cr.fill()
+        self.set_draw_func(dessin)
+
+
+def meteo_du_jour(date, lieu, lat, lon, ville):
+    """{"ville", "approche", "max", "min", "code", "pluie", "vent", "lever", "coucher"} ; sans « max » si la date est trop lointaine."""
+    import json, urllib.request, urllib.parse
+    lit = lambda u, q: json.load(urllib.request.urlopen(u + "?" + urllib.parse.urlencode(q), timeout=10)); trouve = None
+    for nom in ([lieu] + [x.strip() for x in lieu.replace("—", ",").split(",")][::-1]) if lieu else []:          # « Studio 4, Lyon » : l'adresse entière, puis ses morceaux
+        if nom: trouve = (lit("https://geocoding-api.open-meteo.com/v1/search", {"name": nom, "count": 1, "language": "fr"}).get("results") or [None])[0]
+        if trouve: lat, lon, ville = trouve["latitude"], trouve["longitude"], trouve["name"]; break
+    R = {"ville": ville, "approche": not trouve}
+    if (datetime.date.fromisoformat(date) - datetime.date.today()).days > 15: return R
+    d = lit("https://api.open-meteo.com/v1/forecast", {"latitude": lat, "longitude": lon, "timezone": "auto", "start_date": date, "end_date": date,
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset"})["daily"]; x = {k: v[0] for k, v in d.items()}
+    return dict(R, max=round(x["temperature_2m_max"]), min=round(x["temperature_2m_min"]), code=x["weather_code"], pluie=x["precipitation_probability_max"] or 0, vent=round(x["wind_speed_10m_max"]), lever=x["sunrise"][-5:], coucher=x["sunset"][-5:])
+
+
 class Orbite(Gtk.DrawingArea):
     """La journée en anneau de 24 h : un arc par événement de l'agenda, l'aiguille à l'heure qu'il est."""
 
@@ -81,7 +108,7 @@ class Orbite(Gtk.DrawingArea):
 
 class Carte_activite(Gtk.DrawingArea):
     """Grille jours × semaines ; l'intensité suit le nombre d'actions du jour (survol : détail)."""
-    SEM, C, E = 16, 12, 3
+    SEM, C, E = 14, 12, 3
 
     def __init__(self, A, p):
         super().__init__(); self.A, self.p = A, p
@@ -339,7 +366,10 @@ class Production:
                 ("activite", "Activité", self.c_activite, 1, 1), ("recents", "Récents", self.c_recents, 3, 1),
                 ("tableaux", "Tableaux", self.c_tableaux, 1, 1), ("objectifs", "Objectifs et mémos", self.c_objectifs, 1, 1),
                 ("plan", "Plan de travail", self.c_plan, 1, 1), ("boite", "Boîte de réception", self.c_boite, 2, 1),
+                ("budget", "Budget", self.c_budget, 2, 1), ("meteo_tournage", "Météo du tournage", self.c_meteo_tournage, 1, 1), ("equipe", "Équipe", self.c_equipe, 1, 1),
                 ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
+
+    AU_CHOIX = {"budget", "meteo_tournage", "equipe"}          # proposées dans « Personnaliser », absentes au départ
 
     def zone(self):
         z = self.V.zone_fenetres(); z.add_css_class("w-carte"); return z
@@ -363,7 +393,7 @@ class Production:
         self.tete(v, self.sous_titre(), list(self.boutons()) + [perso])
         S_ = self.specs(); par = self._par = {s[0]: s for s in S_}; D = self.disposition()
         ordre = [i for i in D["ordre"] if i in par] + [s[0] for s in S_ if s[0] not in D["ordre"]]
-        cachees = [i for i in ordre if i in D["masquees"]]
+        cachees = [i for i in ordre if i in D["masquees"] or (i in self.AU_CHOIX and i not in D.get("ajoutees", []))]
         if edition: v.append(self.barre_edition(cachees, par))
         self.cols = n = self.nb_colonnes()
         g = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True); v.append(g)
@@ -382,15 +412,74 @@ class Production:
         b = boite(True, 10, "w-note")
         h = boite(False, 8); h.append(ico("move", 16, "d"))
         h.append(label("Glissez une carte sur une autre pour l'y placer, ou utilisez ses boutons. La disposition est gardée pour ce projet.", "petit", wrap=True, hexpand=True))
-        h.append(bouton("Disposition d'origine", "rotate-ccw", "fantome", rappel=lambda: self.changer_disposition(lambda D: D.update(ordre=[], masquees=[], tailles={}))))
+        h.append(bouton("Disposition d'origine", "rotate-ccw", "fantome", rappel=lambda: self.changer_disposition(lambda D: D.update(ordre=[], masquees=[], tailles={}, ajoutees=[]))))
         b.append(h)
         if cachees:
             r = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8, column_spacing=6, row_spacing=6)
-            r.append(label("Masquées :", "petit", "attenue", valign=Gtk.Align.CENTER))
+            r.append(label("À ajouter :", "petit", "attenue", valign=Gtk.Align.CENTER))
             for i in cachees:
-                r.append(bouton(par[i][1], "plus", "w-puce", taille=14, rappel=lambda i=i: self.changer_disposition(lambda D: D["masquees"].remove(i))))
+                r.append(bouton(par[i][1], "plus", "w-puce", taille=14, rappel=lambda i=i: self.changer_disposition(lambda D: self.montrer(D, i))))
             b.append(r)
         return b
+
+    def montrer(self, D, i):
+        if i in D["masquees"]: D["masquees"].remove(i)
+        if i in self.AU_CHOIX and i not in D.setdefault("ajoutees", []): D["ajoutees"].append(i)
+
+    def c_budget(self):
+        """Dépenses par catégorie : payé en plein, reste prévu ou engagé en clair ; solde du projet."""
+        c = self.carte("Budget", droite=bouton("Ouvrir", None, "plat", rappel=lambda: self.aller("budget"))); L = self.d.lire("budget", [])
+        n = lambda x: float(x.get("montant") or 0)
+        D = [x for x in L if x.get("type", "Dépense") == "Dépense"]; dep = sum(map(n, D)); rec = sum(n(x) for x in L if x.get("type") == "Recette")
+        if not L: c.append(label("Ajoutez des lignes dans Budget, ou importez un devis DEVISO : la répartition s'affiche ici.", "petit", "attenue", wrap=True)); return c
+        h = boite(False, 28)
+        for val, nom in ((euros(dep), "Dépenses"), (euros(rec - dep), "Solde"), (euros(sum(n(x) for x in D if x.get("statut") == "Payé")), "Déjà payé")):
+            x = boite(True, 0); x.append(label(val, "w-grand")); x.append(label(nom, "petit", "attenue")); h.append(x)
+        c.append(h); C = {}
+        for x in D: p = C.setdefault(x.get("categorie") or "Autre", [0, 0]); p[0] += n(x); p[1] += n(x) if x.get("statut") == "Payé" else 0
+        g = Gtk.Grid(column_spacing=12, row_spacing=8); c.append(g); maxi = max((v[0] for v in C.values()), default=0) or 1
+        for i, (nom, (m, paye)) in enumerate(sorted(C.items(), key=lambda z: -z[1][0])[:6]):
+            g.attach(label(nom, "petit"), 0, i, 1, 1); g.attach(Barre(m / maxi, paye / m if m else 0, self.p, "%s : %s, dont %s payés" % (nom, euros(m), euros(paye))), 1, i, 1, 1); g.attach(label(euros(m), "petit", "w-val", xalign=1), 2, i, 1, 1)
+        c.append(label("En plein : payé. En clair : prévu ou engagé.", "petit", "attenue"))
+        return c
+
+    def c_meteo_tournage(self):
+        """Prévision du lieu et du jour de tournage (Open-Meteo, 16 jours au plus)."""
+        c = self.carte("Météo du tournage"); z = boite(True, 8); c.append(z); J = []
+        try: J = sorted((j for j in (self.studio.plan_de_travail() or {}).get("days") or [] if (j.get("date") or "") >= datetime.date.today().isoformat()), key=lambda j: j["date"])
+        except Exception: pass
+        from . import projets
+        f = (projets.fiche_de(self.pj) if self.pj else None) or {}; date = (J[0]["date"] if J else f.get("debut") or "")[:10]; lieu = (J[0].get("lieu") if J else "") or f.get("lieu") or ""
+        if date < datetime.date.today().isoformat(): z.append(label("Pas de tournage à venir : ajoutez une date à la fiche du projet ou un plan de travail PLANO.", "petit", "attenue", wrap=True)); return c
+        cfg = self.sh.cfg
+        def lire(): return meteo_du_jour(date, lieu, cfg.get("meteo_lat", 48.85), cfg.get("meteo_lon", 2.35), cfg.get("meteo_ville", ""))
+        def rendu(m):
+            vider(z)
+            if isinstance(m, Exception): z.append(label("Prévision indisponible (pas de connexion ?).", "petit", "attenue", wrap=True)); return
+            z.append(label("%s · %s" % (self.quand(date).capitalize(), m["ville"]), "petit", "attenue", ellipsize=True))
+            if "max" not in m: z.append(label("La prévision arrive seize jours avant le tournage.", "petit", "attenue", wrap=True)); return
+            from .panneaux import METEO
+            ic, nom = METEO.get(m["code"], ("cloud", "")); h = boite(False, 12); h.append(ico(ic, 36, "c")); t = boite(True, 0); t.append(label("%d° / %d°" % (m["max"], m["min"]), "w-grand")); t.append(label(nom, "petit", "attenue")); h.append(t); z.append(h)
+            z.append(label("Pluie %d %% · vent %d km/h" % (m["pluie"], m["vent"]), "petit")); z.append(label("Lever %s · coucher %s" % (m["lever"], m["coucher"]), "petit"))
+            if m["approche"]: z.append(label("Lieu « %s » introuvable : prévision de %s." % (lieu, m["ville"]) if lieu else "Aucun lieu indiqué : prévision de votre ville.", "petit", "attenue", wrap=True))
+        z.append(label("Chargement…", "petit", "attenue")); S.en_fond(lire, rendu)
+        return c
+
+    def c_equipe(self):
+        """Qui est confirmé pour le tournage : un clic change l'état."""
+        c = self.carte("Équipe", droite=bouton("Contacts", None, "plat", rappel=lambda: self.aller("contacts")))
+        E = [x for x in self.d.lire("contacts", []) if x.get("categorie", "Équipe") == "Équipe"]; ETATS = ("À confirmer", "Confirmé", "Absent")
+        if not E: c.append(label("Ajoutez votre équipe dans Contacts, ou importez-la de CALL SHEETO.", "petit", "attenue", wrap=True)); return c
+        ok = sum(x.get("presence") == "Confirmé" for x in E); c.append(label("%d confirmé%s sur %d" % (ok, "s" if ok > 1 else "", len(E)), "w-grand"))
+        for x in sorted(E, key=lambda x: ETATS.index(x.get("presence")) if x.get("presence") in ETATS else 0)[:8]:
+            e = x.get("presence") if x.get("presence") in ETATS else ETATS[0]
+            b = Gtk.Button(tooltip_text="%s : %s. Cliquez pour changer." % (x.get("nom", ""), e)); b.add_css_class("w-kv"); r = boite(False, 10)
+            r.append(boite(False, 0, "w-point", "petit-point", {"Confirmé": "ok", "Absent": "ko"}.get(e, "attente"), valign=Gtk.Align.CENTER)); t = boite(True, 0, hexpand=True)
+            t.append(label(x.get("nom") or "?", "petit", "gras", ellipsize=True)); t.append(label(x.get("role") or "", "w-id", ellipsize=True)); r.append(t); r.append(label(e, "petit", "attenue")); b.set_child(r)
+            def change(_b, x=x, e=e): x["presence"] = ETATS[(ETATS.index(e) + 1) % 3]; self.d.ecrire("contacts"); GLib.idle_add(lambda: (self.remplir_accueil(), False)[1])
+            b.connect("clicked", change); c.append(b)
+        if len(E) > 8: c.append(label("+ %d dans Contacts" % (len(E) - 8), "w-id"))
+        return c
 
     def cadre_edition(self, i, titre, c, ordre):
         """Carte en mode édition : boutons (déplacer, taille, masquer) et glisser-déposer sur une autre carte."""
@@ -592,7 +681,7 @@ class Production:
         return c
 
     def c_activite(self):
-        """Carte d'activité des 16 dernières semaines (tâches terminées et outils ouverts)."""
+        """Carte d'activité des 14 dernières semaines (tâches terminées et outils ouverts)."""
         A = self.d.lire("activite", {})
         c = self.carte("Activité", sum(A.values()) or None)
         c.append(Carte_activite(A, self.p)); c.append(label("Tâches terminées et outils ouverts, par jour", "petit", "attenue", wrap=True))

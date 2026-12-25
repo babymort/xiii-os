@@ -79,6 +79,48 @@ class Bord(Production):
         c.append(r)
         return c
 
+    def suivre(self, zone, lire, dessiner, secondes=2):
+        """Rappelle lire() hors de l'écran tant que la carte est visible ; dessiner(valeur) seulement quand la valeur change."""
+        vu = [None]; occupe = [False]
+        def recu(v):
+            occupe[0] = False
+            if isinstance(v, Exception) or zone.get_root() is None: return
+            s_ = repr(v)
+            if s_ != vu[0]: vu[0] = s_; vider(zone); dessiner(v)
+        def tic():
+            if not zone.get_mapped(): return False
+            if not occupe[0]: occupe[0] = True; S.en_fond(lire, recu)
+            return True
+        zone.connect("map", lambda *_: (tic(), GLib.timeout_add(int(secondes * 1000), tic)))
+
+    def c_sources(self, titre="Caméras"):
+        """État de chaque caméra d'après Tally XIII : en direct, prête, au repos ; une régie qui ne répond plus est dite coupée."""
+        c = self.carte(titre, droite=bouton("Tally", None, "plat", rappel=lambda: S.detacher("xiii-tally"))); z = boite(True, 10); c.append(z)
+        MOTS = {"programme": ("En direct", "pgm"), "preview": ("Prête", "pvw"), "repos": ("Au repos", "")}
+        def dessiner(d):
+            if not d:
+                z.append(label("Ouvrez Tally et indiquez votre régie (ATEM, vMix, TriCaster, MELANGO) : chaque caméra s'affiche ici, en direct ou prête.", "petit", "attenue", wrap=True)); return
+            coupees = [s for s in d["sources"] if not s.get("connecte")]
+            for s in coupees: z.append(label("%s coupé : %s" % (s["nom"], s.get("message") or "ne répond plus"), "petit", "w-alerte", wrap=True))
+            perdu = bool(d["sources"]) and len(coupees) == len(d["sources"])
+            g = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8, min_children_per_line=2, column_spacing=8, row_spacing=8, homogeneous=True)
+            for k, v in sorted(d["cameras"].items(), key=lambda x: int(x[0])):
+                mot, cl = ("Coupée", "") if perdu else MOTS.get(v["etat"], MOTS["repos"])
+                x = boite(True, 2, "w-bus", "w-camera", *([cl] if cl else []))
+                x.append(label(v.get("nom") or "Caméra %s" % k, "gras", xalign=.5, ellipsize=True)); x.append(label(mot, "petit", xalign=.5))
+                g.append(x)
+            z.append(g)
+        def lire():
+            if S.DEMO: return {"cameras": {str(i): {"etat": e, "nom": n} for i, (n, e) in enumerate((("Large", "repos"), ("Épaule", "programme"), ("Grue", "preview"), ("Public", "repos")), 1)}, "sources": [{"nom": "ATEM", "connecte": True}]}
+            from . import tally_moteur as TM
+            import urllib.request
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:%d/api/etat" % int(TM.charger().get("port", 8790)), timeout=1) as r: d = json.load(r)
+            except (OSError, ValueError): return None
+            return {"cameras": {k: {"etat": v.get("etat"), "nom": v.get("nom")} for k, v in (d.get("cameras") or {}).items()}, "sources": [{x: s.get(x) for x in ("nom", "connecte", "message")} for s in d.get("sources") or []]}
+        self.suivre(z, lire, dessiner, 1)
+        return c
+
     def c_widget(self, nom):
         """Carte du tableau des widgets (météo, conducteur, NDI…), au style des autres cartes."""
         fn = getattr(self.V.tb, "w_" + nom, None)
@@ -103,6 +145,7 @@ class Fiction(Bord):
         return [("timecode", "Timecode", self.c_timecode, 2, 1), ("journee", "Journée de tournage", self.c_journee, 2, 1),
                 ("minuteur", "Minuteur de scène", lambda: self.c_session([], "Minuteur de scène", (self.prochaine() or {}).get("titre")), 1, 1),
                 ("meteo", "Météo", lambda: self.c_widget("meteo"), 1, 1), ("notes", "Notes du plateau", self.c_notes, 2, 1),
+                ("scripte", "Carnet de scripte", self.c_scripte, 2, 1), ("cameras", "Caméras", self.c_sources, 2, 1),
                 ("outils", "Outils du plateau", self.c_principaux, 4, 1), ("copies", "Copie des rushes", lambda: self.c_widget("offload"), 2, 1),
                 ("jour", "Journée", lambda: self.c_widget("jour"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
@@ -114,7 +157,38 @@ class Fiction(Bord):
         return next((d for d in J if (d.get("date") or "") >= a), J[-1] if J else None)
 
     def faites(self, j):
-        return set(self.d.lire("fiction", {}).get("faites", {}).get(j.get("date") or "", []))
+        """Séquences cochées ici, et celles dont SCRIPTO a tous les plans du jour tournés."""
+        d_ = j.get("date") or ""; P = {}
+        for x in self.scripte().get("plans") or []:
+            if x.get("date") == d_ and x.get("etat") != "drop": P.setdefault(str(x.get("seq", "")), []).append(x.get("etat") == "done")
+        return set(self.d.lire("fiction", {}).get("faites", {}).get(d_, [])) | {k for k, v in P.items() if all(v)}
+
+    def scripte(self):
+        """Carnet envoyé par SCRIPTO (suite.py), relu à chaque affichage."""
+        from . import horaires
+        if S.DEMO: return {"nom": "Nuit blanche", "courant": "b", "plans": [{"id": "a", "date": "", "seq": "12", "plan": "1", "nom": "Léa entre", "etat": "done", "raccord": "", "prises": [{"n": "1", "st": "ok", "note": ""}]},
+                           {"id": "b", "date": "", "seq": "12", "plan": "2", "nom": "Léa découvre Max", "etat": "wip", "raccord": "Lampe allumée, verre à moitié plein main gauche.",
+                            "prises": [{"n": "1", "st": "ng", "note": "Avion"}, {"n": "2", "st": "ok", "note": "Bonne pour le jeu"}]}]}
+        return horaires.lire().get("scripte") or {}
+
+    def c_scripte(self):
+        """Plan en cours dans SCRIPTO : ses prises, le raccord à surveiller, et ce qu'il reste à tourner."""
+        from .modes import lancer_outil
+        c = self.carte("Carnet de scripte", droite=bouton("SCRIPTO", None, "plat", rappel=lambda: lancer_outil("suite", "scripto"))); z = boite(True, 8); c.append(z)
+        MOTS = {"ok": ("Bonne", "circle-check"), "mid": ("Moyenne", "circle-minus"), "ng": ("Mauvaise", "circle-x"), "fd": ("Faux départ", "undo-2")}
+        def dessiner(d):
+            P = d.get("plans") or []
+            if not P: z.append(label("Ouvrez votre script dans SCRIPTO : le plan en cours et ses prises s'affichent ici.", "petit", "attenue", wrap=True)); return
+            x = next((p for p in P if p["id"] == d.get("courant")), P[-1]); f = sum(p["etat"] == "done" for p in P)
+            z.append(label("Séq. %s · plan %s" % (x["seq"] or "?", x["plan"] or "?"), "w-grand"))
+            z.append(label("%s%d plan%s tourné%s sur %d" % ((x["nom"] + " · ") if x["nom"] else "", f, "s" if f > 1 else "", "s" if f > 1 else "", len(P)), "petit", "attenue", ellipsize=True))
+            for t in x["prises"][-4:][::-1]:
+                mot, ic = MOTS.get(t["st"], ("À noter", "circle")); r = boite(False, 10); r.append(ico(ic, 16, "t" if t["st"] == "ok" else "d")); r.append(label("Prise %s" % t["n"], "gras")); r.append(label(mot, "petit"))
+                r.append(label(t["note"], "petit", "attenue", hexpand=True, ellipsize=True)); z.append(r)
+            if not x["prises"]: z.append(label("Aucune prise notée sur ce plan.", "petit", "attenue"))
+            if x["raccord"]: n = boite(False, 8, "w-note"); n.append(ico("link", 16, "d")); n.append(label("Raccord : " + x["raccord"], "petit", wrap=True, hexpand=True)); z.append(n)
+        self.suivre(z, self.scripte, dessiner, 3)
+        return c
 
     def prochaine(self):
         j = self.journee()
@@ -175,7 +249,7 @@ class Multicam(Bord):
 
     def specs(self):
         return [("timecode", "Timecode", self.c_timecode, 2, 1), ("chrono", "Chrono d'émission", self.c_chrono, 1, 1), ("regie", "Régie", self.c_regie, 1, 1),
-                ("outils", "Outils du plateau", self.c_principaux, 4, 1), ("melangeur", "Mélangeur réseau", self.c_melangeur, 4, 1),
+                ("sources", "Caméras", self.c_sources, 4, 1), ("outils", "Outils du plateau", self.c_principaux, 4, 1), ("melangeur", "Mélangeur réseau", self.c_melangeur, 4, 1),
                 ("conducteur", "Conducteur", lambda: self.c_widget("conducteur"), 2, 1), ("ndi", "Sources NDI", lambda: self.c_widget("ndi"), 1, 1),
                 ("stockage", "Enregistreurs", self.c_stockage, 1, 1), ("duo", "Réseau", lambda: self.c_widget("duo"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
@@ -462,9 +536,29 @@ class Creation(Bord):
 
     def specs(self):
         D = [("d-" + t, t, lambda t=t, coul=coul, L=L: self.c_discipline(t, coul, L), 1, 1) for t, coul, L in self.disciplines() if L]
-        return [("reprendre", "Reprendre", self.c_recents_fichiers, 2, 1), ("code", "Atelier de code", self.c_code, 2, 1),
+        return [("reprendre", "Reprendre", self.c_recents_fichiers, 2, 1), ("code", "Atelier de code", self.c_code, 2, 1), ("rendus", "Rendus en cours", self.c_rendus, 2, 1),
                 ("session", "Session de création", lambda: self.c_session([], "Session de création", "Travail libre"), 1, 1),
                 ("lecture", "Lecture en cours", lambda: self.c_widget("media"), 1, 1)] + D + [("fenetres", "Applis ouvertes", self.zone, 4, 1)]
+
+    def c_rendus(self):
+        """Rendus et conversions en cours, quel que soit le logiciel, puis les tâches qui donnent leur avancement."""
+        from . import rendus as R, apps
+        c = self.carte("Rendus en cours"); z = boite(True, 10); c.append(z)
+        def lire():
+            if S.DEMO: return [("Kdenlive", "/home/xiii/XIII/Clip/06_Exports/clip_v3.mp4", "1,2 Go écrits · depuis 14 min")], [("Film XIII", .42)]
+            av = [((a.get_display_name() if (a := apps.par_id(k)) else k.replace(".desktop", "")), round(f, 2)) for k, f in dict(getattr(self.sh, "progres", {})).items()]
+            return [(r["appli"], r["fichier"], "%s écrits · depuis %s" % (S.humain(r["octets"]), R.duree(r["depuis"]))) for r in R.lister()], av
+        def dessiner(d):
+            L, av = d
+            if not L and not av: z.append(label("Rien en cours. Un export lancé dans Kdenlive, Blender, HandBrake ou Shotcut s'affiche ici.", "petit", "attenue", wrap=True))
+            for appli, f, t in L[:5]:
+                b = Gtk.Button(tooltip_text="Ouvrir le dossier : " + f); b.add_css_class("w-kv"); x = boite(True, 2); h = boite(False, 8); h.append(label(os.path.basename(f), "gras", hexpand=True, ellipsize=True))
+                h.append(label(appli, "w-id")); x.append(h); x.append(label(t, "petit", "attenue")); b.set_child(x); b.connect("clicked", lambda _b, f=f: S.detacher(["xiii-fichiers", os.path.dirname(f)])); z.append(b)
+            for n, f in av[:4]:
+                h = boite(False, 8); h.append(label(n, "gras", hexpand=True, ellipsize=True)); h.append(label("%d %%" % (100 * f), "w-id")); z.append(h)
+                pb = Gtk.ProgressBar(fraction=f); pb.add_css_class("w-progres"); z.append(pb)
+        self.suivre(z, lire, dessiner, 3)
+        return c
 
     def c_discipline(self, titre, coul, L):
         from .modes import icone_outil
@@ -513,7 +607,7 @@ class Gaming(Bord):
         except OSError: return []
 
     def specs(self):
-        return [("console", "Jeux à la manette", self.c_console, 2, 1), ("bibliotheque", "Bibliothèque", self.c_bibliotheque, 2, 1),
+        return [("console", "Jeux à la manette", self.c_console, 2, 1), ("bibliotheque", "Bibliothèque", self.c_bibliotheque, 2, 1), ("dernieres", "Dernières parties", self.c_dernieres, 4, 1),
                 ("lanceurs", "Lanceurs", self.c_lanceurs, 2, 1), ("systeme", "Système", lambda: self.c_widget("systeme"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def c_console(self):
@@ -525,6 +619,37 @@ class Gaming(Bord):
         c.append(label("Vos jeux vont dans le dossier Jeux de votre dossier personnel, une console par sous-dossier.", "petit", "attenue", wrap=True))
         GLib.idle_add(lambda: (b.grab_focus(), False)[1])
         return c
+
+    def c_dernieres(self):
+        """Jaquettes des derniers jeux lancés ; un clic relance la partie."""
+        from . import jeux
+        from .modes import depuis
+        c = self.carte("Dernières parties"); z = boite(False, 0); c.append(z)
+        def dessiner(L):
+            if not L: z.append(label("Vos derniers jeux apparaîtront ici avec leur jaquette, qu'ils viennent de Steam ou de la console.", "petit", "attenue", wrap=True)); return
+            fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8, min_children_per_line=2, column_spacing=12, row_spacing=12, hexpand=True, halign=Gtk.Align.START)
+            for g in L:
+                b = Gtk.Button(tooltip_text="Reprendre « %s »" % g["nom"]); b.add_css_class("w-tuile"); x = boite(True, 6); x.set_size_request(118, -1)
+                im = None
+                if g["image"]:
+                    from gi.repository import GdkPixbuf, Gdk
+                    try: im = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(g["image"], 236, 320, True))); im.set_content_fit(Gtk.ContentFit.CONTAIN); im.set_can_shrink(True); im.set_size_request(118, 160)
+                    except GLib.Error: im = None
+                if im is None: im = boite(False, 0, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER); im.append(ico("gamepad-2", 40, "d")); im.set_size_request(-1, 160); im.get_first_child().set_hexpand(True)
+                x.append(im); x.append(label(g["nom"], "petit", "gras", xalign=.5, ellipsize=True))
+                x.append(label("il y a " + depuis(g["t"]), "petit", "attenue", xalign=.5))
+                x.append(label(self.temps(g["secondes"]) + " de jeu" if g["secondes"] >= 60 else "", "petit", "attenue", xalign=.5)); b.set_child(x)
+                b.connect("clicked", lambda _b, g=g: S.detacher(["xiii-console", "--jouer", g["sid"], g["chemin"]])); fl.append(b)
+            z.append(fl)
+        def lire():
+            if S.DEMO: return [{"sid": "snes", "chemin": "x%d" % i, "nom": n, "t": time.time() - i * 90000 - 3600, "secondes": i * 2400, "image": None} for i, n in enumerate(("Course de nuit", "Le donjon perdu", "Rétro Rally"))]
+            return [{k: g.get(k, 0) for k in ("sid", "chemin", "nom", "t", "secondes")} | {"image": jeux.jaquette(g["sid"], g["chemin"])} for g in jeux.dernieres(8)]
+        self.suivre(z, lire, dessiner, 15)
+        return c
+
+    @staticmethod
+    def temps(s):
+        return "%d min" % (s // 60) if s < 3600 else "%d h %02d" % (s // 3600, s // 60 % 60)
 
     def c_bibliotheque(self):
         c = self.carte("Bibliothèque", droite=bouton("Dossier Jeux", None, "plat", rappel=lambda: S.detacher(["xiii-fichiers", os.path.expanduser("~/Jeux")])))

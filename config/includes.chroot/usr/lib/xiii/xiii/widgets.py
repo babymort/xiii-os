@@ -187,9 +187,9 @@ class Tableau:
             from .panneaux import METEO
             ic, nom = METEO.get(m["code"], ("cloud", ""))
             h = boite(False, 12); h.append(ico(ic, 42, "c"))
-            t = boite(True, 0); t.append(label("%d°" % m["t"], "meteo-grand")); t.append(label("%s · %s" % (nom, self.shell.cfg["meteo_ville"]), "attenue", "petit")); h.append(t)
+            t = boite(True, 0); t.append(label("%d°" % m["t"], "meteo-grand")); t.append(label("%s · %s" % (nom, self.shell.cfg["meteo_ville"]), "attenue", "petit", ellipsize=True)); h.append(t)
             v.append(h)
-            g = boite(False, 4, homogeneous=True)
+            g = boite(False, 0, homogeneous=True)
             for j, code, mx, mn in m["jours"][:5]:
                 c = boite(True, 2); c.append(label(j[:4], "petit", xalign=0.5)); c.append(ico(METEO.get(code, ("cloud",))[0], 18, "c")); c.append(label("%d°/%d°" % (mx, mn), "petit", xalign=0.5))
                 g.append(c)

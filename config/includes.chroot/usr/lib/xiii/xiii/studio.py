@@ -36,7 +36,7 @@ BASES = {
     "contacts": {"titre": "Contacts", "icone": "contact", "sous": "Équipe, clients, prestataires et lieux du projet. Importez l'équipe du CALL SHEETO.",
                  "champs": [("nom", "Nom", "texte", None), ("role", "Rôle / poste", "texte", None),
                             ("categorie", "Catégorie", "choix", ["Équipe", "Client", "Prestataire", "Lieu", "Autre"]),
-                            ("tel", "Téléphone", "texte", None), ("email", "E-mail", "texte", None), ("date", "Date (convocation, rendez-vous)", "date", None), ("notes", "Notes", "long", None)],
+                            ("presence", "Présence", "choix", ["À confirmer", "Confirmé", "Absent"]), ("tel", "Téléphone", "texte", None), ("email", "E-mail", "texte", None), ("date", "Date (convocation, rendez-vous)", "date", None), ("notes", "Notes", "long", None)],
                  "titre_fiche": "nom", "filtre": "categorie", "date": "date"},
     "materiel": {"titre": "Matériel", "icone": "package", "sous": "Inventaire du projet : ce qui est disponible, sorti, en panne ou loué. Importez une liste PACKINGO.",
                  "champs": [("nom", "Matériel", "texte", None), ("categorie", "Catégorie", "choix", ["Caméra", "Optique", "Son", "Lumière", "Machinerie", "Stockage", "Régie", "Autre"]),

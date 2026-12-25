@@ -492,6 +492,17 @@ class VueMode:
             else:
                 b = bouton("En cours…" if en_cours else "Copier", "download", "pilule", rappel=lambda s=s: (lambda x: None if x[0] else B.avis("Copie impossible : " + s["nom"], x[1]))(B.demarrer(s)))
                 b.set_sensitive(not en_cours); r.append(b)
+            t = next((t for t in reversed(B.transferts) if t["source"] == s["chemin"]), None)
+            if t:                       # une carte par support : pourcentage, vitesse et temps restant en grand
+                l = boite(True, 8, "w-ligne"); r.remove_css_class("w-ligne"); l.append(r); vif = t["etat"] in ("copie", "verification")
+                if vif and "vitesse" in t:
+                    g = boite(False, 28)
+                    for val, nom in (("%d %%" % (100 * t["fraction"]), t["etape"]), (S.humain(t["vitesse"]) + "/s", "Vitesse"), ("%d min %02d" % (t["reste"] // 60, t["reste"] % 60), "Temps restant")):
+                        x = boite(True, 0); x.append(label(val, "w-grand")); x.append(label(nom, "petit", "attenue")); g.append(x)
+                    l.append(g)
+                if vif: pb = Gtk.ProgressBar(fraction=t["fraction"]); pb.add_css_class("w-progres"); l.append(pb)
+                if not vif or "vitesse" not in t: l.append(label(t["texte"], "petit", *(["w-alerte"] if t["etat"] == "erreur" else ["attenue"]), wrap=True))
+                r = l
             self.zone_supports.append(r)
         vider(self.zone_transferts)
         if not B.transferts: self.zone_transferts.append(etat_vide("arrow-down-up", "Aucune copie en cours"))

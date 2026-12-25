@@ -3,7 +3,7 @@
 # manette / clavier / souris. Les émulateurs absents de Debian s'installent à la demande (Flathub, GitHub).
 # Jeux, BIOS et clés ne sont pas fournis : ~/Jeux/<console>/ et ~/Jeux/bios/.
 # Application développée par Matthieu Lamotte.
-import os, sys, json, glob, shutil, subprocess, threading, re, urllib.request
+import os, sys, json, glob, time, shutil, subprocess, threading, re, urllib.request
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, WebKit
@@ -195,6 +195,41 @@ def preparer_dossiers():
                                  % (nom, fab, an, ", ".join("." + e for e in exts.split()), rem))
 
 
+def commande(sid, chemin):
+    """Ce qu'il faut lancer pour ce jeu, ou None si la console est inconnue."""
+    if chemin == "steam:bigpicture": return ["steam", "-gamepadui"]
+    if chemin.startswith("steam:"): return ["steam", "-gamepadui", "steam://rungameid/" + chemin[6:]]
+    if chemin.startswith("heroic:"):
+        runner, _, app = chemin[7:].partition("/")
+        return (["flatpak", "run", "com.heroicgameslauncher.hgl"] if not shutil.which("heroic") else ["heroic"]) + ["--no-gui", "--no-sandbox", "heroic://launch/%s/%s" % (runner, app)]
+    if chemin.startswith("lutris:"): return ["lutris", "lutris:rungame/" + chemin[7:]]
+    e = next((x for x in S if x[0] == sid), None)
+    return e and [c.replace("{rom}", chemin).replace("{dossier}", os.path.dirname(chemin) if sid != "scummvm" else chemin)
+                   .replace("{nom}", os.path.splitext(os.path.basename(chemin))[0]).replace("{lichii}", lichii()) for c in e[7]]
+
+def ouvrir_app(chemin):
+    try: Gio.DesktopAppInfo.new(chemin[4:]).launch([], None)
+    except TypeError: pass          # application désinstallée
+
+def noter(sid, chemin, secondes=0):
+    """Dernières parties du mode Gaming. Le nom vient de la bibliothèque ou du fichier."""
+    from . import jeux
+    nom = next((j["nom"] for j in (jeux_steam() if sid == "steam" else jeux_heroic() if sid == "heroic" else jeux_lutris() if sid == "lutris" else jeux_pc() if sid == "pc" else []) if j["chemin"] == chemin), None)
+    try: jeux.noter_partie(sid, chemin, nom or nettoyer(os.path.basename(chemin)), secondes)
+    except OSError as e: print("dernières parties :", e, file=sys.stderr)
+
+def jouer(sid, chemin):
+    """xiii-console --jouer CONSOLE JEU : relance un jeu sans passer par le carrousel (carte « Dernières parties »)."""
+    noter(sid, chemin)
+    if chemin.startswith("app:"): ouvrir_app(chemin); return 0
+    cmd = commande(sid, chemin); t0 = time.time()
+    if not cmd: return 1
+    try: subprocess.run(cmd)
+    except OSError as e: SY.detacher(["notify-send", "-a", "Gaming", "-i", "dialog-warning", "Lancement impossible", str(e)]); return 1
+    if cmd[0] not in ("steam", "lutris", "heroic"): noter(sid, chemin, time.time() - t0)
+    return 0
+
+
 class Console(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.console")
@@ -322,30 +357,20 @@ class Console(Gtk.Application):
 
     def lancer(self, sid, chemin):
         if self.proc and self.proc.poll() is None: return
-        if chemin == "steam:bigpicture": cmd = ["steam", "-gamepadui"]
-        elif chemin.startswith("steam:"): cmd = ["steam", "-gamepadui", "steam://rungameid/" + chemin[6:]]
-        elif chemin.startswith("heroic:"):
-            runner, _, app = chemin[7:].partition("/")
-            cmd = (["flatpak", "run", "com.heroicgameslauncher.hgl"] if not shutil.which("heroic") else ["heroic"]) + ["--no-gui", "--no-sandbox", "heroic://launch/%s/%s" % (runner, app)]
-        elif chemin.startswith("lutris:"):
-            cmd = ["lutris", "lutris:rungame/" + chemin[7:]]
-        elif chemin.startswith("app:"):
-            a = Gio.DesktopAppInfo.new(chemin[4:])
-            if a: a.launch([], None)
-            return
-        else:
-            e = next((x for x in S if x[0] == sid), None)
-            if not e: return
-            cmd = [c.replace("{rom}", chemin).replace("{dossier}", os.path.dirname(chemin) if sid != "scummvm" else chemin)
-                    .replace("{nom}", os.path.splitext(os.path.basename(chemin))[0]).replace("{lichii}", lichii()) for c in e[7]]
-        self.proc_steam = cmd[0] == "steam"
+        noter(sid, chemin)
+        if chemin.startswith("app:"): ouvrir_app(chemin); return
+        cmd = commande(sid, chemin)
+        if not cmd: return
+        self.proc_steam = cmd[0] == "steam"; t0 = time.time()
         try:
             self.proc = subprocess.Popen(cmd, start_new_session=True)
         except OSError as ex:
             self.js("toast(%s)" % json.dumps("Lancement impossible : %s" % ex)); return
         self.js("enJeu(true)")
         def attendre():
-            self.proc.wait(); GLib.idle_add(lambda: (self.js("enJeu(false)"), self.win.present(), False)[2])
+            self.proc.wait()
+            if cmd[0] not in ("steam", "lutris", "heroic"): noter(sid, chemin, time.time() - t0)          # un lanceur rend la main tout de suite : sa durée ne dirait rien
+            GLib.idle_add(lambda: (self.js("enJeu(false)"), self.win.present(), False)[2])
         threading.Thread(target=attendre, daemon=True).start()
 
     def installer(self, sid):
@@ -392,4 +417,5 @@ class Console(Gtk.Application):
         threading.Thread(target=tache, daemon=True).start()
 
 def main():
+    if sys.argv[1:2] == ["--jouer"] and len(sys.argv) == 4: sys.exit(jouer(*sys.argv[2:]))
     sys.exit(Console().run([sys.argv[0]]))

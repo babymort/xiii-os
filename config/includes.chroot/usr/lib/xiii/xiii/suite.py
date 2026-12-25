@@ -287,6 +287,16 @@ JS_PONT = r"""
         items: (x.items || []).slice(0, 400).map(i => ({ kind: i.kind, title: t(i.title, 80), dur: +i.dur || 0, hard: t(i.hard, 8), reserve: !!i.reserve, status: t(i.status, 10) })) })) }));
   } catch (e) {} };
   setInterval(horaires, 3000); horaires();
+  // carnet de SCRIPTO (plans et prises, sans les photos) : il s'affiche dans le tableau de bord du mode Fiction
+  let scr = null;
+  const scripte = () => { try {
+    const a = localStorage.getItem('scriptoXIII.project') || ''; if (!a || a === scr) return; scr = a;
+    const P = JSON.parse(a), t = (v, n) => String(v == null ? '' : v).slice(0, n || 160), J = Object.fromEntries((P.days || []).map(d => [d.id, t(d.date, 10)]));
+    window.webkit.messageHandlers.xiii.postMessage(JSON.stringify({ type: 'horaires', scripte: { nom: t(P.name), courant: t((P.cur || {}).shot, 20), plans: (P.shots || []).slice(-400).map(s => ({
+      id: t(s.id, 20), date: J[s.day] || '', seq: t(s.seq, 12), plan: t(s.plan, 12), nom: t(s.name, 90), etat: t(s.status, 6), raccord: t(s.raccord, 240),
+      prises: (s.takes || []).slice(-30).map(k => ({ n: t(k.n, 6), st: t(k.st, 4), note: t(k.note, 90) })) })) } }));
+  } catch (e) {} };
+  setInterval(scripte, 3000); scripte();
   poste('pret');
 })();
 """
@@ -648,7 +658,8 @@ class Suite(Gtk.Application):
         if m.get("type") == "theme":
             c = config.charger()
             if c.get("suite_theme_commun", True) and m.get("theme") in ("light", "dark") and m["theme"] != self.theme_suite(c):
-                config.modifier(theme="clair" if m["theme"] == "light" else "sombre")
+                th = str(c.get("theme")); clair = m["theme"] == "light"          # jour ou nuit dans la même famille : Studio reste Studio, Glace reste Glace
+                config.modifier(theme=("studio" if clair else "studionuit") if th.startswith("studio") else ("glace" if clair else "glacenuit") if th.startswith("glace") else "clair" if clair else "sombre")
             return
         if m.get("type") == "horaires":
             from . import horaires

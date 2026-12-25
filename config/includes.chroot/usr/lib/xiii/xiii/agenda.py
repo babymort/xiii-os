@@ -19,7 +19,7 @@ def _fuseau():
 ICI = _fuseau()
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
-COUL = {"local": "#f0b378", "tournage": "#ef6b6b", "projet": "#a371f7"}
+COUL = {"local": "#f0b378", "tournage": "#ef6b6b", "projet": "#a371f7", "tache": "#4c7ef3"}
 
 
 def locaux():
@@ -126,6 +126,17 @@ def evenements(debut, fin):
                 L.append({"titre": "Tournage J%s%s" % (j.get("n", "?"), (" — " + (o.get("project") or {}).get("name", "")) if o.get("project") else ""), "debut": d.isoformat(),
                           "fin": (d + dt.timedelta(days=1)).isoformat(), "journee": True, "lieu": j.get("lieu") or "", "notes": sc, "source": "Plan de travail", "couleur": COUL["tournage"]})
     except Exception: pass
+    # tâches et cartes datées d'Organiser (projet actif), tant qu'elles ne sont pas faites
+    try:
+        from . import studio_donnees as SD
+        D = SD.Donnees(); A = [(t.get("echeance"), t.get("titre")) for t in D.taches() if t.get("statut") != "fait"]
+        A += [(k.get("echeance"), k.get("titre")) for t in D.tableaux()["tableaux"] for c in t["colonnes"][:-1] for k in c["cartes"] if not str(k.get("id", "")).startswith("wp-")]
+        for e, titre in A:
+            j = SD.lire_date(e or "")
+            if not j: continue
+            d = dt.datetime.combine(j, dt.time(), ICI)
+            if debut <= d < fin: L.append({"titre": titre or "Tâche", "debut": d.isoformat(), "fin": (d + dt.timedelta(days=1)).isoformat(), "journee": True, "lieu": "", "notes": D.projet, "source": "Organiser", "couleur": COUL["tache"]})
+    except Exception as e: print("tâches dans l'agenda :", e, file=sys.stderr)
     # horaires de la feuille de service (CALL SHEETO) et du conducteur (CONDUCO)
     try:
         from . import horaires

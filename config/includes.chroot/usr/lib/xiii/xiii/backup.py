@@ -298,7 +298,7 @@ class Moteur:
             def avance(n, etape):
                 if t["annule"]: raise Annule()
                 fait[0] += n; dt = max(.1, time.time() - t0); v = fait[0] / dt; reste = max(0, total - fait[0]) / max(1, v)
-                t["fraction"] = min(1, fait[0] / total)
+                t["fraction"] = min(1, fait[0] / total); t["etape"], t["vitesse"], t["reste"] = etape, v, reste
                 t["texte"] = "%s %d %% · %s/s · reste %s" % (etape, 100 * t["fraction"], S.humain(v), "%d min %02d" % (reste // 60, reste % 60))
                 if int(t["fraction"] * 100) != getattr(self, "_pc", -1):
                     self._pc = int(t["fraction"] * 100); S.progres("xiii-modes.desktop", t["fraction"])

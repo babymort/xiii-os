@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 25/12/2026 à 21 h 15, Claude (conversation OS)
+
+Fait : ce qui manquait aux tableaux de bord des modes (scripte, caméras, cartes mémoire, rendus, dernières parties, budget, météo du tournage, équipe), tâches d'Organiser dans Calendrier, section « À terminer sur l'OS » de la feuille de route. Dossier `MagicMock/` retiré du dépôt : un essai l'avait créé, il est maintenant ignoré.
+Vérifié : `tests/bords.py` et les essais déjà en place, en local ; les six tableaux regardés.
+Pas essayé : une vraie régie, un vrai rendu Kdenlive ou Blender, un vrai jeu, SCRIPTO dans sa fenêtre, ZZ.
+Ensuite : RO1 à RO4, puis l'audit Z2 à Z7. Pour la conversation GUSTAVE : GU16 semble couvert par GD11 ; doublons I7/GU13/GL12, I6/GU14, I3/GU6.
+
 ## 25/12/2026 au soir, Claude (conversation OS)
 
 Fait : copie des rushes au branchement, rangement (ensembles, noms, vue simple, « Prêt à tourner ? »), animations ASCII, thème Glace (jour, nuit, auto). Détail dans `docs/PASSATION.md`, sections « Rangement et copie des rushes » et « Thème Glace ».
