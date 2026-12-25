@@ -129,7 +129,7 @@ def annuler(ids):
 
 def dernier_lot():
     """Les actions de la dernière demande qu'on peut annuler."""
-    L = [x for x in lire(n=60) if annulable(x)]; return [x["id"] for x in reversed(L) if x["lot"] == L[0]["lot"]] if L else []
+    L = [x for x in lire(n=60) if annulable(x) and not x.get("auteur")]; return [x["id"] for x in reversed(L) if x["lot"] == L[0]["lot"]] if L else []
 
 def _defaire(genre, *v):
     from . import outils_gustave as O, francais as F

@@ -97,7 +97,7 @@ async function reprendre() { const id = ici; try { const c = await api("/api/con
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tout").hidden) { if (occupe) reprendre(); else pc(); } });
 
 const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce PC ?"];
-function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." }), ...IDEES.map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
+function neuve() { flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
   ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
@@ -143,7 +143,9 @@ $("parler").onclick = async () => {
 /* --- liste et état --- */
 async function lister() { const r = await api("/api/conversations").catch(() => null); if (!r) return; $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
 function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; $("parler").hidden = !e.voix; if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
+async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = e.pc; $("ntravaux").textContent = e.travaux || ""; $("parler").hidden = !e.voix; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) etat(e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
+/* Un invité (GD8) n'a que son projet : pas d'autre PC, pas de travaux, pas d'écran. */
+let invite = null; function commeInvite(i) { const neuf = JSON.stringify(i || null) !== JSON.stringify(invite); invite = i || null; document.body.classList.toggle("invite", !!i); if (!i || !neuf) return; $("ouvrirreglages").textContent = "Quitter ce projet"; $("joindre").hidden = i.role !== "demander"; if ($("fil").querySelector(".vide")) neuve(); }
 const fermerVolet = () => document.body.classList.remove("volet");
 $("menu").onclick = () => { document.body.classList.add("volet"); lister(); $("fermer").focus(); }; $("fermer").onclick = $("voile").onclick = fermerVolet; addEventListener("keydown", e => { if (e.key === "Escape") fermerVolet(); });
 $("nouvelle").onclick = $("nouvelle2").onclick = () => { neuve(); pc(); $("texte").focus(); };
@@ -158,7 +160,7 @@ async function reglages() {
   $("dossiers").replaceChildren(...G.dossiers.map(d => H("option", { value: d }))); if ($("gestes").children.length < 2) $("gestes").append(...Object.entries(G.gestes).map(([k, n]) => H("label", {}, H("input", { type: "checkbox", value: k }), n)));
 }
 const tenter = f => async e => { e?.preventDefault(); $("rdit").textContent = ""; try { await f(); await reglages(); } catch (x) { $("rdit").textContent = x.name === "NotAllowedError" ? "Refusé sur cet appareil. Change-le dans les réglages du navigateur." : x.message; } };
-$("ouvrirreglages").onclick = async () => { try { await reglages(); fermerVolet(); D.showModal(); } catch (x) { etat(x.message); } }; $("rfermer").onclick = () => D.close();
+$("ouvrirreglages").onclick = async () => { if (invite) return partir("Quitter ce projet ? Il faudra une nouvelle invitation pour revenir."); try { await reglages(); fermerVolet(); D.showModal(); } catch (x) { etat(x.message); } }; $("rfermer").onclick = () => D.close();
 $("push").onclick = tenter(async () => {
   if ($("push").dataset.on) { await (await Ab())?.unsubscribe(); return api("/api/push", {}); }
   const w = await navigator.serviceWorker.register("/veilleur.js"); await navigator.serviceWorker.ready; if (await Notification.requestPermission() !== "granted") throw Object.assign(Error(), { name: "NotAllowedError" });
@@ -181,7 +183,7 @@ async function pcs(frais) {
     e.reveil ? H("button", { textContent: "Réveiller", onclick: async v => { v.target.disabled = true; try { await api("/api/reveil", { pc: e.id }); $("pcdit").textContent = `Réveil envoyé à ${e.nom}. Il lui faut une à deux minutes, s'il est branché par câble et si sa carte mère l'autorise.`; } catch (x) { $("pcdit").textContent = x.message; } } }) : null)));
   $("pcdit").textContent = r.liste.length > 1 ? "" : "Pour en ajouter un : sur ce PC, Paramètres, GUSTAVE, Accès à distance, « Lier un ordinateur ».";
 }
-$("qui").onclick = async () => { $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
+$("qui").onclick = async () => { if (invite) return; $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
 for (const b of document.querySelectorAll("dialog .ferme")) b.onclick = () => b.closest("dialog").close();
 
 /* --- file de travaux --- */
@@ -202,6 +204,49 @@ async function montrerTravaux() { try { $("tdit").textContent = ""; await travau
 $("ouvrirtravaux").onclick = montrerTravaux; $("tbouton").onclick = () => ordre($("tbouton").dataset.o); $("tvider").onclick = () => ordre("vider");
 $("ftravaux").onsubmit = async e => { e.preventDefault(); $("tdit").textContent = ""; try { await api("/api/travaux", { ajouter: $("ttexte").value.split("\n") }); $("ttexte").value = ""; await travaux(); } catch (x) { $("tdit").textContent = x.message; } };
 setInterval(() => { if (!document.hidden && $("travaux").open) travaux().catch(() => {}); }, 3000);
+
+/* --- voir l'écran et prendre la main (GD9) --- */
+let vuOn = false, main = false, zoom = 1, vsuite = 0, gestes = [], part = false, avec = new Set(); const V = $("vue"), I = $("vimage"), ditVue = t => { $("vudit").textContent = t; }, sortieVue = () => $("vsortie").value || "";
+async function ouvrirVue() {
+  fermerVolet(); try { const r = await api("/api/ecrans"); $("vsortie").replaceChildren(...r.sorties.map((s, i) => H("option", { value: s, textContent: "Écran " + (i + 1) }))); $("vsortie").hidden = r.sorties.length < 2; $("vmain").hidden = r.mode !== "main"; } catch (x) { return etat(x.message); }
+  $("vuetitre").textContent = $("pc").textContent; lienPhoto(); prendre(false); zoomer(1); I.removeAttribute("src"); ditVue("Connexion à l'écran"); V.showModal(); vuOn = true; regarder(++vsuite);
+}
+const lienPhoto = () => { $("vphoto").href = voie("/api/ecran?plein=1&s=" + encodeURIComponent(sortieVue())); };
+/* Une image à la fois : le PC attend qu'elle change, la suivante n'est demandée qu'une fois celle-ci affichée. */
+async function regarder(n) {
+  let v = "", rate = 0; const l = Math.max(.3, Math.min(1, $("vcadre").clientWidth * devicePixelRatio / 1920));
+  while (vuOn && n === vsuite) {
+    if (document.hidden) { await new Promise(r => setTimeout(r, 500)); continue; }
+    try {
+      const r = await fetch(voie(`/api/ecran?s=${encodeURIComponent(sortieVue())}&e=${Math.min(1, l * zoom).toFixed(2)}&v=${v}`)); if (r.status === 423 || r.status === 401) { V.close(); return pc(); } if (r.status === 204) { rate = 0; continue; }
+      if (!r.ok) throw Error((await r.json().catch(() => ({}))).erreur || "Le PC ne répond pas"); v = r.headers.get("X-Vue") || ""; const u = URL.createObjectURL(await r.blob()), a = I.src; if (n !== vsuite) return URL.revokeObjectURL(u); I.src = u; await I.decode().catch(() => {}); if (a) URL.revokeObjectURL(a); ditVue(""); rate = 0;
+    } catch (x) { ditVue(x instanceof TypeError ? "Liaison coupée, nouvel essai" : x.message); if (!(x instanceof TypeError) && ++rate > 2) return; await new Promise(r => setTimeout(r, 2000)); }
+  }
+}
+V.onclose = () => { vuOn = false; vsuite++; prendre(false); if (I.src) URL.revokeObjectURL(I.src); I.removeAttribute("src"); };
+$("ouvrirecran").onclick = ouvrirVue; $("vsortie").onchange = () => { lienPhoto(); regarder(++vsuite); };
+function zoomer(z) { zoom = z; $("vcadre").style.setProperty("--z", z); $("vzoom").textContent = z + "×"; } $("vzoom").onclick = () => { zoomer(zoom === 1 ? 2 : zoom === 2 ? 3 : 1); regarder(++vsuite); };
+function prendre(on) { main = on; V.classList.toggle("main", on); $("vprendre").setAttribute("aria-pressed", on); $("vprendre").textContent = on ? "Rendre la main" : "Prendre la main"; $("voutils").hidden = !on; $("vaide").textContent = !on ? "Pour cliquer et écrire sur le PC." : matchMedia("(pointer:fine)").matches ? "Clique et tape directement dans l'image." : "Touche l'image pour cliquer, appuie longtemps pour le clic droit."; avec.clear(); touches(); if (on && matchMedia("(pointer:fine)").matches) $("vcadre").focus(); }
+$("vprendre").onclick = () => prendre(!main);
+/* Les gestes partent dans l'ordre, un envoi à la fois ; pendant ce temps, les déplacements se fondent en un seul. */
+async function geste(...L) {
+  for (const g of L) { if (g[0] === "m" && gestes.at(-1)?.[0] === "m") gestes.pop(); gestes.push(g); } if (part) return; part = true;
+  try { while (gestes.length) await api("/api/main", { s: sortieVue(), g: gestes.splice(0, 100) }); } catch (x) { gestes = []; ditVue(x.message); } part = false; toucher();
+}
+const ou = e => { const r = I.getBoundingClientRect(), f = (a, b, t) => Math.max(0, Math.min(65535, Math.round((a - b) / t * 65535))); return ["m", f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)]; };
+let appui = null; const clic = (e, b) => geste(ou(e), ["b", b, 1], ["b", b, 0]);
+I.onpointerdown = e => { if (!main) return; if (e.pointerType === "mouse") { e.preventDefault(); $("vcadre").focus(); I.setPointerCapture(e.pointerId); return geste(ou(e), ["b", [0, 2, 1][e.button] ?? 0, 1]); } appui = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (appui) { appui = null; navigator.vibrate?.(20); clic(e, 1); } }, 550) }; };
+I.onpointermove = e => { if (!main) return; if (e.pointerType === "mouse") return geste(ou(e)); if (appui && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 10) { clearTimeout(appui.t); appui = null; } };
+I.onpointerup = e => { if (!main) return; if (e.pointerType === "mouse") return geste(ou(e), ["b", [0, 2, 1][e.button] ?? 0, 0]); if (appui) { clearTimeout(appui.t); appui = null; clic(e, 0); } }; I.onpointercancel = () => { if (appui) clearTimeout(appui.t); appui = null; }; I.oncontextmenu = e => { if (main) e.preventDefault(); };
+let roule = 0; $("vcadre").addEventListener("wheel", e => { if (!main) return; e.preventDefault(); roule += e.deltaY / (e.deltaMode ? 3 : 100); const n = Math.trunc(roule); if (n) { roule -= n; geste(ou(e), ["r", n, 0]); } }, { passive: false });
+const XKB = { Enter: "Return", Backspace: "BackSpace", Tab: "Tab", Escape: "Escape", Delete: "Delete", Insert: "Insert", ArrowLeft: "Left", ArrowRight: "Right", ArrowUp: "Up", ArrowDown: "Down", Home: "Home", End: "End", PageUp: "Prior", PageDown: "Next", " ": "space" };
+$("vcadre").onkeydown = e => { if (!main || e.isComposing) return; const m = [e.ctrlKey && "ctrl", e.altKey && !e.getModifierState("AltGraph") && "alt", e.metaKey && "logo"].filter(Boolean), k = XKB[e.key] || (/^F\d+$/.test(e.key) ? e.key : ""); if (k) geste(["k", k, e.shiftKey ? [...m, "shift"] : m]); else if (e.key.length === 1) geste(m.length ? ["k", e.key.toLowerCase(), e.shiftKey ? [...m, "shift"] : m] : ["t", e.key]); else return; e.preventDefault(); e.stopPropagation(); };
+V.addEventListener("cancel", e => { if (main) e.preventDefault(); });
+$("vtaper").onsubmit = e => { e.preventDefault(); const t = $("vtexte").value; if (t) geste(["t", t]); $("vtexte").value = ""; };
+function touches() {
+  const m = (k, t) => { const b = H("button", { type: "button", textContent: t, onclick: () => { avec.has(k) ? avec.delete(k) : avec.add(k); touches(); } }); b.setAttribute("aria-pressed", avec.has(k)); return b; }, k = (x, t, n) => H("button", { type: "button", textContent: t, ariaLabel: n || t, onclick: () => { geste(["k", x, [...avec]]); if (avec.size) { avec.clear(); touches(); } } }), r = (n, t, l) => H("button", { type: "button", textContent: t, ariaLabel: l, onclick: () => geste(["r", n, 0]) });
+  $("vtouches").replaceChildren(k("Return", "Entrée"), k("BackSpace", "Effacer"), k("Escape", "Échap"), k("Tab", "Tab"), r(-3, "Monter", "Faire défiler vers le haut"), r(3, "Descendre", "Faire défiler vers le bas"), m("ctrl", "Ctrl"), m("alt", "Alt"), m("shift", "Maj"), m("logo", "Super"), k("Left", "←", "Flèche gauche"), k("Up", "↑", "Flèche haut"), k("Down", "↓", "Flèche bas"), k("Right", "→", "Flèche droite"), k("Delete", "Suppr"), k("F4", "F4"));
+}
 
 /* --- liaison coupée : la demande passe par Google Drive (GD7) --- */
 const rangement = (m, f) => new Promise((ok, non) => { const o = indexedDB.open("gustave", 1); o.onupgradeneeded = () => o.result.createObjectStore("c"); o.onerror = () => non(o.error); o.onsuccess = () => { const q = f(o.result.transaction("c", m).objectStore("c")); q.onsuccess = () => { o.result.close(); ok(q.result); }; q.onerror = () => non(q.error); }; });

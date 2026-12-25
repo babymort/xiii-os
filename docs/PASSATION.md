@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, et `tests/epreuve_gustave.py`.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -128,6 +128,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `drive.py` : API Drive avec le jeton des Comptes en ligne (GOA), pas rclone. Le trousseau doit être ouvert : rien ne marche avant la première ouverture de session.
 - Courrier : enveloppe ECDH P-256, HKDF, AES-GCM, signée ECDSA par une clé non exportable du navigateur ; elle contient le code d'ouverture, vérifié et compté comme dans la page. Même format dans `page.js` (`enveloppe`), `drive.ouvrir` et `tests/travaux.py` : changer les trois.
 - **À voir côté OS** : l'identifiant Google partagé de rclone, utilisé par « Lecteurs réseau » pour Drive, est en cours de retrait par Google. Le lecteur Google Drive risque de ne plus se connecter ; le jeton des Comptes en ligne est une voie possible.
+
+### Invités et écran (GD8, GD9)
+- `invites.py` : appareil de genre « invite ». `distance.lie` n'ouvre que `invites.PERMIS` ; une nouvelle route de `distance.py` lui est donc fermée. Ses conversations sont rangées sous la clé `inv:ID:CID` et dans `invites/ID/`, jamais avec celles du propriétaire.
+- Chaque demande lance `enfant()` dans bubblewrap : ni dossier personnel, ni comptes, le projet vu comme `/projet` (lecture seule pour le rôle « lire »). La protection est là, pas dans les consignes du modèle. Un nouvel outil ou un nouveau geste `g_…` du majordome est refusé aux invités tant qu'il n'est pas dans `LIRE`, `CHANGER` ou `GESTES`.
+- `rapporter` traduit les chemins et verse le journal du bac à sable dans le vrai, avec `auteur`. `dernier_lot` ignore ces actions.
+- Pas d'image pour un invité : le chemin viendrait d'un texte qu'il peut écrire.
+- Limite : le partage Tailscale ouvre aussi les autres services de ce PC (Samba, SSH) à la personne, avec leur mot de passe. Le resserrer demande une règle dans la console Tailscale (`autogroup:shared`, port 443).
+- `ecran.py` : réglage `ecran_distance` (non, voir, main), celui du PC regardé, même par un PC lié. Images par `grim` en pixels bruts puis GdkPixbuf (le `grim` de Debian peut être construit sans JPEG). Souris : protocole `zwlr_virtual_pointer_v1` écrit à la main ; toujours attendre la réponse de labwc avant de fermer, sinon il oublie les derniers gestes. Clavier : `wtype`, texte par son entrée.
+- Essais : `tests/invites.py` (vrai bubblewrap), `tests/ecran.py` (vrai labwc sans moniteur).
 
 ### Gustav0, le boîtier (GS1)
 - `boitier.py` : porte à part, TLS, port 8016, réseau local (`xiii-parefeu`, clé « gustav0 »), ouverte seulement s'il y a un boîtier ou un code affiché, annoncée en mDNS (`_gustave._tcp`). Le code prouve des deux côtés le certificat vu. Appareil de genre « boitier » : refusé par `distance.py`.

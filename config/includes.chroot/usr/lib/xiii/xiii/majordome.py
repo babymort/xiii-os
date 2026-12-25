@@ -656,7 +656,8 @@ class Majordome:
             f, r_ = self.un(o[m.end():], "imprimer", "quoi"); return r_ if r_ else self.g_imprimer([f])
 
         # lire et répondre d'après un fichier
-        m = re.match(r"(?:lis|lire|lit|resume[rz]?|resumer|relis|parcours|analyse[rz]?|corrige[rz]?|traduis)(?:[- ](?:moi|le|la|les))?\s*(.*)", p)
+        if re.fullmatch(r"(?:liste[rz]?|montre|affiche)(?:[- ]moi)? (?:tous )?(?:les|mes) (?:fichiers|dossiers)(?: et (?:les |mes )?(?:fichiers|dossiers))?\W*", p): return self.g_lister("dossier personnel")
+        m = re.match(r"(?:lis|lire|lit|resume[rz]?|resumer|relis|parcours|analyse[rz]?|corrige[rz]?|traduis)\b(?:[- ](?:moi|le|la|les))?\s*(.*)", p)
         if m and p.startswith("analyse") and not s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau|ca") and not re.search(r"\w+\.\w{2,4}\b", p) and not self.fichier_dit(o): return self.discuter(o)       # « analyse le cinéma de genre » : un sujet, pas un fichier
         if m and (s(r"notes?|fichiers?|documents?|devis|contrat|pdf|facture|budget|scenario|script|memo|bureau") or re.search(r"\w+\.\w{2,4}\b", p) or re.match(r"\w+[- ](?:le|la)\b", p)): return self.g_lire(re.split(r"(?i)\s*(?:,|\bet\b)\s+(?:dis|donne|explique|r[ée]sume|fais|trouve|montre)|\s+pour (?:me |savoir)|\s+en (?:une|deux|trois|\d|quelques|fran|angl|bref)", o[m.start(1):])[0], demande=o)
         if q or re.search(r"\b(?:combien|quels?|quelles?|qui|quand|que dit|rappelle|resume|resumer|dis[- ]moi|regarde|verifie|c'est quoi|a quelle)\b", p):
@@ -858,7 +859,7 @@ class Majordome:
     def note(self, geste, **k): self.dernier.update(k, geste=geste)
 
     def g_lister(self, dossier):
-        d = F.dossier_dit(dossier) or (self.dernier.get("dossier") if not mots(dossier) else None)
+        d = self.dossier_nomme(dossier) or F.dossier_dit(dossier) or (self.dernier.get("dossier") if not mots(dossier) else None)
         if not d or not os.path.isdir(d): return self.dire("Je ne trouve pas le dossier « %s »." % nu(dossier))
         self.faire("lister_dossier", dossier=d); g = F.genre(re.sub(r"\b(?:images|photos|videos|musique|documents)\b", "", plat(dossier)))
         D = sorted((x for x in os.listdir(d) if not x.startswith(".") and os.path.isdir(os.path.join(d, x)) and not J.interdit(os.path.join(d, x))), key=plat); L = F.fichiers(d, g); self.note("lister", dossier=d, fichiers=L)

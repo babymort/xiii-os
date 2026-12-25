@@ -3,11 +3,12 @@
 #   liste()             : état de chaque PC. conseil() : celui qui répondra le mieux. relayer() : la page parle à l'autre PC à travers celui-ci.
 #   reveiller()         : Wake-on-LAN, envoyé par tous les PC allumés : il suffit que l'un d'eux soit sur place.
 # Fichier : ~/.local/share/xiii/gustave/ordis.json (privé). Un PC lié ne peut que demander, suivre, répondre à un accord et tout arrêter : ni réglages, ni nouvel appareil.
+# L'écran et la main (GD9) dépendent du réglage du PC regardé, pas de celui qui sert la page.
 # Application développée par Matthieu Lamotte.
 import concurrent.futures, glob, http.client, json, os, re, secrets, shutil, socket, ssl, threading, time
 from . import config, gustave as G, liaison
 
-PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/arreter", "/api/accord", "/api/arret", "/api/fichier", "/api/voix", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis"}
+PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/arreter", "/api/accord", "/api/arret", "/api/fichier", "/api/voix", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis", "/api/ecran", "/api/ecrans", "/api/main"}
 _verrou = threading.RLock(); _demande = threading.Lock(); _vu = {"t": 0, "L": []}; _reseau = {"t": 0, "d": {}}
 
 def _f(): return os.path.join(G.DOSSIER, "ordis.json")
@@ -81,7 +82,7 @@ def relayer(p, o, chemin, n=None):
         c.request("GET" if n is None else "POST", chemin, None if n is None else Corps(), h); r = c.getresponse()
         genre = r.headers.get("Content-Type", "application/json"); code = 502 if r.status in (401, 403) else r.status     # la page, elle, reste associée à ce PC
         if code == 502: r.read(); return p.rendre(502, {"erreur": "%s ne reconnaît plus ce PC. Liez-les de nouveau dans Paramètres › GUSTAVE › Accès à distance." % o["nom"]})
-        p.send_response(code); p.entetes(genre); [p.send_header("Content-Length", x) for x in [r.headers.get("Content-Length")] if x]; p.end_headers(); parti = True
+        p.send_response(code); p.entetes(genre); [p.send_header(k, r.headers[k]) for k in ("Content-Length", "X-Vue", "Content-Disposition") if r.headers.get(k)]; p.end_headers(); parti = True
         while b := r.read1(65536): p.wfile.write(b); p.wfile.flush()
     except (OSError, http.client.HTTPException):
         if not parti: p.rendre(504, {"erreur": "%s ne répond pas" % o["nom"]})

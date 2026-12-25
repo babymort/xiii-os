@@ -235,6 +235,7 @@ class PagesSuite:
         """Liaison privée par Tailscale (GD2) et appareils associés à GUSTAVE Web (GD3)."""
         from . import liaison as LI, distance as DI, accords as AC, ordis as OR
         css = Gtk.CssProvider(); css.load_from_string(".qr-cadre { background: white; border-radius: 12px; padding: 12px; }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 700)
+        from . import gustave as G_
         c.append(info("Vos appareils se rejoignent par Tailscale, une liaison chiffrée entre eux. Aucun port ouvert sur la box, rien de visible sur Internet. Le compte Tailscale est gratuit."))
         ici = lambda: self.aller("gustavedistance", False)
         c.append(reglage("octagon-x", "Tout arrêter" if not AC.arrete() else "Tout est arrêté", "Coupe ce que GUSTAVE fait, ici et à distance. Il ne change plus rien jusqu'à la reprise." if not AC.arrete() else "GUSTAVE ne change rien sur ce PC, et les tâches programmées attendent.",
@@ -283,6 +284,11 @@ class PagesSuite:
                                       droite=bouton("Retirer", "x", "fantome", rappel=lambda: (AC.finir_absence(), ici()))))
             zone.append(groupe_titre("Mes ordinateurs")); lies = boite(True, 12); zone.append(lies); self._gu_ordis(lies, ici, OR)
             zone.append(groupe_titre("Google Drive")); self._gu_drive(zone, ici)
+            zone.append(groupe_titre("Écran de ce PC")); from . import ecran as EC
+            def voir(k): G_.regler(ecran_distance=k); self.toast({"voir": "Vos appareils peuvent voir cet écran", "main": "Vos appareils peuvent voir cet écran et prendre la main"}.get(k, "Cet écran ne se montre plus à distance"))
+            zone.append(reglage("monitor", "Voir et prendre la main", "Depuis la page, quand quelque chose bloque. Ce PC prévient à chaque fois, avec un bouton pour couper. Vos invités n'y ont jamais accès.",
+                                droite=deroulant(list(EC.MODES.items()), EC.mode(), voir, 280)))
+            zone.append(groupe_titre("Invités sur un projet")); inv = boite(True, 12); zone.append(inv); self._gu_invites(inv, ici, e[1])
             L = [x for x in DI.appareils() if not x.get("genre")]
             if L: zone.append(groupe_titre("Appareils associés"))
             for x in L:
@@ -292,6 +298,49 @@ class PagesSuite:
             if L: zone.append(groupe_titre("Demandes reçues"))
             for x in L: zone.append(reglage({"Accord donné": "circle-check", "Accord refusé": "circle-x"}.get(x["genre"], "shield-alert" if "faux" in x["genre"] else "message-circle"), x["texte"] or x["genre"], "%s · %s%s" % (time.strftime("%d/%m à %H:%M", time.localtime(x["t"])), x["appareil"] or "Appareil inconnu", " · " + x["genre"] if x["texte"] else "")))
         zone.append(label("Lecture de l'état de Tailscale…", "attenue")); S.en_fond(LI.etape, dessiner)
+
+    def _gu_invites(self, z, ici, url):
+        """Une personne, un projet, et rien d'autre (GD8)."""
+        from . import invites as IN, distance as DI, projets, config
+        for a in IN.liste():
+            i = a["invite"]; dit = "%s. %s%s" % (IN.ROLES[i["role"]], "Dossiers : " + ", ".join(os.path.basename(d) for d in i["dossiers"]) if len(i["dossiers"]) > 1 else "Dossier " + i["dossiers"][0].replace(os.path.expanduser("~"), "~", 1), ". Jusqu'au %s" % time.strftime("%d/%m/%Y", time.localtime(i["fin"])) if i["fin"] else "")
+            z.append(reglage("user-round", "%s, projet %s" % (i["qui"], i["projet"]), dit if IN.valable(a) else "Invitation finie", droite=bouton("Retirer", "x", "fantome", rappel=lambda a=a: (IN.retirer(a["id"]), ici()))))
+        def inviter():
+            vider(z); D = []; pa = config.charger().get("projet_actif") or ""; base = os.path.join(projets.BASE, pa) if pa else ""
+            if base and os.path.isdir(base): D.append(base)
+            nom = Gtk.Entry(placeholder_text="Julie", max_length=40); nom.update_property([Gtk.AccessibleProperty.LABEL], ["Nom de la personne"]); pj = Gtk.Entry(text=pa, placeholder_text="Nom du projet", max_length=40); pj.update_property([Gtk.AccessibleProperty.LABEL], ["Nom du projet"])
+            r = {"role": "lire", "jours": "30"}; ld = boite(True, 6); dit = label("", "attenue", "petit", wrap=True, xalign=0)
+            def dossiers():
+                vider(ld)
+                for d in D: ld.append(bouton(os.path.basename(d) + "  ×", "folder", "fantome", tip="Ne pas partager ce dossier", rappel=lambda d=d: (D.remove(d), dossiers())))
+                ld.append(bouton("Ajouter un dossier", "plus", "plat", rappel=choisir))
+            def choisir():
+                def fait(dlg, res):
+                    f = self._fichier_ou_rien(dlg.select_folder_finish, res)
+                    if not f: return
+                    try: p = IN.verifier([f.get_path()])[0]
+                    except ValueError as e: dit.set_text(str(e)); return
+                    if p not in D: D.append(p)
+                    if not pj.get_text(): pj.set_text(os.path.basename(p))
+                    dit.set_text(""); dossiers()
+                Gtk.FileDialog(title="Dossier à partager").select_folder(self.win, None, fait)
+            def creer():
+                try: i = IN.preparer(nom.get_text(), pj.get_text(), D, r["role"], int(r["jours"]))
+                except ValueError as e: dit.set_text(str(e)); return
+                code = DI.nouveau_code(invite=i); avant = {x["id"] for x in IN.liste()}; vider(z); z.append(label(code[:4] + " " + code[4:], "page-titre", xalign=.5, selectable=True))
+                z.append(label("1. Sur le site de Tailscale, menu « Machines », ouvrez « … » à côté de ce PC, choisissez « Share » et envoyez le lien à %s.\n2. %s crée son compte Tailscale gratuit, accepte le lien et installe Tailscale.\n3. Dites-lui d'ouvrir %s et de taper ce code. Il sert une fois, pendant dix minutes : affichez-le quand vous êtes ensemble au téléphone.\n\nCe partage ouvre ce PC, pas vos autres appareils. Mais les services que vous y avez ouverts vous-même (partage de fichiers, SSH) deviennent visibles aussi : ils gardent leur mot de passe." % (i["qui"], i["qui"], url), "attenue", wrap=True, xalign=0))
+                b = boite(False, 8, halign=Gtk.Align.CENTER); b.append(bouton("Ouvrir Tailscale", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://login.tailscale.com/admin/machines"]))); b.append(bouton("Terminé", None, "fantome", rappel=ici)); z.append(b)
+                def guetter():
+                    if z.get_root() is None: return False
+                    n = next((x for x in IN.liste() if x["id"] not in avant), None)
+                    if n: self.toast("%s a rejoint %s" % (n["invite"]["qui"], n["invite"]["projet"])); ici()
+                    return not n
+                GLib.timeout_add_seconds(2, guetter)
+            z.append(reglage("user-round", "Personne", "", droite=nom)); z.append(reglage("clapperboard", "Projet", "", droite=pj)); z.append(reglage("folder", "Dossiers partagés", "Le reste de ce PC n'existe pas pour elle", droite=ld)); dossiers()
+            z.append(reglage("shield-check", "Elle peut", "Un changement attend toujours votre accord, sur ce PC ou votre téléphone. Elle ne peut rien supprimer.", droite=deroulant(list(IN.ROLES.items()), "lire", lambda k: r.update(role=k), 280)))
+            z.append(reglage("calendar", "Pendant", "", droite=deroulant([("7", "Une semaine"), ("30", "Un mois"), ("90", "Trois mois"), ("0", "Sans date de fin")], "30", lambda k: r.update(jours=k), 280))); z.append(dit)
+            b = boite(False, 8, halign=Gtk.Align.END); b.append(bouton("Annuler", None, "fantome", rappel=ici)); b.append(bouton("Créer l'invitation", None, "pilule", rappel=creer)); z.append(b); nom.grab_focus()
+        z.append(reglage("user-plus", "Inviter une personne", "Elle parle à GUSTAVE des fichiers d'un projet, et de rien d'autre.", droite=bouton("Inviter", None, "fantome", rappel=inviter)))
 
     def _gu_ordis(self, z, ici, OR):
         """Les PC liés : la page du téléphone choisit entre eux (GD4)."""
@@ -452,7 +501,7 @@ class PagesSuite:
             if t.date() != jour:
                 jour = t.date(); c.append(label("Aujourd'hui" if jour == datetime.date.today() else "Hier" if jour == hier else t.strftime("%d/%m/%Y"), "petit", "attenue", xalign=0, margin_start=2))
             etat = "Annulé" if x["annule"] else ETATS.get(x["etat"], "")
-            c.append(reglage("circle-check" if x["etat"] == "fait" and not x["annule"] else "circle-x" if x["etat"] != "fait" else "undo-2", x["phrase"].split("\n")[0], t.strftime("%H:%M") + (" · " + etat if etat else ""),
+            c.append(reglage("circle-check" if x["etat"] == "fait" and not x["annule"] else "circle-x" if x["etat"] != "fait" else "undo-2", x["phrase"].split("\n")[0], t.strftime("%H:%M") + (" · " + x["auteur"] if x.get("auteur") else "") + (" · " + etat if etat else ""),
                              droite=bouton("Annuler", "undo-2", "fantome", rappel=lambda x=x: defaire(x)) if J.annulable(x) else None))
         h = boite(False, 8, halign=Gtk.Align.END); b = bouton("Effacer le journal", "trash-2", "fantome")
         def vider_(_b):
