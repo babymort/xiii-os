@@ -40,19 +40,19 @@ def vues(f):
     n = max(4, sonde(f)["n"]); o = H + "/p.jpg"; subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", f, "-vf", "select='not(mod(n,%d))',scale=320:-2,tile=4x1" % (n // 4), "-frames:v", "1", o]); print("VIGNETTE %s" % open(o, "rb").read().hex(), flush=True)
     i = Image.open(o).convert("L"); return [i.crop((k * 320, 0, k * 320 + 320, i.height)) for k in range(4)]
 def ecart(a, b): a, b = (x.convert("L").resize((40, 24)).tobytes() for x in (a, b)); return round(sum(abs(x - y) for x, y in zip(a, b)) / 960, 1)
-def suivi(v): return max(ecart(v[i], v[i + 1]) for i in range(3))         # une vraie vidéo : 3 à 5 ; une bouillie : 40 à 78
+def suivi(v): return max(ecart(v[i], v[i + 1]) for i in range(3))         # une vraie vidéo : 3 à 21 ; une bouillie : 40 à 78
 
-if REEL:                                                             # --reel modèle [largeurxhauteur] [images]
-    A_ = sys.argv[sys.argv.index("--reel") + 1:] + ["", ""]; k = A_[0]; T_ = tuple(int(x) for x in (A_[1] or "320x192").split("x")); N = int(A_[2] or 17)
+if REEL:                                                             # --reel modèle [largeurxhauteur] [images] [texte : sans animer de dessin]
+    A_ = sys.argv[sys.argv.index("--reel") + 1:] + ["", ""]; k = A_[0]; T_ = tuple(int(x) for x in (A_[1] or ("832x480" if k == "wan-5b" else "320x192")).split("x")); N = int(A_[2] or 17)
     G.regler(videos=k); G.materiel = lambda _m=G.materiel(): dict(_m, vram=99, ram=99); G.vulkan = lambda: False; t = time.time(); _c = V.commande; V.commande = lambda e, k: [x for x in _c(e, k) if x != "--quiet"]
     try:
         f = V.creer("a red sailing boat on a calm blue sea, the camera slowly moves forward", taille=T_, images=N, modele=k, dire=lambda t: None); s = sonde(f); print("DUREE %.0f s avec le téléchargement, %s s de calcul" % (time.time() - t, G.lire_etat().get("video_s")), s, flush=True)
-        v = vues(f); dire(s["n"] >= N - 4 and s["l"] == T_[0], "une vidéo de %d images" % s["n"], s); dire(suivi(v) < 20, "les images se suivent (écart %s)" % suivi(v), suivi(v))
-        if V.MODELES[k]["image"]:
+        v = vues(f); dire(s["n"] >= N - 4 and s["l"] == T_[0], "une vidéo de %d images" % s["n"], s); dire(suivi(v) < 32, "les images se suivent (écart %s)" % suivi(v), suivi(v))
+        if V.MODELES[k]["image"] and "texte" not in A_:
             from PIL import ImageDraw
             d = H + "/bateau.png"; i = Image.new("RGB", T_, (150, 195, 235)); p = ImageDraw.Draw(i); l, h = T_; p.rectangle((0, h * .6, l, h), fill=(35, 85, 150)); p.ellipse((l * .75, h * .1, l * .85, h * .1 + l * .1), fill=(255, 235, 150)); p.polygon([(l * .5, h * .15), (l * .5, h * .55), (l * .68, h * .55)], fill=(205, 40, 35)); p.polygon([(l * .36, h * .58), (l * .7, h * .58), (l * .63, h * .7), (l * .42, h * .7)], fill=(110, 60, 35)); i.save(d); IM.noter(d, "a red sailing boat on a calm blue sea")
             t = time.time(); v = vues(V.creer(IM.dessine(d), source=d, demande="the boat slowly sails to the left", taille=T_, images=N, modele=k)); print("DUREE %.0f s pour animer" % (time.time() - t), flush=True)
-            dire(ecart(v[0], i) < 20, "le mouvement part bien du dessin (écart %s)" % ecart(v[0], i), ecart(v[0], i)); dire(suivi(v) < 20 and ecart(v[3], i) < 40, "le dessin reste reconnaissable (écart %s à la fin)" % ecart(v[3], i), (suivi(v), ecart(v[3], i)))
+            dire(ecart(v[0], i) < 20, "le mouvement part bien du dessin (écart %s)" % ecart(v[0], i), ecart(v[0], i)); dire(suivi(v) < 32 and ecart(v[3], i) < 40, "le dessin reste reconnaissable (écart %s à la fin)" % ecart(v[3], i), (suivi(v), ecart(v[3], i)))
     except Exception as e: dire(False, "essai réel", e)
     print("\n".join(l[-1][:220] for l in (x.rstrip().split("\r") for x in open(IM.journal(), errors="replace")) if any(m in l[-1] for m in ("sampling", "s/it", "generat", "decod", "Wan", "shift", "WARN", "ERROR", "rror")))[-4500:] if os.path.exists(IM.journal()) else "")
     sys.exit(bool(rates))

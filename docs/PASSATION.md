@@ -241,6 +241,8 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Animer une image : seulement un dessin de GUSTAVE, comme pour la retouche. Ne pas ouvrir ce chemin aux photos.
 - Sans carte graphique : `chez()` cherche un PC relié qui a déjà un modèle de vidéo, `demander_a()` lui passe la description par `/video` (maison) ou `/api/video` (Tailscale). Seul un texte part. Sinon `impossible()` explique et prépare la description pour l'application Gemini.
 - `registre.MONTRE` : ce qui s'affiche dans la conversation (images jpg comprises, qui manquaient depuis GA7, et vidéos). `/api/image` répond aux demandes par morceaux.
+- Wan 2.2 5B ne rend que du bruit sous 832 × 480 : ne pas ajouter de taille plus petite. Vérifié le 25/12 avec les vrais modèles, images regardées : 832 × 480 à partir d'un texte et d'un dessin. Un premier essai en 320 × 192 passait pour bon alors que l'image était illisible, d'où `suivi()` dans `tests/videos.py`, qui compare les images entre elles.
+- Sans carte graphique, ces essais prennent plus d'une heure : `videos wan-5b 832x480 9` se remet dans la liste de l'épreuve au besoin, `videos wan-petit` y reste.
 - Jamais essayé : une vraie carte graphique, LTX, deux vrais PC. Essais : `tests/videos.py`.
 
 ### Veille (GA12), 25/12
