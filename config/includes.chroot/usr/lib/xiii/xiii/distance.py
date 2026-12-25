@@ -138,8 +138,10 @@ def _montrer(messages):
     R = []
     for i, m in enumerate(messages):
         c = m.get("content")
-        if m["role"] == "user": R.append({"t": "moi", "texte": c})
-        elif m["role"] == "assistant" and c: R.append({"t": "reponse", "texte": c})
+        if m["role"] == "user": R.append({"t": "moi", "texte": c, "n": i, **({"versions": len(m["autres"]) + 1, "rang": m.get("rang", len(m["autres"]))} if m.get("autres") else {})}); R += [{"t": "reponse", "texte": x, "par": "claude", "enroute": True} for x in m.get("entame") or []]
+        elif m["role"] == "assistant" and c:
+            R += ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
+            R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute"))) if v}})
         elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
     return R
 
@@ -147,7 +149,7 @@ class Fil:
     """Une conversation suivie depuis la page. Sert d'« écran » au dialogue : ce qu'il dit part en événements numérotés, qu'on peut reprendre après une coupure."""
     def __init__(self, cid):
         from . import cerveau as C
-        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.attend = self.erreur = False; self.vus = 0; self.lu = 0
+        self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.attend = self.erreur = False; self.vus = 0; self.lu = 0; self.titre = ""; self.versions = None; self.file = []; self.reponses = {}
         self.fichier = self.ou(cid); self.relire()
 
     def ou(self, cid):
@@ -166,12 +168,12 @@ class Fil:
         """La même conversation a pu continuer dans la fenêtre du PC."""
         try: t = os.stat(self.fichier).st_mtime_ns
         except OSError: return
-        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
+        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.titre = x.get("titre", ""); self.d.avec = x.get("avec", ""); self.d.claude = x.get("claude"); self.d.plan_dabord = bool(x.get("plan")); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
 
     def garder(self):
         u = next((m["content"] for m in self.d.messages if m["role"] == "user"), None)
-        if not u: return
-        os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": u[:60].split("\n")[0], "messages": self.d.messages}, **({"dossier": self.d.dossier} if self.d.dossier else {})), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
+        if not u or self.d.prive: return                             # « sans trace » : elle n'existe que tant que GUSTAVE tourne
+        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("avec", d.avec), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
 
     def dire(self, t, **k):
         with self.c: self.brouillon = None; self.E.append(dict(k, t=t)); self.c.notify_all()
@@ -179,9 +181,27 @@ class Fil:
     # l'écran du dialogue
     def flux(self, t):
         with self.c: self.brouillon = t; self.c.notify_all()
-    def reponse(self, t): self.dire("reponse", texte=t)
+    def moi(self, t): V = self.versions or []; self.dire("moi", texte=t, n=len(self.d.messages) - 1, **({"versions": len(V) + 1, "rang": len(V)} if V else {}))
+    def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}))
+    def enroute(self, t): self.dire("reponse", texte=t, enroute=True, **({"par": self.d.renfort} if self.d.renfort else {}))        # dit en plein travail, avant la réponse
     def outil(self, t): self.dire("outil", texte=t.split("\n")[0])
     def etat(self, t): self.dire("etat", texte=t)
+    def plan(self, L): self.dire("plan", etapes=[dict(x) for x in L])
+    def rapides(self, L): self.dire("rapides", options=L)
+    def choisir(self, question, options):
+        """Des boutons dans la page. Rend ce que la personne touche ou écrit, « » si elle arrête ou ne répond pas."""
+        n = secrets.token_hex(6); self.reponses[n] = None; self.dire("options", n=n, question=question, options=options); self.attend = True; t0 = time.time(); dit = False
+        try:
+            with self.c:
+                while self.reponses[n] is None and not self.d.arret.is_set() and time.time() - t0 < A.DUREE:
+                    self.c.wait(1)
+                    if not dit and not self.vus and time.time() - t0 > 5: dit = True; threading.Thread(target=pousser.envoyer, args=("GUSTAVE a une question", question, "/#" + self.id), daemon=True).start()
+        finally: self.attend = False
+        r = self.reponses.pop(n) or ""; self.dire("choisi", n=n, question=question, valeur=r); return r
+    def repondre(self, n, v):
+        with self.c:
+            if self.reponses.get(n, 0) is not None or not isinstance(v, str) or not v.strip(): return False
+            self.reponses[n] = v.strip()[:500]; self.c.notify_all(); return True
     def resultat(self, _n, r):
         v = registre.MONTRE.match(r)
         if v: self.dire(genre_de(v.group(1)), n=-1, f=v.group(1))
@@ -196,13 +216,21 @@ class Fil:
 
     def demander(self, texte, travail=False):
         """« travail » : la file (travaux.py) préviendra elle-même."""
-        t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.E.clear(); self.dire("moi", texte=texte)
+        t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.moi(texte)
         def travail():
-            try: self.penser(texte)
-            except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
-            try: self.garder()
-            except OSError as e: print("distance :", e, file=sys.stderr)
-            with self.c: self.occupe = False; self.dire("fin")
+            from . import fils
+            q = texte
+            while True:
+                b = len(self.d.messages)
+                try: self.penser(q)
+                except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
+                fils.raccrocher(self, b)
+                try: self.garder()
+                except OSError as e: print("distance :", e, file=sys.stderr)
+                with self.c:                                         # ce qu'elle a écrit pendant la réponse passe à la suite, dans la même conversation
+                    q = self.file.pop(0) if self.file and not self.d.arret.is_set() else None
+                    if q is None: self.occupe = False; self.dire("fin"); break
+                    self.moi(q)
             if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
 
@@ -211,7 +239,7 @@ def fil(cid, creer=False):
         if cid not in _fils:
             from . import cerveau as C
             if not creer and not os.path.exists(os.path.join(C.HISTO, cid + ".json")): return None
-            for k in [k for k, f in _fils.items() if not f.occupe][:max(0, len(_fils) - 7)]: del _fils[k]
+            for k in [k for k, f in _fils.items() if not f.occupe and not f.d.prive][:max(0, len(_fils) - 7)]: del _fils[k]
             _fils[cid] = Fil(cid)
         return _fils[cid]
 
@@ -305,20 +333,22 @@ class Porte(http.server.BaseHTTPRequestHandler):
             try: ecran.permis(); return self.rendre(200, {"mode": ecran.mode(), "sorties": ecran.sorties()})
             except ecran.Pas as e: return self.rendre(503, {"erreur": str(e)})
         if u.path == "/api/etat":
-            from . import cerveau as C, drive
+            from . import cerveau as C, drive, fils
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"; o = local and emprunt.prendre()
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
                                      "gestes": {k: v[0] for k, v in A.GESTES.items()}, "dossiers": dossiers(), "absence": x and dict(x, dossier=x["dossier"].replace(os.path.expanduser("~") + "/", "~/", 1))})
         if u.path == "/api/conversations":
-            from . import cerveau as C
+            from . import cerveau as C, fils
+            if q.get("q", "").strip(): return self.rendre(200, {"liste": [dict(x, occupe=x["id"] in _fils and _fils[x["id"]].occupe) for x in fils.chercher(q["q"][:200])]})
             return self.rendre(200, {"liste": [{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()]})
         f = (invites.fil(a, q["id"]) if a.get("genre") == "invite" else fil(q["id"])) if CID.fullmatch(q.get("id", "")) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/conversation":
-            f.relire(); return self.rendre(200, {"id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
+            from . import fils
+            f.relire(); return self.rendre(200, {**({"mode": fils.etat(f), "titre": f.titre} if a.get("genre") != "invite" else {}), "id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
@@ -502,11 +532,33 @@ class Porte(http.server.BaseHTTPRequestHandler):
             f = invites.fil(a, cid) if CID.fullmatch(cid) else None
             if f and u.path == "/api/arreter": f.d.arret.arreter(); return self.rendre(200)
             return self.rendre(404, {"erreur": "Conversation introuvable"})
-        if u.path == "/api/demander": A.noter(self.nom_appareil, "Demande", str(c.get("texte") or "")); return self.demander(cid, c)
+        if u.path == "/api/demander":
+            f = _fils.get(cid); A.noter(self.nom_appareil, "Demande", "" if c.get("prive") or f and f.d.prive else str(c.get("texte") or "")); return self.demander(cid, c)
+        if u.path == "/api/conversation" and c.get("faire") == "defaut": G.regler(avec="claude" if c.get("valeur") == "claude" else ""); return self.rendre(200)
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
-        if u.path == "/api/arreter": f.d.arret.arreter(); return self.rendre(200)
+        if u.path == "/api/arreter": f.file.clear(); f.d.arret.arreter(); return self.rendre(200)
+        if u.path == "/api/choisir": return self.rendre(200) if f.repondre(c.get("n"), c.get("valeur")) else self.rendre(404, {"erreur": "Cette question n'attend plus de réponse"})
+        if u.path == "/api/conversation": return self.conversation(f, c)
         self.rendre(404)
+
+    def conversation(self, f, c):
+        """Ce qu'on fait d'une conversation : qui y répond, reprendre une question, changer de version, renommer, effacer."""
+        from . import fils
+        q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
+        if f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
+        try:
+            f.relire()
+            if q == "regler": fils.regler(f, c)
+            elif q == "version": fils.version(f, n, c.get("rang"))
+            elif q == "renommer": fils.renommer(f, c.get("titre"))
+            elif q == "effacer": fils.effacer(f); return self.rendre(200)
+            elif q == "reprendre":
+                if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
+                f.demander(fils.reprendre(f, n, str(c.get("texte") or "")))
+            else: raise ValueError("Demande inconnue")
+        except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
+        self.rendre(200, {"id": f.id, "mode": fils.etat(f), "titre": f.titre})
 
     def porte(self, u, c):
         """Ce qu'une page encore fermée peut faire : s'ouvrir, choisir son premier code, ou se retirer."""
@@ -585,10 +637,16 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if cid.startswith("prog-"): cid = ""                     # le compte rendu d'une tâche programmée reste tel quel
             neuf = cid or datetime.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); f = invites.fil(invite, neuf, not cid) if invite else fil(neuf, not cid)
             if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
-            if f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond déjà ici"})
+            if f.occupe:
+                if invite or len(f.file) > 9: return self.rendre(409, {"erreur": "GUSTAVE répond déjà ici"})
+                f.file.append("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J])); return self.rendre(200, {"id": f.id, "attend": len(f.file)})
             if sum(x.occupe and not x.attend for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
             if not invite and not cid and c.get("dossier"):
                 try: f.travailler(str(c["dossier"]))
+                except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+            if not invite and not cid:
+                from . import fils
+                try: fils.regler(f, {k: c[k] for k in ("avec", "plan", "prive") if k in c})
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})

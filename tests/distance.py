@@ -90,12 +90,12 @@ prevu.append("LENT Voici **la réponse**"); i = aller("POST", "/api/demander", {
 dire(T[0] == "moi" and T[-1] == "fin" and "flux" in T and E[-2]["texte"].startswith("LENT Voici **la réponse**"), "question posée, réponse suivie au fil de l'eau")
 f = json.load(open(C.HISTO + "/%s.json" % i)); dire(f["titre"] == "Explique le contre-jour" and [x["id"] for x in aller("GET", "/api/conversations", b=J)[1]["liste"]] == [i], "même historique que la fenêtre du PC")
 f["messages"] += [{"role": "user", "content": "suite dite au PC"}, {"role": "assistant", "content": "bien reçu"}]; time.sleep(.01); json.dump(f, open(C.HISTO + "/%s.json" % i, "w")); r = aller("GET", "/api/conversation?id=" + i, b=J)[1]
-dire(r["messages"][-1] == {"t": "reponse", "texte": "bien reçu"} and not any("Tu es GUSTAVE" in str(m) for m in r["messages"]), "ce qui a continué sur le PC se retrouve sur le téléphone")
+dire((r["messages"][-1]["t"], r["messages"][-1]["texte"]) == ("reponse", "bien reçu") and not any("Tu es GUSTAVE" in str(m) for m in r["messages"]), "ce qui a continué sur le PC se retrouve sur le téléphone")
 prevu.append("LENT " + "mot " * 12); aller("POST", "/api/demander", {"id": i, "texte": "Explique la balance des blancs"}, b=J); time.sleep(.6); c = aller("GET", "/api/conversation?id=" + i, b=J)[1]; E = suivre(i)
 dire(c["occupe"] and c["messages"][-1]["texte"] == "bien reçu" and [e["t"] for e in E if e["t"] != "flux"] == ["moi", "reponse", "fin"], "page rouverte en pleine réponse : ni trou, ni doublon")
 dire([e["t"] for e in suivre(i, 1)] == ["reponse", "fin"] and suivre(i, 99) == [], "liaison coupée : on reprend au numéro suivant")
 prevu.append("LENT " + "mot " * 60); aller("POST", "/api/demander", {"id": i, "texte": "Explique le son direct"}, b=J); time.sleep(.5); z = aller("POST", "/api/demander", {"id": i, "texte": "encore"}, b=J)[0]; aller("POST", "/api/arreter", {"id": i}, b=J); t = time.time(); E = suivre(i)
-dire(z == 409 and E[-1]["t"] == "fin" and time.time() - t < 3, "bouton Arrêter ; une seule réponse à la fois dans une conversation")
+dire(z == 200 and E[-1]["t"] == "fin" and not any(e.get("texte") == "encore" for e in E) and time.time() - t < 3, "bouton Arrêter : la réponse et la suite écrite pendant ce temps s'arrêtent")
 
 # --- accords
 os.makedirs(M + "/Documents"); q = M + "/Documents/note.txt"

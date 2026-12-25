@@ -1,0 +1,82 @@
+# OS XIII — ce qu'on fait d'une conversation de GUSTAVE en plus d'y répondre, depuis sa page (distance.Fil en est une).
+#   chercher("lumière concert")       les conversations qui en parlent, avec le passage
+#   etat(f) / ordonner(f, c)          qui répond ici (GUSTAVE ou Claude), voir le plan avant d'agir, sans trace ; reprendre une question, changer de version, renommer, effacer
+# Une question reprise garde l'ancienne suite : rien n'est perdu, on passe de l'une à l'autre. Ce que GUSTAVE a déjà fait sur le PC, lui, ne se défait pas ainsi (« annule » le fait).
+# Application développée par Matthieu Lamotte.
+import glob, json, os, re
+from . import config, gustave as G
+from .francais import plat
+
+VERSIONS = 6
+def chercher(q, n=40):
+    """[{id, titre, date, extrait}] : tous les mots doivent s'y trouver, dans le titre ou dans ce qui s'est dit. Les plus récentes d'abord."""
+    from .cerveau import HISTO
+    M = [m for m in re.findall(r"[\w'’-]+", plat(q)) if len(m) > 1][:8]; R = []
+    if not M: return []
+    for f in sorted(glob.glob(HISTO + "/*.json"), key=os.path.getmtime, reverse=True)[:2000]:
+        try: d = json.load(open(f, encoding="utf-8")); T = [d.get("titre", "")] + [m.get("content") or "" for m in d["messages"] if m["role"] in ("user", "assistant")]
+        except (OSError, ValueError, KeyError, TypeError): continue
+        P = [plat(t) for t in T]
+        if not all(any(m in p for p in P) for m in M): continue
+        i = max(range(len(P)), key=lambda k: (sum(m in P[k] for m in M), -k)); k = min((P[i].find(m) for m in M if m in P[i]), default=0); a = max(0, k - 40); t = re.sub(r"\s+", " ", T[i][a:a + 150]).strip()
+        R.append({"id": os.path.basename(f)[:-5], "titre": d.get("titre", "Conversation"), "date": int(os.path.getmtime(f)), "extrait": ("…" if a else "") + t + ("…" if a + 150 < len(T[i]) else "")})
+        if len(R) >= n: break
+    return R
+
+def etat(f=None):
+    """Ce que la page montre de la conversation : qui y répond, et comment."""
+    from . import avec_claude as AC, renfort as RF
+    r = RF.repos("claude") if AC.possible() else 0; d = f.d if f else None
+    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": "claude" if G.reglage().get("avec") == "claude" and AC.possible() else "", "avec": d.avec if d else "", "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
+
+def regler(f, c):
+    from . import avec_claude as AC
+    d = f.d
+    if "avec" in c:
+        if c["avec"] == "claude" and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Claude, Gemini et ChatGPT")
+        d.avec = "claude" if c["avec"] == "claude" else ""
+    if "plan" in c: d.plan_dabord = c["plan"] is True
+    if c.get("prive") is True and len(d.messages) == 1: d.prive = True          # se choisit au début : ce qui est déjà gardé ne s'efface pas en route
+    f.garder()
+
+def _tetes(m): return m.get("autres") or []
+def _poser(d, i, suites, rang):
+    """Met en place la version « rang » de la question i ; les autres attendent, rangées avec elle."""
+    s = suites[rang]; q = {k: v for k, v in s[0].items() if k not in ("autres", "rang")}; A = [[{k: v for k, v in x[0].items() if k not in ("autres", "rang")}] + x[1:] for j, x in enumerate(suites) if j != rang]
+    if A: q.update(autres=A, rang=rang)
+    d.messages[i:] = [q] + s[1:]; d.claude = None                     # le fil de Claude ne vaut plus : la conversation lui sera racontée
+def suites(d, i):
+    m = d.messages[i]; S = [list(x) for x in _tetes(m)]; S.insert(m.get("rang", len(S)), d.messages[i:]); return S
+
+def reprendre(f, n, texte):
+    """Repose la question n, telle quelle ou changée. Rend le texte à demander ; l'ancienne suite est gardée."""
+    d = f.d; i = n + 1
+    if not 0 < i < len(d.messages) or d.messages[i]["role"] != "user": raise ValueError("Cette question n'est plus là")
+    t = texte.strip() or d.messages[i]["content"]; J = re.findall(r"^Fichier joint : .+$", d.messages[i]["content"], re.M)
+    if texte.strip() and J and "Fichier joint : " not in t: t += "\n" + "\n".join(J)
+    f.versions = suites(d, i)[-(VERSIONS - 1):]; d.messages[i:] = []; d.claude = None; return t
+def raccrocher(f, base):
+    """Après la nouvelle réponse : les anciennes suites se rangent avec la question."""
+    V, f.versions = getattr(f, "versions", None), None
+    if V and base < len(f.d.messages) and f.d.messages[base]["role"] == "user": f.d.messages[base].update(autres=V, rang=len(V))
+    elif V: _poser(f.d, base, V, len(V) - 1)                          # arrêté avant d'avoir commencé : on remet ce qu'il y avait
+def version(f, n, rang):
+    d = f.d; i = n + 1
+    if not 0 < i < len(d.messages) or not _tetes(d.messages[i]): raise ValueError("Cette question n'a pas d'autre version")
+    S = suites(d, i)
+    if not isinstance(rang, int) or not 0 <= rang < len(S): raise ValueError("Cette version n'existe pas")
+    _poser(d, i, S, rang); f.garder()
+
+def renommer(f, titre):
+    t = re.sub(r"\s+", " ", str(titre or "")).strip()[:80]
+    if not t: raise ValueError("Donne un nom à cette conversation")
+    f.titre = t; f.garder()
+
+def effacer(f):
+    """La conversation, et le fil que Claude Code en gardait sur ce PC."""
+    from . import distance as D
+    c = (f.d.claude or {}).get("fil", "")
+    if re.fullmatch(r"[0-9a-f-]{36}", c):
+        for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)
+    if os.path.exists(f.fichier): os.remove(f.fichier)
+    with D._verrou: D._fils.pop(f.id, None)

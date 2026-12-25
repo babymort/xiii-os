@@ -143,5 +143,9 @@ def demander(cid, texte, ecran):
     with D._verrou:
         cid = cid or time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]; f = D._fils.get(cid)
         if f and f.occupe: raise ValueError("GUSTAVE répond encore")
-        if not isinstance(f, FilRapide): f = D._fils[cid] = FilRapide(cid)
+        if not isinstance(f, FilRapide):
+            f = D._fils[cid] = FilRapide(cid)
+            if len(f.d.messages) == 1:
+                from . import avec_claude
+                f.d.avec = "claude" if G.reglage().get("avec") == "claude" and avec_claude.possible() else ""
     f.ecran = ecran if isinstance(ecran, bool) else None; f.demander(texte); return cid

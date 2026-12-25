@@ -306,6 +306,7 @@ timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/paysage.py" >> $R 2>/out/paysag
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/documents.py" >> $R 2>/out/documents-tests.log || { echo "PLANTAGE  tests/documents.py"; tail -8 /out/documents-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/recherche.py" >> $R 2>/out/recherche-tests.log || { echo "PLANTAGE  tests/recherche.py"; tail -8 /out/recherche-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
+python3 "${GITHUB_WORKSPACE:-.}/tests/avec_claude.py" >> $R 2>/out/gustave-claude.log || { echo "PLANTAGE  tests/avec_claude.py"; tail -8 /out/gustave-claude.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/reglages.py" >> $R 2>/out/gustave-reglages.log || { echo "PLANTAGE  tests/reglages.py"; tail -8 /out/gustave-reglages.log; } >> $R
 T0=$(date +%s)
 timeout 120 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G

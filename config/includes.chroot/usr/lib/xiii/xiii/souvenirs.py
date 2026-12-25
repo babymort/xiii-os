@@ -3,7 +3,7 @@
 # Rien n'est deviné : on ne garde que ce qui est dit clairement. Codes et mots de passe n'y entrent jamais (ils vont dans les Mémos).
 # GUSTAVE › Réglages › Mémoire montre tout, retire une ligne ou tout, et coupe la mémoire. Avec un modèle en ligne, elle part avec la question.
 # Application développée par Matthieu Lamotte.
-import os, re
+import os, re, threading
 from . import gustave as G
 from .francais import plat, mots, _proche, quand
 
@@ -21,7 +21,9 @@ OUTILS_ = {"camera": "Caméra", "cam": "Caméra", "appareil": "Appareil photo", 
            "logiciel de montage": "Logiciel de montage", "melangeur": "Mélangeur", "ordinateur": "Ordinateur", "pc": "Ordinateur", "cadence": "Cadence", "format": "Format"}
 
 def fichier(): return os.path.join(G.DOSSIER, "memoire.md")
-def active(): return G.reglage().get("memoire", True)
+_ici = threading.local()
+def sans_trace(oui): _ici.prive = bool(oui)                           # une conversation privée : la mémoire n'est ni lue ni remplie, dans ce fil
+def active(): return G.reglage().get("memoire", True) and not getattr(_ici, "prive", False)
 
 def lire():
     """[(rubrique, clé, valeur)] ; la clé est vide pour une phrase gardée telle quelle."""

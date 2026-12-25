@@ -1,7 +1,7 @@
 # OS XIII — les outils de GUSTAVE : ce qu'il peut faire sur l'ordinateur. Chacun rend une phrase qui dit ce qui s'est vraiment passé.
 # Lire et chercher se font sans demander ; ce qui modifie quelque chose est soumis à l'accord de l'utilisateur (cerveau.Dialogue).
 # Application développée par Matthieu Lamotte.
-import os, re, json, glob, time, shutil, datetime, functools, subprocess, zipfile
+import os, re, json, glob, time, shutil, datetime, functools, subprocess, threading, zipfile
 from gi.repository import GLib
 from . import systeme as S, francais as F, registre as J
 
@@ -216,6 +216,7 @@ def o_memo(texte):
 def o_retenir(texte):
     from . import souvenirs as M
     if M.SENSIBLE.search(F.plat(texte)): return "Erreur : un code ou un mot de passe ne va pas dans la mémoire"
+    if not M.active(): return "Erreur : la mémoire est coupée ici, je ne garde rien"
     a = M.lire(); N = M.retenir(M.dit(texte, force=True)); J.trace("souvenirs", N, [x for x in a if x not in M.lire()]); return "Retenu : " + " ; ".join(M.phrase(x) for x in N) if N else "Déjà retenu"
 def o_oublier(texte):
     from . import souvenirs as M
@@ -454,7 +455,30 @@ def P_(requis="", **p):
 def CHOIX(*v): return {"type": "string", "enum": list(v)}
 
 # (nom, description, paramètres, à confirmer, fonction). « chaque » = accord redemandé même après « Ne plus demander ». Descriptions courtes : le modèle les relit à chaque démarrage, et un vieux PC lit lentement.
+# --- le fil de la conversation : un plan qu'on suit, un choix qu'on touche
+ICI = threading.local()                                               # la conversation en cours, posée par Dialogue.agir
+def o_montrer_plan(etapes):
+    d = getattr(ICI, "d", None); L = []
+    for x in etapes if isinstance(etapes, list) else []:
+        t = str(x.get("texte") or "") if isinstance(x, dict) else str(x); e = str(x.get("etat") or "a_faire") if isinstance(x, dict) else "a_faire"
+        if t.strip(): L.append({"texte": re.sub(r"\s+", " ", t).strip()[:200], "etat": e if e in ("a_faire", "en_cours", "fait") else "a_faire"})
+    if not L: return "Erreur : donne au moins une étape"
+    if not d: return "Plan noté."
+    d.plan = L[:20]; montrer = getattr(d.ecran, "plan", None); montrer and montrer(d.plan)
+    if not d.plan_dabord or d.plan_ok: return "Le plan est affiché. Continue, et rappelle cet outil à chaque étape finie."
+    if not d.ecran.autoriser("Suivre ce plan ?\n" + "\n".join("%d. %s" % (i, x["texte"]) for i, x in enumerate(d.plan, 1))): return "La personne n'accepte pas ce plan. Ne change rien. Demande-lui ce qu'elle veut autrement."
+    d.plan_ok = True; return "La personne accepte ce plan. Fais-le, et rappelle cet outil à chaque étape finie."
+def o_proposer_choix(question, options):
+    d = getattr(ICI, "d", None); L = [re.sub(r"\s+", " ", str(x)).strip()[:120] for x in (options if isinstance(options, list) else []) if str(x).strip()][:6]; f = getattr(d.ecran, "choisir", None) if d else None
+    if len(L) < 2: return "Erreur : il faut au moins deux options"
+    if not f: return "Personne ne peut toucher de bouton ici. Pose la question dans ta réponse, avec ces options."
+    r = f(str(question).strip()[:300], L)
+    if r: d.choix = d.choix + [(str(question).strip()[:300], r)]
+    return "La personne choisit : %s" % r if r else "La personne n'a pas répondu. Prends l'option la plus prudente et dis laquelle, ou arrête-toi là."
+
 OUTILS = [
+    ("montrer_plan", "Affiche à la personne les étapes d'un travail qui en demande plusieurs, et leur avancement. À appeler au début, puis à chaque étape finie, avec la liste entière.", {"type": "object", "properties": {"etapes": {"type": "array", "items": {"type": "object", "properties": {"texte": {"type": "string"}, "etat": {"type": "string", "enum": ["a_faire", "en_cours", "fait"]}}, "required": ["texte", "etat"]}}}, "required": ["etapes"]}, False, o_montrer_plan),
+    ("proposer_choix", "Pose une question avec deux à six réponses à toucher. Seulement si le choix appartient à la personne et change la suite.", {"type": "object", "properties": {"question": {"type": "string"}, "options": {"type": "array", "items": {"type": "string"}}}, "required": ["question", "options"]}, False, o_proposer_choix),
     ("vider_corbeille", "Vide la corbeille, définitivement.", P_(), "chaque", o_vider_corbeille),
     ("lister_dossier", "Contenu d'un dossier.", P_("dossier", dossier="string"), False, o_lister),
     ("lire_fichier", "Lit un fichier texte.", P_("fichier", fichier="string"), False, o_lire),

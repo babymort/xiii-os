@@ -199,7 +199,7 @@ def enfant():
         dit = "tu peux seulement lire ce projet" if o[0] in CHANGER else "supprimer revient au propriétaire du projet" if o[0] in ("mettre_a_la_corbeille", "vider_corbeille") else HORS % q["projet"]
         def f(**k): refuses.append(dit); return "Erreur : " + dit
         return o[:3] + (False, f)
-    outils = [o if o[0] in LIRE or ecrit and o[0] in CHANGER else ferme(o) for o in C.OUTILS]
+    outils = [o if o[0] in LIRE or ecrit and o[0] in CHANGER else ferme(o) for o in C.OUTILS if o[0] not in ("montrer_plan", "proposer_choix")]
     dit = "\nLa personne est un invité, %s, sur le projet « %s ». Tu ne vois que les fichiers de ce projet, dans %s. %s Pour tout le reste de l'ordinateur, réponds que seul le propriétaire y a accès." % (q["qui"], q["projet"], VUE, "Chaque changement attend l'accord du propriétaire." if ecrit else "Tu peux lire, jamais modifier.")
     from . import majordome as MJ
     for n in [n for n in dir(MJ.Majordome) if n.startswith("g_") and n not in GESTES]:        # le guide des petits modèles lit parfois lui-même (agenda, messages…) : ces gestes-là n'existent pas ici

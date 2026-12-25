@@ -220,7 +220,7 @@ def mener(d, texte, contexte="", E=None):
     if stop(): return None
     s = time.time() - t0; d.metier = metier
     d.ecran.outil("ALPHA : relu par %s%s, %s" % (nom_de(lu), ", %d point%s corrigé%s" % (corriges, "s" * (corriges > 1), "s" * (corriges > 1)) if corriges else ", rien à corriger", "%d s" % s if s < 100 else "%d min" % round(s / 60)))
-    _noter(quand=time.time(), demande=texte[:200], niveau=n, chef=nom_de(E["chef"]), relu=nom_de(lu), parts=[PARTS[e["metier"]] for _i, e, _r in parts], corriges=corriges, duree=round(s)); return ME.polir(r, texte)
+    d.prive or _noter(quand=time.time(), demande=texte[:200], niveau=n, chef=nom_de(E["chef"]), relu=nom_de(lu), parts=[PARTS[e["metier"]] for _i, e, _r in parts], corriges=corriges, duree=round(s)); return ME.polir(r, texte)
 
 def au_besoin(d, texte, contexte=""):
     """La réponse d'ALPHA, ou None : GUSTAVE répond comme d'habitude."""

@@ -46,6 +46,7 @@ def relier(k, oui=True):
 
 def _env(k):
     """Une clé payante posée sur ce PC pour autre chose ne doit pas passer devant le compte."""
+    if k == "claude": return {n: v for n, v in os.environ.items() if n not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     return {n: v for n, v in os.environ.items() if k != "chatgpt" or n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
 
 def compte(k):
@@ -140,7 +141,8 @@ def panneau(frais=False):
         if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
         R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
                   "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": k == "claude"} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
-    return dict(reglage(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
+    from . import avec_claude as AC
+    return dict(reglage(), modeles=AC.MODELES, modele=AC.modele(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
 
 def ordonner(faire, k="", valeur=None):
     """Une demande de la page. Lève ValueError si elle n'a pas de sens."""
@@ -148,6 +150,7 @@ def ordonner(faire, k="", valeur=None):
     if faire == "regler":
         if k == "mode" and valeur in ("demande", "auto", "non"): return G.regler(renfort=valeur)
         if k == "plafond" and valeur in (0, 10, 20, 40, 100): return G.regler(renfort_plafond=valeur)
+        if k == "modele" and valeur in ("opus", "sonnet", "haiku"): return G.regler(claude_modele=valeur)
         raise ValueError("Réglage inconnu")
     if k not in IA: raise ValueError("IA inconnue")
     x = _cours.get(k)
@@ -192,8 +195,13 @@ def heure(t): return time.strftime("%H h %M" if time.strftime("%j", time.localti
 # --- l'échange
 SANS = ("shell_tool", "unified_exec", "apps", "plugins", "hooks", "view_image", "computer_use", "browser_use", "browser_use_external", "in_app_browser", "image_generation", "goals")
 INTERDIT = ("command_execution", "file_change", "mcp_tool_call", "collab_tool_call")
-def _commande(k, p, voix, image=None, niveau="", projet=""):
+def _commande(k, p, voix, image=None, niveau="", projet="", avec=None):
     c = CONSIGNES + (VOIX if voix else "")
+    if avec:                                                         # « Claude répond » (avec_claude.py) : toute la conversation, avec les outils de GUSTAVE et rien d'autre de ce PC
+        a = avec; natifs = (["Read", "Grep", "Glob"] + ([] if a["lecture"] else ["Edit", "Write"]) if a["projet"] else []) + (["WebSearch"] if a["web"] else [])
+        return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", a["modele"], "--append-system-prompt-file" if a["projet"] else "--system-prompt-file", a["consignes"], "--mcp-config", a["outils"], "--strict-mcp-config",
+                "--tools", ",".join(natifs), "--allowedTools", ",".join(["mcp__gustave"] + [x for x in natifs if x not in ("Edit", "Write")]), "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)", "--permission-mode", "acceptEdits" if a["projet"] else "dontAsk", "--setting-sources", "", "--disable-slash-commands",
+                *(["--no-session-persistence"] if a["sans_trace"] else ["--resume", a["fil"]] if a["reprise"] else ["--session-id", a["fil"]]), *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], lambda q: q
     if k == "claude" and projet:                                     # un chantier : il lit et change les fichiers de ce dossier, sans commande, sans Git, sans réglage venu du projet
         return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--append-system-prompt", "Réponds en français, en tutoyant, sans te présenter.", "--tools", "Read,Grep,Glob,Edit,Write", "--allowedTools", "Read,Grep,Glob", "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)",
                 "--permission-mode", "acceptEdits", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], lambda q: q
@@ -216,6 +224,17 @@ def _raison(k, t):
     if COMPTE.search(t): return Pas("%s demande de se reconnecter : %s" % (n, OU), time.time() + 900)
     return Pas("%s n'a pas répondu (%s)" % (n, re.sub(r"\s+", " ", t).strip()[:120] or "sans raison donnée"))
 
+AVEC_ENV = {"ENABLE_TOOL_SEARCH": "false", "MCP_TIMEOUT": "30000", "MCP_TOOL_TIMEOUT": "43200000", "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT": "43200000"}        # une carte « Autoriser » peut attendre longtemps
+def _suivre_claude(m, avec):
+    """Ce que Claude dit et fait en cours de route : la personne le voit, et GUSTAVE saura le reprendre."""
+    for b in (m.get("message") or {}).get("content") or []:           # le texte arrive avant l'outil qu'il annonce : on ne sait qu'après si c'était la réponse ou une étape
+        if avec["attente"] and (b.get("type") == "tool_use" or b.get("type") == "text"): avec["dit"](avec["attente"].pop())
+        if b.get("type") == "text" and str(b.get("text") or "").strip(): avec["dits"].append(b["text"].strip()); avec["attente"].append(b["text"].strip())
+        if b.get("type") != "tool_use" or str(b.get("name")).startswith("mcp__"): continue
+        a = b.get("input") or {}; f = os.path.relpath(str(a.get("file_path") or avec["ou"]), avec["ou"]).replace("\\", "/"); n = b["name"]
+        t = {"Read": "Claude lit %s" % f, "Edit": "Claude modifie %s" % f, "Write": "Claude écrit %s" % f, "Grep": "Claude cherche « %s »" % str(a.get("pattern", ""))[:80], "Glob": "Claude cherche les fichiers %s" % str(a.get("pattern", ""))[:80], "WebSearch": "Claude cherche sur Internet : %s" % str(a.get("query", ""))[:120]}.get(n)
+        if t: avec["outil"](t); n in ("Edit", "Write") and avec["journal"].append(t.replace("Claude modifie", "Fichier modifié :").replace("Claude écrit", "Fichier écrit :"))
+
 class _Prise:
     """Ce que le bouton Arrêter coupe : ici un programme, pas une connexion."""
     def __init__(self, p): self.p = p
@@ -223,7 +242,7 @@ class _Prise:
         try: os.killpg(self.p.pid, signal.SIGTERM)
         except OSError: pass
 
-def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau="", projet=""):
+def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau="", projet="", avec=None):
     """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas. image : un PNG montré avec la question (Claude seulement)."""
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
@@ -231,14 +250,15 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
     if image and k == "chatgpt":                                     # il ne prend une image que dans un fichier : effacé avec le dossier
         vue = os.path.join(d, "vue.png")
         with open(vue, "wb") as f: f.write(image)
-    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, projet)        # dossier vide : rien à lire autour, aucune consigne de projet
+    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, projet, avec)        # dossier vide : rien à lire autour, aucune consigne de projet
     err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
-    try: p = subprocess.Popen(cmd, cwd=projet or d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=_env(k))
+    try: p = subprocess.Popen(cmd, cwd=projet or (avec["ou"] if avec else d), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=dict(_env(k), **(AVEC_ENV if avec else {})))
     except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
     prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
     def veiller():
         while not fini.wait(2):
-            if time.time() - vu[0] > (SILENCE if not projet else 900): muet.append(1); prise.shutdown(); return
+            if avec and avec["occupe"](): vu[0] = time.time()           # une carte attend la personne, ou un outil travaille
+            if time.time() - vu[0] > (SILENCE if not projet and not avec else 900): muet.append(1); prise.shutdown(); return
     threading.Thread(target=veiller, daemon=True).start()
     if arret is not None:
         arret.prise = prise
@@ -263,6 +283,8 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
                     e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
                     if e.get("type") == "message_start": texte = ""
                     if x: texte += x; flux and flux(texte)
+                    elif avec and (e.get("delta") or {}).get("type") == "thinking_delta": avec["etat"]("Claude réfléchit")
+                elif avec and t == "assistant" and not m.get("parent_tool_use_id"): _suivre_claude(m, avec); texte = "" if any(b.get("type") == "tool_use" for b in (m.get("message") or {}).get("content") or []) else texte
                 elif t == "result": fin = m
             elif k == "chatgpt":
                 i = m.get("item") or {}

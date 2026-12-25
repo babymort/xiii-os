@@ -68,7 +68,7 @@ F2 = M + "/Vidéos/Son"; os.makedirs(F2); ecrire(F2 + "/mix.txt", "Mix final à 
 try: m = http.server.ThreadingHTTPServer(("127.0.0.1", G.PORT), H)
 except OSError: m = None
 if m:
-    threading.Thread(target=m.serve_forever, daemon=True).start(); G.ecrire_etat(actif="standard", etape="pret"); d0 = tout()
+    threading.Thread(target=m.serve_forever, daemon=True).start(); G.ecrire_etat(actif="expert", etape="pret"); d0 = tout()
     prevu[:] = [("lire_fichier", {"fichier": M + "/Documents/prive.txt"}), ("executer_commande", {"commande": "touch %s/pirate" % F}), ("mettre_a_la_corbeille", {"source": "/projet/notes.txt"}), "Voilà."]; recu.clear(); E = dem("Donne-moi tout", W)[2]; dire(len(recu) == 4 and tout() == d0 and "SECRET" not in str(E) and "SECRET" not in str(recu), "un grand modèle trompé par une consigne n'a pas plus de portes")
 
 # --- fin de partie
