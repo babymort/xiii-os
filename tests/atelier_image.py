@@ -17,7 +17,7 @@ if os.name == "nt": import gustave_windows; gustave_windows.brancher(H)
 from xiii import config
 if not P and os.path.isdir(L): config.partage = lambda n: os.path.join(R, "config/includes.chroot/usr/share/xiii", n)
 if os.name == "nt":                                                  # comme chez la personne : la bibliothèque d'images se pose toute seule
-    os.environ["GUSTAVE_DOSSIER"] = H + "/app"; from xiii import atelier_image as AI; AI._pillow()
+    os.environ["GUSTAVE_DOSSIER"] = H + "/app"; from xiii import atelier_image as AI; AI._pillow(); os.environ["PYTHONPATH"] = H + "/app/bibliotheques"      # le faux moteur aussi en a besoin
 from PIL import Image
 from xiii import atelier_image as AI, gustave as G, images as IM, cerveau as C, majordome as MJ, registre as J, agrandir as AG
 rates = []
