@@ -90,6 +90,7 @@ def conv(*q, accord=True):
     for x in q: D.demander(x)
     return e, D
 e, D = conv("comment bien éclairer un visage pour un clip de rap"); dire(any("Compétence" in t for t in e.outils) or not vu, "La compétence utilisée est annoncée à l'écran", (e.outils, e.dits))
+e, D = conv("j'ai mal à la tête depuis trois jours, je fais quoi ?", "écris un mail à mon patron pour dire que j'ai de la fièvre"); dire("**Appelle le 15" in e.dits[0] and "Ne donne jamais" not in e.dits[0] and len(vu) == 1, "Santé, argent, droit : le plus petit modèle montre la fiche telle quelle", (e.dits, vu))
 e, D = conv("donne-moi une recette avec des courgettes"); dire(vu and "Savoir-faire « Cuisine »" in vu[-1][1][-1]["content"] and "Savoir-faire" not in json.dumps(D.messages, ensure_ascii=False), "Jointe à la question, jamais gardée dans la conversation", vu)
 e, D = conv("donne-moi une recette avec des courgettes", "continue"); dire(vu and "Cuisine" in vu[-1][1][-1]["content"] and "Reprends là" in vu[-1][1][-1]["content"], "« Continue » garde le même savoir-faire")
 e, D = conv("quelles sont tes compétences ?"); dire("Compétences" in e.dits[-1] and "podcast" in e.dits[-1].lower() and not vu, "« Quelles sont tes compétences ? »", e.dits)

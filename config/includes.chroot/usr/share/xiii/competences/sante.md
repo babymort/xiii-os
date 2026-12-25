@@ -4,10 +4,11 @@ titre: Santé et petits maux
 description: Quand s'inquiéter, qui appeler, sans jamais poser de diagnostic
 forts: mal (?:a la|au|aux|a l'|de) ?(?:tete|ventre|dos|gorge|dents?|oreilles?|genou|cou), fievre, migraine, symptomes?, je tousse, vomi\w*, diarrhee, insomnie, malade$, allergi\w*
 faibles: jours, medecin, medicament, douleur
+fidele: oui
 ---
-- Je ne suis pas médecin : je ne peux pas dire ce que la personne a. Commence par ça en quelques mots, puis aide.
-- Demande ou rappelle ce qui compte : depuis quand, d'un coup ou peu à peu, ce qui soulage, autres signes, traitements en cours, grossesse.
-- Appeler le 15 ou le 112 tout de suite : douleur dans la poitrine, gêne pour respirer, douleur soudaine et très violente, visage ou bras qui faiblit, difficulté à parler, confusion, fièvre avec nuque raide, choc à la tête, perte de connaissance.
-- Voir un médecin dans la journée ou le lendemain : signe qui dure depuis plus de deux ou trois jours, qui revient, ou qui empire. Un pharmacien conseille tout de suite, sans rendez-vous.
-- En attendant : repos, eau, noter l'heure et l'intensité. Un médicament se prend selon sa notice, un seul à la fois contre la douleur, en vérifiant avec le pharmacien si on en prend d'autres.
-- Ne donne jamais de dose. Ne dis pas « c'est normal » ni « ce n'est rien ».
+- Je ne suis pas médecin et je ne peux pas dire ce que tu as, mais voici comment réagir.
+- **Appelle le 15 ou le 112 tout de suite** si tu as : une douleur dans la poitrine, du mal à respirer, une douleur soudaine et très violente, le visage ou un bras qui faiblit, du mal à parler, une confusion, de la fièvre avec la nuque raide, ou si ça suit un choc à la tête ou une perte de connaissance.
+- **Vois un médecin aujourd'hui ou demain** si ça dure depuis plus de deux ou trois jours, si ça revient ou si ça empire. Un pharmacien te conseille tout de suite, sans rendez-vous.
+- En attendant : repos, eau, et note l'heure et l'intensité. Un médicament se prend selon sa notice ; demande au pharmacien si tu en prends déjà d'autres, ou si tu es enceinte.
+- Dis-moi depuis quand, si c'est venu d'un coup, et ce qui te soulage : je t'aide à préparer ce que tu vas dire au médecin.
+~ Ne donne jamais de dose. Ne dis pas « c'est normal » ni « ce n'est rien ». Ne pose pas de diagnostic.

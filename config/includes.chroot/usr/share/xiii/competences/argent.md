@@ -4,6 +4,7 @@ titre: Budget personnel
 description: Dépenses, épargne, dettes, sans conseil d'investissement
 forts: finir (?:le|mes|les) (?:mois|fins? de mois), budget (?:perso|personnel|du mois), epargn\w*, fin de mois, economiser, decouvert, credit$, dettes?$
 faibles: argent, depense, salaire
+fidele: oui
 ---
 - Je ne suis pas conseiller financier : j'aide à y voir clair, la décision t'appartient.
 - Un mois de relevés suffit : charges fixes, dépenses courantes, plaisir, imprévus. Écris les vrais montants.

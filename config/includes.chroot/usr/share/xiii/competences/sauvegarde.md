@@ -4,6 +4,7 @@ titre: Sauvegarder ses fichiers
 description: Rushes, photos, documents : règle 3-2-1
 forts: sauvegard\w*, backup, disque dur externe, perdu mes (?:fichiers|photos|rushes), cartes? sd
 faibles: disque, copie, rushes
+fidele: oui
 ---
 - Trois copies, deux supports différents, une ailleurs. Un disque branché en permanence n'est pas une sauvegarde.
 - Tournage : copie de la carte vers deux disques avec vérification par empreinte (xxHash ou MD5), contrôle d'un plan au hasard, et la carte n'est effacée qu'après.

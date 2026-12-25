@@ -740,6 +740,11 @@ class Majordome:
             if r is not None and not (o_ and sum(x in plat(r) for x in mots(o_)) < (len(mots(o_)) + 1) // 2): return r          # des pages sur une autre œuvre n'apprennent rien
         if o_: self.note("discuter", sujet=""); return "Je ne trouve rien de sûr sur « %s », et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_ if r_ else "Je ne connais pas assez « %s » pour t'en parler, et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_
         if self.d.danger: nom, consigne, taille = "danger", conduite.ENSUITE, 260
+        elif self.court():
+            from . import competences as K
+            if nom in ("explique", ""): consigne, taille = consigne and "Explique en deux ou trois phrases simples, en tutoyant, seulement ce dont tu es sûr.", 200 if consigne else 0          # plus long, il invente
+            y = K.fidele(texte) if nom not in ("suite", "insistance", "reproche", "toi") and not conduite.ECRIT.match(p) and not conduite.PRODUIRE.search(p) else None
+            if y: self.d.ecran.outil("Compétence : " + y[0]["titre"]); self.note("discuter", sujet="", competence=y[0]["id"]); return y[1]
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte}]

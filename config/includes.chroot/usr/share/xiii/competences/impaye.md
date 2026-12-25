@@ -4,6 +4,7 @@ titre: Client qui ne paie pas
 description: Relancer une facture, mise en demeure, recours, en France
 forts: impaye, (?:refuse|refusent) de (?:me |nous )?payer, (?:ne|n'a|m'a) (?:me )?(?:paie|paye|toujours|jamais)? ?pas (?:encore )?paye, facture (?:impayee|en retard), mise en demeure, relancer? (?:une|ma|la) facture, injonction de payer
 faibles: client, facture, argent, relance
+fidele: oui
 ---
 - Je ne suis pas avocat : voici l'ordre habituel en France, à adapter à ton contrat.
 - 1. Vérifie que tu as une trace de la commande : devis signé, bon de commande, mails. Et que la facture est arrivée, avec sa date limite.

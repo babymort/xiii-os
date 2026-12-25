@@ -113,7 +113,7 @@ def _fiche(id_, origine, C, texte, **plus):
     m = re.search(r"^#\s+(.+)$", texte, re.M); nom = C.get("titre") or C.get("title") or (m.group(1).strip() if m and origine != "reference" else "") or C.get("name", id_).replace("-", " ").capitalize()
     d = C.get("description") or " ".join(re.sub(r"^#.*$", "", texte, flags=re.M).split())[:220]; mf = C.get("declencheurs") or C.get("triggers") or ""
     return dict({"id": id_, "titre": nom[:70], "description": d[:400], "origine": origine, "forts": _couper(C["forts"]) if origine == "innee" else [re.escape(plat(x)) for x in _couper(mf)], "faibles": set(_couper(C.get("faibles", ""))) if origine == "innee" else _mots(d),
-                 "version": (C.get("version") or "")[:20], "auteur": (C.get("author") or C.get("auteur") or "")[:60], "licence": (C.get("license") or C.get("licence") or "")[:60], "alerte": "", "actif": plat(C.get("actif", "oui")) not in ("non", "no", "false"), "declencheurs": mf}, **plus)
+                 "version": (C.get("version") or "")[:20], "auteur": (C.get("author") or C.get("auteur") or "")[:60], "licence": (C.get("license") or C.get("licence") or "")[:60], "alerte": "", "fidele": bool(C.get("fidele")), "actif": plat(C.get("actif", "oui")) not in ("non", "no", "false"), "declencheurs": mf}, **plus)
 
 @functools.lru_cache(1)
 def _innees():
@@ -228,8 +228,15 @@ def contenu(x, fichier=""):
     if fichier:
         b = os.path.realpath(os.path.dirname(f)); f = os.path.realpath(os.path.join(b, fichier))
         if not f.startswith(b + os.sep) or os.path.basename(x["fichier"]).lower() != "skill.md" or not os.path.isfile(f) or os.path.getsize(f) > MAXI_FICHIER: return ""
-    try: return entete(open(f, encoding="utf-8", errors="replace").read())[1]
+    try: return re.sub(r"(?m)^~ ", "- ", entete(open(f, encoding="utf-8", errors="replace").read())[1])
     except OSError: return ""
+
+def fidele(texte):
+    """Santé, argent, droit, sécurité : la fiche elle-même, mot pour mot. Le plus petit modèle, en la reformulant, y met des erreurs qui peuvent coûter cher. None s'il n'y en a pas."""
+    x = next(iter(choisir(texte, 1)), None)
+    if not x or not x.get("fidele") or x["origine"] != "innee": return None
+    L = [l for l in entete(open(x["fichier"], encoding="utf-8").read())[1].split("\n") if l.startswith("- ")]; p = len(L[0]) < 140 and L[0].startswith("- Je ne suis pas")
+    return x, (L[0][2:] + "\n\n" if p else "") + "\n".join(L[1:] if p else L)
 
 def annexes(x):
     """Les autres textes livrés avec elle."""
