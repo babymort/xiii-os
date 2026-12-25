@@ -772,7 +772,7 @@ class Majordome:
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); r = self.d.soigner(texte, self.finir(self.honnete(texte, r))); doute = R.fragile(texte)
-        x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and renfort.reglage()["mode"] == "auto" else r)
+        x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
         if x is not None: return x
         if doute:                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
             self.attente = {"geste": "web", "manque": "quoi", "args": {"defaut": texte.strip(" ?!.")}}; r += "\n\nJe me trompe souvent sur ce genre de fait. Dis « oui » et je cherche sur Internet."

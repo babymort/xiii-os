@@ -537,7 +537,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/demander":
             f = _fils.get(cid); A.noter(self.nom_appareil, "Demande", "" if c.get("prive") or f and f.d.prive else str(c.get("texte") or "")); return self.demander(cid, c)
-        if u.path == "/api/conversation" and c.get("faire") == "defaut": G.regler(avec="claude" if c.get("valeur") == "claude" else ""); return self.rendre(200)
+        if u.path == "/api/conversation" and c.get("faire") == "defaut": G.regler(avec=c.get("valeur") if c.get("valeur") in ("claude", "auto") else ""); return self.rendre(200)
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/arreter": f.file.clear(); f.d.arret.arreter(); return self.rendre(200)
@@ -562,7 +562,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             elif q == "effacer": fils.effacer(f); return self.rendre(200)
             elif q == "reprendre":
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
-                f.demander(fils.reprendre(f, n, str(c.get("texte") or "")))
+                t = fils.reprendre(f, n, str(c.get("texte") or "")); f.d.force = "claude" if c.get("par") == "claude" else ""; f.demander(t)          # « Avec Claude » : pour cette question seulement
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(200, {"id": f.id, "mode": fils.etat(f), "titre": f.titre})

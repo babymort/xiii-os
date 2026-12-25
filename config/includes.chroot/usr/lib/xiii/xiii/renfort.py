@@ -141,8 +141,8 @@ def panneau(frais=False):
         if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
         R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
                   "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": k == "claude"} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
-    from . import avec_claude as AC
-    return dict(reglage(), modeles=AC.MODELES, modele=AC.modele(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
+    from . import aiguillage as AG, avec_claude as AC
+    return dict(reglage(), jauge=AG.jauge(), reserve=AG.reserve(), modeles=AC.MODELES, modele=AC.modele(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
 
 def ordonner(faire, k="", valeur=None):
     """Une demande de la page. Lève ValueError si elle n'a pas de sens."""
@@ -150,6 +150,9 @@ def ordonner(faire, k="", valeur=None):
     if faire == "regler":
         if k == "mode" and valeur in ("demande", "auto", "non"): return G.regler(renfort=valeur)
         if k == "plafond" and valeur in (0, 10, 20, 40, 100): return G.regler(renfort_plafond=valeur)
+        if k == "reserve":
+            from . import aiguillage as AG
+            if valeur in AG.RESERVES: return G.regler(auto_reserve=valeur)
         if k == "modele" and valeur in ("opus", "sonnet", "haiku"): return G.regler(claude_modele=valeur)
         raise ValueError("Réglage inconnu")
     if k not in IA: raise ValueError("IA inconnue")
@@ -176,6 +179,16 @@ def _etat():
     except (OSError, ValueError): e = {}
     if e.get("jour") != time.strftime("%Y-%m-%d"): e.update(jour=time.strftime("%Y-%m-%d"), n=0)
     return e
+
+def limites(): x = _etat().get("limites"); return x if isinstance(x, dict) else {}
+def _temps(t): return t / 1000 if t > 1e11 else t                     # selon les versions, en secondes ou en millièmes
+def _jauger(i):
+    """Ce que Claude Code annonce de la limite de l'abonnement, à chaque réponse : la part déjà consommée de la session de cinq heures et de la semaine."""
+    W = i.get("unifiedWindows"); W = W if isinstance(W, dict) else {i.get("rateLimitType"): i}
+    N = {k: {"part": round(min(1, max(0, x["utilization"])), 3), "reset": _temps(x["resetsAt"])} for k, x in W.items() if k in ("five_hour", "seven_day") and isinstance(x, dict) and all(isinstance(x.get(c), (int, float)) for c in ("utilization", "resetsAt"))}
+    if not N: return
+    with _verrou:
+        e = _etat(); e["limites"] = dict(e.get("limites") or {}, **N); os.makedirs(os.path.dirname(ETAT), exist_ok=True); config.ecrire_json(ETAT, e, 0o600)
 
 def aujourdhui(): return _etat()["n"]
 
@@ -275,10 +288,11 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
             t = m.get("type") or m.get("event")
             if k == "claude":
                 i = m.get("rate_limit_info") or {}
+                if i: _jauger(i)
                 if t == "system" and m.get("subtype") == "init" and m.get("apiKeySource") not in (None, "none", "oauth"):
                     stop = Pas("Claude Code utiliserait une clé payante au lieu de ton abonnement : je n'ai rien envoyé", time.time() + 900)
                 elif i.get("isUsingOverage") or i.get("status") == "rejected":
-                    a = i.get("resetsAt"); stop = Pas("La limite de ton abonnement Claude est atteinte. J'arrête là pour ne pas utiliser de crédits payants", a if isinstance(a, (int, float)) and a > time.time() else time.time() + 3600)
+                    a = i.get("resetsAt"); a = _temps(a) if isinstance(a, (int, float)) else a; stop = Pas("La limite de ton abonnement Claude est atteinte. J'arrête là pour ne pas utiliser de crédits payants", a if isinstance(a, (int, float)) and a > time.time() else time.time() + 3600)
                 elif t == "stream_event" and not m.get("parent_tool_use_id"):
                     e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
                     if e.get("type") == "message_start": texte = ""
@@ -422,6 +436,9 @@ def explicite(d, texte):
 def au_besoin(d, texte, faible=""):
     """Renfort décidé par GUSTAVE : question difficile, suite d'un échange avec une grande IA, ou réponse locale trop faible. None : il répond seul."""
     r = reglage()
+    if getattr(d, "avec", "") == "auto":                             # le choix est déjà fait (aiguillage.py) ; il ne reste que le secours, si la réponse d'ici est trop faible
+        from . import aiguillage as AG
+        return AG.secours(d, texte, faible) if faible else None
     if r["mode"] == "non" or not r["ia"] or d.origine or not _complet(d) or getattr(d, "renfort_non", 0) >= 2: return None        # jamais dans une tâche de fond ; deux refus dans la conversation suffisent
     if r["mode"] != "auto" and getattr(d.ecran, "voix", False): return None        # à la voix, une carte à l'écran couperait la conversation
     from .cerveau import POLITESSE

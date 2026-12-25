@@ -16,7 +16,9 @@ def garder():
 while True:
     garder()
     r = urllib.request.Request(os.environ["ANTHROPIC_BASE_URL"] + "/v1/messages", json.dumps({"model": val("--model"), "messages": M, "tools": T}).encode(), {"Content-Type": "application/json"})
-    try: m = json.load(urllib.request.urlopen(r))
+    try:
+        x = urllib.request.urlopen(r); m = json.load(x); h = lambda k: float(x.headers["anthropic-ratelimit-unified-" + k])
+        dire(type="rate_limit_event", rate_limit_info={"status": "allowed", "resetsAt": h("reset"), "rateLimitType": "five_hour", "unifiedWindows": {n: {"utilization": h(k + "-utilization"), "resetsAt": h(k + "-reset")} for n, k in (("five_hour", "5h"), ("seven_day", "7d"))}})
     except urllib.error.HTTPError as e:
         dire(type="rate_limit_event", rate_limit_info={"status": e.headers.get("anthropic-ratelimit-unified-status"), "resetsAt": int(e.headers.get("anthropic-ratelimit-unified-reset"))}); dire(type="result", is_error=True, result="You've hit your limit"); break
     B = m["content"]; M.append({"role": "assistant", "content": B})

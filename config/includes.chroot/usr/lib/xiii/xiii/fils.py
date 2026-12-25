@@ -23,18 +23,24 @@ def chercher(q, n=40):
         if len(R) >= n: break
     return R
 
+QUI = ("", "claude", "auto")
+def defaut():
+    """Qui répond dans une conversation neuve."""
+    from . import avec_claude as AC
+    v = G.reglage().get("avec"); return v if v in QUI and v and AC.possible() else ""
+
 def etat(f=None):
     """Ce que la page montre de la conversation : qui y répond, et comment."""
-    from . import avec_claude as AC, renfort as RF
+    from . import aiguillage as AG, avec_claude as AC, renfort as RF
     r = RF.repos("claude") if AC.possible() else 0; d = f.d if f else None
-    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": "claude" if G.reglage().get("avec") == "claude" and AC.possible() else "", "avec": d.avec if d else "", "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
+    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": defaut(), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "avec": d.avec if d else "", "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
 
 def regler(f, c):
     from . import avec_claude as AC
     d = f.d
     if "avec" in c:
-        if c["avec"] == "claude" and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Claude, Gemini et ChatGPT")
-        d.avec = "claude" if c["avec"] == "claude" else ""
+        if c["avec"] in ("claude", "auto") and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Claude, Gemini et ChatGPT")
+        d.avec = c["avec"] if c["avec"] in QUI else ""
     if "plan" in c: d.plan_dabord = c["plan"] is True
     if c.get("prive") is True and len(d.messages) == 1: d.prive = True          # se choisit au début : ce qui est déjà gardé ne s'efface pas en route
     f.garder()

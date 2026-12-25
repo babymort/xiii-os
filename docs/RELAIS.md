@@ -2,7 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
-## 26/12/2026 à 0 h 30, Claude (conversation GUSTAVE)
+## 26/12/2026 à 0 h 35, Claude (conversation GUSTAVE)
+
+Fait : ID1, « Auto ». GUSTAVE choisit seul entre lui et Claude, avec la jauge de la limite et une réserve réglable. Bouton « Avec Claude » sous ses réponses. Choix aussi sur la page du téléphone (1.1). Détail dans `docs/PASSATION.md`.
+Vérifié : `tests/aiguillage.py`, `tests/avec_claude.py` avec le programme officiel devant un faux serveur, la page regardée en sombre, en clair et sur téléphone.
+Pas essayé : un vrai abonnement Claude, ZZ.
+Ensuite : la voix (GU13, GL12, GL21), puis « Demander à GUSTAVE » dans les applis (I4) et la Boîte (M6).
+
+## 26/12/2026 à 0 h 10, Claude (conversation GUSTAVE)
 
 Fait : un seul GUSTAVE par le compte Google (conversations et réglages sur tous les PC, téléphone hors de la maison), mesure de la puissance du PC, GUSTAVE apprend de Claude, installateur Windows en .exe, logo de Gustav0. Détail dans `docs/PASSATION.md`, sections ID6, ID5, ID2 et WN1.
 Vérifié : tous les essais de GUSTAVE en local, la page du téléphone dans un vrai navigateur, l'installateur sur un vrai Windows par la CI.

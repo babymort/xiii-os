@@ -293,7 +293,7 @@ def _liste():
 def _bonjour():
     from . import cerveau as C, fils
     e = G.lire_etat(); local = C.moteur()[1] == "gustave"
-    return {"t": "pc", "nom": socket.gethostname(), "modele": e.get("nom", "") if local else "", "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "claude": fils.etat()["claude"], "defaut": fils.etat()["defaut"], "L": _liste(), "accords": [{k: x[k] for k in ("n", "texte", "source", "cid")} for x in A.en_attente()]}
+    return {"t": "pc", "nom": socket.gethostname(), "modele": e.get("nom", "") if local else "", "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "claude": fils.etat()["claude"], "defaut": fils.etat()["defaut"], "auto": True, "jauge": fils.etat()["jauge"], "L": _liste(), "accords": [{k: x[k] for k in ("n", "texte", "source", "cid")} for x in A.en_attente()]}
 def _conv(cid):
     f = D.fil(cid)
     if not f: raise Pas("Cette conversation n'est pas sur ce PC.")

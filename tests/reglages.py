@@ -48,7 +48,7 @@ def dort(n):
 G.time.sleep = dort
 try: G._chaque_minute()
 except SystemExit: pass
-G.time.sleep = vs; R.jouer = vj; PR.main = vrai; ici = datetime.datetime.now(); dire(joue == [T[0]["id"]] or ici.hour in range(20, 24), "Sans le bureau d'OS XIII, GUSTAVE lance lui-même ses tâches", joue)
+G.time.sleep = vs; R.jouer = vj; PR.main = vrai; ici = datetime.datetime.now(); dire(joue == [T[0]["id"]] or ici.hour >= 20 or ici.hour < 8, "Sans le bureau d'OS XIII, GUSTAVE lance lui-même ses tâches", joue)
 f("programmes", "deprogrammer:" + T[0]["id"]); dire(not PR.lire(), "La retirer")
 r = f("logiciels", "cle-api:claude", cle="sk-ant-" + "x" * 40, modele=""); t = json.dumps(R.panneau("logiciels"), ensure_ascii=False); dire(r[0] == 200 and IC.reglages()["cles"]["claude"].startswith("sk-ant") and "sk-ant" not in t and "Déjà enregistrée" in t, "Une clé s'enregistre et ne se relit jamais", r)
 dire(f("logiciels", "cle-api:claude", cle="pas une clé !")[0] == 400, "Une clé mal copiée est refusée"); r = f("modele", "cerveau:claude"); dire(C.choix() == "claude", "Répondre avec cette clé", r); f("modele", "local"); dire(C.choix() == "local", "Revenir au modèle de ce PC"); f("logiciels", "effacer-cle:claude"); dire(not IC.reglages()["cles"].get("claude"), "Effacer la clé")

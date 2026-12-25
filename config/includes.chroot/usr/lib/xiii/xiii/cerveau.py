@@ -282,7 +282,7 @@ class Dialogue:
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
-        if self.avec:                                                # Claude tient cette conversation ; s'il ne peut pas, la suite se fait ici, avec ce qu'il avait commencé
+        if self.avec or getattr(self, "force", ""):                  # Claude tient cette conversation ; s'il ne peut pas, la suite se fait ici, avec ce qu'il avait commencé
             from . import avec_claude
             r = avec_claude.tenter(self, texte)
             if r is not None: return self.finir(r)
@@ -330,6 +330,11 @@ class Dialogue:
                 m = self.tour()
             if self.arret.is_set(): break
             self.messages.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
+            if m.get("content") and not m.get("tool_calls") and self.avec == "auto":
+                from . import aiguillage
+                self.messages.pop(); r = aiguillage.secours(self, texte, m["content"])          # il ne sait pas : Claude reprend la question
+                if r is not None: return self.finir(r)
+                self.messages.append({k: v for k, v in m.items() if k in ("role", "content")})
             if m.get("content"):
                 if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = self.proposer_retour(texte, self.soigner(texte, m["content"]))
                 if not m.get("tool_calls"): self.traces()

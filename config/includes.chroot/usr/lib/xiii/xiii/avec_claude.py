@@ -118,7 +118,7 @@ def converser(d, texte, ch=None):
         systeme = os.path.join(t, "consignes.txt")
         for essai in range(3):
             plan = d.plan_dabord and not d.plan_ok; fil = suite["fil"] if suite else str(uuid.uuid4()); _ecrire(t, "consignes.txt", ROLE % ("Windows" if sys.platform == "win32" else "OS XIII, sous Linux", F.MAISON) + (PROJET if ch else "") + (PLAN if plan else "") + "\n" + ME.dite())
-            avec = {"outils": os.path.join(t, "outils.json"), "consignes": systeme, "fil": fil, "reprise": bool(suite), "sans_trace": getattr(d, "prive", False), "modele": modele(), "projet": bool(ch), "lecture": plan, "web": G.reglage().get("web") != "non", "ou": ou, "occupe": lambda: pret.occupe, "journal": journal, "dits": dits, "attente": [], "outil": d.ecran.outil, "etat": d.ecran.etat, "dit": lambda x: (enroute.append(x), (getattr(d.ecran, "enroute", None) or d.ecran.reponse)(x))}
+            avec = {"outils": os.path.join(t, "outils.json"), "consignes": systeme, "fil": fil, "reprise": bool(suite), "sans_trace": getattr(d, "prive", False), "modele": getattr(d, "modele_claude", "") or modele(), "projet": bool(ch), "lecture": plan, "web": G.reglage().get("web") != "non", "ou": ou, "occupe": lambda: pret.occupe, "journal": journal, "dits": dits, "attente": [], "outil": d.ecran.outil, "etat": d.ecran.etat, "dit": lambda x: (enroute.append(x), (getattr(d.ecran, "enroute", None) or d.ecran.reponse)(x))}
             q = _question(d, texte, ch, suite) if essai == 0 or not getattr(d, "_plan_dit", False) else "La personne a accepté ton plan. Fais-le maintenant, en le tenant à jour."; d._plan_dit = False
             try: RF._noter("claude"); r = RF.echanger("claude", q, d.ecran.flux, d.arret, niveau=d.niveau if d.niveau_de in ("dit", "choisi") else "", projet=ou if ch else "", avec=avec)
             except RF.Pas as e:
@@ -163,7 +163,15 @@ def point(d):
 def tenter(d, texte):
     """La réponse de Claude dans une conversation réglée sur lui. None : GUSTAVE prend la suite, et le dit."""
     from . import chantier as CH
-    if d.avec != "claude" or getattr(d.ecran, "voix", False) or not RF._complet(d): return None
+    force, d.force, d.modele_claude = getattr(d, "force", ""), "", ""
+    if not force and d.avec not in ("claude", "auto") or getattr(d.ecran, "voix", False) or not RF._complet(d): return None
+    if d.avec == "auto" and not force:
+        from . import aiguillage as AG
+        if not possible() or RF.repos("claude"): return None          # en Auto, son absence n'a rien d'anormal : GUSTAVE répond, sans le répéter à chaque question
+        qui, dit, d.modele_claude = AG.choisir(d, texte)
+        if qui != "ici": dit = (dit + " : " if dit else "") + "Claude %s répond" % MODELES[d.modele_claude][0]
+        if dit: d.ecran.outil(dit)
+        if qui == "ici": return None
     if not possible(): d.ecran.outil("Claude n'est plus relié : je réponds. Pour le remettre : %s" % RF.OU); return None
     if RF.repos("claude"): h = RF.heure(RF.repos("claude")); d.ecran.outil("Claude revient %s. Je réponds en attendant" % (h if h.startswith("le ") else "à " + h)); return None
     ch = CH.de(d.dossier) if d.dossier else None

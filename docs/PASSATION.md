@@ -227,6 +227,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `majordome.g_atelier` passe avant le découpage des phrases (« en noir et blanc » contient « et »). Une nouvelle tournure se teste avec la liste NON de `tests/atelier_image.py`.
 - Windows : Pillow se pose au premier usage si l'installateur ne l'a pas mis. `agrandir.py` y prend une version fixe de Real-ESRGAN, contrôlée par son empreinte. Sans carte graphique (T420), agrandissement classique, annoncé comme tel.
 
+### « Auto » et la jauge de Claude (ID1), 26/12
+- `aiguillage.py`, appelé par `avec_claude.tenter` quand `d.avec == "auto"`. `poids()` note la difficulté de 0 à 4 par des règles (aucun modèle n'est appelé), `_force()` dit ce que le modèle du PC sait porter, `tension()` compare la consommation à la réserve (`auto_reserve`, 80 % par défaut) et au temps écoulé. `choisir()` rend qui, pourquoi, et avec quel modèle de Claude (Sonnet pour une question moyenne ou quand la limite file).
+- `secours()` : en Auto, si le modèle local dit qu'il ne sait pas, Claude reprend la même question. Appelé par `cerveau.py` et `majordome.py`.
+- `d.force = "claude"` : pour un seul tour. C'est le bouton « Avec Claude » sous une réponse de GUSTAVE.
+- À garder : une question personnelle ou une confidence ne part jamais d'elle-même en Auto ; un geste sur le PC reste à GUSTAVE ; en Auto, l'absence de Claude ne s'annonce pas.
+- Jauge : `renfort._jauger()` lit `rate_limit_event.rate_limit_info.unifiedWindows` de Claude Code (session de cinq heures, semaine). Rien à afficher avant sa première réponse sur ce PC. Ce que la personne consomme dans l'appli Claude y est compté, mais n'apparaît qu'à la réponse suivante.
+- `telephone.html` : `PAGE_VERSION` 1.1, le choix GUSTAVE, Auto ou Claude. Essais : `tests/aiguillage.py`, et `tests/avec_claude.py --vrai` avec le programme officiel devant un faux serveur. Jamais essayé avec un vrai abonnement.
+
 ### Un seul GUSTAVE par Google (ID6, CG2), 25/12
 - `commun.py` : deux usages d'un même script Google (`gustave-web/google/relais.gs`, collé par la personne dans un classeur à elle, `@OnlyCurrentDoc`). PC et PC : coffre de données chiffrées (`h/ID` conversations, `p/ID` paquet de `partout.py`, `telephones`, `page`). Téléphone et PC : courrier par boîte (`pc-…`, `tel-…`), relevé toutes les 15 s au repos, 2 s pendant une conversation.
 - Chiffrement : `sceau.py`, AES-256-GCM par l'OpenSSL que Python emploie déjà (ctypes), lisible par WebCrypto dans la page. Une clé par usage (`derive`). Le script ne connaît que l'empreinte du jeton. La clé n'est écrite chez Google que si la personne le choisit (onglet « Nouveau PC »).

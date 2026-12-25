@@ -19,7 +19,7 @@ class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
     def rendre(self, code, d):
-        b = json.dumps(d).encode(); self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        b = json.dumps(d).encode(); self.send_response(code); [self.send_header("anthropic-ratelimit-unified-" + k, v) for k, v in jauge().items()]; self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self): self.rendre(404, {})
     def do_POST(self):
         c = self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
@@ -36,5 +36,7 @@ class H(http.server.BaseHTTPRequestHandler):
         L = x if isinstance(x, list) else [x]; B = [{"type": "text", "text": y} if isinstance(y, str) else dict(y, type="tool_use", id="toolu_%d_%d" % (len(RECU), k)) for k, y in enumerate(L)]
         stop = "tool_use" if any(b["type"] == "tool_use" for b in B) else "end_turn"
         if not c.get("stream"): return self.rendre(200, {"id": "msg_1", "type": "message", "role": "assistant", "model": c.get("model"), "content": B, "stop_reason": stop, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}})
-        b = "".join("event: %s\ndata: %s\n\n" % (n, json.dumps(d)) for n, d in evts(B, stop)).encode(); self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        b = "".join("event: %s\ndata: %s\n\n" % (n, json.dumps(d)) for n, d in evts(B, stop)).encode(); self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Content-Length", str(len(b))); [self.send_header("anthropic-ratelimit-unified-" + k, v) for k, v in jauge().items()]; self.end_headers(); self.wfile.write(b)
+JAUGE = [.34, .12]                                                     # la part consommée de la session et de la semaine, annoncée comme le fait Anthropic
+def jauge(): n = int(time.time()); return {"status": "allowed", "reset": str(n + 9000), "representative-claim": "five_hour", "5h-status": "allowed", "5h-reset": str(n + 9000), "5h-utilization": str(JAUGE[0]), "7d-status": "allowed", "7d-reset": str(n + 400000), "7d-utilization": str(JAUGE[1])}
 def lancer(): s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=s.serve_forever, daemon=True).start(); return "http://127.0.0.1:%d" % s.server_port

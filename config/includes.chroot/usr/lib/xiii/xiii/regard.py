@@ -146,6 +146,6 @@ def demander(cid, texte, ecran):
         if not isinstance(f, FilRapide):
             f = D._fils[cid] = FilRapide(cid)
             if len(f.d.messages) == 1:
-                from . import avec_claude
-                f.d.avec = "claude" if G.reglage().get("avec") == "claude" and avec_claude.possible() else ""
+                from . import fils
+                f.d.avec = fils.defaut()
     f.ecran = ecran if isinstance(ecran, bool) else None; f.demander(texte); return cid
