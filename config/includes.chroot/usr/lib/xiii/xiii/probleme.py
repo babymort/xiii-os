@@ -92,11 +92,22 @@ def arrondir(v, texte):
     if re.search(r"\bcombien d[e'] ?(?!heures?|temps|litres?|kilos?|euros?|metres?|km|kilometres?|go|to|minutes?|l |g )[a-z-]+[^.?]*\b(?:faut|faudra|faudrait|besoin|necessaires?|prevoir|louer|acheter|au minimum|au moins)\b", p): return float(math.ceil(v))
     return v
 def oublies(t, texte):
-    """Les nombres de l'énoncé qu'aucun calcul n'utilise."""
+    """Les nombres de l'énoncé qu'aucun calcul n'utilise, et les résultats calculés puis laissés de côté."""
     N = lambda x: {float(a.replace(",", ".")) for a in re.findall(r"\d+(?:[.,]\d+)?", re.sub(r"(?<=\d)[ \u202f\u00a0](?=\d{3}\b)", "", HEURE.sub(" ", x)))}
-    try: vus = N(" ; ".join(str(e["calcul"]) for e in json.JSONDecoder().raw_decode(t[t.index("{"):])[0]["etapes"]))
+    try: C = [str(e["calcul"]) for e in json.JSONDecoder().raw_decode(t[t.index("{"):])[0]["etapes"][:7]]
     except (ValueError, KeyError, TypeError): return []
-    return [a for a in sorted(N(texte)) if a not in vus and a * 1000 not in vus and a / 100 not in vus and 1 - a / 100 not in vus and 1 + a / 100 not in vus]
+    vus = N(" ; ".join(C)); R = []; perdus = []
+    try:
+        for c in C: R.append(_faire(c, R))
+    except _Pas: return []
+    for i, c in enumerate(C[:-1]):
+        apres = " ; ".join(C[i + 1:]); v = R[i][0]
+        if re.search(r"\d\D*[-+*/×÷]", c) and not re.search(r"\bR%d\b" % (i + 1), apres) and not R[i][1] and not any(abs(x - abs(v)) < .01 for x in N(apres)): perdus.append(v)
+    return [a for a in sorted(N(texte)) if a not in vus and not any(abs(b - x) < 1e-9 for x in vus for b in (a / 100, 1 - a / 100, 1 + a / 100, 100 - a))] + perdus
+def poser(texte):
+    """L'énoncé tel que le modèle le lit : une seule unité quand il en mélange deux."""
+    if re.search(r"\d ?Go\b", texte): texte = re.sub(r"(\d+(?:[.,]\d+)?) ?To\b", lambda m: "%d Go" % round(float(m.group(1).replace(",", ".")) * 1000), texte)
+    return texte
 def lire(t, texte=""):
     """La réponse du modèle, calculée : (valeur, texte) ou None."""
     i = (t or "").find("{")
@@ -110,8 +121,9 @@ def lire(t, texte=""):
             if not re.search(r"[-+*/×÷−–]", str(e["calcul"]).strip(" -")): continue        # « 45 = 45 » : une donnée recopiée, pas un calcul
             q = str(e["quoi"]).strip().rstrip(" :."); fait = True; L.append("%s : %s = %s" % (q[:1].upper() + q[1:], c.replace(".", ","), dire(*v)))
     except (_Pas, KeyError, TypeError): return None
-    if not fait: return None
+    if not fait or not re.search(r"[-+*/×÷−–]|\bR\d", str(E[-1]["calcul"]).strip(" -")): return None        # il finit sur une donnée de l'énoncé, pas sur un résultat
     v, s = R[-1]
+    if v < 0 and not re.search(r"\b(?:temperature|degres?|solde|decouvert|difference|perte|negatif|manque)\b", plat(texte)): return None        # « -3,54 jours »
     if not s and (n := arrondir(v, texte)) != v: L.append("Arrondi à l'entier %s : %s" % ("au-dessus" if n > v else "en dessous", dire(n))); v = n
     horloge = s == "h" and bool(re.search(r"\b(?:a|vers) \{r\}|heure", plat(phrase))); r = dire(v, s, horloge)
     if not s and v != int(v) and v < 1000 and re.search(r"\{R\} ?h(?:eures?)?\b", phrase): r = dire(v * 60, "h"); phrase = re.sub(r"\{R\} ?h(?:eures?)?\b", "{R}", phrase)        # 5,33 heures : 5 h 20
@@ -124,7 +136,7 @@ def lire(t, texte=""):
 
 def resoudre(demander, texte, essais=3, stop=lambda: False):
     """demander(messages, température, schéma, numéro) → texte. Rend la réponse quand deux essais tombent d'accord, sinon None."""
-    M = [{"role": "system", "content": CONSIGNE}] + [m for q, r in EXEMPLES for m in ({"role": "user", "content": q}, {"role": "assistant", "content": json.dumps(r, ensure_ascii=False)})] + [{"role": "user", "content": texte}]; vus = {}
+    texte = poser(texte); M = [{"role": "system", "content": CONSIGNE}] + [m for q, r in EXEMPLES for m in ({"role": "user", "content": q}, {"role": "assistant", "content": json.dumps(r, ensure_ascii=False)})] + [{"role": "user", "content": texte}]; vus = {}
     rappel = ""
     for i in range(max(2, essais)):
         if stop(): return None
