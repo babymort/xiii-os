@@ -158,7 +158,7 @@ def ecrire_json(f, d, droits=0o644, **k):
     """Écrit d'un bloc : une coupure ou un disque plein laisse l'ancien fichier entier au lieu d'un fichier vide."""
     os.makedirs(os.path.dirname(f) or ".", exist_ok=True); t = "%s.tmp%d" % (f, os.getpid())
     try:
-        with open(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, droits), "w") as o: json.dump(d, o, **k)
+        with open(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, droits), "w", encoding="utf-8") as o: json.dump(d, o, **k)
         os.replace(t, f)
     finally:
         if os.path.exists(t): os.remove(t)
