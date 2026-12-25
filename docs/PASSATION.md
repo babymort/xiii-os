@@ -204,6 +204,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `studio_donnees.py` : les données de Studio XIII (tâches, mémos, tableaux) sorties de `studio.py`, qui les réimporte. Sans ça, « c'est quoi… » et « donne-moi… » plantaient dans l'application Windows. Un module de GUSTAVE ne doit importer aucun module qui ouvre une fenêtre, même dans une fonction.
 - Essais : `tests/trouver.py` (faux GitHub), et `--reel` dans « Épreuve de GUSTAVE » (vrai GitHub, rien d'installé). Pas encore passé par ZZ.
 
+### « Mon GUSTAVE » : un modèle par métier (GA6), 25/12
+- `modeles.py` : les données. Catalogue livré (`/usr/share/xiii/modeles/catalogue.json`, refait par `outils/modeles.py` là où Hugging Face est joignable) et modèles ajoutés par la personne (`~/.config/xiii/gustave-modeles.json`). `G.PAR_CLE` contient les deux ; `G.PALIERS` reste la liste des cinq modèles réglés pour GUSTAVE. Utiliser `G.petit(clé)`, jamais `clé in PETITS`.
+- `moteurs.py` : le modèle de base (port 8013) ne change pas. Un second llama-server (port 8018) porte un spécialiste à la fois, démarré à la demande par le service, arrêté après dix minutes. Le chat et le service se parlent par `moteurs-veut.json` et `moteurs.json` ; `.second-verrou` fait passer les demandes l'une après l'autre.
+- Le spécialiste local passe par le même chemin que le modèle emprunté (`Dialogue.prete`, `emprunt.Perdu`) : s'il ne démarre pas ou lâche, le modèle de base répond.
+- `metier()` décide avec des mots, pas avec un modèle. Une demande qui agit sur le PC (`AGIR`) reste au modèle de base ; un spécialiste n'a aucun outil. Avec les petits modèles, il n'est appelé qu'une fois sûr que ce n'est pas une action (`Majordome.discuter`).
+- Voir une image : `--mmproj` sur le second moteur seulement. Sur le premier, llama-server ne saurait plus garder les consignes lues.
+- Un mélange (`.gustave`) est un fichier reçu, donc suspect : `modeles.valide()` n'accepte qu'un dépôt Hugging Face, un fichier .gguf et une empreinte ; chaque modèle est contrôlé avant de servir, même copié d'une clé USB. Ni clé, ni adresse de serveur n'en sortent.
+- Essais : `tests/moteurs.py` (faux moteur), `--reel` et `tests/images_modele.py` dans « Épreuve de GUSTAVE ». Pas encore passé par ZZ.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

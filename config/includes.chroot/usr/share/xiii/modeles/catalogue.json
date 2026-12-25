@@ -1,0 +1,601 @@
+[
+ {
+  "cle": "gemma-e2b",
+  "nom": "Gemma 4 E2B",
+  "auteur": "Google",
+  "depot": "unsloth/gemma-4-E2B-it-GGUF",
+  "fichier": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "octets": 3106738272,
+  "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "voir"
+  ],
+  "dit": "Petit et à l'aise en français. Voit les images.",
+  "version": "0314792d7f1f7e229411f620751375812bb9faf2",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 985654080,
+   "sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa"
+  }
+ },
+ {
+  "cle": "gemma-e4b",
+  "nom": "Gemma 4 E4B",
+  "auteur": "Google",
+  "depot": "unsloth/gemma-4-E4B-it-GGUF",
+  "fichier": "gemma-4-E4B-it-Q4_K_M.gguf",
+  "octets": 4977171584,
+  "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "voir"
+  ],
+  "dit": "Bon équilibre en français, voit les images.",
+  "version": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 990372672,
+   "sha256": "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51"
+  }
+ },
+ {
+  "cle": "gemma-12b",
+  "nom": "Gemma 4 12B",
+  "auteur": "Google",
+  "depot": "unsloth/gemma-4-12b-it-GGUF",
+  "fichier": "gemma-4-12b-it-Q4_K_M.gguf",
+  "octets": 7121861440,
+  "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "code",
+   "voir"
+  ],
+  "dit": "Très bon rédacteur, voit les images. Pour une carte de 12 Go.",
+  "version": "fc034cfff751157913579611efad8462ac1be606",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 175115840,
+   "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e"
+  }
+ },
+ {
+  "cle": "gemma-26b",
+  "nom": "Gemma 4 26B A4B",
+  "auteur": "Google",
+  "depot": "unsloth/gemma-4-26B-A4B-it-GGUF",
+  "fichier": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+  "octets": 16947541728,
+  "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "code",
+   "voir"
+  ],
+  "dit": "Grand modèle qui ne calcule qu'une partie de lui-même à chaque mot : rapide pour sa taille.",
+  "version": "c099eb48e663fd284577b04978a94ffccb261841",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 1193058784,
+   "sha256": "418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f"
+  }
+ },
+ {
+  "cle": "gemma-31b",
+  "nom": "Gemma 4 31B",
+  "auteur": "Google",
+  "depot": "unsloth/gemma-4-31B-it-GGUF",
+  "fichier": "gemma-4-31B-it-Q4_K_M.gguf",
+  "octets": 18323733440,
+  "sha256": "38bd64c852c4b460434cc7162fa9bdcf242faf86502581a754cb72956bb17f84",
+  "licence": "apache-2.0",
+  "metiers": [
+   "ecrire",
+   "reflechir",
+   "code",
+   "voir"
+  ],
+  "dit": "Le plus soigné des Gemma. Pour une carte de 24 Go.",
+  "version": "c1ac76e99d5513b141e8adde7288b85c3f9c32ec",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 1198957024,
+   "sha256": "6edcca228213c28d3567a35d22f849eea52d8360875093851959adf5d2f270eb"
+  }
+ },
+ {
+  "cle": "ministral-3b",
+  "nom": "Ministral 3 3B",
+  "auteur": "Mistral AI (France)",
+  "depot": "mistralai/Ministral-3-3B-Instruct-2512-GGUF",
+  "fichier": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+  "octets": 2147023008,
+  "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "voir"
+  ],
+  "dit": "Français d'origine, léger.",
+  "version": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+  "vision": {
+   "fichier": "Ministral-3-3B-Instruct-2512-BF16-mmproj.gguf",
+   "octets": 841501856,
+   "sha256": "70ca26e41ecea9da997e2887462ad68b848fbf64da011ff4107bbe7353519ee0"
+  }
+ },
+ {
+  "cle": "ministral-8b",
+  "nom": "Ministral 3 8B",
+  "auteur": "Mistral AI (France)",
+  "depot": "mistralai/Ministral-3-8B-Instruct-2512-GGUF",
+  "fichier": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+  "octets": 5198911904,
+  "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "voir"
+  ],
+  "dit": "Français d'origine, très bon en rédaction.",
+  "version": "0102285ad796bd99af90f58de616092e5630e970",
+  "vision": {
+   "fichier": "Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf",
+   "octets": 858283168,
+   "sha256": "e799380f596d152ff4026a72d409ecc89c96cd437676804bc3f2ab3bd6b486ec"
+  }
+ },
+ {
+  "cle": "ministral-14b",
+  "nom": "Ministral 3 14B",
+  "auteur": "Mistral AI (France)",
+  "depot": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+  "fichier": "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
+  "octets": 8239593024,
+  "sha256": "824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "voir"
+  ],
+  "dit": "Le plus capable des Ministral.",
+  "version": "74fac473c43357d7fb2671713608183cc72496d0",
+  "vision": {
+   "fichier": "Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf",
+   "octets": 879258784,
+   "sha256": "ab7616148b7081030fd38e410c9213ce8346a8b0588291c8ca279058e78cfae7"
+  }
+ },
+ {
+  "cle": "ministral-8b-r",
+  "nom": "Ministral 3 8B Raisonnement",
+  "auteur": "Mistral AI (France)",
+  "depot": "mistralai/Ministral-3-8B-Reasoning-2512-GGUF",
+  "fichier": "Ministral-3-8B-Reasoning-2512-Q4_K_M.gguf",
+  "octets": 5198910368,
+  "sha256": "894aa3645ef8708a81dbe201c26105ce37c4c741252c89c5a78f81b49ac438c6",
+  "licence": "apache-2.0",
+  "metiers": [
+   "reflechir"
+  ],
+  "dit": "Prend le temps de réfléchir avant de répondre.",
+  "version": "4413bc9b7b091ddad28101650d1395f5e045a328"
+ },
+ {
+  "cle": "devstral-24b",
+  "nom": "Devstral Small 2",
+  "auteur": "Mistral AI (France)",
+  "depot": "bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF",
+  "fichier": "mistralai_Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+  "octets": 14334438272,
+  "sha256": "bfd11c8679c6b81eb43763505465d7dcfa72e460ab1c220ecc235a3efadd7f7f",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Fait pour travailler sur plusieurs fichiers à la fois.",
+  "version": "027695770ae1de77c2f6fb19f8e1ba9d65fcd15d"
+ },
+ {
+  "cle": "qwen-0.8b",
+  "nom": "Qwen 3.5 0,8B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3.5-0.8B-GGUF",
+  "fichier": "Qwen3.5-0.8B-Q4_K_M.gguf",
+  "octets": 532517120,
+  "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter"
+  ],
+  "dit": "Le plus petit utile. Pour un très vieux PC.",
+  "version": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+ },
+ {
+  "cle": "qwen-27b",
+  "nom": "Qwen 3.8 27B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3.8-27B-GGUF",
+  "fichier": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+  "octets": 16564259744,
+  "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "reflechir",
+   "code"
+  ],
+  "dit": "Parmi les meilleurs en code sur une seule carte de 24 Go.",
+  "version": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9"
+ },
+ {
+  "cle": "coder-1.5b",
+  "nom": "Qwen 2.5 Coder 1,5B",
+  "auteur": "Alibaba",
+  "depot": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+  "fichier": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+  "octets": 1117320768,
+  "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Le code sur un PC ancien, comme un T420.",
+  "version": "f86cb2c1fa58255f8052cc32aeede1b7482d4361"
+ },
+ {
+  "cle": "coder-7b",
+  "nom": "Qwen 2.5 Coder 7B",
+  "auteur": "Alibaba",
+  "depot": "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF",
+  "fichier": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+  "octets": 4683074336,
+  "sha256": "1664fccab734674a50763490a8c6931b70e3f2f8ec10031b54806d30e5f956b6",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Spécialiste du code qui tient dans 8 Go.",
+  "version": "1f629da0c8bed16b9e50cee91c70693650e66c35"
+ },
+ {
+  "cle": "coder-14b",
+  "nom": "Qwen 2.5 Coder 14B",
+  "auteur": "Alibaba",
+  "depot": "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
+  "fichier": "Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf",
+  "octets": 8988111072,
+  "sha256": "2946d28c9e1bb2bcae6d42e8678863a31775df6f740315c7d7e6d6b6411f5937",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Spécialiste du code pour 16 Go.",
+  "version": "5b379ec4bf71bafecb5f9081ad28b19939128988"
+ },
+ {
+  "cle": "coder-30b",
+  "nom": "Qwen 3 Coder 30B A3B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+  "fichier": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+  "octets": 18556689568,
+  "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Écrit et corrige de vrais projets. Rapide pour sa taille.",
+  "version": "b17cb02dd882d5b6ab62fc777ad2995f19668350"
+ },
+ {
+  "cle": "coder-next",
+  "nom": "Qwen 3 Coder Next",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-Coder-Next-GGUF",
+  "fichier": "Qwen3-Coder-Next-Q4_K_M.gguf",
+  "octets": 48528320544,
+  "sha256": "9e6032d2f3b50a60f17ce8bf5a1d85c71af9b53b89c7978020ae7c660f29b090",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Pour une station de travail de 64 Go.",
+  "version": "ce09c67b53bc8739eef83fe67b2f5d293c270632"
+ },
+ {
+  "cle": "north-code",
+  "nom": "North Mini Code",
+  "auteur": "Cohere",
+  "depot": "unsloth/North-Mini-Code-1.0-GGUF",
+  "fichier": "North-Mini-Code-1.0-UD-Q4_K_M.gguf",
+  "octets": 19203186784,
+  "sha256": "d59f4cb3abec1bd3e5e185b99cdd811e3be3402cbc2bab8223081a460d5724bf",
+  "licence": "apache-2.0",
+  "metiers": [
+   "code"
+  ],
+  "dit": "Compact et récent, pensé pour les agents de code.",
+  "version": "e306bb4bf0df610f5471d97a01de2b6e0b24d356"
+ },
+ {
+  "cle": "glm-flash",
+  "nom": "GLM 4.7 Flash",
+  "auteur": "Z.ai",
+  "depot": "unsloth/GLM-4.7-Flash-GGUF",
+  "fichier": "GLM-4.7-Flash-Q4_K_M.gguf",
+  "octets": 18312339808,
+  "sha256": "29837ed2c0fc5f51981adf8ac8083fcf80743c598381f13e9f06cbad0498b174",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Bon en code et en raisonnement.",
+  "version": "0d32489ecb9db6d2a4fc93bd27ef01519f95474d"
+ },
+ {
+  "cle": "gpt-oss-20b",
+  "nom": "GPT-OSS 20B",
+  "auteur": "OpenAI",
+  "depot": "ggml-org/gpt-oss-20b-GGUF",
+  "fichier": "gpt-oss-20b-MXFP4.gguf",
+  "octets": 12109566624,
+  "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "reflechir",
+   "code"
+  ],
+  "dit": "Le modèle ouvert d'OpenAI. Raisonne bien, rapide.",
+  "version": "41e8a94d15d62070b36cf4553a0250717ecf46b8"
+ },
+ {
+  "cle": "muse-30b",
+  "nom": "Muse Glimmer 30B",
+  "auteur": "Meta",
+  "depot": "unsloth/Muse-Glimmer-30B-GGUF",
+  "fichier": "Muse-Glimmer-30B-UD-Q4_K_XL.gguf",
+  "octets": 15878222368,
+  "sha256": "82bece304887a313ece08400bc030f6066c7bff5b906b0cd40308ec8a409fd38",
+  "licence": "apache-2.0",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Très fort en code sur une carte de 24 Go.",
+  "version": "faa5b025c584459c13febfa5c59883516710ae39"
+ },
+ {
+  "cle": "inkling-mini",
+  "nom": "Inkling 2 Mini",
+  "auteur": "Thinking Machines",
+  "depot": "unsloth/Inkling-2-Mini-GGUF",
+  "fichier": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+  "octets": 16610544608,
+  "sha256": "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "reflechir",
+   "code"
+  ],
+  "dit": "Polyvalent et récent. Demande un moteur à jour.",
+  "version": "8078d149286eec7193795413b9e0643da6d11fa1"
+ },
+ {
+  "cle": "phi-mini",
+  "nom": "Phi 4 mini",
+  "auteur": "Microsoft",
+  "depot": "unsloth/Phi-4-mini-instruct-GGUF",
+  "fichier": "Phi-4-mini-instruct-Q4_K_M.gguf",
+  "octets": 2491874272,
+  "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Petit, bon en logique et en calcul.",
+  "version": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80"
+ },
+ {
+  "cle": "phi-14b",
+  "nom": "Phi 4",
+  "auteur": "Microsoft",
+  "depot": "unsloth/phi-4-GGUF",
+  "fichier": "phi-4-Q4_K_M.gguf",
+  "octets": 8890306112,
+  "sha256": "01e1f25b3e6931054c6c2227b06f4969828434eebc299e8e171f55dab6814485",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Solide en raisonnement et en mathématiques.",
+  "version": "5110b7771e8166d5530e73346a15aea096a8cb99"
+ },
+ {
+  "cle": "r1-8b",
+  "nom": "DeepSeek R1 8B",
+  "auteur": "DeepSeek",
+  "depot": "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+  "fichier": "DeepSeek-R1-0528-Qwen3-8B-Q4_K_M.gguf",
+  "octets": 5027785216,
+  "sha256": "a86349a4180c4e6bb43f874c29c404fa2be3f90b15509bd6d86f697dba724ec1",
+  "licence": "mit",
+  "metiers": [
+   "reflechir"
+  ],
+  "dit": "Réfléchit longuement avant de répondre.",
+  "version": "eb48357c179d34dbf515983f798dfb8752a0f261"
+ },
+ {
+  "cle": "qwen-think-4b",
+  "nom": "Qwen 3 4B Réflexion",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-4B-Thinking-2507-GGUF",
+  "fichier": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+  "octets": 2497281152,
+  "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+  "licence": "apache-2.0",
+  "metiers": [
+   "reflechir"
+  ],
+  "dit": "La réflexion longue sur un PC modeste.",
+  "version": "f40adb104d4d44aee52f398b60597c5866a973a3"
+ },
+ {
+  "cle": "smollm3",
+  "nom": "SmolLM 3 3B",
+  "auteur": "Hugging Face",
+  "depot": "ggml-org/SmolLM3-3B-GGUF",
+  "fichier": "SmolLM3-Q4_K_M.gguf",
+  "octets": 1915305312,
+  "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter"
+  ],
+  "dit": "Petit, entièrement ouvert, parle bien français.",
+  "version": "4965cb60b150737b68a0408c36aeefb65078f894"
+ },
+ {
+  "cle": "lucie-7b",
+  "nom": "Lucie 7B",
+  "auteur": "OpenLLM France",
+  "depot": "OpenLLM-France/Lucie-7B-Instruct-v1.1-gguf",
+  "fichier": "Lucie-7B-Instruct-v1.1-q4_k_m.gguf",
+  "octets": 4068734560,
+  "sha256": "bec3af604bc043bb0860216b11da6ef689e01e7696e1b064c75acc3e15753433",
+  "licence": "apache-2.0",
+  "metiers": [
+   "ecrire"
+  ],
+  "dit": "Fait en France, entraîné autant sur le français que sur l'anglais.",
+  "version": "2517ccfb939db354a7b2cacb63acc1e80bf40d97"
+ },
+ {
+  "cle": "eurollm-9b",
+  "nom": "EuroLLM 9B",
+  "auteur": "Projet européen",
+  "depot": "bartowski/EuroLLM-9B-Instruct-GGUF",
+  "fichier": "EuroLLM-9B-Instruct-Q4_K_M.gguf",
+  "octets": 5582838496,
+  "sha256": "785a3b2883532381704ef74f866f822f179a931801d1ed1cf12e6deeb838806b",
+  "licence": "apache-2.0",
+  "metiers": [
+   "traduire",
+   "ecrire"
+  ],
+  "dit": "Toutes les langues de l'Union européenne.",
+  "version": "55e5590cc457e42ed197c34c5b10403472b05d54"
+ },
+ {
+  "cle": "gemma-trad",
+  "nom": "TranslateGemma 4B",
+  "auteur": "Google",
+  "depot": "mradermacher/translategemma-4b-it-GGUF",
+  "fichier": "translategemma-4b-it.Q4_K_M.gguf",
+  "octets": 2489909760,
+  "sha256": "81200d03e843d2ec1ece6eeafe7d13cb6e5211e1fcd336ade55790b683a08330",
+  "licence": "gemma",
+  "metiers": [
+   "traduire"
+  ],
+  "dit": "Traduction, 55 langues.",
+  "version": "d37868f759d2f817a43d28dd80cf9f982ffa62fd"
+ },
+ {
+  "cle": "granite-3b",
+  "nom": "Granite 4.1 3B",
+  "auteur": "IBM",
+  "depot": "ibm-granite/granite-4.1-3b-GGUF",
+  "fichier": "granite-4.1-3b-Q4_K_M.gguf",
+  "octets": 2099501664,
+  "sha256": "662b0626cd58f443baea23559b469df6576a81d349649c59413b36a9fb32eb29",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter"
+  ],
+  "dit": "Petit et sobre, bon pour suivre des consignes.",
+  "version": "ab4701481089b58a082ef63cc1cee738887293ff"
+ },
+ {
+  "cle": "qwen-vl-2b",
+  "nom": "Qwen 3 VL 2B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-VL-2B-Instruct-GGUF",
+  "fichier": "Qwen3-VL-2B-Instruct-Q4_K_M.gguf",
+  "octets": 1107410624,
+  "sha256": "858fcf2a39dc73b26dd86592cb0a5f949b59d1edb365d1dea98e46b02e955e56",
+  "licence": "apache-2.0",
+  "metiers": [
+   "voir"
+  ],
+  "dit": "Décrit une image et lit du texte, sur presque tous les PC.",
+  "version": "8dcb98e52a1d1d02dce9249e5ab15bae8121c666",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 819395232,
+   "sha256": "cd5a851d3928697fa1bd76d459d2cc409b6cf40c9d9682b2f5c8e7c6a9f9630f"
+  }
+ },
+ {
+  "cle": "qwen-vl-4b",
+  "nom": "Qwen 3 VL 4B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-VL-4B-Instruct-GGUF",
+  "fichier": "Qwen3-VL-4B-Instruct-Q4_K_M.gguf",
+  "octets": 2497282336,
+  "sha256": "d4dcd426bfba75752a312b266b80fec8136fbaca13c62d93b7ac41fa67f0492b",
+  "licence": "apache-2.0",
+  "metiers": [
+   "voir"
+  ],
+  "dit": "Voit bien les captures d'écran et les documents.",
+  "version": "00c00da0690c4b14b5539b02c4ea5d7c9102b35e",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 836180640,
+   "sha256": "1b9f4e92f0fbda14d7d7b58baed86039b8a980fe503d9d6a9393f25c0028f1fc"
+  }
+ },
+ {
+  "cle": "qwen-vl-8b",
+  "nom": "Qwen 3 VL 8B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3-VL-8B-Instruct-GGUF",
+  "fichier": "Qwen3-VL-8B-Instruct-Q4_K_M.gguf",
+  "octets": 5027785568,
+  "sha256": "108e7ff92b78eefd3db4741885104acba514255c11b617d3c7b197a5f46efe89",
+  "licence": "apache-2.0",
+  "metiers": [
+   "voir"
+  ],
+  "dit": "Le plus précis des trois pour lire une image.",
+  "version": "b93a7ee713758252c555be4210c00540df954dc2",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 1159030336,
+   "sha256": "d406d03ebabefdef86a2c86bf0c1b65f9e046f7a81c218f25de4931b46a07fc4"
+  }
+ }
+]

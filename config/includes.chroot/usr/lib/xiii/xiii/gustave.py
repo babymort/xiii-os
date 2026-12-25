@@ -8,6 +8,7 @@
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
 import os, re, sys, json, time, glob, shutil, secrets, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
+from . import config, modeles
 
 PORT = 8013
 WINDOWS = sys.platform == "win32"                                     # l'application GUSTAVE pour Windows emploie ce même fichier
@@ -26,7 +27,10 @@ PALIERS = [("essai", "Essai (0,6 B)", "unsloth/Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_
            ("leger", "Équilibré", "unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", 2.7, 6, QWEN),
            ("standard", "Capable (code)", "unsloth/Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M.gguf", 5.7, 12, QWEN),
            ("puissant", "Expert (code et agents)", "unsloth/Qwen3.6-35B-A3B-GGUF", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", 22.1, 32, QWEN)]
-PAR_CLE = {p[0]: p for p in PALIERS}
+PAR_CLE = modeles.Modeles(PALIERS, os.path.join(config.partage("modeles"), "catalogue.json"))        # les paliers, le catalogue et les modèles ajoutés par la personne
+def petit(cle):
+    """Il lui faut les guides du majordome : seul, il choisit mal ses outils."""
+    p = PAR_CLE.get(cle); return bool(p) and p[4] < 5
 
 # --- matériel ---
 @functools.lru_cache(1)
@@ -199,21 +203,23 @@ def moteur_vulkan(exe):
     return bool(exe) and bool(glob.glob(os.path.join(os.path.dirname(exe), "ggml-vulkan*.dll" if WINDOWS else "libggml-vulkan*.so*")))
 
 def modele_local(p):
-    return os.path.join(DOSSIER, "modeles", p[3])
+    return os.path.join(DOSSIER, "modeles", os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + ".gguf")
 
 def installer(cle=None):
     p = PAR_CLE.get(cle) or palier(); ecrire_etat(palier=p[0], nom=p[1], erreur="")
     exe = serveur_llama()
     if not exe or (not moteur_vulkan(exe) and vulkan() and not lire_etat().get("vulkan_essaye")):      # carte graphique : moteur Vulkan, bien plus rapide
         ecrire_etat(vulkan_essaye=True); installer_moteur()
-    if not os.path.exists(modele_local(p)): telecharger(HF % (p[2], p[3]), modele_local(p), "modele", p[4])
+    if not os.path.exists(modele_local(p)):
+        sha = PAR_CLE.fiches.get(p[0], {}).get("sha256"); la = modele_local(p) + (".verif" if sha else ""); telecharger(HF % (p[2], p[3]), la, "modele", p[4])
+        if sha: verifier(la, "sha256:" + sha); os.replace(la, modele_local(p))
     return p
 
 def menage():
     """Efface les modèles des versions précédentes (ils ne servent plus et pèsent plusieurs Go)."""
-    garde = {p[3] for p in PALIERS}
+    garde = {n for k, p in PAR_CLE.tous().items() for n in (os.path.basename(modele_local(p)), k + ".vision.gguf")}
     for f in glob.glob(os.path.join(DOSSIER, "modeles", "*.gguf*")):
-        if os.path.basename(f).replace(".part", "") not in garde: os.remove(f)
+        if re.sub(r"\.(?:part|verif)", "", os.path.basename(f)) not in garde: os.remove(f)
 
 # --- service ---
 def notifier(titre, texte):
@@ -229,8 +235,7 @@ def commande(p, exe):
     env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
     try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
     except Exception: pass
-    from .majordome import PETITS
-    places = 2 if p[0] in PETITS and "--parallel" in aide else 1        # petit modèle : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
+    places = 2 if petit(p[0]) and "--parallel" in aide else 1        # petit modèle : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
     ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 8192
     cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places),
            "--threads", str(max(1, m["coeurs"])), "--threads-batch", str(max(m["coeurs"], (os.cpu_count() or 2) - 1))]
@@ -306,11 +311,11 @@ def servir():
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
     import threading
-    from . import boitier, distance, drive, emprunt, pont, recherche, travaux, trouver
+    from . import boitier, distance, drive, emprunt, moteurs, pont, recherche, travaux, trouver
     threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
     trouver.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
-    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
+    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
     pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""
     while True:
         try:

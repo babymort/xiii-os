@@ -4,7 +4,7 @@ name: Épreuve de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/epreuve_gustave.py', 'tests/inedits.py', 'outils/modeles.py', 'tests/trouver.py', 'config/includes.chroot/usr/lib/xiii/xiii/trouver.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/conduite.py', 'config/includes.chroot/usr/lib/xiii/xiii/competences.py', 'config/includes.chroot/usr/share/xiii/competences/**', 'tests/conversation.py', 'tests/competences.py', 'tests/regard_modele.py', 'config/includes.chroot/usr/lib/xiii/xiii/regard.py']
+    paths: ['tests/epreuve_gustave.py', 'tests/inedits.py', 'tests/moteurs.py', 'tests/images_modele.py', 'config/includes.chroot/usr/lib/xiii/xiii/moteurs.py', 'config/includes.chroot/usr/lib/xiii/xiii/images.py', 'tests/trouver.py', 'config/includes.chroot/usr/lib/xiii/xiii/trouver.py', '.github/workflows/gustave.yml', 'config/includes.chroot/usr/lib/xiii/xiii/cerveau.py', 'config/includes.chroot/usr/lib/xiii/xiii/gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/francais.py', 'config/includes.chroot/usr/lib/xiii/xiii/fiches_tournage.py', 'config/includes.chroot/usr/lib/xiii/xiii/codeur.py', 'config/includes.chroot/usr/lib/xiii/xiii/outils_gustave.py', 'config/includes.chroot/usr/lib/xiii/xiii/conduite.py', 'config/includes.chroot/usr/lib/xiii/xiii/competences.py', 'config/includes.chroot/usr/share/xiii/competences/**', 'tests/conversation.py', 'tests/competences.py', 'tests/regard_modele.py', 'config/includes.chroot/usr/lib/xiii/xiii/regard.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits', 'conversation mini 1/2', 'conversation mini 2/2', 'conversation leger 1/3', 'conversation leger 2/3', 'conversation leger 3/3', 'ecran mini', 'ecran leger', 'trouver', 'modeles']
+        partie: ['1/4', '2/4', '3/4', '4/4', 'inedits', 'conversation mini 1/2', 'conversation mini 2/2', 'conversation leger 1/3', 'conversation leger 2/3', 'conversation leger 3/3', 'ecran mini', 'ecran leger', 'trouver', 'mon gustave', 'images klein', 'images zimage']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -31,4 +31,4 @@ jobs:
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8 GITHUB_TOKEN=${{ github.token }}
-          case "${{ matrix.partie }}" in modeles) /usr/bin/python3 outils/modeles.py --voir --texte;; trouver) /usr/bin/python3 tests/trouver.py --reel;; inedits*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/inedits.py --palier ${2:-mini};; ecran*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/regard_modele.py --palier $2;; conversation*) set -- ${{ matrix.partie }}; /usr/bin/python3 tests/competences.py | tail -4; xvfb-run -a /usr/bin/python3 tests/conversation.py --palier $2 --partie $3;; *) xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }};; esac 2>&1 | grep -v "EGL\|Gtk-WARN"
+          case "${{ matrix.partie }}" in mon*) sudo cp -a config/includes.chroot/usr/share/xiii/modeles /usr/share/xiii/; /usr/bin/python3 tests/moteurs.py --reel;; images*) set -- ${{ matrix.partie }}; /usr/bin/python3 tests/images_modele.py $2;; trouver) /usr/bin/python3 tests/trouver.py --reel;; inedits*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/inedits.py --palier ${2:-mini};; ecran*) set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/regard_modele.py --palier $2;; conversation*) set -- ${{ matrix.partie }}; /usr/bin/python3 tests/competences.py | tail -4; xvfb-run -a /usr/bin/python3 tests/conversation.py --palier $2 --partie $3;; *) xvfb-run -a /usr/bin/python3 tests/epreuve_gustave.py --partie ${{ matrix.partie }};; esac 2>&1 | grep -v "EGL\|Gtk-WARN"

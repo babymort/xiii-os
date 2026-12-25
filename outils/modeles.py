@@ -20,7 +20,6 @@ ministral-8b-r|Ministral 3 8B Raisonnement|Mistral AI (France)|mistralai/Ministr
 devstral-24b|Devstral Small 2|Mistral AI (France)|bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF|code|Fait pour travailler sur plusieurs fichiers à la fois.
 qwen-0.8b|Qwen 3.5 0,8B|Alibaba|unsloth/Qwen3.5-0.8B-GGUF|discuter|Le plus petit utile. Pour un très vieux PC.
 qwen-27b|Qwen 3.8 27B|Alibaba|unsloth/Qwen3.8-27B-GGUF|discuter reflechir code|Parmi les meilleurs en code sur une seule carte de 24 Go.
-qwen4-35b|Qwen 4 35B A3B|Alibaba|unsloth/Qwen4-35B-A3B-GGUF|discuter ecrire reflechir code|Tout récent, polyvalent. Demande un moteur à jour.
 coder-1.5b|Qwen 2.5 Coder 1,5B|Alibaba|Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF|code|Le code sur un PC ancien, comme un T420.
 coder-7b|Qwen 2.5 Coder 7B|Alibaba|bartowski/Qwen2.5-Coder-7B-Instruct-GGUF|code|Spécialiste du code qui tient dans 8 Go.
 coder-14b|Qwen 2.5 Coder 14B|Alibaba|bartowski/Qwen2.5-Coder-14B-Instruct-GGUF|code|Spécialiste du code pour 16 Go.
@@ -69,10 +68,6 @@ def main():
             if v: x["vision"] = {"fichier": v["path"], "octets": v["size"], "sha256": (v.get("lfs") or {}).get("oid", "")}
             R.append(x); print("%-15s %-55s %6.2f Go  %s%s" % (cle, a["path"], a["size"] / 1e9, lic, "  + " + v["path"] if v else ""), flush=True)
         except Exception as e: manque.append("%s : %s (%s)" % (cle, e, depot))
-    if "--voir" in sys.argv:
-        for depot in ("unsloth/Qwen4-35B-A3B-GGUF", "unsloth/Z-Image-Turbo-GGUF", "unsloth/FLUX.2-klein-4B-GGUF", "Comfy-Org/z_image_turbo", "Comfy-Org/flux2-klein-4B", "Comfy-Org/flux2-klein", "koboldcpp/imgmodel", "Comfy-Org/flux2-dev"):
-            try: print("\n## " + depot, *["%s %.2f" % (x["path"], x["size"] / 1e9) for x in lire("/api/models/%s/tree/main?recursive=true" % depot) if x.get("size", 0) > 2e7], sep="\n")
-            except Exception as e: print("##", depot, e)
     print("\nManquent :\n" + "\n".join(manque)); 
     if "--voir" not in sys.argv:
         os.makedirs(os.path.dirname(F), exist_ok=True); json.dump(R, open(F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

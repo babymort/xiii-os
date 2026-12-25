@@ -729,6 +729,9 @@ class Majordome:
         p = plat(texte); f = None if re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
+        from . import moteurs
+        x = moteurs.au_besoin(self.d, texte)                          # un spécialiste est branché pour ce métier
+        if x is not None: self.note("discuter", sujet=""); return x
         x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
         if x is not None: self.note("discuter", sujet=""); return x
         H = self.fil(); nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
@@ -773,7 +776,8 @@ class Majordome:
 
     def court(self):
         """Le plus petit modèle : il recopie les exemples et rate les moments délicats."""
-        return self.d.palier() in ("essai", "mini")
+        from . import gustave as G
+        return (G.PAR_CLE.get(self.d.palier()) or G.PALIERS[1])[4] < 1.5
 
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""

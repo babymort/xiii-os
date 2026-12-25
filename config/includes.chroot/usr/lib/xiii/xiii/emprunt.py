@@ -151,7 +151,9 @@ def relever(tout_de_suite=False):
 
 def liste():
     d = _json(_fe(), {}); return d.get("L", []) if time.time() - d.get("t", 0) < FRAIS else []
-def rang(cle): return next((i for i, p in enumerate(G.PALIERS) if p[0] == cle), 0)
+def rang(cle):
+    """Sa place parmi les paliers ; un modèle du catalogue prend celle du palier de même poids."""
+    p = G.PAR_CLE.get(cle); return next((i for i, q in enumerate(G.PALIERS) if q[0] == cle), max(0, sum(p[4] >= q[4] * .9 for q in G.PALIERS) - 1) if p else 0)
 def prendre():
     """Le PC à emprunter en ce moment, ou None. Ne va jamais sur le réseau : il lit ce que le service a relevé."""
     if G.reglage().get("emprunter", True) is False: return None
@@ -168,6 +170,9 @@ def ecarter(o, duree=120): _ecartes[o["id"]] = time.time() + duree
 
 def envoyer(o, corps, arret=None):
     """(connexion, réponse) du modèle emprunté, à lire ligne par ligne. Lève Perdu."""
+    if o["par"] == "ici":                                            # pas un autre PC : le spécialiste de « mon GUSTAVE », sur celui-ci
+        from . import moteurs
+        return moteurs.envoyer(o, corps, arret)
     for i in range(3):
         try: return _envoyer(o, corps, arret)
         except Occupe:                                               # il finit peut-être d'abandonner notre demande précédente

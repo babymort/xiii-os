@@ -88,7 +88,7 @@ def convient(x):
     if service: return 1, "Une partie demande un service en ligne ou une clé que GUSTAVE n'a pas. Le reste de la méthode servira."
     if x["programmes"] or ordres > 2: return 1, "La méthode servira. Les programmes qui l'accompagnent ne seront ni gardés ni lancés."
     if x.get("autres"): return 1, "La méthode servira. %s qu'elle livre ne %s pas gardé%s : GUSTAVE ne prend que les textes." % (("Un fichier", "sera", "") if x["autres"] == 1 else ("%d fichiers" % x["autres"], "seront", "s"))
-    if len(t) > 16000 and (G.lire_etat().get("actif") or G.palier()[0]) in ("essai", "mini"): return 1, "Elle est longue pour le modèle Rapide : il n'en lira que les parties utiles à ta question."
+    if len(t) > 16000 and G.PAR_CLE.get(G.lire_etat().get("actif"), G.palier())[4] < 1.5: return 1, "Elle est longue pour le modèle Rapide : il n'en lira que les parties utiles à ta question."
     return 2, "C'est une méthode écrite : GUSTAVE peut la suivre en entier."
 
 def _cle(depot, dossier): return hashlib.sha256((depot + ":" + dossier).encode()).hexdigest()[:10]

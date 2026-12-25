@@ -194,6 +194,7 @@ def reserve(args):
 
 class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
+    metier = ""                                                       # le spécialiste qui vient de répondre (moteurs.py)
     comp = comp_avant = retour = None; retours_dits = frozenset()    # la compétence dont vient de servir la réponse, et la correction proposée (GA3)
     prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
@@ -206,23 +207,24 @@ class Dialogue:
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = self.danger = False; self.renfort = ""; self.renfort_non = 0
 
     # --- quel modèle réfléchit : le nôtre, celui d'un autre PC de la maison, ou une IA en ligne
-    def cerveau(self): return (self.prete, PRETE, "") if self.prete else self.moteur()
+    def cerveau(self):
+        o = self.prete; return self.moteur() if not o else (o["url"], o["nom_modele"], o["cle_api"]) if o["par"] == "ligne" else (o, PRETE, "")
     def local(self): return self.cerveau()[1] in ("gustave", PRETE)
     def ctx(self):
         from . import gustave as G
         return self.prete["ctx"] if self.prete else G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
     def palier(self):
         from . import gustave as G
-        return G.PALIERS[min(self.prete["rang"], len(G.PALIERS) - 1)][0] if self.prete else G.lire_etat().get("actif") or G.palier()[0]
+        return self.prete.get("cle") or G.PALIERS[min(self.prete.get("rang", 9), len(G.PALIERS) - 1)][0] if self.prete else G.lire_etat().get("actif") or G.palier()[0]
     def petit(self):
         """Un petit modèle local ou emprunté : il lui faut les guides."""
-        from .majordome import PETITS
-        return self.local() and self.palier() in PETITS
+        from . import gustave as G
+        return self.local() and G.petit(self.palier())
 
     def emprunter(self):
         """Au début d'une demande : un PC plus capable est-il libre ?"""
-        from . import emprunt
-        self.prete = emprunt.prendre() if self.moteur()[1] == "gustave" else None; nom = self.prete["nom"] if self.prete else ""
+        from . import emprunt, moteurs
+        self.prete = (getattr(self.ecran, "USAGE", "") == "code" and moteurs.prendre("code") or emprunt.prendre()) if self.moteur()[1] == "gustave" else None; nom = self.prete["nom"] if self.prete else ""
         if nom and nom != self.prete_dit: self.ecran.outil("Réfléchit avec %s%s" % (nom, " (%s)" % self.prete["modele"] if self.prete.get("modele") else ""))
         self.prete_dit = nom
 
@@ -259,8 +261,12 @@ class Dialogue:
             try: K.corriger(*retour[:2]); return self.finir("C'est retenu pour « %s ». Tu peux l'effacer dans la page « Compétences »." % retour[2])
             except (ValueError, OSError) as e: return self.finir("Ça n'a pas marché : %s." % e)
         from . import renfort
+        from . import moteurs
+        r = moteurs.jointes(self, texte)                             # une photo jointe et une question dessus
+        if r is not None: return self.finir(r)
         guide = next((g for g in self.guides if g.convient()), None)
         r = renfort.explicite(self, texte)                           # « demande à Claude… »
+        if r is None and not guide: r = moteurs.au_besoin(self, texte, contexte)        # le spécialiste choisi pour ce métier dans « mon GUSTAVE »
         if r is None and not guide and not CE_PC.search(texte): r = renfort.au_besoin(self, texte)        # avec un guide, il ne le fait qu'une fois sûr que ce n'est pas une action
         if r is not None: return self.finir(r)
         if self.moteur()[1] == "gustave": self.emprunter(); guide = next((g for g in self.guides if g.convient()), None)

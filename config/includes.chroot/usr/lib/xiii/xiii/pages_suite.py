@@ -141,6 +141,13 @@ class PagesSuite:
             S.en_fond(lambda: G.demander("Dis bonjour en une phrase courte."), lambda x: self.toast(("GUSTAVE : " + x.strip()[:80]) if isinstance(x, str) else "GUSTAVE ne répond pas encore : %s" % x))
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
+        from . import moteurs as MOT, page_locale as PL
+        spe = [MOT.METIERS[k][0].lower() for k in MOT.melange() if k in MOT.METIERS and MOT.choisi(k)]
+        def ouvrir_melange():
+            p = PL.port_ouvert()
+            if p: PL.fenetre(p, "#melange")
+            else: self.toast("GUSTAVE n'est pas encore démarré")
+        c.append(reglage("layers", "Mon GUSTAVE", "Un modèle par métier : code, réflexion, écriture, images… et le tout s'emporte sur un autre PC." + (" En place : %s." % ", ".join(spe) if spe else ""), clic=ouvrir_melange))
         c.append(reglage("book-open", "Compétences", "Ce que GUSTAVE sait faire, et les vôtres à ajouter", clic=lambda: self.aller("gustavesait")))
         c.append(reglage("zap", "Grandes IA", "Claude, Gemini et ChatGPT en renfort pour les questions difficiles, avec votre compte", clic=lambda: self.aller("gustaveia")))
         c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))

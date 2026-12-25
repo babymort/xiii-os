@@ -32,9 +32,10 @@ class Porte(D.Porte):
 
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
-        if u.path in ("/api/rapide", "/api/grandes", "/api/voisins"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
+        if u.path in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
             if not self.entree() or not self.lie(): return
             from . import regard, renfort
+            if u.path == "/api/melange": from . import moteurs; return self.rendre(200, moteurs.panneau())
             if u.path == "/api/voisins": return self.rendre(200, emprunt.panneau("frais" in u.query))
             return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
         if u.path != "/entrer": return super().do_GET()
@@ -43,13 +44,14 @@ class Porte(D.Porte):
         self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/rapide" if "&rapide" in "&" + u.query else "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
 
     def do_POST(self):
-        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins"): return super().do_POST()
+        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange"): return super().do_POST()
         if not self.entree(True) or not self.lie(): return
         try:
-            n = int(self.headers.get("Content-Length", "")); assert 0 < n <= D.TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
+            n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
         from . import accords as A, cerveau as C, regard as V, renfort
         try:
+            if self.path == "/api/melange": from . import moteurs; return self.rendre(200, moteurs.ordonner(c))
             if self.path == "/api/voisins": return self.rendre(200, emprunt.ordonner(c))
             if self.path == "/api/grandes":
                 f, k = str(c.get("faire")), str(c.get("ia") or c.get("quoi") or ""); renfort.ordonner(f, k, c.get("valeur"))

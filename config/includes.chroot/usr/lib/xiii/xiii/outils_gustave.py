@@ -412,6 +412,9 @@ def o_lire_page(adresse, question="", maxi=6000):
 
 DIRE = [lambda t: None]                    # où un outil long écrit son avancement (posé par le dialogue en cours)
 
+def o_regarder_image(fichier, question="Décris cette image."):
+    from . import moteurs
+    return moteurs.o_regarder(fichier, question)
 def o_competence(nom, fichier=""):
     from . import competences as K
     return K.o_competence(nom, fichier)
@@ -451,6 +454,7 @@ OUTILS = [
     ("ouvrir", "Ouvre à l'écran une appli par son nom, un fichier, un dossier ou une adresse web. À utiliser pour « ouvre / lance / affiche ».", P_("cible", cible="string"), False, o_ouvrir),
     ("creer_image", "Dessine une NOUVELLE image à partir d'une description. À utiliser pour « crée / dessine / génère une image, un logo, une photo ».",
      P_("description", description={"type": "string", "description": "en anglais, détaillée"}, format=CHOIX("carre", "paysage", "portrait")), False, o_creer_image),
+    ("regarder_image", "Regarde une image du PC et répond à une question dessus : contenu, texte écrit, couleurs, cadrage.", P_("fichier", fichier="string", question="string"), False, o_regarder_image),
     ("capture_ecran", "Photographie ce qui est affiché à l'écran. Ne crée pas d'image.", P_(), False, o_capture),
     ("consulter", "Lit, sans rien ouvrir, les tâches, l'agenda, les messages reçus, les tâches programmées ou la liste des applis.", P_("quoi", quoi=CHOIX("taches", "agenda", "boite", "programmes", "applis")), False, o_consulter),
     ("chercher_web", "Cherche sur Internet, lit les meilleures pages et rend des extraits numérotés avec leurs adresses. Pour l'actualité, les prix, les versions, les dates, un fait dont tu n'es pas sûr. N'y mets rien de personnel.", P_("question", question="string"), False, o_chercher_web),
@@ -516,7 +520,7 @@ def resume(nom, args):
             "renommer_en_lot": apercu_renommage(a) if nom == "renommer_en_lot" else "",
             "lister_dossier": "Regarder dans %s" % _ou(a.get("dossier")), "lire_fichier": "Lire %s" % _ou(a.get("fichier")),
             "chercher_fichiers": "Chercher « %s »%s" % (a.get("motif"), " dans " + _ou(a["dossier"]) if a.get("dossier") else ""), "ouvrir": "Ouvrir %s" % _ou(a.get("cible")),
-            "creer_image": "Créer une image : %s" % a.get("description"), "capture_ecran": "Capturer l'écran",
+            "creer_image": "Créer une image : %s" % a.get("description"), "regarder_image": "Regarder %s" % _ou(a.get("fichier")), "capture_ecran": "Capturer l'écran",
             "consulter": "Regarder %s" % {"taches": "les tâches", "agenda": "l'agenda", "boite": "la Boîte XIII", "programmes": "les tâches programmées"}.get(a.get("quoi"), "les applis"),
             "ajouter_tache": "Ajouter la tâche « %s »%s" % (a.get("titre"), " pour " + _moment(a["echeance"]) if a.get("echeance") else ""),
             "ajouter_evenement": "Ajouter « %s » à l'agenda, %s" % (a.get("titre"), _moment(a.get("debut"))),
