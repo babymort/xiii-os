@@ -82,7 +82,7 @@ dire(any("Réfléchit avec" in x for x in E.fait) and r[-1]["cle"] and r[-1]["mo
 E.fait.clear(); f = os.path.join(M, "Documents", "note.txt"); os.makedirs(os.path.dirname(f)); open(f, "w", encoding="utf-8").write("Le tournage est à Lyon."); la("plan", [{"outil": "lire_fichier", "args": {"fichier": f}}, "C'est à Lyon."])
 d.demander("lis %s et dis-moi où est le tournage" % f); r = la("recu"); dire(E.dit[-1] == "C'est à Lyon." and "Lyon" in r[-1]["messages"][-1]["content"] and r[-1]["messages"][-1]["role"] == "tool" and not any("Réfléchit" in x for x in E.fait), "l'outil s'exécute ici, sur nos fichiers ; seul son résultat part")
 dire("tournage" not in la("journal") and "contre-jour" not in la("journal"), "rien de la conversation n'est gardé là-bas")
-la("etat", {"actif": "leger"}); EM.relever(); d = C.Dialogue(E); recu.clear(); d.demander("raconte-moi une histoire courte de marin"); r = la("recu"); print(end="" if r and not recu else "  %s\n" % (E.fait[-3:],)); dire(d.petit() and r and not recu, "modèle prêté petit : les guides restent en place et réfléchissent là-bas"); la("etat", {"actif": "standard"}); EM.relever()
+la("etat", {"actif": "leger"}); EM.relever(); d = C.Dialogue(E); recu.clear(); d.demander("raconte-moi une histoire courte de marin"); r = la("recu"); print(end="" if r and not recu else "  %s\n" % ((E.fait[-3:], E.dit[-1:], d.petit(), len(r), len(recu), d.prete, EM.liste(), EM._ecartes, time.time(), G.lire_etat()),)); dire(d.petit() and r and not recu, "modèle prêté petit : les guides restent en place et réfléchissent là-bas"); la("etat", {"actif": "standard"}); EM.relever()
 
 # --- ce qui n'est pas permis
 x = EM.voisins()[0]
