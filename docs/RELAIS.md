@@ -16,6 +16,13 @@ Vérifié : `tests/backup.py`, `tests/clarte.py`, `tests/glace.py` et les 92 pag
 Pas essayé : une vraie carte mémoire, Glace sous labwc sur un vrai PC, l'écran de connexion en Glace, ZZ.
 Ensuite : le grand audit, Z2 à Z7.
 
+## 25/12/2026 à 20 h, Claude (conversation GUSTAVE)
+
+Fait : les problèmes à énoncé et le calendrier (`probleme.py`), une réponse partie en anglais est reprise, le plus petit modèle ne réfléchit plus. Application Windows 0.31 signée, sur la branche beta de suite-xiii.
+Vérifié : l'épreuve avec de vrais modèles (mini, léger, 9B) et les essais Windows, Mac et Linux de l'application.
+Pas essayé : comme dans la note de 18 h 15.
+Ensuite : AG9, puis les idées GL que Matthieu choisira, puis I3 et GU6.
+
 ## 25/12/2026 à 18 h 15, Claude
 
 Fait : la Méthode (463 règles), les niveaux de réflexion, ALPHA GUSTAVE, les projets, la consigne générale. Détail dans `docs/PASSATION.md`, sections « La Méthode, la réflexion et ALPHA » et « Projets ».

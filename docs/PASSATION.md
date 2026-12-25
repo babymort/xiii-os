@@ -251,6 +251,10 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Contrôles sans modèle : `polir` (formules creuses), `comptes_faux` (calculs refaits), `code_faux`, `fautes`. `Dialogue.soigner()` les applique ; au niveau Fort, il rend une fois les fautes au modèle.
 - `effort.py` : un niveau vaut des secondes de réflexion, converties en mots-machine selon la vitesse mesurée (`vitesses` dans l'état). `appel(..., niveau=)` active la réflexion du modèle et son budget (`reasoning_budget_tokens`). Pour agir avec des outils, seuls Fort et Maximum réfléchissent. Un appel de classement ne réfléchit jamais.
 - `probleme.py` : un énoncé chiffré (« 3 jours à 45 € plus 0,20 € du km… ») ne passe plus par le calcul du majordome ni par l'agenda, qui le prenaient de travers. Le modèle écrit les calculs, le programme les fait, deux essais doivent tomber d'accord.
+  - `oublies()` voit une donnée de l'énoncé ou une étape restée sans usage : l'essai suivant le sait, et à deux oublis le compte est refusé. `arrondir()` : « jours entiers » en dessous, « cartes à acheter » au-dessus. `calendrier()` compte les jours sans modèle.
+  - Le modèle « mini » ne réfléchit jamais (`effort.SANS`) : mesuré trois fois, il trouve moins de bonnes réponses en réfléchissant.
+  - Mesures du 25/12 avec de vrais modèles, sur huit problèmes jamais vus : léger 7, mini 3. Les neuf autres questions ont servi à régler le code, leur note (léger 7 à 9, mini 4 à 7) est flatteuse. Avant `probleme.py`, sur les six premières : 1 et 1.
+  - Ces huit questions sont dans `NEUVES` (`tests/alpha.py`). Si l'une sert un jour à corriger le code, la remplacer.
 - `alpha.py` : `equipe`, `mener` (plan, parts, assemblage, relecture par un autre, corrections). Le chef est le métier « chef » de `moteurs.py` ; sans choix, le plus fort présent selon `RANG`. Sans modèle assez fort, ALPHA se tait et GUSTAVE répond comme avant.
 - Modèles en plusieurs fichiers : `suite` dans la fiche, `gustave.parties()`. Le premier fichier se pose en dernier : tant qu'il manque, le modèle n'est pas là.
 - Consigne générale : `methode.consigne()`, réglage « consigne ». Elle n'est pas envoyée aux grandes IA.
