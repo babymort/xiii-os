@@ -35,16 +35,26 @@ def sonde(f):
     e = subprocess.run([V._ffmpeg(), "-i", f, "-map", "0:v", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "16x16", "-"], capture_output=True); t = e.stderr.decode(errors="replace"); import re
     m = re.search(r"Video: (\w+).*? (\d{2,5})x(\d{2,5})", t); b = e.stdout; return {"codec": m.group(1), "l": int(m.group(2)), "h": int(m.group(3)), "n": len(b) // 256, "son": "Audio:" in t, "lum": [sum(b[i:i + 256]) / 256 for i in (0, max(0, len(b) - 256))]}
 
-if REEL:
-    G.regler(videos=sys.argv[-1]); G.materiel = lambda _m=G.materiel(): dict(_m, vram=99, ram=99); G.vulkan = lambda: False; t = time.time(); im = "wan-5b" in sys.argv
-    if im: Image.new("RGB", (320, 192), (90, 140, 220)).save(H + "/fond.png")
+def vues(f):
+    """Quatre images réparties dans la vidéo, montrées aussi dans le journal."""
+    n = max(4, sonde(f)["n"]); o = H + "/p.jpg"; subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", f, "-vf", "select='not(mod(n,%d))',scale=320:-2,tile=4x1" % (n // 4), "-frames:v", "1", o]); print("VIGNETTE %s" % open(o, "rb").read().hex(), flush=True)
+    i = Image.open(o).convert("L"); return [i.crop((k * 320, 0, k * 320 + 320, i.height)) for k in range(4)]
+def ecart(a, b): a, b = (x.convert("L").resize((40, 24)).tobytes() for x in (a, b)); return round(sum(abs(x - y) for x, y in zip(a, b)) / 960, 1)
+def suivi(v): return max(ecart(v[i], v[i + 1]) for i in range(3))         # une vraie vidéo : 3 à 5 ; une bouillie : 40 à 78
+
+if REEL:                                                             # --reel modèle [largeurxhauteur] [images]
+    A_ = sys.argv[sys.argv.index("--reel") + 1:] + ["", ""]; k = A_[0]; T_ = tuple(int(x) for x in (A_[1] or "320x192").split("x")); N = int(A_[2] or 17)
+    G.regler(videos=k); G.materiel = lambda _m=G.materiel(): dict(_m, vram=99, ram=99); G.vulkan = lambda: False; t = time.time(); _c = V.commande; V.commande = lambda e, k: [x for x in _c(e, k) if x != "--quiet"]
     try:
-        f = V.creer("a red sailing boat on a calm blue sea, the camera slowly moves forward", taille=(320, 192), images=17, modele=sys.argv[-1], dire=lambda t: None); s = sonde(f); print("DUREE %.0f s avec le téléchargement, %s s de calcul" % (time.time() - t, G.lire_etat().get("video_s")), s, flush=True)
-        o = H + "/p.jpg"; subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", f, "-vf", "select='not(mod(n,5))',tile=4x1", "-frames:v", "1", o]); print("VIGNETTE %s" % open(o, "rb").read().hex()); dire(s["n"] >= 13 and s["l"] == 320, "une vraie vidéo, de %d images" % s["n"], s)
-        if im:
-            d = H + "/bateau.png"; subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", f, "-frames:v", "1", d]); IM.noter(d, "a red sailing boat on a calm blue sea"); g = V.creer(IM.dessine(d), source=d, demande="the boat turns to the left", taille=(320, 192), images=17, modele="wan-5b"); subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", g, "-vf", "select='not(mod(n,5))',tile=4x1", "-frames:v", "1", o]); print("VIGNETTE2 %s" % open(o, "rb").read().hex())
-            a, b = (Image.open(x).convert("L").resize((32, 19)) for x in (d, d)); subprocess.run([V._ffmpeg(), "-v", "error", "-y", "-i", g, "-frames:v", "1", H + "/un.png"]); b = Image.open(H + "/un.png").convert("L").resize((32, 19)); e = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / 608; dire(e < 25, "le mouvement part bien du dessin", e)
-    except Exception as e: dire(False, "essai réel", e); print(open(IM.journal(), errors="replace").read()[-3000:] if os.path.exists(IM.journal()) else "")
+        f = V.creer("a red sailing boat on a calm blue sea, the camera slowly moves forward", taille=T_, images=N, modele=k, dire=lambda t: None); s = sonde(f); print("DUREE %.0f s avec le téléchargement, %s s de calcul" % (time.time() - t, G.lire_etat().get("video_s")), s, flush=True)
+        v = vues(f); dire(s["n"] >= N - 4 and s["l"] == T_[0], "une vidéo de %d images" % s["n"], s); dire(suivi(v) < 20, "les images se suivent (écart %s)" % suivi(v), suivi(v))
+        if V.MODELES[k]["image"]:
+            from PIL import ImageDraw
+            d = H + "/bateau.png"; i = Image.new("RGB", T_, (150, 195, 235)); p = ImageDraw.Draw(i); l, h = T_; p.rectangle((0, h * .6, l, h), fill=(35, 85, 150)); p.ellipse((l * .75, h * .1, l * .85, h * .1 + l * .1), fill=(255, 235, 150)); p.polygon([(l * .5, h * .15), (l * .5, h * .55), (l * .68, h * .55)], fill=(205, 40, 35)); p.polygon([(l * .36, h * .58), (l * .7, h * .58), (l * .63, h * .7), (l * .42, h * .7)], fill=(110, 60, 35)); i.save(d); IM.noter(d, "a red sailing boat on a calm blue sea")
+            t = time.time(); v = vues(V.creer(IM.dessine(d), source=d, demande="the boat slowly sails to the left", taille=T_, images=N, modele=k)); print("DUREE %.0f s pour animer" % (time.time() - t), flush=True)
+            dire(ecart(v[0], i) < 20, "le mouvement part bien du dessin (écart %s)" % ecart(v[0], i), ecart(v[0], i)); dire(suivi(v) < 20 and ecart(v[3], i) < 40, "le dessin reste reconnaissable (écart %s à la fin)" % ecart(v[3], i), (suivi(v), ecart(v[3], i)))
+    except Exception as e: dire(False, "essai réel", e)
+    print("\n".join(l[-1][:220] for l in (x.rstrip().split("\r") for x in open(IM.journal(), errors="replace")) if any(m in l[-1] for m in ("sampling", "s/it", "generat", "decod", "Wan", "shift", "WARN", "ERROR", "rror")))[-4500:] if os.path.exists(IM.journal()) else "")
     sys.exit(bool(rates))
 
 G.notifier = lambda *a, **k: None; G.pret = lambda *a: True; G.ecrire_etat(actif="mini", ctx=6144); M = {"ram": 31, "avx2": True, "vram": 12 if AUTRE else 0, "gpu": "", "coeurs": 8}; G.materiel = lambda: M; G.vulkan = lambda: False
