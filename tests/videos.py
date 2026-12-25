@@ -15,7 +15,7 @@ if "--faux-moteur" in sys.argv:
             if len(L) < 2: L[0].save(b, "PNG"); return self.rendre({"images": [base64.b64encode(b.getvalue()).decode()]})
             L[0].save(b, "WEBP", save_all=True, append_images=L[1:], duration=[round((i + 1) * 1000 / c["fps"]) - round(i * 1000 / c["fps"]) for i in range(len(L))], quality=80); self.rendre({"images": [base64.b64encode(b.getvalue()).decode()], "animated": True, "extra_data": base64.b64encode(open(os.environ["SON"], "rb").read()).decode() if os.path.exists(os.environ["SON"]) else ""})
     http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[-1])), F).serve_forever()
-P = [a for a in sys.argv[1:] if a and not a.startswith("--")]; AUTRE = "--autre" in sys.argv; REEL = "--reel" in sys.argv; sys.stdout.reconfigure(encoding="utf-8")
+AUTRE = "--autre" in sys.argv; REEL = "--reel" in sys.argv; P = [] if REEL else [a for a in sys.argv[1:] if a and not a.startswith("--")]; sys.stdout.reconfigure(encoding="utf-8")
 H = tempfile.mkdtemp(prefix="videos-"); os.environ.update(HOME=H, USERPROFILE=H, TRACE=H + "/trace", SON=H + "/son.avi"); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DOCUMENTS_DIR", "XDG_PICTURES_DIR", "XDG_VIDEOS_DIR")]
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); L = os.path.join(R, "config/includes.chroot/usr/lib/xiii"); sys.path[:0] = P or [L if os.path.isdir(L) else "/usr/lib/xiii"]; sys.dont_write_bytecode = True
 if os.name == "nt": import gustave_windows; gustave_windows.brancher(H)

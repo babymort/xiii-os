@@ -124,7 +124,11 @@ def regarder(depot):
     """La fiche d'un dépôt : le fichier 4 bits, sa taille, son empreinte, et s'il voit les images."""
     if not MO.DEPOT.fullmatch(str(depot)): raise Pas("Ce n'est pas l'adresse d'un modèle Hugging Face.")
     d = _hf("/api/models/" + depot); A = [a for a in _hf("/api/models/%s/tree/main?recursive=true" % depot) if a.get("path", "").lower().endswith(".gguf")]
-    B = [a for a in A if not re.search(r"mmproj|imatrix|-of-\d|mtp|draft|dflash", a["path"], re.I)]; f = next((a for q in QUANT for a in B if re.search(r"(?:^|[-._/])%s\.gguf$" % q, a["path"], re.I)), None)
+    seul = re.sub(r"[-_.]?gguf$", "", depot.split("/")[1], flags=re.I).lower(); total = (d.get("gguf") or {}).get("total") or 0
+    def entier(a):
+        """Le modèle lui-même, pas un fichier annexe : il porte le nom du dépôt, et pèse ce que pèse un modèle de cette taille."""
+        n = os.path.basename(a["path"]).lower(); avant = n.partition(seul)[0] if seul in n else ""; return not (avant and not avant.endswith("_")) and (not total or a.get("size", 0) > total * .3)
+    B = [a for a in A if not re.search(r"mmproj|imatrix|-of-\d|mtp|draft|dflash|dspark", a["path"], re.I) and entier(a)]; f = next((a for q in QUANT for a in B if re.search(r"(?:^|[-._/])%s\.gguf$" % q, a["path"], re.I)), None)
     if not f: raise Pas("Je ne trouve pas de fichier que GUSTAVE sache prendre dans ce dépôt (un seul fichier GGUF, en 4 bits).")
     v = next((a for q in (r"[-_.]f16", r"q8", r"bf16", "") for a in A if re.search("mmproj", a["path"], re.I) and re.search(q, a["path"], re.I)), None); n = depot.split("/")[1]; bout = lambda a: {"fichier": a["path"], "octets": a.get("size", 0), "sha256": (a.get("lfs") or {}).get("oid", "")}
     x = dict(bout(f), cle="hf-" + re.sub(r"[^a-z0-9.]+", "-", n.lower().removesuffix("-gguf"))[:44].strip("-") + "-" + hashlib.sha256(depot.encode()).hexdigest()[:4], nom=re.sub(r"[-_]?gguf$", "", n, flags=re.I).replace("-", " ").replace("_", " ")[:50], auteur=depot.split("/")[0], depot=depot,

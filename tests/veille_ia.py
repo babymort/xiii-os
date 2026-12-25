@@ -25,17 +25,18 @@ r = {q: V.nom(q) for q in Q}; dire(all((r[q] and (*r[q][:3], set(r[q][3]))) == Q
 # --- faux Hugging Face
 j = lambda n: time.strftime("%Y-%m-%dT00:00:00", time.gmtime(time.time() - n * 86400)); d = lambda i, lic="apache-2.0", dl=90000, age=9, **k: dict({"id": i, "tags": ["gguf", "license:" + lic], "downloads": dl, "createdAt": j(age), "pipeline_tag": "text-generation"}, **k); TAILLES = {"unsloth/Qwen9-4B-GGUF": 2.9e9, "unsloth/Qwen9-VL-4B-GGUF": 2.9e9}
 NEUFS = [d("unsloth/Qwen9-4B-GGUF"), d("unsloth/Qwen8-4B-GGUF"), d("unsloth/Qwen3.1-4B-GGUF"), d("unsloth/Qwen9-Coder-4B-GGUF"), d("unsloth/Qwen9-70B-GGUF"), d("unsloth/Qwen9-4B-uncensored-GGUF"), d("unsloth/Qwen10-4B-GGUF", "other")]
-MODE = [d("unsloth/Etoile-2-12B-GGUF"), d("inconnu/Qwen-Super-GGUF"), d("unsloth/Vieux-1-8B-GGUF", age=300), d("unsloth/Gemma-Embed-4B-GGUF"), d("unsloth/Discret-1-8B-GGUF", dl=90), d("unsloth/Enorme-1-400B-GGUF"), d("unsloth/Codeur-1-7B-Coder-GGUF"), d("unsloth/Trois-1-7B-GGUF")]; demandes = []; panne = [False]
+MODE = [d("unsloth/Geant-V4-Flash-GGUF"), d("unsloth/Annexe-3-GGUF"), d("unsloth/Etoile-2-12B-GGUF"), d("inconnu/Qwen-Super-GGUF"), d("unsloth/Vieux-1-8B-GGUF", age=300), d("unsloth/Gemma-Embed-4B-GGUF"), d("unsloth/Discret-1-8B-GGUF", dl=90), d("unsloth/Enorme-1-400B-GGUF"), d("unsloth/Codeur-1-7B-Coder-GGUF"), d("unsloth/Trois-1-7B-GGUF")]; demandes = []; panne = [False]
 def hf(chemin):
     demandes.append(chemin)
     if panne[0]: raise M.Pas("Je n'arrive pas à joindre Hugging Face.")
     if "trendingScore" in chemin: return MODE
     if "?" in chemin and "/tree/" not in chemin: return NEUFS if "author=unsloth" in chemin and "search=qwen" in chemin else []
     i = chemin.removeprefix("/api/models/").split("/tree/")[0]
+    if "Annexe" in i: return [{"path": "aide-%s-Q8_0.gguf" % i.split("/")[1].removesuffix("-GGUF"), "size": int(8e9), "lfs": {"oid": "ab" * 32}}] if "/tree/" in chemin else {"id": i, "sha": "f" * 40, "tags": ["license:mit"]}
     if "/tree/" in chemin: n = i.split("/")[1].removesuffix("-GGUF"); return [{"path": n + "-Q4_K_M.gguf", "size": int(TAILLES.get(i, 4.5e9)), "lfs": {"oid": "ab" * 32}}]
-    return {"id": i, "sha": "f" * 40, "tags": ["gguf", "license:apache-2.0"]}
+    return {"id": i, "sha": "f" * 40, "tags": ["gguf", "license:apache-2.0"], **({"gguf": {"total": 748e9}} if "Geant" in i else {})}
 M._hf = hf; T = {}; TR._lire = lambda u, maxi=0: T[u] if u in T else (_ for _ in ()).throw(OSError("404"))
-L = V.regarder(); t = {x["titre"]: x for x in L}; dire(list(t) == ["Qwen9 4B", "Etoile 2 12B", "Codeur 1 7B Coder"], "la version suivante de ce qui sert ici, puis deux nouveautés suivies ; ni licence fermée, ni inconnu, ni trop gros", list(t))
+L = V.regarder(); t = {x["titre"]: x for x in L}; dire(list(t) == ["Qwen9 4B", "Etoile 2 12B", "Codeur 1 7B Coder"], "la version suivante de ce qui sert ici, puis deux nouveautés suivies ; ni licence fermée, ni inconnu, ni trop gros, ni petit fichier annexe d'un géant", list(t))
 dire("plus récente" in L[0]["dit"] and L[0]["metier"] == "discuter" and "compare" in L[1]["dit"] and L[2]["metier"] == "code", "chacune dit pourquoi, sans promettre", L); dire(all(x.startswith("/api/models") for x in demandes) and "Matthieu" not in str(demandes) and len(demandes) < 25, "peu de demandes, seulement des noms de modèles", len(demandes))
 dire(G.palier()[0] == "leger" and not M.etat().get("a_prendre") and not G.PAR_CLE.perso(), "rien n'est ajouté, rien n'est téléchargé")
 r = V.ordonner({"quoi": "comparer", "id": L[0]["id"]}); dire(r["metier"] == "discuter" and r["id"] in G.PAR_CLE and not M.present(r["id"]), "« Comparer » ouvre le banc d'essai, le téléchargement se demande là", r); r = V.ordonner({"quoi": "taire", "id": L[1]["id"]}); dire(len(r["liste"]) == 2 and len(V.regarder()) < 3 and "Etoile" not in str(V.liste()), "« Ne plus en parler » est respecté la fois d'après", V.liste())
