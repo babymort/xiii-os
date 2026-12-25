@@ -844,6 +844,8 @@ class Majordome:
     PRETEND = re.compile(r"\b(?:c'est (?:fait|note|envoye|enregistre|supprime|cree|programme|ajoute|regle)|j'ai (?:bien |deja )?(?:cree|supprime|deplace|copie|ajoute|renomme|envoye|enregistre|modifie|note|programme|ouvert|lance|duplique|range)|je (?:vais|viens de) (?:le |la |les |te )?(?:creer|supprimer|deplacer|copier|ajouter|renommer|envoyer|ouvrir|lancer|dupliquer|prevenir|rappeler|tenir)|je (?:te |t'|le |la |les )(?:reveiller|rappeler|previendr|tiendr|enverr|supprimer|creer|deplacer|copier|ouvrir|preparer)ai|on va (?:juste )?(?:revenir|remettre|le faire)|voici (?:l'image|«|la photo|le fichier|ton dossier))")
     def honnete(self, texte, r):
         """Ici, rien n'a été fait : le modèle n'a pas le droit de dire le contraire."""
+        m = re.search(r"\bj'ai (?:bien |deja )?envoye (?:un |le |ton |ce )?(sms|texto|mail|message)\b|\bje (?:lui |t')?(?:envoie|enverrai) (?:un |le )?(sms|texto|mail|message)\b", plat(r)[:120])
+        if m and len(r) < 200: return "Je n'ai rien envoyé : je prépare le texte, c'est toi qui l'envoies. Dis-moi en une phrase ce que tu veux lui dire et je te l'écris."
         if not self.PRETEND.search(plat(r)[:160]) or re.search(r"\b(?:ecri|redige|traduis|corrige|reformule|sms|mail|message|texte|phrase|histoire|dialogue)", plat(texte)): return r
         return "D'accord." if not re.search(r"\?\s*$", texte) and not VERBE.match(DEBUT.sub("", plat(texte), 1)) and re.match(r"(?:on|j'|je|il|elle|ils|le|la|les|mon|ma|mes|c')", plat(texte)) else "Je n'ai rien fait : je n'ai pas compris ce que tu veux. Dis-moi l'action et le fichier, par exemple « copie brouillon.txt dans Documents »."
 
