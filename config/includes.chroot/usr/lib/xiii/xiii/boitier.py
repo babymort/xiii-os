@@ -116,11 +116,16 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def finish(self):
         super().finish()
-        try: self.request.shutdown(socket.SHUT_RDWR)
-        except OSError: pass
+        try:                                                         # laisser l'autre lire jusqu'au bout : sous Windows, fermer trop tôt efface ce qu'il n'a pas encore reçu
+            self.request.shutdown(socket.SHUT_WR); self.request.settimeout(1)
+            while self.request.recv(65536): pass
+        except (OSError, ValueError): pass
         self.request.close()                                         # la prise chiffrée a remplacé celle que le serveur referme
 
+    reste = 0
+    def lire(self, n): b = self.rfile.read(n); self.reste -= len(b); return b
     def rendre(self, code, d=None):
+        while self.reste > 0 and self.reste < 4 << 20 and self.lire(min(self.reste, 65536)): pass        # refuser sans avoir lu couperait la liaison avant la réponse
         b = json.dumps(d or {}, ensure_ascii=False).encode(); self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
     def lie(self, genres=("boitier",)):
@@ -137,19 +142,21 @@ class Porte(http.server.BaseHTTPRequestHandler):
         e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret") + (("prete", "ctx") if a["genre"] == "voisin" else ())})
 
     def do_POST(self):
+        try: self.reste = max(0, int(self.headers.get("Content-Length", "")))
+        except ValueError: self.reste = 0
         if self.path == "/ecouter":                                  # le son de la phrase, transcrit ici, jamais gardé (GS3)
             if not self.lie(): return
             try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= E.MAXI * 32000
             except (ValueError, AssertionError): return self.rendre(413, {"erreur": "Son trop long"})
-            try: return self.rendre(200, {"texte": E.transcrire(self.rfile.read(n))})
+            try: return self.rendre(200, {"texte": E.transcrire(self.lire(n))})
             except E.Pas as e: return self.rendre(503, {"erreur": str(e)})
         if self.path == "/modele":                                   # un autre PC emprunte notre modèle : du texte entre, du texte sort
             a = self.lie(("voisin",))
             if not a: return
-            try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= emprunt.TAILLE; c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
+            try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= emprunt.TAILLE; c = json.loads(self.lire(n)); assert isinstance(c, dict)
             except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
             self.request.settimeout(300); return emprunt.preter(self, a["nom"], c)
-        try: n = int(self.headers.get("Content-Length", "")); assert 0 <= n <= 20000; c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
+        try: n = int(self.headers.get("Content-Length", "")); assert 0 <= n <= 20000; c = json.loads(self.lire(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
         if self.path == "/lier":
             r = associer(c)

@@ -120,7 +120,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
         if "event-stream" not in r.headers.get("Content-Type", ""): m = json.load(r)["choices"][0]["message"]; m["content"] = nettoyer(m.get("content")); return m
         texte, appels, infos, fini = "", {}, {}, False
         for ligne in emprunt.lignes(prete, r) if prete else r:
-            if ligne.startswith(b"data:") and b"[DONE]" in ligne[:20]: fini = True; continue
+            if ligne.startswith(b"data:") and b"[DONE]" in ligne[:20]: fini = True; break
             if not ligne.startswith(b"data:"): continue
             d = json.loads(ligne[5:]); infos = d.get("timings") or infos
             if d.get("error"): raise RuntimeError(str(d["error"].get("message", d["error"]))[:300])
