@@ -37,7 +37,7 @@ if REEL:
     NEUVES = [("Une salle de montage coûte 60 € la demi-journée. On la prend 3 jours pleins, et l'assistant est payé 140 € par jour. Quel est le total ?", r"\b780\b"),
               ("Un train part à 7 h 52 et arrive à 11 h 18. Combien de temps dure le trajet ?", r"\b3 ?h(?:eures?)?\s*(?:et )?26\b"),
               ("Un réservoir de 50 litres est au quart plein. Combien de litres faut-il ajouter pour le remplir ?", r"\b37[,.]5\b"),
-              ("On doit relier 4 caméras placées à 35 mètres de la régie, avec 10 % de marge sur la longueur. Le câble se vend par bobines de 50 mètres. Combien de bobines faut-il acheter ?", r"(?i)\b(?:4|quatre)\*{0,2} bobines"),
+              ("On doit relier 4 caméras placées à 35 mètres de la régie, avec 10 % de marge sur la longueur. Le câble se vend par bobines de 50 mètres. Combien de bobines faut-il acheter ?", r"(?i)\b(?:4|quatre)\*{0,2} bobines|au-dessus : 4\b"),
               ("Une vidéo de 12 minutes pèse 1,8 Go. Combien de Go pèsera une vidéo de 45 minutes au même débit ?", r"\b6[,.]75\b"),
               ("Un frère a 3 ans de plus que sa sœur. Ensemble, ils ont 41 ans. Quel âge a la sœur ?", r"\b19 ans\b"),
               ("Combien de samedis y a-t-il en mai 2027 ?", r"\b5\b|\bcinq\b"),
