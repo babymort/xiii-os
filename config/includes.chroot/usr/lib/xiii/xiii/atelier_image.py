@@ -85,7 +85,7 @@ def agrandir(f, fois=0, dire=lambda t: None):
 def changer(f, demande, dire=lambda t: None):
     d = IM.dessine(f)
     if not d: raise ValueError("je ne change que le contenu des images que j'ai dessinées. Sur une photo, je règle la lumière, les couleurs, le cadrage et la taille")
-    return IM.creer(d + ", " + demande, dire=dire, source=f, demande=demande)
+    return IM.creer(demande + ", " + d, dire=dire, source=f, demande=demande)
 
 # --- les outils
 def o_retoucher(fichier, demande):

@@ -22,7 +22,7 @@ DITS = {"rapide": "Une image en une étape. Suit la demande de loin.", "soigne":
 LICENCES = {"rapide": "openrail++", "soigne": "creativeml-openrail-m", "xl": "openrail++", "klein": "apache-2.0", "zimage": "apache-2.0"}
 GRANDES = {"carre": (1024, 1024), "paysage": (1216, 832), "portrait": (832, 1216)}        # ceux-là dessinent mal en petit
 TAILLES = {"carre": (512, 512), "paysage": (768, 512), "portrait": (512, 768)}
-FORCE = .62                                                             # ce qu'on laisse changer en redessinant : assez pour passer à la nuit, pas assez pour perdre la composition
+FORCE = .72                                                             # ce qu'on laisse changer en redessinant : assez pour passer à la nuit, pas assez pour perdre la composition
 REFUS = re.compile(r"\b(nude|naked|nudity|nsfw|porn\w*|topless|erotic\w*|hentai|lingerie|sexual\w*|sexy|undress\w*)\b", re.I)
 
 def choisir():
