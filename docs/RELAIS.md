@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 0 h 30, Claude (conversation GUSTAVE)
+
+Fait : un seul GUSTAVE par le compte Google (conversations et réglages sur tous les PC, téléphone hors de la maison), mesure de la puissance du PC, GUSTAVE apprend de Claude, installateur Windows en .exe, logo de Gustav0. Détail dans `docs/PASSATION.md`, sections ID6, ID5, ID2 et WN1.
+Vérifié : tous les essais de GUSTAVE en local, la page du téléphone dans un vrai navigateur, l'installateur sur un vrai Windows par la CI.
+Pas essayé : le vrai Google, un vrai téléphone, deux vrais PC, un vrai compte Claude dans « apprendre », ZZ.
+Ensuite : ID1 (« Auto » entre GUSTAVE et Claude), puis la voix (GU13).
+
 ## 25/12/2026 à 22 h 45, Claude (conversation GUSTAVE)
 
 Fait : tous les réglages de GUSTAVE dans sa fenêtre, retirés des Paramètres (pages `gustave…` et `iacode` supprimées de `pages_suite.py` et `pages_index.py`). Fenêtre et volet montrent la page web. Changer de modèle ne le rend plus muet. Claude peut tenir une conversation entière, relais complet avec ALPHA. Feuille de route à part : `docs/feuille-de-route-gustave.html`.

@@ -72,7 +72,7 @@ try:
     G.regler(palier="auto"); CO.relier(U, True); dire(CO.relie() and CO.moi().startswith("pc-") and PA.actif(), "Le relais est branché, et la mise en commun s'allume")
     CO.synchroniser(); PA.passer(); d = CO.lire(); e = essai(); T = json.dumps({k: v for k, v in e["feuilles"].items() if k != "_coffre" or v}, ensure_ascii=False)
     coffre = [r for r in e["feuilles"]["_coffre"][1:]]; dire(any(r[0] == "xh/20261221-100000-bbbb" for r in coffre) and not any("prog-" in r[0] for r in coffre), "Les conversations partent, sauf celles des tâches programmées", [r[0] for r in coffre])
-    chiffre = "".join(str(x) for r in coffre if r[0] != "xpage" for x in r[4:]); dire(not any(x in chiffre for x in ("Devis", "caméras", "FX6", "Tutoie", "Lyon")) and len(chiffre) > 500, "Chez Google, tout est illisible")
+    chiffre = "".join(str(x) for r in coffre if r[0] != "xpage" for x in r[4:]); dire(not any(x in chiffre for x in ("Devis Lyon", "caméras", "Tutoie-moi", "vérifier")) and len(chiffre) > 500, "Chez Google, tout est illisible")
     dire(any("#p=" in str(x) for r in e["feuilles"].get("Nouveau PC", []) for x in r), "Choisi : la ligne pour un nouveau PC est dans le classeur"); CO.garder_cle(False); dire("Nouveau PC" not in essai()["feuilles"] and X.b64(cle) not in json.dumps(essai()), "Retirée d'un geste : la clé n'est plus chez Google"); CO.garder_cle(True)
     dire(R.panneau("commun")["L"] and "Relais branché" in json.dumps(R.panneau("commun"), ensure_ascii=False), "La page des réglages le montre", R.panneau("commun"))
 

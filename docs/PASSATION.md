@@ -227,6 +227,26 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `majordome.g_atelier` passe avant le découpage des phrases (« en noir et blanc » contient « et »). Une nouvelle tournure se teste avec la liste NON de `tests/atelier_image.py`.
 - Windows : Pillow se pose au premier usage si l'installateur ne l'a pas mis. `agrandir.py` y prend une version fixe de Real-ESRGAN, contrôlée par son empreinte. Sans carte graphique (T420), agrandissement classique, annoncé comme tel.
 
+### Un seul GUSTAVE par Google (ID6, CG2), 25/12
+- `commun.py` : deux usages d'un même script Google (`gustave-web/google/relais.gs`, collé par la personne dans un classeur à elle, `@OnlyCurrentDoc`). PC et PC : coffre de données chiffrées (`h/ID` conversations, `p/ID` paquet de `partout.py`, `telephones`, `page`). Téléphone et PC : courrier par boîte (`pc-…`, `tel-…`), relevé toutes les 15 s au repos, 2 s pendant une conversation.
+- Chiffrement : `sceau.py`, AES-256-GCM par l'OpenSSL que Python emploie déjà (ctypes), lisible par WebCrypto dans la page. Une clé par usage (`derive`). Le script ne connaît que l'empreinte du jeton. La clé n'est écrite chez Google que si la personne le choisit (onglet « Nouveau PC »).
+- À garder : un téléphone ajouté sur un PC n'est obéi par un autre qu'après « L'accepter ici » devant lui. Chaque demande porte le code d'ouverture, un numéro unique et l'heure ; rejouée, vieille de plus d'un jour ou mal chiffrée, elle est ignorée. Seuls les fichiers de la dernière réponse, d'après le journal, peuvent partir vers le téléphone.
+- Conversations : la marque ignore `claude` et `dossier`. Si l'une prolonge l'autre, la plus longue gagne ; sinon les deux restent. Une conversation en cours n'est jamais touchée. Les tâches programmées (`prog-`) et les conversations sans trace ne partent pas.
+- `telephone.html` est servie par le script, et un PC la remplace dans le coffre : en la changeant, monter `PAGE_VERSION`. Changer `relais.gs` oblige la personne à le recoller et à redéployer : à éviter.
+- `partout.py` porte aussi les réglages de goût (`REGLAGES`, préfixe `s/`). Jamais les droits, les dossiers interdits ni l'accès à distance.
+- `qr.py` : QR code sans dépendance. Essais : `tests/commun.py` (deux PC, un téléphone, `faux_google.js` qui joue le vrai script dans Node), `tests/commun_page.py` (navigateur). Jamais essayé avec le vrai Google.
+
+### Puissance du PC (ID5), 25/12
+- `puissance.py` : une mesure avec le modèle qui tourne (`/completion`), puis vitesse × poids pour prévoir les autres. `poids()` compte la part active des modèles à experts. `ideal()`, `proposition()` (une fois par mesure), `au_besoin()` au premier démarrage. Rien ne change sans accord.
+- `gustave.lent(p)` se sert de la mesure quand elle existe. `tests/puissance.py` a un faux moteur ; `tests/changer.py --reel` compare la prévision à la réalité.
+
+### GUSTAVE apprend de Claude (ID2), 25/12
+- `apprendre.py` : `merite()` décide s'il faut proposer, `preparer()` demande la méthode à l'IA qui a répondu, `nettoyer()` retire noms, adresses et chemins, `garder()` l'écrit comme compétence d'origine « apprise ». Rien n'est gardé sans relecture. Trois « Non merci » de suite et il ne propose plus.
+
+### Installateur .exe et logo (WN1, WN2), 25/12
+- Dans suite-xiii : `gustave/installer/Installeur.cs` (fenêtre C#, compilateur livré dans Windows) contient le même script que le .cmd. `outils/executable.py` le refait seulement si ses sources ont changé (`executables.json`) ; la CI Windows le construit, l'essaie, et le travail « signer » l'envoie.
+- Le logo est le zéro de Gustav0 : `gustave.ico`, `icone.png`, `xiii-gustave.svg`. Sous Windows, `demarrer.icone()` rafraîchit les raccourcis déjà posés.
+
 ### Le même GUSTAVE partout (GA11), 25/12
 - `partout.py` : un registre par PC, chaque élément porte l'heure de son dernier changement, le plus récent gagne. Un retrait est un élément marqué, jamais une absence.
 - Clés du registre : `c/` fichier de compétence, `e/` état (éteinte, allumée, toujours, relue), `r/` corrections, `m/` ligne de mémoire, `g/` modèle d'un métier. Un nouveau genre s'ajoute dans `ici()`, `_bon()` et `_appliquer()`.
