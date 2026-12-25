@@ -196,13 +196,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Équipe (M5) : champs `etiquettes`, `pour`, `rappel`, `projet` de chaque conversation. `veiller()` est appelé chaque minute par la barre et ne fait rien si la fenêtre est ouverte. Les notifications des pages sont coupées, `nouveaux()` et `prevenir()` les remplacent.
 
 ### Chercher une compétence, la contrôler, la corriger (GA3 à GA5), 25/12
-- `trouver.py` : `chercher()` interroge GitHub (sujets `claude-skills` et `agent-skills`, sans compte), garde trois propositions au plus. `mots_cles()` traduit les mots français courants ; seuls ces mots partent. L'API de GitHub limite à 10 recherches par minute et 60 lectures par heure : une recherche en coûte jusqu'à 10.
+- `trouver_competences.py` : `chercher()` interroge GitHub (sujets `claude-skills` et `agent-skills`, sans compte), garde trois propositions au plus. `mots_cles()` traduit les mots français courants ; seuls ces mots partent. L'API de GitHub limite à 10 recherches par minute et 60 lectures par heure : une recherche en coûte jusqu'à 10.
 - `preparer()` télécharge dans `quarantaine/`, ne garde que des textes, relève le numéro de version dans l'archive, et contrôle aussi les textes joints. `installer()` copie ce dossier-là, sans rien retélécharger. `.origine.json`, à côté du `SKILL.md`, garde dépôt, version, licence et alerte.
 - `essayer()` : un `Dialogue` sans aucun outil. C'est l'espace isolé : rien d'exécutable n'est là, et la méthode ne peut rien faire faire.
 - Un texte joint suspect n'est jamais rendu par `contenu()`, même si la compétence a été relue et allumée.
 - Corrections (GA3) : `Dialogue.proposer_retour()` les propose après une remarque sur la façon de répondre (`RETOUR`), une fois par compétence et par conversation. Elles vivent dans `competences.json` (`retours`), pas dans le fichier de la compétence. Jamais pour une fiche « fidèle » (santé, droit, argent).
 - `studio_donnees.py` : les données de Studio XIII (tâches, mémos, tableaux) sorties de `studio.py`, qui les réimporte. Sans ça, « c'est quoi… » et « donne-moi… » plantaient dans l'application Windows. Un module de GUSTAVE ne doit importer aucun module qui ouvre une fenêtre, même dans une fonction.
-- Essais : `tests/trouver.py` (faux GitHub), et `--reel` dans « Épreuve de GUSTAVE » (vrai GitHub, rien d'installé). Pas encore passé par ZZ.
+- Essais : `tests/trouver_competences.py` (faux GitHub), et `--reel` dans « Épreuve de GUSTAVE » (vrai GitHub, rien d'installé). Pas encore passé par ZZ.
+- 25/12 : ce module et le retour en arrière avaient pris les noms `trouver.py` et `retour.py`, déjà utilisés par la recherche par action et par Retour plateau. `trouver.py` est resté écrasé sur beta de 12 h 44 à 14 h ; il est rétabli à l'identique. Avant de créer un module, vérifier que le nom est libre (`git ls-files`).
 
 ### « Mon GUSTAVE » : un modèle par métier (GA6), 25/12
 - `modeles.py` : les données. Catalogue livré (`/usr/share/xiii/modeles/catalogue.json`, refait par `outils/modeles.py` là où Hugging Face est joignable) et modèles ajoutés par la personne (`~/.config/xiii/gustave-modeles.json`). `G.PAR_CLE` contient les deux ; `G.PALIERS` reste la liste des cinq modèles réglés pour GUSTAVE. Utiliser `G.petit(clé)`, jamais `clé in PETITS`.
@@ -212,6 +213,12 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Voir une image : `--mmproj` sur le second moteur seulement. Sur le premier, llama-server ne saurait plus garder les consignes lues.
 - Un mélange (`.gustave`) est un fichier reçu, donc suspect : `modeles.valide()` n'accepte qu'un dépôt Hugging Face, un fichier .gguf et une empreinte ; chaque modèle est contrôlé avant de servir, même copié d'une clé USB. Ni clé, ni adresse de serveur n'en sortent.
 - Essais : `tests/moteurs.py` (faux moteur), `--reel` et `tests/images_modele.py` dans « Épreuve de GUSTAVE ». Le 25/12, sur les machines de GitHub (4 cœurs, sans carte graphique) : klein 415 s par image, zimage 1063 s, les deux justes. Trop long pour chaque envoi : remettre « images klein » dans la liste des parties quand `images.py` change. Pas encore passé par ZZ.
+
+### Banc d'essai et retour en arrière (GA9, GA10), 25/12
+- `arriere.py` : le service compare l'état toutes les vingt secondes et range l'état **d'avant** quand il a changé. Aucun appel à ajouter ailleurs : une nouvelle façon de changer un modèle ou une compétence est suivie d'office. Pour suivre un réglage de plus, l'ajouter à `CLES`. « Comme hier » = le premier point pris après minuit.
+- Les contenus sont rangés une fois, sous leur empreinte (`retours/objets`). Les modèles eux-mêmes ne sont pas copiés : effacés, ils se retéléchargent. Les adresses de serveurs, qui portent des clés, ne sont pas suivies.
+- `banc.py` : deux passages l'un après l'autre, mêmes consignes, sans outil. Le chargement du modèle n'est pas compté. `a_prendre` dans `moteurs.json` : modèles à télécharger pour comparer, sans les choisir. Le métier « Voir » ne se compare pas encore.
+- Essais : `tests/arriere.py`, et la partie banc de `tests/moteurs.py`. Pas encore passé par ZZ.
 
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).

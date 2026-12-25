@@ -59,10 +59,10 @@ def commande(exe, modele, k):
     for o, _u, f in fichiers(k): c += [o, f]
     return c + (["--sdvaeauto", "--sdquant", "1"] if k == "soigne" else ["--sdflashattention"] if k in JOINTS else [])
 
-def creer(description, format="carre", dire=lambda t: None, dossier=None):
+def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None):
     """Dessine l'image et rend son chemin (Images › GUSTAVE)."""
     if REFUS.search(description): raise ValueError("je ne dessine pas d'images de nu ni sexuelles")
-    k = choisir(); exe, modele = preparer(k, dire); _n, _u, _g, etapes, ech = MODELES[k]; T = GRANDES if MODELES[k][2] > 2.5 and G.materiel()["vram"] >= 5 else TAILLES; l, h = T.get(format, T["carre"])
+    k = modele if modele in MODELES else choisir(); exe, modele = preparer(k, dire); _n, _u, _g, etapes, ech = MODELES[k]; T = GRANDES if MODELES[k][2] > 2.5 and G.materiel()["vram"] >= 5 else TAILLES; l, h = T.get(format, T["carre"])
     tmp = os.path.join(DOSSIER, "tmp"); os.makedirs(tmp, exist_ok=True)              # le moteur se déplie ici, pas en mémoire (/tmp)
     journal = os.path.join(DOSSIER, "moteur.log"); t0 = time.time(); dire("Je prépare l'image…")
     pr = subprocess.Popen(commande(exe, modele, k), env=dict(os.environ, TMPDIR=tmp), stdout=open(journal, "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent)

@@ -341,7 +341,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             elif f == "relue": K.relue(i); K.basculer(i, True)
             elif f == "ecrire": i = K.ecrire(str(c.get("nom") or "Compétence")[:80], str(c.get("texte") or ""), str(c.get("description") or "")[:400], str(c.get("declencheurs") or "")[:300], i=i or None)
             elif f in ("chercher", "examiner", "essayer", "installer"):
-                from . import trouver as TR
+                from . import trouver_competences as TR
                 if f == "chercher": return self.rendre(200, {"liste": TR.chercher(str(c.get("besoin") or "")[:120])})
                 if f == "examiner": return self.rendre(200, TR.preparer(i))
                 if A.arrete(): raise ValueError("Tout est arrêté")

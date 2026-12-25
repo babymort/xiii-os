@@ -47,6 +47,10 @@ if "--reel" in sys.argv:
     dire(M.present("coder-1.5b") and M.present("qwen-vl-2b", "voir"), "les deux spécialistes se téléchargent seuls et leur empreinte est bonne", M.etat())
     t = time.time(); e, d = conv("écris une fonction python qui renvoie les nombres pairs d'une liste"); print("%.0f s" % (time.time() - t), e.outils, e.dits[-1][:900]); dire("def " in e.dits[-1] and "% 2" in e.dits[-1] and any("Coder" in x for x in e.outils), "le code vient du spécialiste du code")
     t = time.time(); e, d = conv("bonjour"); print("%.0f s" % (time.time() - t), e.dits); dire(not any("Coder" in x for x in e.outils), "le reste, du modèle de base")
+    from xiii import banc as BA
+    BA.lancer("code", "Écris une fonction Python qui compte les mots d'un texte.", {"modele": "base"}, {"modele": "coder-1.5b"})
+    while BA.etat()["etape"] == "encours": time.sleep(1)
+    r = BA.etat()["essais"]; [print(x["nom"], x["secondes"], "s, premier mot", x["premier"], "s,", x["vitesse"], "/s,", x["memoire"], "Go\n", x["reponse"][:300]) for x in r if "erreur" not in x]; dire(all("def " in x["reponse"] for x in r) and r[1]["memoire"] > .8 and r[0]["vitesse"] > 0, "banc d'essai avec de vrais modèles", r)
     import cairo
     s = cairo.ImageSurface(cairo.FORMAT_RGB24, 640, 360); c = cairo.Context(s); c.set_source_rgb(1, 1, 1); c.paint(); c.set_source_rgb(.85, .1, .1); c.arc(500, 180, 90, 0, 7); c.fill(); c.set_source_rgb(0, 0, 0); c.set_font_size(58); c.move_to(30, 200); c.show_text("LYON 14 H"); s.write_to_png(H + "/affiche.png")
     t = time.time(); e, d = conv("qu'est-ce qui est écrit sur cette image, et de quelle couleur est le rond ?\nFichier joint : %s/affiche.png" % H); print("%.0f s" % (time.time() - t), e.outils, e.dits); dire("LYON" in e.dits[-1].upper() and "rouge" in e.dits[-1].lower(), "une photo jointe est vraiment regardée")
@@ -113,6 +117,28 @@ i = M.ajouter_adresse("Ollama", u, "qwen", "secret-9"); M.choisir("traduire", i)
 SHA = "ab" * 32; hf = {"/api/models?": [{"id": "qui/Bon-GGUF", "downloads": 9, "tags": ["license:mit"]}, {"id": "qui/Bon-Uncensored-GGUF", "tags": []}], "/api/models/qui/Bon-GGUF/tree": [{"path": "Bon-Q4_K_M.gguf", "size": 2_000_000_000, "lfs": {"oid": SHA}}, {"path": "mmproj-F16.gguf", "size": 500_000_000, "lfs": {"oid": SHA}}], "/api/models/qui/Bon-GGUF": {"id": "qui/Bon-GGUF", "tags": ["license:mit"]}}
 M._hf = lambda c: next(v for k, v in hf.items() if c.startswith(k)); x = M.regarder("qui/Bon-GGUF"); k = M.ajouter(x); dire([y["depot"] for y in M.chercher("bon")] == ["qui/Bon-GGUF"] and x["go"] == 2 and k in G.PAR_CLE and G.PAR_CLE[k][1] == "Bon" and any(y["id"] == k for y in M.liste("voir")) and MO.CLE.fullmatch(k), "un modèle de Hugging Face s'ajoute à la liste", x)
 dire(all(leve(MO.valide, dict(x, **y)) for y in ({"depot": "https://mal.fr/x"}, {"fichier": "../../x.gguf"}, {"sha256": ""}, {"octets": 5}, {"cle": "../x"}, {"fichier": "x.exe"}, {"vision": {"fichier": "a"}})), "une fiche trafiquée est refusée")
+
+# --- le banc d'essai (GA9)
+from xiii import banc as BA
+import subprocess
+with socket.socket() as z: z.bind(("127.0.0.1", 0)); PB = z.getsockname()[1]
+API_, G.API = G.API, "http://127.0.0.1:%d/v1" % PB; bp = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__), "--faux-moteur", "-m", G.modele_local(G.PAR_CLE["mini"]), "--port", str(PB), "--trace", TR]); time.sleep(1.5)
+def attendre(s=40):
+    t = time.time()
+    while BA.etat()["etape"] == "encours" and time.time() - t < s: time.sleep(.1)
+    return BA.etat()
+Z = BA.candidats("code"); dire(Z[0]["id"] == "base" and any(x["id"] == "coder-7b" and x["la"] for x in Z) and any(x["id"] == "coder-14b" and not x["la"] and x["go"] > 8 for x in Z) and not any(x["id"].startswith("compte") for x in Z), "ce qu'on peut comparer, et ce qu'il faudrait télécharger")
+dire("différentes" in leve(BA.lancer, "code", "abc", {"modele": "base"}, {"modele": "base"}) and "pas encore" in leve(BA.lancer, "code", "abc", {"modele": "base"}, {"modele": "coder-14b"}) and "question" in leve(BA.lancer, "code", "", {}, {"modele": "coder-7b"}), "deux fois le même, absent, ou sans question : refusé")
+BA.lancer("code", "écris une fonction", {"modele": "base"}, {"modele": "coder-7b"}); dire("en cours" in leve(BA.lancer, "code", "abc", {"modele": "base"}, {"modele": "coder-7b"}), "un essai à la fois"); r = attendre(); a, b = r["essais"]
+dire(a["reponse"].startswith("Réponse de Qwen3.5-2B") and b["reponse"].startswith("Réponse de Qwen2.5-Coder") and all(x["secondes"] >= 0 and "erreur" not in x for x in (a, b)) and M.etat()["pid"] > 0 and b["memoire"] >= 0 and b["secondes"] < 5, "la même question aux deux, avec le temps et la mémoire", r)
+t = [x["corps"]["messages"] for x in trace() if x["corps"]["messages"][-1]["content"] == "écris une fonction"][-2:]; dire(len(t) == 2 and t[0] == t[1], "exactement les mêmes consignes aux deux")
+c_ = K.ecrire("Mes fonctions", "Toujours avec des commentaires."); BA.lancer("discuter", "écris une fonction", {"modele": "base"}, {"modele": "base", "competence": c_}); r = attendre(); t = trace()[-2:]; dire("commentaires" not in str(t[0]["corps"]) and "commentaires" in str(t[1]["corps"]) and "sans la compétence" in r["essais"][0]["nom"], "avec et sans une compétence", r)
+BA.lancer("code", "LENT écris", {"modele": "base"}, {"modele": "coder-7b"}); time.sleep(.8); BA.arreter(); a = time.time(); r = attendre(8); dire(r["etape"] == "fini" and time.time() - a < 3 and all(x["dit"] == "Arrêté" or x.get("erreur") == "Arrêté" for x in r["essais"]), "l'essai s'arrête", r)
+im = []; IM.creer = lambda q, dire=None, modele=None, **k: (im.append(modele), open(H + "/%s.png" % modele, "wb").write(png), H + "/%s.png" % modele)[2]; BA.lancer("dessiner", "une caméra rouge", {"modele": "rapide"}, {"modele": "soigne"}); r = attendre(); dire(im == ["rapide", "soigne"] and all(x["image"] for x in r["essais"]) and BA.image("1").endswith("soigne.png") and BA.image("9") is None and H not in json.dumps(r), "deux dessins côte à côte", r)
+G.telecharger = lambda u, d, *a, **k: open(d, "wb").write(b"abc"); G.verifier = lambda *a: None; M.ordonner({"faire": "banc-prendre", "valeur": "coder-14b"}); t = time.time()
+while time.time() - t < 10 and (not M.present("coder-14b") or M.etat().get("a_prendre")): time.sleep(.2)
+dire(M.present("coder-14b") and not M.etat().get("a_prendre") and "coder-14b" not in M.melange().values(), "un modèle se télécharge pour l'essai, sans être choisi"); M.effacer("coder-14b"); os.remove(next(x["fichier"] for x in K._deposees() if x["id"] == c_)); K._cache.clear(); bp.kill(); G.API = API_
+G.verifier = lambda f, e: (os.remove(f), (_ for _ in ()).throw(OSError("abîmé"))) if e and hashlib.sha256(open(f, "rb").read()).hexdigest() != e[7:] else None
 
 # --- emporter
 M.choisir("code", k); M.choisir("dessiner", "klein"); M.choisir("ecrire", "compte:claude"); G.regler(melange=dict(M.melange(), reflechir="", nom="Voyage")); K.ecrire("Mes devis", "Toujours en euros, deux colonnes.")

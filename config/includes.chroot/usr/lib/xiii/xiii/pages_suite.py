@@ -185,7 +185,7 @@ class PagesSuite:
             if v.strip(): S.en_fond(K.ajouter, fini, v.strip())
         e = Gtk.Entry(placeholder_text="https://github.com/…", width_chars=30); e.connect("activate", lambda w: ajouter(w.get_text()))
         b = boite(False, 8); b.append(e); b.append(bouton("Ajouter", "download", "fantome", rappel=lambda: ajouter(e.get_text()))); c.append(reglage("cloud", "Depuis GitHub", "Un dépôt, un dossier ou un fichier SKILL.md", droite=b))
-        from . import trouver as TR
+        from . import trouver_competences as TR
         zt = boite(True, 6)
         def chercher():
             q = et.get_text().strip()
@@ -213,7 +213,7 @@ class PagesSuite:
 
     def _trouvee(self, x):
         """Une compétence venue d'Internet, contrôlée, avant de l'installer (GA5)."""
-        from . import trouver as TR
+        from . import trouver_competences as TR
         w = Gtk.Window(title=x["nom"].replace("-", " ").capitalize(), default_width=640, default_height=640, transient_for=self.get_root() if hasattr(self, "get_root") else None, modal=True); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); w.set_child(v)
         v.append(label("De %s, version %s, %s, %s. Elle restera à cette version." % (x["depot"], x["version"][:7], TR.taille(x["octets"]), "licence " + x["licence"] if x["licence"] else "sans licence indiquée"), "attenue", wrap=True, xalign=0))
         if x["alerte"]: v.append(info("Attention : %s. Installée, elle restera éteinte tant que vous ne l'avez pas relue." % x["alerte"]))

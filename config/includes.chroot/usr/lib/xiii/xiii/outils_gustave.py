@@ -415,6 +415,9 @@ DIRE = [lambda t: None]                    # où un outil long écrit son avance
 def o_regarder_image(fichier, question="Décris cette image."):
     from . import moteurs
     return moteurs.o_regarder(fichier, question)
+def o_revenir_en_arriere(quand):
+    from . import arriere
+    return arriere.o_revenir(quand)
 def o_competence(nom, fichier=""):
     from . import competences as K
     return K.o_competence(nom, fichier)
@@ -422,10 +425,10 @@ def o_ajouter_competence(source):
     from . import competences as K
     return K.o_ajouter_competence(source)
 def o_chercher_competence(besoin):
-    from . import trouver
+    from . import trouver_competences as trouver
     return trouver.o_chercher(besoin)
 def o_installer_competence(id):
-    from . import trouver
+    from . import trouver_competences as trouver
     return trouver.o_installer(id)
 def o_apprendre(nom, methode, declencheurs=""):
     from . import competences as K
@@ -475,6 +478,7 @@ OUTILS = [
     ("programmer", "Programme une demande que tu referas seul : une fois plus tard, ou régulièrement. Pour un simple rappel ou un rendez-vous, prends plutôt une tâche ou l'agenda.",
      P_("texte quand", texte={"type": "string", "description": "la demande, sans le moment"}, quand={"type": "string", "description": "chaque jour à 8h, chaque lundi à 9h, le 1er de chaque mois, toutes les 2 heures, demain à 20h"}), "chaque", o_programmer),
     ("arreter_programme", "Arrête une tâche programmée.", P_("quoi", quoi="string"), False, o_arreter_programme),
+    ("revenir_en_arriere", "Remet GUSTAVE (ses modèles et ses compétences) comme il était avant. Pour « remets-toi comme hier », « annule le changement de modèle ».", P_("quand", quand={"type": "string", "description": "hier, lundi, il y a 3 jours, ou : dernier changement de modèle, dernier changement de compétence"}), "chaque", o_revenir_en_arriere),
     ("annuler_action", "Annule ce que tu as fait à la demande précédente (fichiers, tâches, rendez-vous, réglages).", P_(), False, lambda: J.annuler(J.dernier_lot())),
     ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), Wi-Fi, système (version, processeur, carte graphique), mises à jour, météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "wifi", "systeme", "mises_a_jour", "applications", "meteo")), False, o_etat_du_pc),
     ("alimentation", "Éteint, redémarre, met en veille ou verrouille le PC.", P_("action", action=CHOIX("eteindre", "redemarrer", "veille", "verrouiller")), "chaque", o_alimentation),
@@ -502,8 +506,11 @@ def _moment(t):
 def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
+    if nom == "revenir_en_arriere":
+        from . import arriere
+        return arriere.resume(a.get("quand"))
     if nom == "installer_competence":
-        from . import trouver
+        from . import trouver_competences as trouver
         return trouver.resume(a.get("id"))
     if nom == "programmer":
         from . import programmes as P

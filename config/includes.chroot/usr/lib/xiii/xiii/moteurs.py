@@ -197,16 +197,17 @@ def veiller():
                     _etat(actif="", etape="demarre", voulu=veut[0]); c, env = commande(p, exe, veut[1])
                     pr = subprocess.Popen(c, env=env, stdout=open(_f("second.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent); fin = time.time() + DEMARRE
                     while pr.poll() is None and time.time() < fin and not _repond(): time.sleep(.3)
-                    if pr.poll() is None and _repond(): actif = veut; _etat(actif=veut[0], vision=veut[1], etape="pret")
+                    if pr.poll() is None and _repond(): actif = veut; _etat(actif=veut[0], vision=veut[1], etape="pret", pid=pr.pid)
                     else: G.arreter(pr); pr = None; _etat(actif="", etape="rate", erreurs=dict(etat().get("erreurs", {}), **{veut[0]: "N'a pas démarré sur ce PC"}))
             except Exception as e: print("moteurs :", e, file=sys.stderr); time.sleep(3)
             time.sleep(.3)
     def garnir():
         while True:
             try:
-                for metier in ("code", "reflechir", "ecrire", "traduire", "voir"):
-                    k = choisi(metier); p = G.PAR_CLE.get(k) if k else None
+                for metier, k in [(m, choisi(m)) for m in ("code", "reflechir", "ecrire", "traduire", "voir")] + [("", k) for k in etat().get("a_prendre", [])]:        # les choix, puis ce qu'on veut comparer (banc.py)
+                    p = G.PAR_CLE.get(k) if k else None
                     if p and not present(k, metier) and k not in etat().get("erreurs", {}): _telecharger(k, p, metier == "voir"); break
+                    if not metier and (present(k) or not p or k in etat().get("erreurs", {})): _etat(a_prendre=[x for x in etat().get("a_prendre", []) if x != k])
                 else: time.sleep(3)
             except Exception as e: print("moteurs :", e, file=sys.stderr); time.sleep(20)
     for f in (second, garnir): threading.Thread(target=f, daemon=True).start()
@@ -230,13 +231,19 @@ def prendre(metier):
     from . import cerveau as C
     v = choisi(metier); g, _p, i = v.partition(":")
     if metier in ("discuter", "dessiner") or not v or g == "compte": return None
+    if g in ("cle", "adresse"): return source(v)
+    p = G.PAR_CLE.get(v); from .emprunt import _ecartes
+    if not p or not present(v, metier) or not cohabite(p) or v in etat().get("erreurs", {}) or _ecartes.get(v, 0) > time.time() or metier != "voir" and v == G.lire_etat().get("actif"): return None
+    return {"par": "ici", "id": v, "cle": v, "nom": "ce PC", "modele": p[1], "ctx": contexte(p), "vision": metier == "voir", "metier": metier}
+
+def source(v):
+    """Un moteur qui n'est pas sur ce PC : clé de la personne, ou serveur à elle."""
+    from . import cerveau as C
+    g, _p, i = v.partition(":")
     if g == "cle":
         from . import ia_code as IC
         r = IC.reglages(); return {"par": "ligne", "id": v, "nom": C.EN_LIGNE[i][0], "modele": C.EN_LIGNE[i][0], "url": C.EN_LIGNE[i][1], "nom_modele": IC.modele(r, i), "cle_api": r["cles"][i], "ctx": 100000} if i in C.en_ligne() else None
     if g == "adresse": a = adresses().get(i); return a and {"par": "ligne", "id": v, "nom": a["nom"], "modele": a["nom"], "url": a["url"], "nom_modele": a["modele"], "cle_api": a["cle"], "ctx": 16000}
-    p = G.PAR_CLE.get(v); from .emprunt import _ecartes
-    if not p or not present(v, metier) or not cohabite(p) or v in etat().get("erreurs", {}) or _ecartes.get(v, 0) > time.time() or metier != "voir" and v == G.lire_etat().get("actif"): return None
-    return {"par": "ici", "id": v, "cle": v, "nom": "ce PC", "modele": p[1], "ctx": contexte(p), "vision": metier == "voir", "metier": metier}
 
 def envoyer(o, corps, arret=None):
     """(connexion, réponse) du spécialiste local, à lire ligne par ligne. Lève emprunt.Perdu. Un seul à la fois : les autres attendent leur tour."""
@@ -485,6 +492,21 @@ _copie = threading.Lock()
 def ordonner(c):
     """Ce que demande la page de ce PC. Lève ValueError avec une phrase à montrer."""
     f = c.get("faire")
+    if f in ("points", "apercu", "revenir"):
+        from . import arriere as RE
+        if f == "points": RE.relever(); return {"points": RE.points()[:40]}
+        if f == "apercu": return {"dit": RE.apercu(c.get("valeur"))}
+        return {"dit": RE.revenir(c.get("valeur"))}
+    if str(f).startswith("banc"):
+        from . import banc as BA
+        if f == "banc": return dict(BA.etat(), telecharge=etat().get("telecharge"))
+        if f == "banc-liste": return {"liste": BA.candidats(str(c.get("metier"))), "questions": BA.QUESTIONS[str(c.get("metier"))]}
+        if f == "banc-lancer": return BA.lancer(str(c.get("metier")), c.get("question"), c.get("a"), c.get("b"))
+        if f == "banc-arreter": return BA.arreter()
+        if f == "banc-prendre":
+            k = str(c.get("valeur"))
+            if k not in G.PAR_CLE: raise Pas("Modèle inconnu")
+            _etat(a_prendre=[x for x in etat().get("a_prendre", []) if x != k] + [k], erreurs={a: b for a, b in etat().get("erreurs", {}).items() if a != k}); return {}
     if f == "choisir": choisir(str(c.get("metier")), c.get("valeur")); return panneau()
     if f == "nommer": renommer(c.get("valeur")); return panneau()
     if f == "liste": return {"liste": liste(str(c.get("metier")))}

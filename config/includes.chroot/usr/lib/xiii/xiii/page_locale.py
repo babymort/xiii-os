@@ -35,7 +35,11 @@ class Porte(D.Porte):
         if u.path in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
             if not self.entree() or not self.lie(): return
             from . import regard, renfort
-            if u.path == "/api/melange": from . import moteurs; return self.rendre(200, moteurs.panneau())
+            if u.path == "/api/melange":
+                from . import banc, moteurs
+                n = dict(urllib.parse.parse_qsl(u.query)).get("dessin"); f = n and banc.image(n)
+                if n: return self.rendre(200, open(f, "rb").read(), "image/png") if f and os.path.exists(f) else self.rendre(404)
+                return self.rendre(200, moteurs.panneau())
             if u.path == "/api/voisins": return self.rendre(200, emprunt.panneau("frais" in u.query))
             return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
         if u.path != "/entrer": return super().do_GET()

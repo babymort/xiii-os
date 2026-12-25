@@ -297,6 +297,8 @@ class Majordome:
         if re.match(r"repond\w* (?:moi )?(?:juste|seulement|simplement|uniquement|par|en un mot)\b|dis (?:moi )?(?:juste )?:", p0): return self.discuter(texte)
 
         if conduite.SITUATIONS and self.fil() and len(p0.split()) > 5 and conduite.situation(texte, [1])[0] == "reproche": return self.discuter(texte)        # « t'as rien compris, je parle de… » : la suite de l'échange, pas une commande
+        from . import arriere as RE
+        if RE.DEMANDE.search(p0): return self.g_revenir(p0)
         x = self.g_droits(p0.strip(" ?!."), texte.strip(" ?!."))
         if x: return x
         x = self.dire_competences(p0.strip(" ?!."), texte.strip())
@@ -845,9 +847,15 @@ class Majordome:
             return self.dire(t + ("\n\nÀ relire avant usage : %s." % F.liste([x["titre"] for x in A[:4]]) if A else "") + "\n\nPour en ajouter : dépose un fichier .md, un dossier ou un .zip dans **%s**." % court(K.dossier()))
         return None
 
+    def g_revenir(self, p):
+        """« Remets-toi comme hier », « annule le dernier changement de modèle » (GA10)."""
+        from . import arriere as RE
+        RE.relever(); i, _quoi = RE.choisir(p)
+        if not i: return self.dire("Rien n'a changé depuis, côté modèles et compétences : il n'y a rien à remettre.")
+        r = self.faire("revenir_en_arriere", quand=p); return self.dire(self.suite(r, (r or "").replace("Retour fait. ", "C'est remis. ") + " Si tu changes d'avis, dis « remets GUSTAVE comme avant »."))
     def g_chercher_competence(self, besoin):
         """Trois propositions prises sur GitHub (GA4) ; la réponse suivante en choisit une."""
-        from . import trouver as TR
+        from . import trouver_competences as TR
         if not besoin.strip(): return self.demande("Une compétence pour quoi faire ?", "chercher_competence", "besoin")
         self.attente = None; self.d.ecran.outil("Chercher une compétence sur GitHub : %s" % besoin.strip(" ?.!"))
         try: L = TR.chercher(besoin, self.d.ecran.etat)

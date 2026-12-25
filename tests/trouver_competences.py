@@ -1,5 +1,5 @@
 # OS XIII — essais de la recherche de compétences sur Internet et de leur contrôle (GA3 à GA5), avec un faux GitHub, sans modèle.
-#   python3 tests/trouver.py [dossiers à charger] [--reel]       --reel : cherche sur le vrai GitHub et contrôle les propositions, sans rien installer
+#   python3 tests/trouver_competences.py [dossiers à charger] [--reel]       --reel : cherche sur le vrai GitHub et contrôle les propositions, sans rien installer
 # Application développée par Matthieu Lamotte.
 import io, json, os, re, sys, tempfile, zipfile
 A = [a for a in sys.argv[1:] if a and not a.startswith("--")]; sys.stdout.reconfigure(encoding="utf-8")
@@ -7,7 +7,7 @@ H = tempfile.mkdtemp(prefix="trouver-"); os.environ.update(HOME=H, USERPROFILE=H
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); L = os.path.join(R, "config/includes.chroot/usr/lib/xiii"); sys.path[:0] = A or [L if os.path.isdir(L) else "/usr/lib/xiii"]; sys.dont_write_bytecode = True
 from xiii import config
 if not A and os.path.isdir(L): config.partage = lambda n: os.path.join(R, "config/includes.chroot/usr/share/xiii", n)
-from xiii import cerveau as C, competences as K, gustave as G, majordome as MJ, trouver as T
+from xiii import cerveau as C, competences as K, gustave as G, majordome as MJ, trouver_competences as T
 if os.name == "nt": K.dossier.__globals__["dossier"] = (lambda vrai: lambda creer=True: (os.makedirs(H + "/C", exist_ok=True), H + "/C")[1])(K.dossier)
 G.lire_etat = lambda: {"actif": "mini", "ctx": 6144}; G.pret = lambda *a: True; G.notifier = lambda *a, **k: None
 rates = []
