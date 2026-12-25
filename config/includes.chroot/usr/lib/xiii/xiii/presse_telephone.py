@@ -173,7 +173,7 @@ class App(Gtk.Application):
         self.sv = Serveur(nom=socket.gethostname(), rappel=lambda m: GLib.idle_add(lambda: (self.etat.set_text(m), notif(m), False)[2]))
         w = Gtk.ApplicationWindow(application=self, title="Presse-papiers partagé"); w.set_default_size(460, -1); self.win = w
         v = boite(True, 12, margin_top=20, margin_bottom=20, margin_start=24, margin_end=24)
-        h = boite(False, 10); h.append(ico("smartphone", 26, "c")); h.append(label("Presse-papiers avec le téléphone", "page-titre")); v.append(h)
+        h = boite(False, 10); h.append(ico("smartphone", 26, "c")); h.append(label("Presse-papiers du téléphone", "page-titre")); v.append(h)
         v.append(label("Scannez ce code avec l'appareil photo du téléphone (même Wi-Fi). Copier sur l'un, coller sur l'autre — sans appli à installer.", "attenue", wrap=True))
         try: self.sv.demarrer(); url = self.sv.url()
         except Exception as e: url = None; v.append(label("Impossible de démarrer le partage : %s" % e, wrap=True))

@@ -41,11 +41,10 @@ DEFAUTS = {
     "barre_recherche": True,
     "barre_meteo": True,
     "barre_badge": True,
-    "epingles": ["xiii-parametres.desktop", "com.anthropic.Claude.desktop", "firefox-esr.desktop", "xiii-fichiers.desktop",
-                 "org.xfce.mousepad.desktop", "mpv.desktop", "xiii-bilan.desktop"],
-    "menu_epingles": ["xiii-parametres.desktop", "com.anthropic.Claude.desktop", "xiii-claude-code.desktop", "xiii-suite-accueil.desktop", "xiii-tally.desktop", "firefox-esr.desktop", "xiii-fichiers.desktop", "org.xfce.mousepad.desktop",
-                      "mpv.desktop", "steam.desktop", "xiii-bilan.desktop", "xiii-pilotes.desktop", "xiii-demarrage.desktop",
-                      "org.gnome.DiskUtility.desktop", "pavucontrol.desktop", "xiii-webcam.desktop"],
+    "epingles": ["xiii-fichiers.desktop", "firefox-esr.desktop", "xiii-boite.desktop", "xiii-calendrier.desktop", "xiii-gustave.desktop", "xiii-suite-accueil.desktop", "xiii-parametres.desktop"],
+    "menu_epingles": ["xiii-boite.desktop", "xiii-calendrier.desktop", "xiii-fichiers.desktop", "firefox-esr.desktop",
+                      "xiii-gustave.desktop", "xiii-ensemble-notes.desktop", "xiii-suite-accueil.desktop", "xiii-parametres.desktop"],
+    "rangement": False, "vue": "complete", "metier": "",                 # A2 : « simple » ne montre que les outils du métier choisi (metiers.py)
     "menu_recommandes": True,
     "menu_vue": "epingles",          # epingles | categories
     "haut_titre": True,
@@ -97,6 +96,9 @@ DEFAUTS = {
     "visite_faite": False,
 }
 
+EPINGLES_AVANT = {x + ".desktop" for x in ("xiii-parametres", "com.anthropic.Claude", "xiii-claude-code", "xiii-suite-accueil", "xiii-tally", "firefox-esr", "xiii-fichiers", "org.xfce.mousepad", "mpv", "steam",
+                                           "xiii-bilan", "xiii-pilotes", "xiii-demarrage", "org.gnome.DiskUtility", "pavucontrol", "xiii-webcam")}
+
 def charger():
     c = copy.deepcopy(DEFAUTS)
     try:
@@ -109,6 +111,13 @@ def charger():
     for k in ("epingles", "menu_epingles"):      # Thunar remplacé par Fichiers XIII (doublon retiré en saison 2)
         if isinstance(c.get(k), list) and "thunar.desktop" in c[k]:
             c[k] = list(dict.fromkeys("xiii-fichiers.desktop" if x == "thunar.desktop" else x for x in c[k]))
+    if not c.get("rangement"):           # rangement (25/12) : épingles d'origine remplacées par celles du quotidien ; les vôtres restent, outils réunis compris
+        c["rangement"] = True
+        for k in ("epingles", "menu_epingles"):
+            if set(c.get(k) or []) <= EPINGLES_AVANT: c[k] = list(DEFAUTS[k])
+            else:
+                from .ensemble import remplacer
+                c[k] = remplacer(c[k])
     # styles en double retirés de la galerie (02/12) : chaque ancien choix est rangé sur le style gardé le plus proche
     for k, m in (("alttab_style", {"grille": "vignettes", "eventail": "vignettes"}), ("lanceur_style", {"haut": "centre", "sections": "centre"}),
                  ("modes_affichage", {"tuiles": "colonnes", "rail": "colonnes"}), ("theme", {"graphite": "sombre", "fluent": "onze"}),

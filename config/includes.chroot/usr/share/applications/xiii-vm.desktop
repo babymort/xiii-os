@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Windows virtuel XIII
+Name=Windows complet
 Comment=Windows 11 dans une fenêtre, pour les logiciels qui refusent Wine
 Exec=xiii-vm %F
 Icon=xiii-vm
 Type=Application
 Categories=System;Emulator;XIII;
-Keywords=windows;machine virtuelle;vm;qemu;quickemu;vmix;
+Keywords=WinApps;Windows virtuel XIII;windows;machine virtuelle;vm;qemu;quickemu;vmix;

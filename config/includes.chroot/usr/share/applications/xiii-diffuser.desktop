@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Diffuser XIII
+Name=Diffuser mon écran
 Comment=Diffuser l'écran sur une TV, un téléphone ou un autre PC du réseau
 Exec=xiii-diffuser %F
 Icon=xiii-diffuser
 Type=Application
 Categories=Network;AudioVideo;XIII;
-Keywords=diffuser;caster;cast;chromecast;miracast;tv;projeter;partage ecran;dlna;
+Keywords=Diffuser XIII;diffuser;caster;cast;chromecast;miracast;tv;projeter;partage ecran;dlna;

@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Vérification de copie XIII
+Name=Vérifier une copie
 Comment=Sommes de contrôle et comparaison source / copie (MHL), comme BACKUPO XIII
 Exec=xiii-somme %F
 Icon=xiii-somme
 Type=Application
 Categories=Utility;XIII;
-Keywords=checksum;md5;xxhash;mhl;backup;offload;
+Keywords=Vérification de copie XIII;checksum;md5;xxhash;mhl;backup;offload;

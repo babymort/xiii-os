@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=Vignette vidéo
+Name=Vignette flottante
 Comment=Une vidéo en petite fenêtre toujours visible (Super + Maj + V)
 Exec=xiii-outil pip %f
 Icon=xiii-vignette
 Type=Application
 MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;
 Categories=AudioVideo;Video;XIII;
-Keywords=pip;image dans l image;picture in picture;vignette;flottant;
+Keywords=Vignette vidéo;pip;image dans l image;picture in picture;vignette;flottant;
 NoDisplay=false

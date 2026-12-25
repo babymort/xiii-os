@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Notes du projet et mémos rapides
+Exec=xiii-ensemble notes
+Icon=xiii-notes
+Categories=XIII;Utility;
+Keywords=Notes;Notes XIII;notes;markdown;croquis;dessin;todo;liste;Mémos;Mémos XIII;memo;keep;post-it;pense-bete;
+Terminal=false

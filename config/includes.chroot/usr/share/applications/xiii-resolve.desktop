@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Assistant DaVinci Resolve
+Name=DaVinci Resolve
 Comment=Vérifier l'ordinateur, installer les pilotes et DaVinci Resolve
 Exec=xiii-resolve %F
 Icon=xiii-resolve
 Type=Application
 Categories=AudioVideo;Video;XIII;
-Keywords=resolve;davinci;blackmagic;montage;etalonnage;
+Keywords=Assistant DaVinci Resolve;resolve;davinci;blackmagic;montage;etalonnage;

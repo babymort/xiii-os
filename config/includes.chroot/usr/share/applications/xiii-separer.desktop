@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Séparer XIII
+Name=Séparer voix et musique
 Comment=Isoler la voix de la musique ou de l'ambiance, hors ligne
 Exec=xiii-separer %F
 Icon=xiii-separer
 Type=Application
 Categories=AudioVideo;Audio;XIII;
-Keywords=demucs;voix;musique;stem;karaoké;isoler;interview;
+Keywords=Séparer XIII;demucs;voix;musique;stem;karaoké;isoler;interview;

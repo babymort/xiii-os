@@ -5,3 +5,4 @@ Exec=nm-connection-editor
 Icon=preferences-system-network
 Type=Application
 Categories=System;Settings;XIII;
+NoDisplay=true

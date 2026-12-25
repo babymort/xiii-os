@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Logiciels
+Comment=Installer et mettre à jour : catalogue, GitHub, fichier .deb
+Exec=xiii-ensemble logiciels
+Icon=system-software-install
+Categories=XIII;Utility;
+Keywords=Logiciels;Logiciels XIII;logiciels;store;installer;applications;flathub;flatpak;magasin;logitheque;Store GitHub;github;logiciel;depot;appimage;deb;Installer un fichier .deb;Installer un logiciel (.deb);paquet;
+Terminal=false

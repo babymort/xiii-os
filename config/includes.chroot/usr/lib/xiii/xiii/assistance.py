@@ -51,7 +51,7 @@ class Assistance(Gtk.Application):
         preparer(""".carte-a { background: alpha(currentColor, .05); border-radius: 12px; padding: 18px; }
                     .code { font-family: "IBM Plex Mono", monospace; font-size: 40px; letter-spacing: 6px; }""")
         self.proc = None; self.tmp = tempfile.mkdtemp(prefix="xiii-assistance-")
-        self.win = Gtk.ApplicationWindow(application=self, title="Assistance XIII"); self.win.set_default_size(820, 520)
+        self.win = Gtk.ApplicationWindow(application=self, title="Assistance à distance"); self.win.set_default_size(820, 520)
         r = boite(False, 18, margin_start=24, margin_end=24, margin_top=20, margin_bottom=20, homogeneous=True)
         # ---- recevoir
         g = boite(True, 10, "carte-a"); h = boite(False, 10); h.append(ico("life-buoy", 28, "c")); h.append(label("Recevoir de l'aide", "page-titre")); g.append(h)
@@ -90,8 +90,8 @@ class Assistance(Gtk.Application):
         self.l_code.set_text(code[:4] + " " + code[4:])
         self.l_adr.set_text("Adresse : %s   ·   identifiant : xiii\nVotre écran est partagé. Fermez cette fenêtre pour arrêter." % ip_locale())
         self.b_partage.get_child().get_last_child().set_text("Arrêter le partage")
-        S.detacher(["notify-send", "-a", "Assistance XIII", "-i", "screen-share", "-u", "critical", "Votre écran est partagé",
-                    "Code %s — fermez Assistance XIII pour arrêter." % code])
+        S.detacher(["notify-send", "-a", "Assistance à distance", "-i", "screen-share", "-u", "critical", "Votre écran est partagé",
+                    "Code %s — fermez Assistance à distance pour arrêter." % code])
 
     def _verifier(self):
         if self.proc and self.proc.poll() is not None:

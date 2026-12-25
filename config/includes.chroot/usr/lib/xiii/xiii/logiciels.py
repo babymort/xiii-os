@@ -14,9 +14,9 @@ CATALOGUE = {
     "Partage de fichiers": [
         ("localsend", "LocalSend", "Envoyer des fichiers entre téléphones et PC du même réseau, comme AirDrop", "github:localsend/localsend", "localsend_app", "share-2"),
         ("pairdrop", "PairDrop", "AirDrop dans le navigateur (successeur de Snapdrop), rien à installer sur le téléphone", "web:https://pairdrop.net/", None, "globe"),
-        ("croc", "croc", "Envoi chiffré par code, n'importe où (interface dans Transferts XIII)", "github:schollz/croc", "xiii-transferts", "send"),
-        ("wormhole", "Magic Wormhole", "Envoi chiffré par code (interface dans Transferts XIII)", "apt:magic-wormhole", "xiii-transferts", "send"),
-        ("transferts", "Transferts XIII", "Gofile, WeTransfer, Smash, partage local, croc, Wormhole", "inclus", "xiii-transferts", "send"),
+        ("croc", "croc", "Envoi chiffré par code, n'importe où (aussi dans « Envoyer par lien »)", "github:schollz/croc", "xiii-transferts", "send"),
+        ("wormhole", "Magic Wormhole", "Envoi chiffré par code (aussi dans « Envoyer par lien »)", "apt:magic-wormhole", "xiii-transferts", "send"),
+        ("transferts", "Envoyer par lien", "Gofile, WeTransfer, Smash, partage local, croc, Wormhole", "inclus", "xiii-transferts", "send"),
     ],
     "Réseau et diagnostic": [
         ("tailscale", "Tailscale", "Réseau privé entre vos appareils, partout dans le monde (réglages : Paramètres › Tailscale)", "apt:tailscale", "xiii-parametres --page tailscale", "shield"),
@@ -28,7 +28,7 @@ CATALOGUE = {
         ("wifidb", "WiFiDB", "Base de données collaborative des réseaux Wi-Fi (site web)", "web:https://wifidb.net/", None, "globe"),
     ],
     "Production et régie": [
-        ("companion", "Bitfocus Companion", "Stream Deck et boutons de régie (ATEM, vMix, OBS, HyperDeck…) — aussi dans Blackmagic XIII", "companion", "xiii-blackmagic", "layout-grid"),
+        ("companion", "Bitfocus Companion", "Stream Deck et boutons de régie (ATEM, vMix, OBS, HyperDeck…) — aussi dans « Plateau et direct »", "companion", "xiii-blackmagic", "layout-grid"),
         ("obs", "OBS Studio", "Enregistrement et diffusion en direct", "apt:obs-studio", "obs", "radio"),
         ("kdenlive", "Kdenlive", "Montage vidéo", "apt:kdenlive", "kdenlive", "film"),
         ("shotcut", "Shotcut", "Montage vidéo simple et léger", "apt:shotcut", "shotcut", "film"),
@@ -56,7 +56,7 @@ CATALOGUE = {
         ("phonebox", "PhoneBox", "Le téléphone en tableau de bord du PC", "inclus", "xiii-phonebox", "smartphone"),
     ],
     "Jeux": [
-        ("retroarch", "RetroArch", "Émulateurs rétro (aussi dans la Console XIII)", "apt:retroarch", "retroarch", "gamepad-2"),
+        ("retroarch", "RetroArch", "Émulateurs rétro (aussi dans « Jeux à la manette »)", "apt:retroarch", "retroarch", "gamepad-2"),
         ("lutris", "Lutris", "Jeux GOG, Epic, Battle.net… sous Linux", "apt:lutris", "lutris", "gamepad-2"),
         ("heroic", "Heroic", "Jeux Epic Games, GOG et Amazon", "flatpak:com.heroicgameslauncher.hgl", None, "gamepad-2"),
         ("prism", "Prism Launcher", "Minecraft Java, plusieurs versions et mods", "flatpak:org.prismlauncher.PrismLauncher", None, "box"),
@@ -224,7 +224,7 @@ class Centre(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".logiciel { padding: 12px; } .etat-ok { color: #6fdc8c; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Logiciels XIII"); self.win.set_default_size(1120, 760)
+        self.win = Gtk.ApplicationWindow(application=self, title="Logiciels"); self.win.set_default_size(1120, 760)
         self.volet = Volet("Logiciels", "Installer, ouvrir, retirer — sans terminal")
         self.volet.ajouter("accueil", "house", "Accueil", rappel=self.p_accueil)
         self.volet.ajouter("partout", "search", "Rechercher partout", rappel=lambda: self.p_partout(""))
@@ -333,7 +333,7 @@ class Centre(Gtk.Application):
                         except Exception as e_: err.append(x[1])
                     return manq, err
                 S.en_fond(fond, lambda r: (pb.set_fraction(1), etat.set_text(("Rien à installer : tout est déjà là ✓" if not r[0] else
-                                                                            ("Installé ✓" if not r[1] else "Terminé, sauf : " + ", ".join(r[1]))) if isinstance(r, tuple) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r)))
+                                                                            ("Installé ✓" if not r[1] else "Terminé, sauf : " + ", ".join(r[1]))) if isinstance(r, tuple) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r)))
             h.append(bouton("Tout installer", "download", "pilule", rappel=tout)); c.append(h)
             c.append(label(" · ".join(x[1] for x in X), "petit", wrap=True))
             if note: c.append(label(note, "petit", "attenue", wrap=True))
@@ -377,7 +377,7 @@ class Centre(Gtk.Application):
         def go():
             vider(zone); zone.append(Gtk.Spinner(spinning=True))
             S.en_fond(lambda: installer(src, lambda t: GLib.idle_add(lambda: (etat.set_text(t), False)[1])),
-                      lambda r: (etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Installé ✓"), S.en_fond(lambda: installe(src), maj)))
+                      lambda r: (etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Installé ✓"), S.en_fond(lambda: installe(src), maj)))
         S.en_fond(lambda: installe(src), maj)
         return c
 

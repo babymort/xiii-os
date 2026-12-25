@@ -62,7 +62,7 @@ def main():
             for x in L:
                 r = boite(False, 10, "carte"); c = boite(True, 0, hexpand=True); c.append(label(time.strftime("%d/%m/%Y à %H:%M", time.localtime(x[0])), "gras")); c.append(label(x[1], "petit", "attenue")); r.append(c)
                 b = bouton("Ressortir", "history", "fantome"); b.connect("clicked", lambda b, x=x: (b.set_sensitive(False), S.en_fond(lambda: ressortir(f, x), lambda p: (b.set_sensitive(True), etat.set_text("Échec : %s" % p if isinstance(p, Exception) else "Posée à côté : " + os.path.basename(p)))))); r.append(b); l.append(r)
-            if not L: l.append(etat_vide("history", "Aucune version", "Gardez l'état actuel, ou réglez Sauvegarde XIII : chaque sauvegarde donne une version de plus."))
+            if not L: l.append(etat_vide("history", "Aucune version", "Gardez l'état actuel, ou réglez « Sauvegarde » : chaque sauvegarde donne une version de plus."))
         relire = lambda: S.en_fond(lambda: lister(f), remplir)
         def g():
             try: n = garder(f)

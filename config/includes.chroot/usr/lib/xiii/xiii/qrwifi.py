@@ -41,7 +41,7 @@ class QRWifi(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".qr-cadre { background: white; border-radius: 12px; padding: 16px; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="QR Wi-Fi XIII"); self.win.set_default_size(820, 600)
+        self.win = Gtk.ApplicationWindow(application=self, title="QR code Wi-Fi"); self.win.set_default_size(820, 600)
         racine = boite(False, 24, margin_start=24, margin_end=24, margin_top=20, margin_bottom=20)
         g = boite(True, 10, hexpand=True)
         h = boite(False, 10); h.append(ico("qr-code", 30, "c")); h.append(label("QR Wi-Fi", "page-titre")); g.append(h)

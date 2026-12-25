@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Logiciels XIII
+Name=Logiciels
 GenericName=Logithèque
 Comment=Installer, ouvrir et retirer des logiciels : sélection XIII, Flathub, GitHub
 Exec=xiii-logiciels
 Icon=system-software-install
 Categories=System;PackageManager;X-XIII;
-Keywords=logiciels;store;installer;applications;flathub;flatpak;magasin;logitheque;
+Keywords=Logiciels XIII;logiciels;store;installer;applications;flathub;flatpak;magasin;logitheque;
 StartupWMClass=fr.xiii.logiciels

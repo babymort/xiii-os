@@ -134,7 +134,7 @@ def automatique(ecart=20, branche=False):
             ok, msg = verifier(d); e.update(verif_t=time.time(), verif_ok=ok, verif=time.strftime("%Y-%m-%d"))
             if not ok: R.append("%s : vérification en échec !" % d["nom"])
         sauver(c)
-    if R: subprocess.run(["notify-send", "-a", "Sauvegarde XIII", "-i", "xiii-sauvegarde", "Sauvegarde", "\n".join(R)])
+    if R: subprocess.run(["notify-send", "-a", "Sauvegarde", "-i", "xiii-sauvegarde", "Sauvegarde", "\n".join(R)])
 
 
 # ===================================================================== fenêtre
@@ -148,7 +148,7 @@ def fenetre():
         def do_activate(self):
             if getattr(self, "win", None): self.win.present(); return
             preparer(".etape-ok { color: #5fd39a; } .etape-ko { color: #ef6b6b; }")
-            self.win = Gtk.ApplicationWindow(application=self, title="Sauvegarde XIII", default_width=900, default_height=760)
+            self.win = Gtk.ApplicationWindow(application=self, title="Sauvegarde", default_width=900, default_height=760)
             self.rendu(); self.win.present()
 
         def rendu(self):
@@ -191,7 +191,7 @@ def fenetre():
             v.append(label("Mot de passe de chiffrement", "section"))
             k = label("•" * 20, "gras", selectable=True); hk = boite(False, 8); hk.append(k)
             hk.append(bouton("Afficher", "eye", "plat", rappel=lambda: k.set_text(cle()))); v.append(hk)
-            v.append(label("Notez-le hors de l'ordinateur (ou dans Coffre XIII) : il est indispensable pour restaurer sur un autre PC si celui-ci est perdu.", "petit", "attenue", wrap=True))
+            v.append(label("Notez-le hors de l'ordinateur (ou dans « Mots de passe ») : il est indispensable pour restaurer sur un autre PC si celui-ci est perdu.", "petit", "attenue", wrap=True))
 
         def ajouter_source(self):
             d = Gtk.FileDialog(title="Dossier à sauvegarder")
@@ -234,7 +234,7 @@ def fenetre():
                 return r
             def fin(r):
                 self.pb.set_fraction(1)
-                self.etat.set_text(("Sauvegardé ✓ — %s fichiers, %s ajoutés%s" % (r.get("fichiers"), humain(r.get("ajoute", 0)), " (quelques fichiers illisibles ignorés)" if r.get("partiel") else "")) if r.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r.get("erreur"))
+                self.etat.set_text(("Sauvegardé ✓ — %s fichiers, %s ajoutés%s" % (r.get("fichiers"), humain(r.get("ajoute", 0)), " (quelques fichiers illisibles ignorés)" if r.get("partiel") else "")) if r.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r.get("erreur"))
                 GLib.timeout_add_seconds(3, lambda: (self.rendu(), False)[1])
             threading.Thread(target=lambda: (lambda r: GLib.idle_add(fin, r))(fond()), daemon=True).start()
 
@@ -259,7 +259,7 @@ def fenetre():
                 def fond():
                     try: r = restaurer(d, snap, chemin)
                     except Exception as e: r = e
-                    GLib.idle_add(lambda: (et.set_text(("Restauré dans « %s » ✓ (vos fichiers actuels ne sont pas touchés)" % r) if isinstance(r, str) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r), False)[1])
+                    GLib.idle_add(lambda: (et.set_text(("Restauré dans « %s » ✓ (vos fichiers actuels ne sont pas touchés)" % r) if isinstance(r, str) else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r), False)[1])
                 threading.Thread(target=fond, daemon=True).start()
             def go(*_):
                 vider(res); et.set_text("Recherche…")

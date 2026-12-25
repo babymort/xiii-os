@@ -103,7 +103,7 @@ def agrandir_image(f, facteur=4, modele="photo", ia=True):
     b = moteur() if ia else None
     if b:
         try: _ia(b, f, dst, facteur, modele); return dst, "ia"
-        except Exception as e: print("Agrandir XIII : IA impossible (%s), agrandissement classique" % e, file=sys.stderr)
+        except Exception as e: print("Agrandir une image : IA impossible (%s), agrandissement classique" % e, file=sys.stderr)
     _classique(f, dst, facteur); return dst, "classique"
 
 
@@ -148,9 +148,9 @@ def main():
         def __init__(s): super().__init__(application_id="fr.xiii.agrandir", flags=Gio.ApplicationFlags.NON_UNIQUE)
         def do_activate(s):
             preparer()
-            w = Gtk.ApplicationWindow(application=s, title="Agrandir XIII", default_width=560); s.w = w
+            w = Gtk.ApplicationWindow(application=s, title="Agrandir une image", default_width=560); s.w = w
             v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); w.set_child(v)
-            h = boite(False, 12); h.append(ico("image-up", 28, "c")); h.append(label("Agrandir XIII", "page-titre", hexpand=True)); v.append(h)
+            h = boite(False, 12); h.append(ico("image-up", 28, "c")); h.append(label("Agrandir une image", "page-titre", hexpand=True)); v.append(h)
             v.append(label("%d fichier(s) : %s" % (len(F), ", ".join(os.path.basename(f) for f in F[:4]) + ("…" if len(F) > 4 else "")), "attenue", wrap=True))
             s.fa = Gtk.DropDown.new_from_strings(["×2", "×4"]); s.fa.set_selected(0 if facteur == 2 else 1)
             s.modeles = ["photo", "dessin"] + (["kandi"] if nvidia() else [])
@@ -183,9 +183,9 @@ def main():
                 return faits, modes
             def fini(r):
                 s.go.set_sensitive(True)
-                if isinstance(r, Exception): s.etat.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r); return
+                if isinstance(r, Exception): s.etat.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r); return
                 faits, modes = r
                 s.etat.set_text("%d fichier(s) agrandi(s)%s, à côté des originaux." % (len(faits), " par IA" if modes == {"ia"} else " (classique, sans IA)" if modes == {"classique"} else ""))
-                subprocess.Popen(["notify-send", "-a", "Agrandir XIII", "-i", "emblem-default", "Agrandissement terminé", os.path.basename(faits[-1])], stderr=subprocess.DEVNULL)
+                subprocess.Popen(["notify-send", "-a", "Agrandir une image", "-i", "emblem-default", "Agrandissement terminé", os.path.basename(faits[-1])], stderr=subprocess.DEVNULL)
             S.en_fond(tache, fini)
     sys.exit(App().run(sys.argv[:1]))

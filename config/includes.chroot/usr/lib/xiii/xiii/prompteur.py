@@ -42,7 +42,7 @@ class Prompteur(Gtk.Application):
         c = self.cfg
         self.vitesse = float(c.get("prompteur_vitesse", 60)); self.taille = int(c.get("prompteur_taille", 64)); self.marge = int(c.get("prompteur_marge", 12))
         self.miroir_h = bool(c.get("prompteur_miroir", False)); self.miroir_v = False; self.pos = 0.0; self.lecture = False; self._t = None; self.compte = 0
-        self.win = Gtk.ApplicationWindow(application=self, title="Prompteur XIII", default_width=1100, default_height=720)
+        self.win = Gtk.ApplicationWindow(application=self, title="Prompteur", default_width=1100, default_height=720)
         self.pile = Gtk.Stack(); self.win.set_child(self.pile)
         # ---- édition
         ed = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)

@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Calculatrice XIII
+Name=Calculatrice
 Comment=Standard, scientifique, programmeur, conversions et devises
 Exec=xiii-calculatrice %F
 Icon=xiii-calculatrice
 Type=Application
 Categories=Utility;Calculator;XIII;
-Keywords=calculatrice;calcul;scientifique;programmeur;hexadécimal;binaire;conversion;devise;calculator;
+Keywords=Calculatrice XIII;calculatrice;calcul;scientifique;programmeur;hexadécimal;binaire;conversion;devise;calculator;

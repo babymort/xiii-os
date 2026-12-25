@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Boîte XIII
+Name=Boîte de réception
 Comment=Mails Google et Outlook, WhatsApp et Teams dans une seule boîte de réception
 Exec=xiii-boite
 Icon=xiii-boite
 Type=Application
 Categories=Network;Email;XIII;
-Keywords=mail;courriel;gmail;outlook;whatsapp;teams;messagerie;inbox;libredesk;
+Keywords=Boîte XIII;mail;courriel;gmail;outlook;whatsapp;teams;messagerie;inbox;libredesk;

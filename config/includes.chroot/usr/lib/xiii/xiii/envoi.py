@@ -58,7 +58,7 @@ def nom_sur(dossier, nom):
 
 def notifier(titre, corps, actions=None, attendre=0):
     """notify-send ; avec actions, attend la réponse (clé de l'action ou None)."""
-    cmd = ["notify-send", "-a", "Envoi XIII", "-i", "xiii-envoi"]
+    cmd = ["notify-send", "-a", "Envoyer à proximité", "-i", "xiii-envoi"]
     for k, n in (actions or []): cmd += ["-A", "%s=%s" % (k, n)]
     fin = ["--", titre, html.escape(corps, False)]          # noms venus du réseau : ni option, ni lien cliquable
     try:
@@ -208,13 +208,13 @@ class Recepteur:
         try:
             srv = self.serveur()
         except OSError as e:
-            print("Envoi XIII : port %d déjà utilisé (%s) — réception déjà active ?" % (PORT, e), flush=True); return 1
+            print("Envoyer à proximité : port %d déjà utilisé (%s) — réception déjà active ?" % (PORT, e), flush=True); return 1
         threading.Thread(target=self.ecouter_multicast, daemon=True).start()
         def annonces():
             for _ in range(3): self.annoncer(True); time.sleep(2)
             while True: time.sleep(300); self.annoncer(True)
         threading.Thread(target=annonces, daemon=True).start()
-        print("Envoi XIII : réception active (port %d), visible sous « %s »" % (PORT, identite()["alias"]), flush=True)
+        print("Envoyer à proximité : réception active (port %d), visible sous « %s »" % (PORT, identite()["alias"]), flush=True)
         srv.serve_forever()
 
 
@@ -335,10 +335,10 @@ def fenetre(fichiers):
                         .zone-depot { border: 2px dashed alpha(currentColor, .25); border-radius: 12px; padding: 14px; }""")
             if appareils_proches(False) is None and cfg().get("envoi_actif", True):
                 subprocess.Popen(["xiii-envoi", "--recevoir"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            w = Gtk.ApplicationWindow(application=self, title="Envoi XIII"); w.set_default_size(720, 640); self.win = w
+            w = Gtk.ApplicationWindow(application=self, title="Envoyer à proximité"); w.set_default_size(720, 640); self.win = w
             v = boite(True, 14, margin_start=24, margin_end=24, margin_top=20, margin_bottom=20)
             h = boite(False, 12); h.append(ico("send", 30, "c"))
-            t = boite(True, 0, hexpand=True); t.append(label("Envoi XIII", "page-titre"))
+            t = boite(True, 0, hexpand=True); t.append(label("Envoyer à proximité", "page-titre"))
             t.append(label("Vers les téléphones et ordinateurs proches — LocalSend ou OS XIII, même réseau, sans Internet", "attenue", wrap=True)); h.append(t); v.append(h)
             # fichiers
             self.z = boite(True, 6, "zone-depot"); v.append(self.z)
@@ -366,7 +366,7 @@ def fenetre(fichiers):
             v.append(label("Fichiers reçus : Téléchargements › Reçus. Sur un téléphone, installez l'application gratuite LocalSend.", "petit", "attenue", wrap=True))
             from . import systeme as S
             if S.pare_feu() and not S.DEMO:
-                r = boite(False, 10); r.append(label("Le pare-feu est actif : autorisez Envoi XIII pour être visible des autres appareils.", "petit", wrap=True, hexpand=True))
+                r = boite(False, 10); r.append(label("Le pare-feu est actif : autorisez « Envoyer à proximité » pour être visible des autres appareils.", "petit", wrap=True, hexpand=True))
                 r.append(bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "envoi"]))); v.append(r)
             sc = Gtk.ScrolledWindow(); sc.set_child(v); w.set_child(sc)
             self.maj_fichiers(); self.chercher(True); GLib.timeout_add_seconds(3, lambda: (self.chercher(False), True)[1]); w.present()

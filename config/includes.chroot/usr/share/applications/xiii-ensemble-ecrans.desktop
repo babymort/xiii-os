@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Partager un écran
+Comment=Diffuser, recevoir, tablette en second écran, écran du téléphone
+Exec=xiii-ensemble ecrans
+Icon=xiii-diffuser
+Categories=XIII;Utility;
+Keywords=Diffuser mon écran;Diffuser XIII;diffuser;caster;cast;chromecast;miracast;tv;projeter;partage ecran;dlna;Recevoir un écran;airplay;recopie;projection;miroir;mirroring;iphone;ipad;recevoir;écran;Tablette en second écran;Second écran XIII;tablette;second écran;sidecar;duet;écran virtuel;Écran du téléphone;Téléphone Android;android;téléphone;scrcpy;webcam;caméra;écran du téléphone;lien avec le téléphone;continuité;
+Terminal=false

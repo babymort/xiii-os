@@ -447,7 +447,7 @@ class PagesReseau:
     def p_tailscale(self, c, cle):
         """Tailscale à la souris : connexion, appareils, sortie Internet."""
         if not shutil.which("tailscale"):
-            c.append(info("Tailscale n'est pas installé.")); c.append(reglage("download", "Installer Tailscale", "Logiciels XIII", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-logiciels")))); return
+            c.append(info("Tailscale n'est pas installé.")); c.append(reglage("download", "Installer Tailscale", "Logiciels", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-logiciels")))); return
         try: st = json.loads(S.out(["tailscale", "status", "--json"], 6) or "{}")
         except Exception: st = {}
         etat = st.get("BackendState", "Stopped"); moi = st.get("Self") or {}

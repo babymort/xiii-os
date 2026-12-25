@@ -116,7 +116,7 @@ PACK = [
      ["bleachbit", "org.bleachbit.BleachBit"], "#c2410c", "brush-cleaning"),
     ("missioncenter", "Mission Center", "Moniteur système détaillé : processeur, carte graphique, disques, réseau", "flatpak:io.missioncenter.MissionCenter", None, "System;Monitor;",
      ["io.missioncenter.MissionCenter"], "#1e40af", "activity"),
-    ("keepassxc", "KeePassXC", "Mots de passe KeePass avec extension navigateur (même fichier que Coffre XIII)", "apt:keepassxc", "keepassxc", "Utility;Security;",
+    ("keepassxc", "KeePassXC", "Mots de passe KeePass avec extension navigateur (même fichier que Mots de passe)", "apt:keepassxc", "keepassxc", "Utility;Security;",
      ["keepassxc", "org.keepassxc.KeePassXC"], "#4f8a3a", "key-round"),
     ("bitwarden", "Bitwarden", "Gestionnaire de mots de passe synchronisé", "flatpak:com.bitwarden.desktop", None, "Utility;Security;",
      ["com.bitwarden.desktop", "bitwarden"], "#175ddc", "shield-check"),

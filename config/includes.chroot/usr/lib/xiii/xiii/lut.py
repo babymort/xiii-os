@@ -39,9 +39,9 @@ class LUT(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         self.cfg = preparer(".carte-lut { padding: 6px; border-radius: 12px; } .carte-lut.choisie { background: alpha(@accent_bg_color, .25); }")
         self.ref = self.cfg.get("lut_reference") or self.reference_defaut(); self.choisie = None
-        self.win = Gtk.ApplicationWindow(application=self, title="LUT XIII", default_width=1240, default_height=780)
+        self.win = Gtk.ApplicationWindow(application=self, title="LUT", default_width=1240, default_height=780)
         v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
-        h = boite(False, 8); h.append(ico("swatch-book", 26, "c")); h.append(label("LUT XIII", "page-titre", hexpand=True))
+        h = boite(False, 8); h.append(ico("swatch-book", 26, "c")); h.append(label("LUT", "page-titre", hexpand=True))
         h.append(bouton("Importer des LUT…", "file-plus", "pilule", rappel=self.choisir_luts))
         h.append(bouton("Image de référence…", "image", "fantome", rappel=self.choisir_ref))
         h.append(bouton(None, "folder-open", "plat", tip="Ouvrir le dossier des LUT", rappel=lambda: S.detacher(["xiii-fichiers", BIB]))); v.append(h)
@@ -112,7 +112,7 @@ class LUT(Gtk.Application):
         for d in RESOLVE:
             try:
                 os.makedirs(d, exist_ok=True); shutil.copy(p, d)
-                S.detacher(["notify-send", "-a", "LUT XIII", "-i", "xiii-lut", "LUT installée dans DaVinci Resolve", "%s → %s (Resolve : Project Settings › Color Management › Update Lists)" % (os.path.basename(p), d)])
+                S.detacher(["notify-send", "-a", "LUT", "-i", "xiii-lut", "LUT installée dans DaVinci Resolve", "%s → %s (Resolve : Project Settings › Color Management › Update Lists)" % (os.path.basename(p), d)])
                 return
             except OSError: continue
 
@@ -126,7 +126,7 @@ class LUT(Gtk.Application):
             S.en_fond(lambda: subprocess.run(["nice", "-n", "10", "ffmpeg", "-v", "error", "-y", "-i", v, "-vf", "lut3d=file='%s'" % lut.replace("'", "\\'"),
                                               "-c:v", "prores_ks", "-profile:v", "2", "-c:a", "copy", out]).returncode,
                       lambda rc: (self.l_nom.set_text(("Terminé : " if rc == 0 else "Échec : ") + os.path.basename(out)),
-                                  S.detacher(["notify-send", "-a", "LUT XIII", "-i", "xiii-lut", "Vidéo étalonnée", out]) if rc == 0 else None))
+                                  S.detacher(["notify-send", "-a", "LUT", "-i", "xiii-lut", "Vidéo étalonnée", out]) if rc == 0 else None))
         d.open(self.win, None, fini)
 
 def main():

@@ -22,7 +22,7 @@ class Diffuser(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(CSS)
-        self.win = Gtk.ApplicationWindow(application=self, title="Diffuser XIII"); self.win.set_default_size(820, 700)
+        self.win = Gtk.ApplicationWindow(application=self, title="Diffuser mon écran"); self.win.set_default_size(820, 700)
         self.win.connect("close-request", lambda *_: (self.arreter(), False)[1])
         sc, v = page("Diffuser l'écran", "Sur une TV, un téléphone ou un autre PC du même réseau, sans rien installer de leur côté", "cast")
         self.win.set_child(sc)

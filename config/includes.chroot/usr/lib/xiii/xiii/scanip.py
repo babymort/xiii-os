@@ -61,7 +61,7 @@ class Scanner(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer()
-        self.win = Gtk.ApplicationWindow(application=self, title="Scanner IP XIII"); self.win.set_default_size(1180, 720)
+        self.win = Gtk.ApplicationWindow(application=self, title="Appareils du réseau"); self.win.set_default_size(1180, 720)
         self.volet = Volet("Scanner IP", "Les appareils de votre réseau, comme Advanced IP Scanner")
         self.volet.ajouter("analyse", "radar", "Analyse", self.p_analyse())
         self.volet.ajouter("plan", "network", "Plan", self.p_plan(), rappel=self.remplir_plan)

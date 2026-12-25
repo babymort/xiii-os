@@ -75,7 +75,7 @@ class Polices(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".apercu-police { font-size: 26px; } .ligne-police { padding: 10px 14px; border-radius: 12px; } .ligne-police:hover { background: alpha(currentColor, .05); }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Polices XIII"); self.win.set_default_size(1100, 760)
+        self.win = Gtk.ApplicationWindow(application=self, title="Polices"); self.win.set_default_size(1100, 760)
         self.texte = "Portez ce vieux whisky au juge blond qui fume"
         self.volet = Volet("Polices", "Aperçu, activation, import")
         self.volet.ajouter("toutes", "type", "Toutes les polices", rappel=lambda: self.p_liste("toutes"))
@@ -149,7 +149,7 @@ class Polices(Gtk.Application):
             n = e.get_text().strip()
             if not n: return
             etat.set_text("Téléchargement de « %s »…" % n)
-            S.en_fond(google, lambda r: etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "« %s » installée ✓ (%d fichier%s) — disponible dans toutes les applications" % (n, r, "s" if r > 1 else "")), n)
+            S.en_fond(google, lambda r: etat.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "« %s » installée ✓ (%d fichier%s) — disponible dans toutes les applications" % (n, r, "s" if r > 1 else "")), n)
         e.connect("activate", go); h.append(bouton("Installer", "download", "pilule", rappel=go)); v.append(h); v.append(etat)
         v.append(label("Parcourir le catalogue", "section"))
         v.append(bouton("Ouvrir fonts.google.com", "external-link", "fantome", rappel=lambda: S.detacher(["xdg-open", "https://fonts.google.com/"])))

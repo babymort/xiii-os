@@ -373,7 +373,7 @@ class PagesAppareils:
         if S.pare_feu():
             c.append(reglage("flame", "Pare-feu actif", "Autoriser les autres PC à envoyer leur presse-papiers (port UDP 8743)",
                              droite=bouton("Autoriser", None, "pilule", rappel=lambda: subprocess.Popen(["pkexec", "xiii-parefeu", "ouvrir", "presse"]))))
-        c.append(info("Texte seulement (jusqu'à 32 Ko), chiffré. Les mots de passe copiés depuis le Coffre XIII ou un gestionnaire de mots de passe ne sont jamais envoyés."))
+        c.append(info("Texte seulement (jusqu'à 32 Ko), chiffré. Les mots de passe copiés depuis « Mots de passe » ou un autre gestionnaire ne sont jamais envoyés."))
 
     def p_telephone(self, c, cle):
         """Téléphone connecté (KDE Connect) : notifications du téléphone sur l'ordinateur, SMS, presse-papiers partagé, fichiers, sonnerie."""
@@ -413,7 +413,7 @@ class PagesAppareils:
                 zone.append(reglage("smartphone", n, "Jumelé" if apparie else "Disponible, pas encore jumelé", droite=d))
         S.en_fond(lister, rendu)
         c.append(reglage("refresh-cw", "Rechercher à nouveau", "", clic=lambda: self.aller("telephone", False)))
-        c.append(reglage("send", "Envoyer des fichiers sans KDE Connect", "Envoi XIII marche aussi avec iPhone et Android (application LocalSend)", clic=lambda: S.detacher("xiii-envoi")))
+        c.append(reglage("send", "Envoyer des fichiers sans KDE Connect", "Envoyer à proximité marche aussi avec iPhone et Android (application LocalSend)", clic=lambda: S.detacher("xiii-envoi")))
 
     def _tel_fichier(self, i):
         d = Gtk.FileDialog(title="Fichier à envoyer au téléphone")

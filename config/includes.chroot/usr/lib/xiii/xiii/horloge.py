@@ -107,7 +107,7 @@ class Horloge(Gtk.Application):
             .carte-h { background: alpha(currentColor, .05); border-radius: 12px; padding: 14px 18px; }
             .anneau { min-width: 220px; min-height: 220px; }""")
         self.d = charger(); self.minuteurs = []; self.chrono = [0.0, None, []]     # cumul, départ, tours
-        self.win = Gtk.ApplicationWindow(application=self, title="Horloge XIII"); self.win.set_default_size(760, 560)
+        self.win = Gtk.ApplicationWindow(application=self, title="Horloge"); self.win.set_default_size(760, 560)
         v = boite(True, 0); self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
         for nom, titre, f in (("monde", "Horloges", self.p_monde), ("alarmes", "Alarmes", self.p_alarmes),
                               ("minuteur", "Minuteurs", self.p_minuteur), ("chrono", "Chronomètre", self.p_chrono)):

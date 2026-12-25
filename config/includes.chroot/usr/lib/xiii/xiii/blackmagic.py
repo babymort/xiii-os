@@ -170,8 +170,8 @@ class Blackmagic(Gtk.Application):
                  ".atem-bouton { border-radius: 12px; background: alpha(currentColor, .06); border: 1px solid alpha(currentColor, .15); } "
                  ".atem-pgm { background: #d93b3b; border-color: #ff6b6b; } .atem-pgm label { color: white; } "
                  ".atem-pvw { background: #2f9e44; border-color: #51cf66; } .atem-pvw label { color: white; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Blackmagic XIII"); self.win.set_default_size(1240, 800)
-        self.volet = Volet("Blackmagic XIII", "Les outils de régie dans une seule fenêtre")
+        self.win = Gtk.ApplicationWindow(application=self, title="Plateau et direct"); self.win.set_default_size(1240, 800)
+        self.volet = Volet("Plateau et direct", "Les outils de régie dans une seule fenêtre")
         self.installes = logiciels_installes()
         self.volet.ajouter("installes", "app-window", "Mes logiciels", rappel=lambda: self.page("installes"), section="Installés sur ce PC")
         for i, (k, n, ic, d, sup, web) in enumerate(CATEGORIES):
@@ -206,7 +206,7 @@ class Blackmagic(Gtk.Application):
             x = self.volet.pile.get_child_by_name(k)
             if x: self.volet.pile.remove(x)
         if vis and vis not in self.webs: self.page(vis)
-        if nouveaux: S.detacher(["notify-send", "-a", "Blackmagic XIII", "-i", "xiii-blackmagic", "Ajouté à Blackmagic XIII", ", ".join(nouveaux)])
+        if nouveaux: S.detacher(["notify-send", "-a", "Plateau et direct", "-i", "xiii-blackmagic", "Ajouté à Plateau et direct", ", ".join(nouveaux)])
 
     def bloc_installes(self, v, k):
         L = self.installes.get(k, [])
@@ -269,7 +269,7 @@ class Blackmagic(Gtk.Application):
         r.append(bouton("Connecter", "plug", "pilule", rappel=lambda: self.atem_connecter(e.get_text().strip()))); v.append(r)
         self.atem_zone = boite(True, 10); v.append(self.atem_zone)
         if c.get("atem_ip"): GLib.idle_add(lambda: (self.atem_connecter(c["atem_ip"]), False)[1])
-        else: self.atem_zone.append(label("Indiquez l'adresse de l'ATEM (affichée dans ATEM Setup, ou trouvée par le Scanner IP XIII).", "attenue", "petit", wrap=True))
+        else: self.atem_zone.append(label("Indiquez l'adresse de l'ATEM (affichée dans ATEM Setup, ou trouvée par Appareils du réseau).", "attenue", "petit", wrap=True))
         v.append(label("Autres outils", "section"))
         self.ligne(v, "siren", "Tally XIII", "Lampes de tally sur téléphones et boîtiers, branchées sur l'ATEM (natif OS XIII)", bouton("Ouvrir", None, "pilule", rappel=lambda: self.volet.aller("tally")))
         self.ligne(v, "layout-grid", "Companion", "Boutons de régie pour l'ATEM (Stream Deck ou écran tactile)", bouton("Ouvrir", None, "fantome", rappel=lambda: self.volet.aller("companion")))
@@ -414,7 +414,7 @@ class Blackmagic(Gtk.Application):
         pb = Gtk.ProgressBar(show_text=True); v.append(pb); pb.set_text("Recherche de la dernière version…")
         def progres(f, t): GLib.idle_add(lambda: (pb.set_fraction(f), pb.set_text(t), False)[2])
         S.en_fond(lambda: installer_companion(progres),
-                  lambda r: (pb.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Companion %s installé" % r), self.page("companion") if not isinstance(r, Exception) else None))
+                  lambda r: (pb.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Companion %s installé" % r), self.page("companion") if not isinstance(r, Exception) else None))
 
     # ------------------------------------------------------------------ outils web intégrés
     def bloc_web(self, v, k, typ):
@@ -427,7 +427,7 @@ class Blackmagic(Gtk.Application):
             c2 = conf(); L = [x for x in c2.get("ip_" + k, []) if x != ip] + [ip]; c2["ip_" + k] = L; sauver(c2); self.ouvrir_web(None, k, "http://%s/" % ip)
         e.connect("activate", ajouter); r.append(e); r.append(bouton("Ouvrir", "globe", "pilule", rappel=ajouter)); v.append(r)
         for ip in ips: self.ligne(v, "globe", ip, "Interface web de l'appareil", bouton("Ouvrir", None, "fantome", rappel=lambda ip=ip: self.ouvrir_web(None, k, "http://%s/" % ip)))
-        v.append(label("Astuce : le Scanner IP XIII trouve l'adresse des appareils Blackmagic du réseau.", "petit", "attenue"))
+        v.append(label("Astuce : Appareils du réseau trouve l'adresse des appareils Blackmagic du réseau.", "petit", "attenue"))
 
     def ouvrir_web(self, v, k, url):
         """L'outil web s'affiche dans l'interface, reste actif d'un onglet à l'autre, et peut devenir une fenêtre volante."""
@@ -475,19 +475,19 @@ class Blackmagic(Gtk.Application):
         self.cadre(k, n, w, d)
 
     def ouvrir_natif(self, x):
-        """Logiciel installé (Linux ou Windows) affiché DANS Blackmagic XIII : sa fenêtre est accrochée à la page."""
+        """Logiciel installé (Linux ou Windows) affiché DANS Plateau et direct : sa fenêtre est accrochée à la page."""
         from . import hote
         k = "natif:" + x["nom"]; ident = ident_fenetre(x["fichier"])
         if k in self.webs: self.volet.pile.set_visible_child_name(k); return
         if not ident: lancer(x["fichier"]); return
         a = hote.Accroche(["gtk-launch", os.path.basename(x["fichier"])], ident, x["nom"])
-        self.cadre(k, x["nom"], a, x["origine"] + "  ·  affiché dans Blackmagic XIII")
+        self.cadre(k, x["nom"], a, x["origine"] + "  ·  affiché dans « Plateau et direct »")
 
     def ouvrir_cmd(self, nom, cmd, ident):
         from . import hote
         k = "natif:" + nom
         if k in self.webs: self.volet.pile.set_visible_child_name(k); return
-        self.cadre(k, nom, hote.Accroche(cmd, ident, nom), "affiché dans Blackmagic XIII")
+        self.cadre(k, nom, hote.Accroche(cmd, ident, nom), "affiché dans « Plateau et direct »")
 
     def ouvrir_pack(self, cle_p):
         """Logiciel du pack (serveur de flux, intercom, lumière…) : service web dans la page, ou fenêtre accrochée."""
@@ -495,7 +495,7 @@ class Blackmagic(Gtk.Application):
         k = "pack:" + cle_p
         if k in self.webs: self.volet.pile.set_visible_child_name(k); return
         nom = dict(PACKS_PLATEAU).get(cle_p, cle_p)
-        w, sous = widget_pack(cle_p, nom, "Blackmagic XIII", lambda: self.ouvrir_pack(cle_p))
+        w, sous = widget_pack(cle_p, nom, "Plateau et direct", lambda: self.ouvrir_pack(cle_p))
         if sous is None: self.remplacer(k, w); return
         self.cadre(k, nom, w, sous)
 
@@ -519,7 +519,7 @@ class Blackmagic(Gtk.Application):
             f = self.volantes.pop(k); f.set_child(None); self.remplacer(k, w["cont"]); f.destroy()
             w["bvol"].set_child(boite(False, 6)); w["bvol"].get_child().append(ico("picture-in-picture-2", 14)); w["bvol"].get_child().append(label("Fenêtre volante")); return
         self.volet.pile.remove(w["cont"])
-        f = Gtk.Window(application=self, title="Blackmagic XIII — " + self.nom_onglet(k)); f.set_default_size(980, 680)
+        f = Gtk.Window(application=self, title="Plateau et direct — " + self.nom_onglet(k)); f.set_default_size(980, 680)
         f.set_child(w["cont"]); f.connect("close-request", lambda *_: (self.detacher(k), True)[1]); self.volantes[k] = f; f.present()
         w["bvol"].set_child(boite(False, 6)); w["bvol"].get_child().append(ico("panel-left", 14)); w["bvol"].get_child().append(label("Rattacher"))
         sc, v = page(self.nom_onglet(k), "L'outil est ouvert en fenêtre volante.", "picture-in-picture-2")
@@ -553,7 +553,7 @@ class Blackmagic(Gtk.Application):
             return msg
         def fin(m):
             c2 = conf(); c2["verif"] = time.time(); sauver(c2)
-            if isinstance(m, list) and m: S.detacher(["notify-send", "-a", "Blackmagic XIII", "-i", "software-update-available", "Mises à jour disponibles", ", ".join(m)])
+            if isinstance(m, list) and m: S.detacher(["notify-send", "-a", "Plateau et direct", "-i", "software-update-available", "Mises à jour disponibles", ", ".join(m)])
         S.en_fond(tache, fin)
 
 def main():

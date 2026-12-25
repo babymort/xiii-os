@@ -29,7 +29,7 @@ CACHES = {"lxpolkit.desktop", "blueman-adapters.desktop", "nm-applet.desktop", "
           "system-config-printer.desktop", "org.gnome.DejaDup.desktop", "timeshift-gtk.desktop", "gnome-disk-image-mounter.desktop",
           "gnome-disk-image-writer.desktop", "imv-dir.desktop", "qv4l2.desktop", "qvidcap.desktop", "nano.desktop", "lstopo.desktop",
           "org.freedesktop.IBus.Panel.Emojier.desktop", "org.freedesktop.IBus.Panel.Extension.Gtk3.desktop", "yelp.desktop", "cups.desktop",
-          "io.github.ilya_zlobintsev.LACT.desktop", "foot.desktop", "org.xfce.mousepad-settings.desktop"}
+          "io.github.ilya_zlobintsev.LACT.desktop", "xiii-wifi.desktop", "foot.desktop", "org.xfce.mousepad-settings.desktop"}
 
 try:                                     # outils rangés dans un espace (espaces.py) : un seul raccourci par famille
     from .espaces import membres as _m
@@ -180,7 +180,10 @@ def lancer(a, fichiers=None, dediee=False):
         if fichiers:
             a.launch([Gio.File.new_for_path(f) for f in fichiers], ctx)
         else:
-            esp = espace_de(a.get_id())           # outil rangé dans un espace : il s'ouvre DANS son espace
+            from .ensemble import ensemble_de
+            ens = ensemble_de(a.get_id())         # outil réuni à d'autres : il s'ouvre à son onglet
+            if ens: subprocess.Popen(["xiii-ensemble", ens, "--onglet", a.get_id()[:-8]], start_new_session=True); return True
+            esp = None if a.get_id().startswith("xiii-ensemble-") else espace_de(a.get_id())           # outil rangé dans un espace : il s'ouvre DANS son espace
             if esp:
                 subprocess.Popen(["xiii-espace", esp, "--outil", a.get_id()[:-8]], start_new_session=True); return True
             a.launch([], ctx)

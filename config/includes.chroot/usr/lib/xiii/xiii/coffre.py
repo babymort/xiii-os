@@ -72,7 +72,7 @@ class Coffre(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".entree-coffre { padding: 8px 10px; border-radius: 12px; } .force-0,.force-1 { color: #ef6b6b; } .force-2 { color: #f0b84a; } .force-3,.force-4 { color: #5fd39a; }"
                  " .mdp { font-family: 'IBM Plex Mono', monospace; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Coffre XIII", default_width=1000, default_height=680)
+        self.win = Gtk.ApplicationWindow(application=self, title="Mots de passe", default_width=1000, default_height=680)
         self.pile = Gtk.Stack(); self.win.set_child(self.pile)
         for ev in (Gtk.EventControllerKey(), Gtk.EventControllerMotion()):
             (ev.connect("key-pressed", lambda *_: (self.activite(), False)[1]) if isinstance(ev, Gtk.EventControllerKey) else ev.connect("motion", lambda *_: self.activite()))
@@ -94,7 +94,7 @@ class Coffre(Gtk.Application):
     # ------------------------------------------------------------ ouverture / création
     def ecran_ouverture(self):
         v = boite(True, 14, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER); v.set_size_request(420, -1)
-        v.append(ico("key-round", 56, "c")); v.append(label("Coffre XIII", "page-titre", xalign=0.5))
+        v.append(ico("key-round", 56, "c")); v.append(label("Mots de passe", "page-titre", xalign=0.5))
         f = self.fichier(); existe = os.path.exists(f)
         v.append(label(f if existe else "Nouveau coffre : %s" % f, "petit", "attenue", wrap=True, xalign=0.5))
         mdp = Gtk.PasswordEntry(show_peek_icon=True); mdp.set_property("placeholder-text", "Mot de passe principal"); v.append(mdp)

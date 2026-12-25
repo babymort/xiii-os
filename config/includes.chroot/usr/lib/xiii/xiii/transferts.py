@@ -169,7 +169,7 @@ class Transferts(Gtk.Application):
         preparer(".zone-depot { border: 2px dashed alpha(@accent_bg_color, .6); border-radius: 12px; padding: 26px; } .zone-depot.survol { background: alpha(@accent_bg_color, .12); }"
                  ".service { padding: 12px; } .service.choisi { background: alpha(@accent_bg_color, .2); border-color: @accent_bg_color; }"
                  ".code-geant { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 700; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Transferts XIII"); self.win.set_default_size(1000, 700)
+        self.win = Gtk.ApplicationWindow(application=self, title="Envoyer par lien"); self.win.set_default_size(1000, 700)
         self.volet = Volet("Transferts", "Envoyer des fichiers, par lien, sur le réseau local ou d'appareil à appareil")
         self.volet.ajouter("lien", "link", "Lien de téléchargement", rappel=self.p_lien)
         self.volet.ajouter("local", "wifi", "Réseau local", rappel=self.p_local)
@@ -255,7 +255,7 @@ class Transferts(Gtk.Application):
         r.append(bouton("Par e-mail", "mail", "fantome", rappel=lambda: S.detacher(["xdg-open", "mailto:?subject=Fichiers&body=" + urllib.parse.quote(url)])))
         col.append(r); zone.append(col)
 
-    def toast(self, t): S.detacher(["notify-send", "-a", "Transferts XIII", "-i", "folder-remote", t])
+    def toast(self, t): S.detacher(["notify-send", "-a", "Envoyer par lien", "-i", "folder-remote", t])
 
     # --------------------------------------------------------------- local
     def p_local(self):
@@ -320,7 +320,7 @@ class Transferts(Gtk.Application):
         rr = boite(False, 8); rr.append(e); rr.append(bouton("Recevoir", "download", "pilule", rappel=recevoir)); v.append(rr)
         v.append(groupe_titre_l("Dans le navigateur"))
         v.append(bouton("PairDrop (comme AirDrop, entre appareils du réseau)", "smartphone", "fantome", rappel=lambda: S.detacher(["xdg-open", "https://pairdrop.net/"])))
-        v.append(bouton("Envoi XIII (appareils proches)", "send", "pilule", rappel=lambda: S.detacher(["xiii-envoi"])))
+        v.append(bouton("Envoyer à proximité (appareils proches)", "send", "pilule", rappel=lambda: S.detacher(["xiii-envoi"])))
         if shutil.which("localsend") or shutil.which("localsend_app"):
             v.append(bouton("LocalSend", "smartphone", "fantome", rappel=lambda: S.detacher([shutil.which("localsend") or "localsend_app"])))
         self.remplacer("p2p", sc)

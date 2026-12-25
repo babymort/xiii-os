@@ -200,7 +200,7 @@ def synchroniser_tout(avis=lambda t: None):
     try:
         for l, d in hors_ligne():
             try: synchroniser_un(l, d, avis)
-            except Exception as ex: avis("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % ex)
+            except Exception as ex: avis("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % ex)
     finally:
         os.close(fd); os.unlink(verrou)
 
@@ -264,7 +264,7 @@ class Lecteurs(Gtk.Application):
     def activer(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".type-carte { padding: 14px; } .type-carte:hover { background: alpha(@accent_bg_color, .14); }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Lecteurs réseau XIII"); self.win.set_default_size(1060, 700)
+        self.win = Gtk.ApplicationWindow(application=self, title="Lecteurs réseau et cloud"); self.win.set_default_size(1060, 700)
         self.volet = Volet("Lecteurs réseau", "NAS, serveurs et clouds dans Fichiers, comme RaiDrive")
         self.volet.ajouter("mes", "hard-drive", "Mes lecteurs", rappel=self.p_mes)
         self.volet.ajouter("ajouter", "plus", "Ajouter un lecteur", rappel=self.p_ajouter)
@@ -310,7 +310,7 @@ class Lecteurs(Gtk.Application):
                 e = etat_sync(d["local"]) or {}
                 rr = boite(False, 8, "reglage"); c = boite(True, 0, hexpand=True)
                 c.append(label("%s  →  %s" % (d["distant"] or "(tout le compte)", d["local"].replace(os.path.expanduser("~"), "~")), "gras", ellipsize=True))
-                c.append(label(("Synchronisé le %s" % e["date"] if e.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e.get("message", "")[:120]) if e else "En attente du premier téléchargement", "petit", "attenue", ellipsize=True))
+                c.append(label(("Synchronisé le %s" % e["date"] if e.get("ok") else "Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % e.get("message", "")[:120]) if e else "En attente du premier téléchargement", "petit", "attenue", ellipsize=True))
                 rr.append(c)
                 rr.append(bouton("Ouvrir", None, "fantome", rappel=lambda d=d: S.detacher(["xiii-fichiers", d["local"]])))
                 rr.append(bouton("Arrêter", None, "plat", tip="Les fichiers restent sur l'ordinateur", rappel=lambda d=d: (retirer_hors_ligne(l, d["distant"]), w.close(), self.hors_ligne(l))))

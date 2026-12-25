@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Santé du PC
+Comment=État, matériel, pilotes, réparation, diagnostic et webcam
+Exec=xiii-ensemble sante
+Icon=xiii-sante
+Categories=XIII;Utility;
+Keywords=Santé du PC;Matériel du PC;Bilan matériel XIII;Pilotes;Pilotes XIII;Réparer OS XIII;Réparation XIII;réparer;démarrage;grub;initramfs;panic;Diagnostic;Diagnostic XIII;diagnostic;rapport;bug;aide;problème;Test webcam;
+Terminal=false

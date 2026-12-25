@@ -93,7 +93,7 @@ class Lanceur:
 
     @staticmethod
     def _section(sous):
-        return "Calcul" if sous.startswith("Calcul") else "Applications" if sous == "Application" else "Paramètres" if sous.startswith("Paramètres") else "Commandes" if sous == "Commande" else "Fichiers"
+        return "Calcul" if sous.startswith("Calcul") else "Applications" if sous == "Application" else "Outils et actions" if sous == "Action" or sous.startswith("Outil") else "Paramètres" if sous.startswith("Paramètres") else "Commandes" if sous == "Commande" else "Fichiers"
 
     def _entete(self, row, avant):
         i = row.get_index(); s = self._section(self.items[i][3]) if i < len(self.items) else ""
@@ -132,6 +132,9 @@ class Lanceur:
         except (OSError, ValueError): usage = {}
         for _p, _n, a in sorted(A, key=lambda x: (x[0], -usage.get(x[2].get_id() or "", 0), x[1]))[:6]:
             R.append((None, a.get_icon(), a.get_display_name(), "Application", lambda a=a: apps.lancer(a)))
+        from .trouver import chercher
+        deja = {x[2] for x in R}; T = [(ic, gic, t, "Outil · " + s if s != "Action" else s, fn) for t, s, ic, gic, fn in chercher(brut) if t not in deja]
+        R = R[:4] + T if len(brut.split()) < 2 else T + R                 # plusieurs mots : on décrit ce qu'on veut faire
         R += self._commandes(q)[:2]
         try:
             from .pages_index import INDEX
@@ -143,7 +146,7 @@ class Lanceur:
         self.q = q; R = R[:1] * bool(r) + trier(R[bool(r):], q, lire_choix())
         # GUSTAVE : une question (« ? » ou plusieurs mots) passe en tête, sinon en dernière ligne ; Entrée = réponse dans sa fenêtre
         g_ = ("sparkles", None, "Demander à GUSTAVE", brut, lambda b=brut: S.detacher(["xiii-gustave", "fenetre", "--demander", b]))
-        if brut.endswith("?") or len(brut.split()) >= 3 or not R: R.insert(0, g_)
+        if brut.endswith("?") or (len(brut.split()) >= 3 and not T) or not R: R.insert(0, g_)
         else: R.append(g_)
         self._afficher(R)
         # fichiers : index plocate dans un fil, seulement si on s'arrête de taper (pas de blocage à chaque touche)

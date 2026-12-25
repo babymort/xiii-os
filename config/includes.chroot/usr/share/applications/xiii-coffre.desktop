@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Coffre XIII
+Name=Mots de passe
 Comment=Mots de passe chiffrés, compatibles KeePass, import Bitwarden
 Exec=xiii-coffre %F
 Icon=xiii-coffre
 Type=Application
 Categories=Utility;Security;XIII;
-Keywords=mots de passe;password;keepass;bitwarden;coffre;securite;
+Keywords=Coffre XIII;mots de passe;password;keepass;bitwarden;coffre;securite;

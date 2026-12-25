@@ -340,7 +340,7 @@ def main():
     from .ui import boite
     app = Gtk.Application(application_id="fr.xiii.facturo", flags=Gio.ApplicationFlags.NON_UNIQUE)
     def act(app):
-        preparer(); w = Gtk.ApplicationWindow(application=app, title="FACTURO XIII", default_width=980, default_height=700)
+        preparer(); w = Gtk.ApplicationWindow(application=app, title="Factures (FACTURO)", default_width=980, default_height=700)
         sc = Gtk.ScrolledWindow()
         def remplir():
             v = boite(True, 10, margin_top=20, margin_bottom=20, margin_start=24, margin_end=24); page(v, remplir, w); sc.set_child(v)

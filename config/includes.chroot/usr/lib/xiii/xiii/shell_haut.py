@@ -350,7 +350,7 @@ class Haut:
             print("batterie : UPower indisponible", e)
 
     def surveiller_reseau(self):
-        """Retour sur un réseau : les NAS et clouds enregistrés se remontent tout seuls, Envoi XIII se présente aux appareils proches."""
+        """Retour sur un réseau : les NAS et clouds enregistrés se remontent tout seuls, Envoyer à proximité se présente aux appareils proches."""
         self._reseau_src = 0; self._reseau_etat = None
         mon = Gio.NetworkMonitor.get_default()
         def agir():

@@ -78,7 +78,7 @@ class Mesure(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         self.cfg = preparer(".lufs-grand { font-family: 'IBM Plex Mono'; font-size: 64px; font-weight: 700; } .lufs-moy { font-family: 'IBM Plex Mono'; font-size: 30px; font-weight: 700; }"
                             " .lufs-ok { color: #51cf66; } .lufs-haut { color: #ff6b6b; } .lufs-bas { color: #74c0fc; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Mesure audio XIII", default_width=900, default_height=640)
+        self.win = Gtk.ApplicationWindow(application=self, title="Mesure audio", default_width=900, default_height=640)
         v = boite(True, 12, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20)
         h = boite(False, 10); h.append(ico("audio-waveform", 26, "c")); h.append(label("Mesure audio", "page-titre", hexpand=True))
         self.src = sources(); self.dd_src = Gtk.DropDown(model=Gtk.StringList.new([x[1] for x in self.src])); h.append(self.dd_src)

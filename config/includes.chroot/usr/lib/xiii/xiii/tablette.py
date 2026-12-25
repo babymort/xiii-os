@@ -59,7 +59,7 @@ class Tablette(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".qr-diff { background: #fff; border-radius: 12px; padding: 8px; } .url-diff { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Second écran XIII"); self.win.set_default_size(780, 620)
+        self.win = Gtk.ApplicationWindow(application=self, title="Tablette en second écran"); self.win.set_default_size(780, 620)
         self.win.connect("close-request", lambda *_: (self.arreter(), False)[1])
         sc, v = page("Tablette en second écran", "Une tablette, un téléphone ou un autre PC du réseau devient un écran de plus, à droite du vôtre", "tablet")
         self.win.set_child(sc)

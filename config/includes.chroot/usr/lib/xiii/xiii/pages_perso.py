@@ -455,8 +455,8 @@ class PagesPerso:
         cb.connect("notify::rgba", couleur)
         c.append(reglage("palette", "Couleur personnalisée", "Choisissez n'importe quelle couleur", droite=cb))
         c.append(reglage("swatch-book", "Changer le logo d'une application", "Plusieurs milliers d'icônes libres (Lucide, Tabler, Phosphor), couleur, trait et fond, ou une image",
-                         droite=bouton("Ouvrir Icônes XIII", None, "fantome", rappel=lambda: S.detacher("xiii-icones"))))
-        c.append(reglage("shapes", "Icônes XIII pour les logiciels tiers", "130 logos d'applis redessinés au trait XIII ; désactivez pour les logos d'origine",
+                         droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher("xiii-icones"))))
+        c.append(reglage("shapes", "Icônes des applis pour les logiciels tiers", "130 logos d'applis redessinés au trait XIII ; désactivez pour les logos d'origine",
                          droite=interrupteur(cfg.get("icones_tierces", True), lambda on: self.regler(icones_tierces=on))))
         c.append(reglage("pipette", "Assortir l'accent au fond d'écran", "L'accent prend la couleur dominante du fond d'écran, toujours lisible",
                          droite=interrupteur(cfg.get("accent_auto", False), lambda on: self.regler(accent_auto=on))))

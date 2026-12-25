@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Console XIII
+Name=Jeux à la manette
 GenericName=Jeux et émulateurs
 Comment=Vos jeux et émulateurs en plein écran, à la manette
 Exec=xiii-console
 Icon=input-gaming
 Categories=Game;X-XIII;
-Keywords=jeux;console;emulateur;retro;batocera;manette;steam;
+Keywords=Console XIII;jeux;console;emulateur;retro;batocera;manette;steam;
 StartupWMClass=fr.xiii.console

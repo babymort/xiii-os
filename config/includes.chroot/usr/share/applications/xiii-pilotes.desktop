@@ -1,7 +1,8 @@
 [Desktop Entry]
-Name=Pilotes XIII
+Name=Pilotes
 Comment=Scanner et installer les pilotes manquants
 Exec=xiii-bilan --pilotes
 Icon=xiii-pilotes
 Type=Application
 Categories=System;Settings;XIII;
+Keywords=Pilotes XIII;

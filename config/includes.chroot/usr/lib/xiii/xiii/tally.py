@@ -63,14 +63,14 @@ class Tally(Gtk.Application):
         cfg = config.charger(); couleurs(cfg)
         css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
-        w = Gtk.ApplicationWindow(application=self, title="Tally XIII", default_width=1180, default_height=820); w.add_css_class("parametres"); self.win = w
+        w = Gtk.ApplicationWindow(application=self, title="Tally", default_width=1180, default_height=820); w.add_css_class("parametres"); self.win = w
         w.connect("close-request", self.fermeture)
         v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24)
         w.set_child(defilant(v))
         # en-tête : titre, adresse, QR code général
         h = boite(False, 18, "hero")
         g = boite(True, 4, hexpand=True, valign=Gtk.Align.CENTER)
-        g.append(label("Tally XIII", "hero-grand"))
+        g.append(label("Tally", "hero-grand"))
         g.append(label("Les cadreurs scannent le QR code avec leur téléphone, choisissent leur caméra : l'écran passe au rouge à l'antenne, au vert en preview.", "attenue", wrap=True))
         self.l_url = label("", "accent", "gras"); g.append(self.l_url)
         rb = boite(False, 8, margin_top=8)

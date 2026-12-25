@@ -1130,7 +1130,7 @@ def main():
     def activer(app):
         from .appli import preparer, Volet
         preparer()
-        w = Gtk.ApplicationWindow(application=app, title="Mémos XIII" if page == "memos" else "Studio XIII", default_width=1280, default_height=820)
+        w = Gtk.ApplicationWindow(application=app, title="Mémos" if page == "memos" else "Studio XIII", default_width=1280, default_height=820)
         vol = Volet("Mémos" if page == "memos" else "Studio", "Projet : %s" % (config.charger().get("projet_actif") or "général"))
         st = Studio(ouvrir_page=lambda k: vol.aller(k))
         for k, ic, n in Studio.PAGES: vol.ajouter(k, ic, n, rappel=lambda k=k: vol.pile.get_child_by_name(k) or vol.pile.add_named(st.page(k), k))

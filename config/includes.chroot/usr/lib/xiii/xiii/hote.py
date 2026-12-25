@@ -92,14 +92,13 @@ def _activer_sans_enregistrer(app, *a, **kw):
 def embarquer(module, argv=None):
     """Construit l'outil xiii.<module> dans une boîte. Renvoie (widget, appli) ; widget None en cas d'échec."""
     from . import config, theme, ui
-    vieux = (Gtk.ApplicationWindow, Gtk.Application.run, sys.argv); charger_css = Gtk.CssProvider.load_from_string; portee = "hote-" + module.replace("_", "-")
+    vieux = (Gtk.ApplicationWindow, Gtk.Application.run, sys.argv); charger_css = Gtk.CssProvider.load_from_string; portee = "hote-" + module.rsplit("/", 1)[-1].replace("_", "-")
     Gtk.ApplicationWindow = FenetreHote; Gtk.Application.run = _activer_sans_enregistrer
     Gtk.CssProvider.load_from_string = lambda p, css: charger_css(p, theme.limiter(css, "." + portee))      # son thème (nuit en régie…) reste chez lui
-    sys.argv = ["xiii-" + module] + list(argv or []); FenetreHote.derniere = None
+    sys.argv = [module if "/" in module else "xiii-" + module] + list(argv or []); FenetreHote.derniere = None
     app = None
     try:
-        m = importlib.import_module("xiii." + module)
-        r = m.main()
+        r = __import__("runpy").run_path(module, run_name="__main__") and None if "/" in module else importlib.import_module("xiii." + module).main()
         app = r if isinstance(r, Gtk.Application) else None
     except SystemExit:
         pass

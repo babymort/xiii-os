@@ -33,7 +33,7 @@ class Debit(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".gros-chiffre { font-family: 'IBM Plex Mono', monospace; font-size: 34px; font-weight: 700; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Test de débit XIII"); self.win.set_default_size(980, 680)
+        self.win = Gtk.ApplicationWindow(application=self, title="Test de débit"); self.win.set_default_size(980, 680)
         self.volet = Volet("Test de débit", "Le vrai débit entre deux PC (iperf3)")
         self.volet.ajouter("mesurer", "gauge", "Mesurer", self.p_mesurer())
         self.volet.ajouter("recevoir", "radio-tower", "Être le PC de réception", self.p_recevoir())

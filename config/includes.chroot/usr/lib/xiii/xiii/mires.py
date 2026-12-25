@@ -17,7 +17,7 @@ class Mires(Gtk.Application):
         super().__init__(application_id="fr.xiii.mires"); self.i = next((k for k, (c, _) in enumerate(MIRES) if c == depart), 0); self.infos = True; self.t0 = time.time()
 
     def do_activate(self):
-        w = Gtk.ApplicationWindow(application=self, title="Mires XIII"); self.w = w
+        w = Gtk.ApplicationWindow(application=self, title="Mires"); self.w = w
         css = Gtk.CssProvider(); css.load_from_string("window { background: #000; }"); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
         self.da = Gtk.DrawingArea(hexpand=True, vexpand=True); self.da.set_draw_func(self.dessin); w.set_child(self.da)
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); w.add_controller(k)

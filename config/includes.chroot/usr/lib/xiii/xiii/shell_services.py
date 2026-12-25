@@ -85,14 +85,14 @@ class Services:
             GLib.timeout_add_seconds(8, lambda: (S.detacher(["nice", "-n", "15", "ionice", "-c", "3", "xiii-sauvegarde", "--branchement"]), False)[1])
 
     def rappels_agenda(self):
-        """Rappels de Calendrier XIII, même fenêtre fermée."""
+        """Rappels de Calendrier, même fenêtre fermée."""
         if S.DEMO or not os.path.exists(os.path.expanduser("~/.local/share/xiii/agenda.json")): return True
         try:
             from . import agenda
             import datetime as _dt
             for e in agenda.rappels_a_venir():
                 h = _dt.datetime.fromisoformat(e["debut"]).strftime("%H:%M")
-                S.detacher(["notify-send", "-a", "Calendrier XIII", "-i", "xiii-calendrier", "-u", "critical" if e.get("rappel") in (0, 5) else "normal",
+                S.detacher(["notify-send", "-a", "Calendrier", "-i", "xiii-calendrier", "-u", "critical" if e.get("rappel") in (0, 5) else "normal",
                             "%s à %s" % (e["titre"], h), e.get("lieu") or "Dans %d min" % int(e["rappel"])])
         except Exception as ex:
             print("rappels agenda :", ex)

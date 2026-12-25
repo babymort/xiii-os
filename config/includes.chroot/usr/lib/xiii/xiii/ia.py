@@ -57,7 +57,7 @@ class IA(Gtk.Application):
         self.session = WebKit.NetworkSession.new(DONNEES, CACHE)
         try: self.session.get_cookie_manager().set_persistent_storage(os.path.join(DONNEES, "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
         except Exception: pass
-        w = Gtk.Window(application=self, title="IA XIII"); self.win = w
+        w = Gtk.Window(application=self, title="Autres IA"); self.win = w
         LS.init_for_window(w); LS.set_namespace(w, "xiii-ia"); LS.set_layer(w, LS.Layer.TOP)
         for e in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.RIGHT): LS.set_anchor(w, e, True)
         LS.set_margin(w, LS.Edge.TOP, 6); LS.set_margin(w, LS.Edge.BOTTOM, 6)
@@ -163,7 +163,7 @@ class IA(Gtk.Application):
             wv.evaluate_javascript(js, -1, None, None, None, None, None)
             return False
         GLib.timeout_add(1500, essai)
-        S.detacher(["notify-send", "-a", "IA XIII", "-i", "edit-paste", "Texte prêt pour " + nom, "Il est dans la zone de saisie (sinon : Ctrl + V)."])
+        S.detacher(["notify-send", "-a", "Autres IA", "-i", "edit-paste", "Texte prêt pour " + nom, "Il est dans la zone de saisie (sinon : Ctrl + V)."])
 
 def main():
     os.environ.pop("LD_PRELOAD", None)     # chargé ; ne pas le transmettre au navigateur et aux applis ouvertes

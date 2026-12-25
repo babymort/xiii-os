@@ -13,7 +13,7 @@ from xiii import pack as P, espaces as E, conteneurs as C, winapps as W, separer
 cles = [x[0] for x in P.PACK]; ranges = [o[1] for x in E.ESPACES.values() for s in x[3] for o in s[1] if o[0] == "pack"]
 dit(len(cles) == len(set(cles)) and sorted(cles) == sorted(ranges), "Pack : %d logiciels, chacun rangé une seule fois dans l'appli de sa famille" % len(cles), sorted(set(cles) ^ set(ranges)))
 neuf = {"fondobs", "aegisub", "droidcam", "qpwgraph", "digikam", "orcaslicer", "excalidraw", "appflowy", "calibre", "kando", "easyeffects", "openwebui", "jellyfin"}
-dit(neuf <= set(cles) and any(o[1] == "xiii-separer" for s in E.ESPACES["video"][3] for o in s[1]) and "WinApps" in str(E.ESPACES["ailleurs"]), "Les 15 sont là : 13 dans le pack, Demucs dans Séparer XIII, WinApps dans Windows XIII", neuf - set(cles))
+dit(neuf <= set(cles) and any(o[1] == "xiii-separer" for s in E.ESPACES["video"][3] for o in s[1]) and any(i == "xiii-vm" for i, _o in __import__("xiii.ensemble", fromlist=["x"]).ENSEMBLES["windows"][3]), "Les 15 sont là : 13 dans le pack, Demucs dans Séparer XIII, WinApps dans Windows XIII", neuf - set(cles))
 dit(all(os.path.exists("/usr/share/xiii/lucide/%s.svg" % x[8]) for x in P.PACK), "Chaque logiciel a un pictogramme")
 R = {k: C.commande_run(k, C.SERVICES[k]) for k in ("excalidraw", "openwebui", "jellyfin")}
 port = lambda k: R[k][R[k].index("-p") + 1]

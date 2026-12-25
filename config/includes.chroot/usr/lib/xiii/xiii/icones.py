@@ -33,7 +33,7 @@ class Icones(Gtk.Application):
         cfg = preparer(CSS); self.cfg = cfg; p = theme.palette(cfg)
         self.couleur = p["accent"]; self.epaisseur = 1.75; self.fond = "aucun"; self.couleur_fond = "#2a2928"
         self.choix = None; self.image = None; self.app = None
-        self.win = Gtk.ApplicationWindow(application=self, title="Icônes XIII"); self.win.set_default_size(1220, 800)
+        self.win = Gtk.ApplicationWindow(application=self, title="Icônes des applis"); self.win.set_default_size(1220, 800)
         racine = boite(False, 0); self.win.set_child(racine)
         # ---- volet des applis
         nav = boite(True, 8, "volet", "nav", margin_top=4); nav.set_size_request(290, -1)

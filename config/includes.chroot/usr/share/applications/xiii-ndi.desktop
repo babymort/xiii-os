@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=NDI XIII
+Name=NDI
 Comment=GRAPHICO, MELANGO et le son en sources NDI ; diffusion RTMP et SRT
-Keywords=ndi;graphico;melango;stream;rtmp;srt;
+Keywords=NDI XIII;ndi;graphico;melango;stream;rtmp;srt;
 Exec=xiii-ndi
 Icon=xiii-ndi
 Terminal=false

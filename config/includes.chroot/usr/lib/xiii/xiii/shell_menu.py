@@ -1,5 +1,6 @@
 # OS XIII — le menu Démarrer : catégories, recherche, épingles.
 # Application développée par Matthieu Lamotte.
+import json
 from . import shell_commun as COM
 from .shell_commun import *
 
@@ -39,6 +40,8 @@ class MenuDemarrer:
         h.append(bouton("Toutes les applications", "chevron-right", "fantome", taille=14, rappel=toutes))
         if not self.studio: acc.append(h)
         self.grille_ep = self.flow(self.COLS); acc.append(self.grille_ep)
+        self.titre_mode = label("", "gras", margin_top=4); self.grille_mode = self.flow(4)
+        if self.studio: acc.append(self.titre_mode); acc.append(self.grille_mode)            # les outils du mode en cours, sinon ceux ouverts le plus souvent
         # espaces : les familles d'outils (Échanges, Photo, Vidéo et son, Plateau…), sous les épingles
         he = boite(False, 6); he.append(label("Espaces", "gras", hexpand=True)); self.grille_esp = self.flow(5 if self.studio else 4)
         if not self.studio: acc.append(he); acc.append(self.grille_esp)            # en Studio, les espaces ouvrent la page « Toutes les applications »
@@ -144,6 +147,9 @@ class MenuDemarrer:
             for i in [x for x in self.shell.cfg["menu_epingles"] if apps.par_id(x)][:nmax]:
                 a = apps.par_id(i)
                 if a: self.grille_ep.append(self.tuile_app(a))
+            n = len([1 for x in self.shell.cfg["menu_epingles"] if apps.par_id(x)]); cols = 4 if self.studio and n <= 8 else self.COLS
+            self.grille_ep.set_min_children_per_line(cols); self.grille_ep.set_max_children_per_line(cols)
+        if self.studio: self.remplir_mode()
         if not self.shell.cfg["menu_recommandes"]:
             self.bloc_rec.set_visible(False); return
         self.bloc_rec.set_visible(True)
@@ -154,6 +160,22 @@ class MenuDemarrer:
                 except OSError: L.append((f, None))
             return L
         S.en_fond(lire, self._remplir_recents)
+
+    def remplir_mode(self):
+        """Quatre outils en plus des épingles : ceux du mode en cours ; en mode Classique, les plus ouverts."""
+        c = self.shell.cfg; m = c.get("mode_bureau", "classique")
+        from .modes import OUTILS, PAR_CLE
+        if m in OUTILS: L = [i for t, i, _n, _ic in OUTILS[m] if t == "app"] + ["xiii-suite-%s.desktop" % i for t, i, _n, _ic in OUTILS[m] if t == "suite"]
+        else:
+            try: u = json.load(open(apps.USAGE)); L = sorted((k for k in u if u[k] > 2), key=lambda k: -u[k])
+            except (OSError, ValueError, TypeError, AttributeError): L = []
+        L = [a for a in (apps.par_id(i) for i in L if i not in c["menu_epingles"]) if a][:4]
+        sig = (m, tuple(a.get_id() for a in L))
+        if sig == getattr(self, "_sig_mode", None): return
+        self._sig_mode = sig; vider(self.grille_mode)
+        self.titre_mode.set_text("Mode " + PAR_CLE[m][1] if m in OUTILS and m in PAR_CLE else "Souvent ouverts")
+        self.titre_mode.set_visible(bool(L)); self.grille_mode.set_visible(bool(L))
+        for a in L: self.grille_mode.append(self.tuile_app(a, "mode"))
 
     def _remplir_recents(self, rec):
         if isinstance(rec, Exception): rec = []
@@ -287,6 +309,16 @@ class MenuDemarrer:
                 v = boite(True, 0); v.append(label(a.get_display_name(), "gras")); v.append(label(a.get_description() or "Application", "attenue", "petit", ellipsize=True, largeur=60))
                 bx.append(v); b.set_child(bx); b.connect("clicked", lambda _b, a=a: self.lancer(a)); clic_droit_w(b, lambda w, a=a: self.menu_app(w, a)); self.res.append(b)
                 if not self._premier: self._premier = lambda a=a: self.lancer(a)
+        from .trouver import chercher
+        deja = {a.get_display_name() for a in trouves}
+        T = [x for x in chercher(self.recherche.get_text()) if x[0] not in deja] if mode in ("tout", "apps") else []
+        if T:
+            self.res.append(label("Outils et actions", "section"))
+            for t, s_, ic, gic, fn in T:
+                b = Gtk.Button(); b.add_css_class("ligne"); b.add_css_class("plat"); bx = boite(False, 12); bx.append(gicon_image(gic, 28) if gic else ico(ic, 22, "c"))
+                v = boite(True, 0); v.append(label(t, "gras")); v.append(label(s_, "attenue", "petit", ellipsize=True, largeur=60)); bx.append(v); b.set_child(bx)
+                b.connect("clicked", lambda _b, fn=fn: (self.shell.fermer(), fn())); self.res.append(b)
+                if not self._premier: self._premier = lambda fn=fn: (self.shell.fermer(), fn())
         from .pages_index import INDEX
         pg = [(cle, t, ic, chemin) for cle, t, ic, chemin, mots in INDEX if q in sans_accents(t + " " + mots)] if mode in ("tout", "apps") else []
         if pg:

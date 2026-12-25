@@ -272,13 +272,14 @@ class App(Gtk.Application):
         super().__init__(application_id="fr.xiii.bilan"); self.page = page
     def do_activate(self):
         from xiii import appli; appli.habiller()
-        self.win = Gtk.ApplicationWindow(application=self, title="Utilitaires XIII", default_width=760, default_height=640)
+        self.win = Gtk.ApplicationWindow(application=self, title="Santé du PC", default_width=760, default_height=640)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=18, margin_bottom=12, margin_start=22, margin_end=22)
         self.win.add_css_class("parametres"); self.win.set_child(root)
-        root.append(Gtk.Label(label="Bilan du PC", css_classes=["titre"], xalign=0))
+        seul = "--seul" in sys.argv              # dans un onglet de « Santé du PC » : sa page, sans les autres
+        root.append(Gtk.Label(label={"sante": "État du PC", "pilotes": "Pilotes"}.get(self.page, "Matériel") if seul else "Santé du PC", css_classes=["titre"], xalign=0))
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
-        sw = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.START); root.append(sw)
-        self.p_bilan = self.page_vide("bilan", "Bilan matériel", "Ce qui fonctionne sur cet ordinateur.", self.charge_bilan)
+        sw = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.START, visible=not seul); root.append(sw)
+        self.p_bilan = self.page_vide("bilan", "Matériel", "Ce qui fonctionne sur cet ordinateur.", self.charge_bilan)
         self.p_pil = self.page_vide("pilotes", "Pilotes", "Scan des pilotes et firmwares manquants.", self.charge_pilotes)
         self.p_san = self.page_vide("sante", "Santé du PC", "Note de forme et conseils pour redonner vie à cet ordinateur.", self.charge_sante)
         root.append(self.stack)
@@ -289,11 +290,12 @@ class App(Gtk.Application):
                 try: p = rapport(); GLib.idle_add(lambda: (btn.set_label("Rapport enregistré dans Documents ✓"), btn.set_sensitive(True), subprocess.Popen(["xdg-open", p]), False)[-1])
                 except Exception as ex: GLib.idle_add(lambda ex=ex: (btn.set_label("Erreur : %s" % ex), btn.set_sensitive(True), False)[-1])
             threading.Thread(target=run, daemon=True).start()
-        br.connect("clicked", gen); root.append(br)
+        br.connect("clicked", gen); br.set_visible(not seul or self.page == "bilan"); root.append(br)
         root.append(Gtk.Label(label="Application développée par Matthieu Lamotte", css_classes=["credit"], xalign=1))
         self.stack.set_visible_child_name(self.page)
         self.win.present()
-        self.charge_bilan(); self.charge_pilotes(); self.charge_sante()
+        for k, fn in (("bilan", self.charge_bilan), ("pilotes", self.charge_pilotes), ("sante", self.charge_sante)):
+            if not seul or k == self.page: fn()
 
     def page_vide(self, nom, titre, sous, recharge):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -320,7 +322,7 @@ class App(Gtk.Application):
         if action:
             lab, cmd = action
             b = Gtk.Button(label=lab, css_classes=["fantome"], valign=Gtk.Align.CENTER)
-            b.connect("clicked", lambda *_: self.stack.set_visible_child_name("pilotes") if cmd == "PILOTES" else subprocess.Popen(cmd, shell=True))
+            b.connect("clicked", lambda *_: subprocess.Popen(["xiii-ensemble", "sante", "--onglet", "xiii-pilotes"]) if cmd == "PILOTES" else subprocess.Popen(cmd, shell=True))
             c.append(b)
         return c
 

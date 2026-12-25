@@ -92,7 +92,7 @@ class Calculatrice(Gtk.Application):
             .calc-t.op { background: alpha(@accent_bg_color, .16); } .calc-t.egal { background: @accent_bg_color; } .calc-t.egal, .calc-t.egal label { color: @accent_fg_color; font-weight: 700; }
             .calc-base { font-family: "IBM Plex Mono", monospace; padding: 2px 8px; border-radius: 6px; } .calc-base.actif { background: alpha(@accent_bg_color, .22); }""")
         self.mode = "standard"; self.degres = True; self.base = 10; self.histo = []
-        w = Gtk.ApplicationWindow(application=self, title="Calculatrice XIII"); w.set_default_size(720, 560); self.win = w
+        w = Gtk.ApplicationWindow(application=self, title="Calculatrice"); w.set_default_size(720, 560); self.win = w
         r = boite(False, 0)
         g = boite(True, 8, hexpand=True, margin_start=16, margin_end=16, margin_top=12, margin_bottom=16)
         h = boite(False, 6)

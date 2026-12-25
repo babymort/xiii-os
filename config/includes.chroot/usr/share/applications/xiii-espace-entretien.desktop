@@ -5,5 +5,5 @@ Comment=Santé, sauvegardes, nettoyage, pilotes, dépannage
 Exec=xiii-espace entretien
 Icon=xiii-espace-entretien
 Categories=XIII;Utility;
-Keywords=Moniteur système;Mission Center;Santé du PC;Bilan matériel;Test webcam;Sauvegarde XIII;Kopia;Récupérer un ancien PC;Clé OS XIII;BleachBit;Czkawka;Contrôle vocal;Diagnostic;Réparer OS XIII;Pilotes;Pi-hole;Ventoy;balenaEtcher;
+Keywords=Gestionnaire des tâches;Mission Center;Santé du PC;Sauvegarde;Kopia;Récupérer un ancien PC;Clé OS XIII;BleachBit;Czkawka;Contrôle vocal;Kando;Pi-hole;Ventoy;balenaEtcher;
 Terminal=false

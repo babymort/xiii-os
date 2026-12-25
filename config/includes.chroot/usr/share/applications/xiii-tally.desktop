@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Tally XIII
+Name=Tally
 Comment=Tally ATEM, vMix et TriCaster sur les téléphones des cadreurs
-Keywords=tally;atem;vmix;tricaster;camera;cadreur;rouge;antenne;preview;
+Keywords=Tally XIII;tally;atem;vmix;tricaster;camera;cadreur;rouge;antenne;preview;
 Exec=xiii-tally
 Icon=xiii-tally
 Terminal=false

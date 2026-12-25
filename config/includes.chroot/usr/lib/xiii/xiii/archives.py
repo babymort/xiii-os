@@ -46,11 +46,11 @@ class Archives(Gtk.Application):
 
     def fenetre(self, f):
         preparer()
-        w = Gtk.ApplicationWindow(application=self, title="Archives XIII", default_width=640, default_height=520)
+        w = Gtk.ApplicationWindow(application=self, title="Archives (.zip)", default_width=640, default_height=520)
         v = boite(True, 12, margin_start=24, margin_end=24, margin_top=16, margin_bottom=16)
         w.set_child(v)
         if not f:
-            v.append(label("Archives XIII", "page-titre"))
+            v.append(label("Archives (.zip)", "page-titre"))
             v.append(label("Double-cliquez sur un .zip, .rar, .7z ou .tar.gz dans Fichiers, ou choisissez-le ici.", "attenue", wrap=True))
             def choisir():
                 d = Gtk.FileDialog(title="Ouvrir une archive")

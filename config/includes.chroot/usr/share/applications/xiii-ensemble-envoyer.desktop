@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Envoyer
+Comment=Aux appareils proches, par lien ou code, presse-papiers du téléphone
+Exec=xiii-ensemble envoyer
+Icon=xiii-envoi
+Categories=XIII;Utility;
+Keywords=Envoyer à proximité;Envoi XIII;airdrop;localsend;envoyer;partager;téléphone;fichiers;proche;Envoyer par lien;Transferts XIII;wetransfer;smash;gofile;transfert;croc;wormhole;lien;Presse-papiers du téléphone;Presse-papiers avec le téléphone;presse-papiers;iphone;android;copier;coller;clipboard;continuité;
+Terminal=false

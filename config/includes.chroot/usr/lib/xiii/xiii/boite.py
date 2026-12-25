@@ -107,7 +107,7 @@ def rappels_dus(L, n=None):
     n = (n or datetime.datetime.now()).isoformat(); R = [c for c in L if c.get("rappel") and c["rappel"] <= n]
     for c in R: del c["rappel"]; c.update(statut="ouverte", non_lu=True)
     return R
-def notifier(titre, texte): S.detacher(["notify-send", "-a", "Boîte XIII", "-i", "xiii-boite", titre, texte])
+def notifier(titre, texte): S.detacher(["notify-send", "-a", "Boîte de réception", "-i", "xiii-boite", titre, texte])
 def dire_rappels(R):
     if R: notifier("Rappel : " + R[0]["contact"] if len(R) == 1 else "%d conversations à reprendre" % len(R), (R[0].get("sujet") or (R[0]["messages"][-1]["texte"] if R[0]["messages"] else ""))[:120] if len(R) == 1 else ", ".join(c["contact"] for c in R[:5]))
 def veiller():
@@ -221,8 +221,8 @@ class Boite(Gtk.Application):
         os.makedirs(DOSSIER, exist_ok=True); self.verrou = open(DOSSIER + "/.ouverte", "w")
         try: fcntl.flock(self.verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)      # tant que la fenêtre est ouverte, c'est elle qui relève (voir courrier.tout_relever)
         except OSError: pass
-        self.w = Gtk.ApplicationWindow(application=self, title="Boîte XIII", default_width=1180, default_height=760); self.w.add_css_class("parametres")
-        V = self.volet = appli.Volet("Boîte XIII", "Mails, WhatsApp et Teams au même endroit")
+        self.w = Gtk.ApplicationWindow(application=self, title="Boîte de réception", default_width=1180, default_height=760); self.w.add_css_class("parametres")
+        V = self.volet = appli.Volet("Boîte de réception", "Mails, WhatsApp et Teams au même endroit")
         for cle, ic, nom, sec in (("toutes", "inbox", "Toutes", None), ("non_lues", "mail-warning", "Non lues", None), ("attente", "clock", "En attente", None),
                                   ("resolue", "circle-check", "Résolues", None)): V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
         self.b_plus = boite(True, 2); V.liste.append(self.b_plus); V.rappels["comptes"] = self.page_comptes

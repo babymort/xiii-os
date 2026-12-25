@@ -336,10 +336,10 @@ class PagesComptes:
                   lambda: S.en_fond(S.admin, lambda r: (self.toast("Compte supprimé" if r[0] else "Échec"), self.aller("utilisateurs", False)), ["userdel", "-r", n]))
 
     def bloc_console(self, c):
-        """Console XIII : ouverture, jaquettes ScreenScraper."""
+        """Jeux à la manette : ouverture, jaquettes ScreenScraper."""
         from . import scraper
-        c.append(groupe_titre("Console XIII"))
-        c.append(reglage("gamepad-2", "Console XIII", "Toutes vos consoles en plein écran, à la manette (mode Gaming)", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-console"))))
+        c.append(groupe_titre("Jeux à la manette"))
+        c.append(reglage("gamepad-2", "Jeux à la manette", "Toutes vos consoles en plein écran, à la manette (mode Gaming)", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-console"))))
         c.append(reglage("folder", "Dossier des jeux", "~/Jeux — un sous-dossier par console, BIOS dans ~/Jeux/bios", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["thunar", os.path.expanduser("~/Jeux")]))))
         cf = scraper.conf()
         c.append(groupe_titre("Jaquettes et fiches des jeux"))
@@ -354,7 +354,7 @@ class PagesComptes:
             c.append(reglage("key-round" if secret else "user", t, None, droite=e))
         def sauver():
             scraper.enregistrer_conf({k: e.get_text().strip() for k, e in champs.items()}); self.toast("Identifiants ScreenScraper enregistrés")
-        c.append(reglage("save", "Enregistrer", "Les jaquettes se récupèrent depuis le menu de la Console XIII", droite=bouton("Enregistrer", None, "pilule", rappel=sauver)))
+        c.append(reglage("save", "Enregistrer", "Les jaquettes se récupèrent depuis le menu de « Jeux à la manette »", droite=bouton("Enregistrer", None, "pilule", rappel=sauver)))
         c.append(reglage("external-link", "Créer un compte ScreenScraper", "screenscraper.fr", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://www.screenscraper.fr/membreinscription.php"]))))
         c.append(groupe_titre("Steam"))
 
@@ -536,7 +536,7 @@ class PagesComptes:
         except Exception: E = {"exceptions": {}, "ouvert": {}}
         if S.DEMO: E = {"actif": True, "ouvert": {"envoi": True, "kdeconnect": True, "ndi": True, "decouverte": True, "tally": True},
                         "exceptions": {"decouverte": {"nom": "Découverte des appareils", "description": "Imprimantes, NAS (mDNS)", "ports": ["5353/udp"]},
-                                       "envoi": {"nom": "Envoi XIII / LocalSend", "description": "Recevoir des fichiers", "ports": ["53317/tcp"]},
+                                       "envoi": {"nom": "Envoyer à proximité / LocalSend", "description": "Recevoir des fichiers", "ports": ["53317/tcp"]},
                                        "ssh": {"nom": "Connexion à distance (SSH)", "description": "Ligne de commande à distance", "ports": ["22/tcp"]}}}
         h = boite(False, 16, "hero"); h.append(ico("shield-check" if on else "shield-alert", 40, "c"))
         v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER); v.append(label("Ce PC est protégé" if on else "Pare-feu désactivé", "hero-grand"))

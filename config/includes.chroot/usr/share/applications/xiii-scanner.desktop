@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Scanner XIII
+Name=Numériser
 Comment=Numériser des documents (webcam, scanner, photo) en PDF cherchable
 Exec=xiii-scanner %F
 Icon=xiii-scanner
 Type=Application
 Categories=Office;Graphics;Scanning;XIII;
-Keywords=scanner;numeriser;pdf;ocr;document;webcam;
+Keywords=Scanner XIII;scanner;numeriser;pdf;ocr;document;webcam;

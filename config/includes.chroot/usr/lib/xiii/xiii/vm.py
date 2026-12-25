@@ -40,7 +40,7 @@ class VM(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer()
-        self.win = Gtk.ApplicationWindow(application=self, title="Windows XIII (machine virtuelle)"); self.win.set_default_size(820, 700)
+        self.win = Gtk.ApplicationWindow(application=self, title="Windows complet"); self.win.set_default_size(820, 700)
         sc, self.v = page("Windows XIII", "Un vrai Windows 11 dans une fenêtre, pour les logiciels qui ne fonctionnent pas sous Wine", "app-window")
         self.win.set_child(sc); self.win.present(); self.rendu()
 
@@ -82,7 +82,7 @@ class VM(Gtk.Application):
                     if r.returncode: raise RuntimeError("annulé")
                     from .store_github import installer
                     installer("quickemu-project/quickemu", lambda f, t: None)
-                S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Installés ✓ — fermez la session et rouvrez-la si Windows refuse de démarrer."), self.rendu()))
+                S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Installés ✓ — fermez la session et rouvrez-la si Windows refuse de démarrer."), self.rendu()))
             b1 = bouton("Installer les composants", "download", "pilule", rappel=comp); b1.set_halign(Gtk.Align.START); c1.append(b1)
         c2 = boite(True, 6, "carte", margin_top=8); self.v.append(c2)
         c2.append(label("2 · Créer Windows 11", "gras"))
@@ -100,7 +100,7 @@ class VM(Gtk.Application):
                 for f in glob.glob(os.path.join(DOSSIER, "windows-11*.conf")):
                     t = open(f).read()
                     if "public_dir" not in t: open(f, "a").write('public_dir="%s"\nram="4G"\n' % os.path.expanduser("~/XIII"))
-            S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Windows 11 est prêt : cliquez sur « Démarrer »."), self.rendu()))
+            S.en_fond(fond, lambda r: (e.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Windows 11 est prêt : cliquez sur « Démarrer »."), self.rendu()))
         b = bouton("Créer Windows 11", "plus", "pilule", rappel=creer); b.set_halign(Gtk.Align.START); b.set_sensitive(d["quickemu"] and d["virt"]); c2.append(b)
         self.v.append(pb); self.v.append(e)
         self.winapps(d)

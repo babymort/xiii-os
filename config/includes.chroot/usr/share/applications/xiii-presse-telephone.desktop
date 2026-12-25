@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Presse-papiers avec le téléphone
+Name=Presse-papiers du téléphone
 Comment=Copier sur le PC, coller sur le téléphone avec un simple QR code
 Exec=xiii-presse-telephone %F
 Icon=xiii-presse-telephone
 Type=Application
 Categories=Utility;Network;XIII;
-Keywords=presse-papiers;téléphone;iphone;android;copier;coller;clipboard;continuité;
+Keywords=Presse-papiers avec le téléphone;presse-papiers;téléphone;iphone;android;copier;coller;clipboard;continuité;

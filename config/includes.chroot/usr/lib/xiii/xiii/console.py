@@ -203,7 +203,7 @@ class Console(Gtk.Application):
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
         preparer_dossiers()
-        self.win = Gtk.ApplicationWindow(application=self, title="Console XIII"); self.win.set_default_size(1280, 720)
+        self.win = Gtk.ApplicationWindow(application=self, title="Jeux à la manette"); self.win.set_default_size(1280, 720)
         ucm = WebKit.UserContentManager(); ucm.register_script_message_handler("xiii", None)
         ucm.connect("script-message-received::xiii", self.message)
         self.vue = WebKit.WebView(user_content_manager=ucm)
@@ -276,7 +276,7 @@ class Console(Gtk.Application):
 
     def charger(self):
         try: html = open(HTML, encoding="utf-8").read()
-        except OSError: html = "<h1 style='color:#fff'>Console XIII introuvable</h1>"
+        except OSError: html = "<h1 style='color:#fff'>Jeux à la manette introuvable</h1>"
         cfg = {}
         try:
             sys.path.insert(0, "/usr/lib/xiii"); from xiii import config, theme
@@ -388,7 +388,7 @@ class Console(Gtk.Application):
                 r = subprocess.run(["pkexec", "sh", "-c", "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y " + " ".join(paq)], capture_output=True, text=True)
                 etat("Émulateur installé" if r.returncode == 0 else "Installation annulée ou impossible", True, r.returncode == 0)
             except Exception as ex:
-                etat("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % ex, True, False)
+                etat("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % ex, True, False)
         threading.Thread(target=tache, daemon=True).start()
 
 def main():

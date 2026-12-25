@@ -127,7 +127,7 @@ def fenetre():
                 r.append(c)
                 if n.get("fichier") and os.path.exists(n["fichier"]): r.append(bouton(None, "play", "plat", tip="Ouvrir le rush", rappel=lambda n=n: S.detacher(["xiii-lecteur", n["fichier"]])))
                 r.append(bouton(None, "trash-2", "plat", role="d", tip="Supprimer", rappel=lambda n=n: (ecrire([x for x in lire(E["jour"]) if x["t"] != n["t"]], E["jour"]), remplir()))); liste.append(r)
-            if not L: liste.append(etat_vide("notebook-pen", "Rien de noté", "Écrivez, ou posez un marqueur avec F1 à F6. Dans le Lecteur XIII, la touche n note au timecode du rush."))
+            if not L: liste.append(etat_vide("notebook-pen", "Rien de noté", "Écrivez, ou posez un marqueur avec F1 à F6. Dans le Lecteur vidéo, la touche n note au timecode du rush."))
         def jours_maj():
             auj = datetime.date.today().isoformat(); E["jours"] = sorted(set(jours()) | {auj}, reverse=True); J.set_model(Gtk.StringList.new(["Aujourd'hui" if j == auj else fr(j) for j in E["jours"]])); J.set_selected(E["jours"].index(E["jour"]))
         def valider(k=None):

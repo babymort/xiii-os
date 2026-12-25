@@ -140,7 +140,7 @@ class Assistant(Gtk.Application):
                 f = L[0]; z3.set_text("Trouvé : " + os.path.basename(f))
                 def go():
                     e4.set_text("Préparation…")
-                    S.en_fond(installer, lambda r: (e4.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Resolve est installé ✓ (dans le menu Démarrer)"), self.rendu() if not isinstance(r, Exception) else None),
+                    S.en_fond(installer, lambda r: (e4.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Resolve est installé ✓ (dans le menu Démarrer)"), self.rendu() if not isinstance(r, Exception) else None),
                               f, lambda t: GLib.idle_add(lambda: (e4.set_text(t), False)[1]))
                 b4.append(bouton("Installer " + os.path.basename(f)[:48], "download", "pilule", rappel=go))
             else:

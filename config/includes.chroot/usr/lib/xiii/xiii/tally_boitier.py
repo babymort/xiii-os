@@ -180,7 +180,7 @@ class Programmeur(Gtk.Window):
             self.ecrire("Boîtier configuré : caméra %s, Wi-Fi « %s », Tally XIII %s" % (r.get("cam"), r.get("ssid"), r.get("serveur")))
             GLib.idle_add(self.l_etat.set_text, "Prêt : le boîtier se connecte au Wi-Fi puis suit la caméra %s. Vous pouvez le débrancher." % r.get("cam"))
         except Exception as e:
-            prog(0, "Échec"); self.ecrire("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % e)
+            prog(0, "Échec"); self.ecrire("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % e)
             GLib.idle_add(self.l_etat.set_text, "Échec : %s" % e)
 
 

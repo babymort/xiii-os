@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows
+Comment=Applis Windows, ou un Windows complet
+Exec=xiii-ensemble windows
+Icon=xiii-windows
+Categories=XIII;Utility;
+Keywords=Applications Windows;exe;msi;windows;wine;installer;Windows complet;Windows virtuel XIII;machine virtuelle;vm;qemu;quickemu;vmix;
+Terminal=false

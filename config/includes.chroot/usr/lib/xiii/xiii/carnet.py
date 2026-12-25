@@ -77,7 +77,7 @@ class Notes(Gtk.Application):
         if getattr(self, "win", None): self.win.present(); return
         preparer(".liste-notes row { padding: 8px 10px; border-radius: 12px; } .editeur-notes { font-size: 15px; padding: 18px 22px; background: transparent; }"
                  " .editeur-notes text { background: transparent; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Notes XIII", default_width=1100, default_height=720)
+        self.win = Gtk.ApplicationWindow(application=self, title="Notes", default_width=1100, default_height=720)
         racine = boite(False, 0); self.win.set_child(racine)
         g = boite(True, 8, "volet", margin_start=12, margin_end=8, margin_top=12, margin_bottom=12); g.set_size_request(270, -1); racine.append(g)
         g.append(label("Notes", "titre-astoria"))

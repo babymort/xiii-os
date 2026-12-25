@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Dictaphone XIII
+Name=Dictaphone
 Comment=Enregistrer sa voix ou une réunion, avec transcription hors ligne
 Exec=xiii-dictaphone %F
 Icon=xiii-dictaphone
 Type=Application
 Categories=AudioVideo;Audio;Recorder;XIII;
-Keywords=dictaphone;enregistreur vocal;enregistrer;voix;micro;mémo vocal;audio;transcription;
+Keywords=Dictaphone XIII;dictaphone;enregistreur vocal;enregistrer;voix;micro;mémo vocal;audio;transcription;

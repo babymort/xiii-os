@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Agrandir XIII
+Name=Agrandir une image
 Comment=Agrandir photos et vidéos ×2 ou ×4 par IA, hors ligne
 Exec=xiii-agrandir %F
 Icon=xiii-agrandir
 Type=Application
 Categories=Graphics;AudioVideo;XIII;
-Keywords=upscale;upscayl;agrandir;real-esrgan;super résolution;ia;
+Keywords=Agrandir XIII;upscale;upscayl;agrandir;real-esrgan;super résolution;ia;

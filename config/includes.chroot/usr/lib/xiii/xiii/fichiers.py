@@ -748,7 +748,7 @@ class Fichiers(Gtk.Application):
         if len(L) == 1 and re.search(r"\.(zip|rar|7z|tar|tgz|gz|xz|bz2|zst)$", p, re.I):
             items += [("folder-input", "Extraire…", lambda: S.detacher(["xiii-archives", p]))]
         if len(L) == 1 and re.search(r"deviso.*\.json$", os.path.basename(p), re.I):
-            items += [("receipt", "Facturer avec FACTURO XIII", lambda: S.detacher(["xiii-facturo", p]))]
+            items += [("receipt", "Facturer (FACTURO)", lambda: S.detacher(["xiii-facturo", p]))]
         if len(L) == 1 and p.lower().endswith(".deb"):
             items += [("package", "Installer ce logiciel", lambda: S.detacher(["xiii-paquets", p]))]
         try: e = LEC.etat_cloud(p) if len(L) == 1 else None
@@ -789,7 +789,7 @@ class Fichiers(Gtk.Application):
             items += [("text-cursor-input", "Renommer en lot (timecode, bobine, rapports MHL)…", lambda: S.detacher(["xiii-renommer"] + L))]
         items += [("text-cursor-input", "Renommer %d éléments… (F2)" % len(L) if len(L) > 1 else "Renommer (F2)", lambda: self.renommer_lot(L) if len(L) > 1 else self.renommer(p)), ("archive", "Compresser (.zip)", lambda: self.compresser(L)),
                   ("smartphone", "Envoyer à un appareil proche (LocalSend)", lambda: S.detacher(["xiii-envoi"] + L)),
-                  ("send", "Envoyer (Transferts XIII)", lambda: S.detacher(["xiii-transferts"] + L)), ("folder-input", "Envoyer à DOSSIER XIII", lambda: S.detacher(["xiii-suite", "--dossier"] + L)),
+                  ("send", "Envoyer (par lien)", lambda: S.detacher(["xiii-transferts"] + L)), ("folder-input", "Envoyer à DOSSIER XIII", lambda: S.detacher(["xiii-suite", "--dossier"] + L)),
                   None, ("link", "Copier le chemin", lambda: Gdk.Display.get_default().get_clipboard().set_text("\n".join(L))),
                   ("trash-2", "Mettre à la corbeille (Suppr)", lambda: self.corbeille(L)), None,
                   ("square-terminal", "Ouvrir dans le terminal", lambda: S.detacher(["foot", "--app-id=fr.xiii.terminal", "-D", p if os.path.isdir(p) else os.path.dirname(p)])),
@@ -914,7 +914,7 @@ class Fichiers(Gtk.Application):
                 ("shield-check" if v else "shield", ("✓ " if v else "") + "Vérifier chaque copie (xxHash, plus sûr pour les rushes)",
                  lambda: (config.modifier(fichiers_verifier=not v), self.cfg.__setitem__("fichiers_verifier", not v))),
                 ("columns-2", "Double volet (F3)", self.basculer_double),
-                ("hard-drive", "Lecteurs réseau et cloud", lambda: S.detacher("xiii-lecteurs")), ("send", "Transferts XIII", lambda: S.detacher("xiii-transferts")),
+                ("hard-drive", "Lecteurs réseau et cloud", lambda: S.detacher("xiii-lecteurs")), ("send", "Envoyer par lien", lambda: S.detacher("xiii-transferts")),
                 ("folder", "Ouvrir dans Thunar", lambda: S.detacher(["thunar", self.dossier]))]
 
     def basculer_caches(self):

@@ -175,7 +175,7 @@ class Calendrier(Gtk.Application):
                  " .case-jour:hover { background: alpha(currentColor, .07); } .case-jour.choisi { background: alpha(@accent_bg_color, .2); }"
                  " .case-jour.hors { opacity: .45; } .num-jour { font-weight: 700; } .num-jour.auj { color: @accent_bg_color; text-decoration: underline; }"
                  " .pastille-ev { border-radius: 5px; padding: 0 5px; font-size: 13px; color: #111; }")
-        self.win = Gtk.ApplicationWindow(application=self, title="Calendrier XIII", default_width=1240, default_height=780)
+        self.win = Gtk.ApplicationWindow(application=self, title="Calendrier", default_width=1240, default_height=780)
         r = boite(False, 0); self.win.set_child(r)
         g = boite(True, 8, hexpand=True, margin_start=16, margin_end=12, margin_top=12, margin_bottom=12); r.append(g)
         h = boite(False, 8); self.l_mois = label("", "page-titre", hexpand=True); h.append(self.l_mois)
@@ -302,14 +302,14 @@ class Calendrier(Gtk.Application):
             config.modifier(_histo=False, agenda_defaut="%s|%s" % (cib[1]["id"], cib[2]))
             err.set_text("Enregistrement dans %s…" % cib[1]["nom"])
             def fond(): agenda_sync.enregistrer(cib[1], cib[2], ev, (e or {}).get("ext")); return agenda_sync.synchroniser(True)
-            S.en_fond(fond, lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
+            S.en_fond(fond, lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
         b = boite(False, 8, halign=Gtk.Align.END)
         def suppr():
             if not e.get("compte"): sauver([x for x in locaux() if x.get("id") != e.get("id")]); d.close(); self.rendu(); return
             c = next((x for x in agenda_sync.comptes() if x["id"] == e["compte"]), None)
             if not c: return
             err.set_text("Suppression…")
-            S.en_fond(lambda: (agenda_sync.supprimer(c, e["cal"], e["ext"]), agenda_sync.synchroniser(True)), lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
+            S.en_fond(lambda: (agenda_sync.supprimer(c, e["cal"], e["ext"]), agenda_sync.synchroniser(True)), lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
         if e: b.append(bouton("Supprimer", "trash-2", "plat", rappel=suppr))
         b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Enregistrer", None, "pilule", rappel=ok)); v.append(b)
         d.present(); titre.grab_focus()
@@ -329,7 +329,7 @@ class Calendrier(Gtk.Application):
         ids = agenda_sync.identifiants()
         def connecter(f):
             ec.set_text("Connexion dans le navigateur… (revenez ici après avoir accepté)")
-            S.en_fond(agenda_sync.oauth, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)), f)
+            S.en_fond(agenda_sync.oauth, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)), f)
         b = boite(False, 8)
         bg = bouton("Google Agenda", "calendar-days", "pilule", rappel=lambda: connecter("google")); bg.set_sensitive(bool(ids.get("google_client_id"))); b.append(bg)
         bo = bouton("Outlook / Microsoft 365", "calendar-days", "pilule", rappel=lambda: connecter("outlook")); bo.set_sensitive(bool(ids.get("microsoft_client_id"))); b.append(bo); v.append(b)
@@ -355,7 +355,7 @@ class Calendrier(Gtk.Application):
             serveur = agenda_sync.SERVEURS.get(k, "https://{hote}/").format(hote=h) if k != "autre" else hote.get_text().strip()
             if "{" in serveur or (k in ("nextcloud", "synology", "autre") and not h): ec.set_text("Indiquez l'adresse du serveur."); return
             ec.set_text("Connexion…")
-            S.en_fond(agenda_sync.caldav_connecter, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic XIII." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)),
+            S.en_fond(agenda_sync.caldav_connecter, lambda r: (ec.set_text(("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else "Connecté : %s ✓" % r["nom"]), lister_c(), self.synchro(True)),
                       serveur, util.get_text().strip(), mdp.get_text(), ["iCloud", "Nextcloud", "Synology", "Fastmail", None][typ.get_selected()])
         v.append(bouton("Connecter", None, "fantome", rappel=caldav)); v.append(ec)
         v.append(Gtk.Separator(margin_top=8, margin_bottom=8))

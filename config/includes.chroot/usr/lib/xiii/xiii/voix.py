@@ -134,7 +134,7 @@ def resumer(f):
     """Résumé d'un document par l'IA choisie en haut de l'écran (le texte part vers cette IA, avec votre compte)."""
     t = texte_de(f).strip()
     if not t:
-        S.detacher(["notify-send", "-a", "IA XIII", "Résumé impossible", "Ce type de fichier ne contient pas de texte lisible."]); return
+        S.detacher(["notify-send", "-a", "Autres IA", "Résumé impossible", "Ce type de fichier ne contient pas de texte lisible."]); return
     if len(t) > 24000: t = t[:24000] + "\n[…]"
     S.detacher(["xiii-ia", "--demander", "Résume ce document en français (points clés, chiffres, décisions, actions) :\n\n« %s »\n\n%s" % (os.path.basename(f), t)])
 

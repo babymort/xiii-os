@@ -74,7 +74,7 @@ def main():
         def __init__(s): super().__init__(application_id="fr.xiii.separer", flags=Gio.ApplicationFlags.NON_UNIQUE)
         def do_activate(s):
             preparer(); s.F = F
-            w = Gtk.ApplicationWindow(application=s, title="Séparer XIII", default_width=560); s.w = w
+            w = Gtk.ApplicationWindow(application=s, title="Séparer voix et musique", default_width=560); s.w = w
             v = boite(True, 12, margin_top=20, margin_bottom=16, margin_start=24, margin_end=24); w.set_child(v)
             h = boite(False, 12); h.append(ico("mic-vocal", 28, "c")); h.append(label("Séparer la voix du reste", "page-titre", hexpand=True)); v.append(h)
             r = boite(False, 8); s.quoi = label("", "attenue", wrap=True, hexpand=True); r.append(s.quoi); r.append(bouton("Choisir…", "folder-open", "fantome", rappel=s.choisir)); v.append(r)
@@ -108,6 +108,6 @@ def main():
                 s.go.set_sensitive(True)
                 if isinstance(r, Exception): s.etat.set_text("Échec : %s." % r); return
                 s.pb.set_fraction(1); s.etat.set_text("Terminé, à côté des originaux : " + ", ".join(os.path.basename(x) for x in r))
-                S.detacher(["notify-send", "-a", "Séparer XIII", "-i", "xiii-separer", "Voix séparée", os.path.basename(r[0])])
+                S.detacher(["notify-send", "-a", "Séparer voix et musique", "-i", "xiii-separer", "Voix séparée", os.path.basename(r[0])])
             S.en_fond(tache, fini)
     sys.exit(App().run(sys.argv[:1]))

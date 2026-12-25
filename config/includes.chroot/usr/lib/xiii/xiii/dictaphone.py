@@ -73,7 +73,7 @@ class Dictaphone(Gtk.Application):
         preparer(""".rec-gros { border-radius: 999px; min-width: 104px; min-height: 104px; background: #d83a3a; color: white; }
             .rec-gros.actif { background: #8f2424; } .chrono-rec { font-family: "IBM Plex Mono", monospace; font-size: 46px; font-weight: 300; }
             .carte-e { background: alpha(currentColor, .05); border-radius: 12px; padding: 10px 14px; } .carte-e.joue { background: alpha(@accent_bg_color, .18); }""")
-        w = Gtk.ApplicationWindow(application=self, title="Dictaphone XIII"); w.set_default_size(860, 560); self.win = w
+        w = Gtk.ApplicationWindow(application=self, title="Dictaphone"); w.set_default_size(860, 560); self.win = w
         r = boite(False, 0)
         g = boite(True, 14, margin_start=28, margin_end=28, margin_top=28, margin_bottom=24, valign=Gtk.Align.CENTER); g.set_size_request(320, -1)
         self.l_temps = label("00:00", "chrono-rec", xalign=.5); g.append(self.l_temps)
@@ -166,7 +166,7 @@ class Dictaphone(Gtk.Application):
             h.append(U["bouton"](None, "play", "plat", tip="Écouter / arrêter", rappel=lambda f=f, c=c: self.ecouter(f, c)))
             h.append(U["bouton"](None, "captions", "plat", tip="Transcrire en texte (hors ligne)", rappel=lambda f=f, c=c: self.transcrire(f, c)))
             h.append(U["bouton"](None, "pencil", "plat", tip="Renommer", rappel=lambda f=f, h=h: self.renommer(f, h)))
-            h.append(U["bouton"](None, "share-2", "plat", tip="Envoyer (Transferts XIII)", rappel=lambda f=f: subprocess.Popen(["xiii-transferts", f])))
+            h.append(U["bouton"](None, "share-2", "plat", tip="Envoyer (par lien)", rappel=lambda f=f: subprocess.Popen(["xiii-transferts", f])))
             h.append(U["bouton"](None, "trash-2", "plat", tip="Mettre à la corbeille", rappel=lambda f=f: (Gio.File.new_for_path(f).trash(None), self.remplir())))
             c.append(h)
             tx = os.path.splitext(f)[0] + ".txt"

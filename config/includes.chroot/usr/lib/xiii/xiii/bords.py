@@ -513,14 +513,14 @@ class Gaming(Bord):
         except OSError: return []
 
     def specs(self):
-        return [("console", "Console XIII", self.c_console, 2, 1), ("bibliotheque", "Bibliothèque", self.c_bibliotheque, 2, 1),
+        return [("console", "Jeux à la manette", self.c_console, 2, 1), ("bibliotheque", "Bibliothèque", self.c_bibliotheque, 2, 1),
                 ("lanceurs", "Lanceurs", self.c_lanceurs, 2, 1), ("systeme", "Système", lambda: self.c_widget("systeme"), 2, 1), ("fenetres", "Applis ouvertes", self.zone, 4, 1)]
 
     def c_console(self):
         c = boite(True, 12, "w-carte")
         b = Gtk.Button(); b.add_css_class("w-outil"); x = boite(False, 16)
         x.append(ico("gamepad-2", 48, "t")); t = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
-        t.append(label("Console XIII", "w-grand")); t.append(label("Toutes vos consoles à la manette · Entrée pour ouvrir", "petit", "attenue")); x.append(t)
+        t.append(label("Jeux à la manette", "w-grand")); t.append(label("Toutes vos consoles à la manette · Entrée pour ouvrir", "petit", "attenue")); x.append(t)
         b.set_child(x); b.connect("clicked", lambda *_: S.detacher("xiii-console")); c.append(b)
         c.append(label("Vos jeux vont dans le dossier Jeux de votre dossier personnel, une console par sous-dossier.", "petit", "attenue", wrap=True))
         GLib.idle_add(lambda: (b.grab_focus(), False)[1])
@@ -539,7 +539,7 @@ class Gaming(Bord):
         from .modes import lancer_outil
         c = self.carte("Lanceurs")
         for i, n, ic in (("steam.desktop", "Steam (Big Picture)", "gamepad"), ("com.heroicgameslauncher.hgl.desktop", "Heroic (Epic, GOG)", "swords"),
-                         ("net.lutris.Lutris.desktop", "Lutris", "joystick"), ("xiii-console.desktop", "Console XIII", "gamepad-2")):
+                         ("net.lutris.Lutris.desktop", "Lutris", "joystick"), ("xiii-console.desktop", "Jeux à la manette", "gamepad-2")):
             if apps.par_id(i):
                 b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(ico(ic, 16, "d")); x.append(label(n, hexpand=True)); x.append(ico("arrow-up-right", 14, "d"))
                 b.set_child(x); b.connect("clicked", lambda _b, i=i: lancer_outil("app", i)); c.append(b)
