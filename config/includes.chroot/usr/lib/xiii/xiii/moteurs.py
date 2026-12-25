@@ -9,7 +9,7 @@
 # Si le spécialiste ne démarre pas ou lâche, le modèle de base répond : on ne perd jamais une question.
 # Application développée par Matthieu Lamotte.
 import base64, fcntl, hashlib, http.client, json, os, re, shutil, subprocess, sys, threading, time, urllib.parse, urllib.request
-from . import config, gustave as G, modeles as MO
+from . import config, effort as EF, gustave as G, methode as ME, modeles as MO
 from .francais import plat
 
 PORT, OUBLI, DEMARRE = 8018, 600, 240
@@ -20,6 +20,7 @@ METIERS = {"discuter": ("Discuter et agir", "Le modèle de base. Il comprend tes
            "traduire": ("Traduire", "D'une langue à l'autre."),
            "voir": ("Voir les images", "Photos jointes, captures, ce que tu as à l'écran. Rien ne sort de ce PC."),
            "dessiner": ("Dessiner", "« Dessine-moi… »"),
+           "chef": ("Diriger ALPHA GUSTAVE", "Le chef d'équipe : il comprend, partage le travail, fait relire et assemble. Prends le plus fort que ta machine supporte."),
            "filmer": ("Faire des vidéos", "« Fais une vidéo de… », ou « anime ce dessin ». Il faut une carte graphique.")}
 REGLAGES = {"dessiner": "images", "filmer": "videos"}                  # ces deux métiers ont leur propre moteur (images.py, videos.py)
 def studio(metier):
@@ -79,6 +80,10 @@ def cohabite(p, m=None):
     """Ce spécialiste tient-il à côté du modèle de base ?"""
     m = m or G.materiel(); b = G.palier(); a = b[4] if b[0] != p[0] else 0
     return m["ram"] >= a + p[4] * 1.15 + 3 - .9 or m["vram"] >= p[4] + 1.5 and m["ram"] >= a + 4
+def ampleur(p, m=None): m = m or G.materiel(); return p[4] / max(1, m["ram"] + m["vram"] - 4)        # au-delà de 1, le modèle se lit en partie depuis le disque
+def avis_chef(p):
+    """Un très grand modèle peut mener ALPHA même s'il ne tient pas en mémoire : le moteur le lit sur le disque, lentement."""
+    a = ampleur(p); return "" if a <= .92 and not avis(p) else "Lent sur ce PC" if a <= .92 else "Lu en partie depuis le disque : plusieurs minutes par réponse, et il faut un SSD" if a <= 8 else "Trop lourd pour ce PC, même lu depuis le disque"
 def avis(p, seul=False):
     """« » si tout va bien, sinon ce qui attend la personne."""
     m = G.materiel()
@@ -91,16 +96,16 @@ def liste(metier):
     mieux = _mieux(metier); R = _liste(metier, C, IM, RF); [x.update(conseille=True) for x in R if x["id"] == mieux]; return sorted(R, key=lambda x: not x.get("conseille"))
 def _mieux(metier):
     if metier == "discuter": return G.choisir()
-    return next((k for k in ORDRE.get(metier, "").split() if (k in studio(metier).MODELES and not studio(metier).avis(k) if metier in REGLAGES else k in G.PAR_CLE and not avis(G.PAR_CLE[k]))), "")
+    return next((k for k in ORDRE.get(metier, "").split() if (k in studio(metier).MODELES and not studio(metier).avis(k) if metier in REGLAGES else k in G.PAR_CLE and (not re.search("disque|Trop", avis_chef(G.PAR_CLE[k])) if metier == "chef" else not avis(G.PAR_CLE[k])))), "")
 def _liste(metier, C, IM, RF):
     if metier == "filmer": s = studio(metier); return [{"id": k, "nom": v["nom"], "dit": v["dit"], "go": s.go(k), "la": s.present(k), "avis": s.avis(k), "genre": "local", "licence": v["licence"]} for k, v in s.MODELES.items()]
     if metier == "dessiner": return [{"id": k, "nom": v[0], "dit": IM.DITS.get(k, ""), "go": v[2], "la": IM.present(k), "avis": IM.avis(k), "genre": "local", "licence": IM.LICENCES.get(k, "")} for k, v in IM.MODELES.items()]
     R = []
     for k, p in sorted(G.PAR_CLE.tous().items(), key=lambda x: x[1][4]):
         f = fiche(k)
-        if k == "essai" or f and metier not in f["metiers"] and k not in G.PAR_CLE.perso() or not f and metier in ("voir", "traduire"): continue
+        if k == "essai" or f and ("reflechir" if metier == "chef" else metier) not in f["metiers"] and k not in G.PAR_CLE.perso() or not f and metier in ("voir", "traduire") or metier == "chef" and p[4] < 5: continue
         if metier == "voir" and not f.get("vision"): continue
-        R.append({"id": k, "nom": p[1], "auteur": f.get("auteur", "Alibaba"), "dit": f.get("dit", "Réglé et essayé avec GUSTAVE."), "go": round(p[4] + (f["vision"]["octets"] / 1e9 if metier == "voir" else 0), 1), "la": present(k, metier), "avis": avis(p, metier == "discuter"), "genre": "local", "perso": k in G.PAR_CLE.perso(), "licence": f.get("licence", "apache-2.0")})
+        R.append({"id": k, "nom": p[1], "auteur": f.get("auteur", "Alibaba"), "dit": f.get("dit", "Réglé et essayé avec GUSTAVE."), "go": round(p[4] + (f["vision"]["octets"] / 1e9 if metier == "voir" else 0), 1), "la": present(k, metier), "avis": avis_chef(p) if metier == "chef" else avis(p, metier == "discuter"), "genre": "local", "perso": k in G.PAR_CLE.perso(), "licence": f.get("licence", "apache-2.0")})
     if metier == "discuter": return R
     if metier != "voir": R += [{"id": "compte:" + k, "nom": nommer("compte:" + k), "dit": "Ton abonnement. La question part chez %s, avec ton accord." % RF.IA[k][1], "genre": "compte", "avis": "" if k in RF.actives() else "Pas encore relié : page « Grandes IA »"} for k in COMPTES]
     R += [{"id": "cle:" + k, "nom": nommer("cle:" + k), "dit": "Facturé à l'usage par %s, sur ta clé." % C.EN_LIGNE[k][2], "genre": "cle", "avis": ""} for k in C.en_ligne()]
@@ -128,14 +133,21 @@ def regarder(depot):
     def entier(a):
         """Le modèle lui-même, pas un fichier annexe : il porte le nom du dépôt, et pèse ce que pèse un modèle de cette taille."""
         n = os.path.basename(a["path"]).lower(); avant = n.partition(seul)[0] if seul in n else ""; return not (avant and not avant.endswith("_")) and (not total or a.get("size", 0) > total * .3)
-    B = [a for a in A if not re.search(r"mmproj|imatrix|-of-\d|mtp|draft|dflash|dspark", a["path"], re.I) and entier(a)]; f = next((a for q in QUANT for a in B if re.search(r"(?:^|[-._/])%s\.gguf$" % q, a["path"], re.I)), None)
-    if not f: raise Pas("Je ne trouve pas de fichier que GUSTAVE sache prendre dans ce dépôt (un seul fichier GGUF, en 4 bits).")
+    B = [a for a in A if not re.search(r"mmproj|imatrix|-of-\d|mtp|draft|dflash|dspark", a["path"], re.I) and entier(a)]; f = next((a for q in QUANT for a in B if re.search(r"(?:^|[-._/])%s\.gguf$" % q, a["path"], re.I)), None); suite = []
+    if not f:                                                        # un très grand modèle, en plusieurs fichiers
+        C = {}
+        for a in A:
+            s = MO.PARTIE.search(a["path"])
+            if s and not re.search(r"mmproj|imatrix|mtp|draft|dflash|dspark", a["path"], re.I): C.setdefault(a["path"][:s.start()], []).append(a)
+        g = next((sorted(L_, key=lambda a: a["path"]) for q in QUANT + ("UD-Q4_K_XL", "UD-IQ4_XS", "UD-Q3_K_XL", "UD-Q2_K_XL") for n_, L_ in sorted(C.items()) if re.search(r"(?:^|[-._/])%s$" % q, n_, re.I)), None)
+        if g: f, suite = g[0], g[1:]
+    if not f: raise Pas("Je ne trouve pas de fichier que GUSTAVE sache prendre dans ce dépôt (un modèle GGUF, en 4 bits).")
     v = next((a for q in (r"[-_.]f16", r"q8", r"bf16", "") for a in A if re.search("mmproj", a["path"], re.I) and re.search(q, a["path"], re.I)), None); n = depot.split("/")[1]; bout = lambda a: {"fichier": a["path"], "octets": a.get("size", 0), "sha256": (a.get("lfs") or {}).get("oid", "")}
     x = dict(bout(f), cle="hf-" + re.sub(r"[^a-z0-9.]+", "-", n.lower().removesuffix("-gguf"))[:44].strip("-") + "-" + hashlib.sha256(depot.encode()).hexdigest()[:4], nom=re.sub(r"[-_]?gguf$", "", n, flags=re.I).replace("-", " ").replace("_", " ")[:50], auteur=depot.split("/")[0], depot=depot,
-             licence=next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), ""), dit="Ajouté par toi. GUSTAVE ne l'a pas essayé.", metiers=[m for m in MO.METIERS if m != "voir" or v], **({"vision": bout(v)} if v else {}))
+             licence=next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), ""), dit="Ajouté par toi. GUSTAVE ne l'a pas essayé.", metiers=[m for m in MO.METIERS if m != "voir" or v], **({"vision": bout(v)} if v else {}), **({"suite": [bout(y) for y in suite]} if suite else {}))
     try: x = MO.valide(x)
     except ValueError: raise Pas("La fiche de ce modèle est incomplète : je ne pourrais pas vérifier le téléchargement.")
-    return dict(x, avis=avis(MO.ligne(x)), go=round(x["octets"] / 1e9, 1))
+    return dict(x, avis=avis(MO.ligne(x)), go=round(MO.total(x) / 1e9, 1))
 def ajouter(x):
     x = MO.valide(x)
     if x["cle"] in G.PAR_CLE.livres: return x["cle"]
@@ -150,11 +162,11 @@ def effacer(k):
     m = {a: ("" if b == k else b) for a, b in melange().items()}; G.regler(melange=m)
     if etat().get("actif") == k: _demander("")
     for _ in range(20):
-        try: [os.path.exists(f) and os.remove(f) for f in (G.modele_local(p), G.modele_local(p) + ".part", G.modele_local(p) + ".verif", fichier_vision(k), fichier_vision(k) + ".part", fichier_vision(k) + ".verif")]; break
+        try: [os.path.exists(f + s) and os.remove(f + s) for f in [x[1] for x in reversed(G.parties(p))] + [fichier_vision(k)] for s in ("", ".part", ".verif", ".verif.part")]; break
         except OSError: time.sleep(.3)                               # Windows : le moteur n'a pas encore lâché le fichier
     if k in G.PAR_CLE.perso(): _ecrire(MO.PERSO, [y for y in MO.lire(MO.PERSO) if y.get("cle") != k])
 def sur_ce_pc():
-    L = [{"id": k, "nom": p[1], "go": round((os.path.getsize(G.modele_local(p)) + (os.path.getsize(fichier_vision(k)) if os.path.exists(fichier_vision(k)) else 0)) / 1e9, 1), "sert": k == G.palier()[0] or k == G.lire_etat().get("actif") or k in melange().values()} for k, p in G.PAR_CLE.tous().items() if os.path.exists(G.modele_local(p))]
+    L = [{"id": k, "nom": p[1], "go": round(sum(os.path.getsize(f) for f in [x[1] for x in G.parties(p)] + [fichier_vision(k)] if os.path.exists(f)) / 1e9, 1), "sert": k == G.palier()[0] or k == G.lire_etat().get("actif") or k in melange().values()} for k, p in G.PAR_CLE.tous().items() if os.path.exists(G.modele_local(p))]
     for m in REGLAGES:                                               # les gros modèles de dessin et de vidéo s'effacent aussi
         s = studio(m); L += [{"id": m + ":" + k, "nom": s.nom(k), "go": s.poids(k), "sert": choisi(m) == k} for k in s.MODELES if s.present(k)]
     return L
@@ -185,7 +197,9 @@ def _repond():
     except Exception: return False
 
 def contexte(p):
-    m = G.materiel(); return 16384 if m["vram"] >= p[4] + 3 or m["ram"] >= p[4] + G.palier()[4] + 9 else 8192 if m["ram"] >= 7 else 4096
+    m = G.materiel(); reste = m["ram"] + m["vram"] - p[4] - G.palier()[4] - 6
+    if p[0] == choisi("chef") and reste > 10: return 65536 if reste > 40 else 32768        # le chef lit des projets entiers
+    return 16384 if m["vram"] >= p[4] + 3 or m["ram"] >= p[4] + G.palier()[4] + 9 else 8192 if m["ram"] >= 7 else 4096
 def commande(p, exe, vision):
     m = G.materiel(); env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", "")); aide = ""
     try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
@@ -209,7 +223,7 @@ def veiller():
                     vu = v.get("t"); G.arreter(pr); pr = actif = None; p = G.PAR_CLE.get(veut[0]); exe = G.serveur_llama()
                     if not p or not exe or not present(veut[0], "voir" if veut[1] else ""): _etat(actif="", etape="rate"); continue
                     _etat(actif="", etape="demarre", voulu=veut[0]); c, env = commande(p, exe, veut[1])
-                    pr = subprocess.Popen(c, env=env, stdout=open(_f("second.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent); fin = time.time() + DEMARRE
+                    pr = subprocess.Popen(c, env=env, stdout=open(_f("second.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent); fin = time.time() + max(DEMARRE, p[4] * 8)
                     while pr.poll() is None and time.time() < fin and not _repond(): time.sleep(.3)
                     if pr.poll() is None and _repond(): actif = veut; _etat(actif=veut[0], vision=veut[1], etape="pret", pid=pr.pid)
                     else: G.arreter(pr); pr = None; _etat(actif="", etape="rate", erreurs=dict(etat().get("erreurs", {}), **{veut[0]: "N'a pas démarré sur ce PC"}))
@@ -218,7 +232,7 @@ def veiller():
     def garnir():
         while True:
             try:
-                for metier, k in [(m, choisi(m)) for m in ("code", "reflechir", "ecrire", "traduire", "voir")] + [("", k) for k in etat().get("a_prendre", [])]:        # les choix, puis ce qu'on veut comparer (banc.py)
+                for metier, k in [(m, choisi(m)) for m in ("code", "reflechir", "ecrire", "traduire", "voir", "chef")] + [("", k) for k in etat().get("a_prendre", [])]:        # les choix, puis ce qu'on veut comparer (banc.py)
                     p = G.PAR_CLE.get(k) if k else None
                     if p and not present(k, metier) and k not in etat().get("erreurs", {}): _telecharger(k, p, metier == "voir"); break
                     if not metier and (present(k) or not p or k in etat().get("erreurs", {})): _etat(a_prendre=[x for x in etat().get("a_prendre", []) if x != k])
@@ -228,12 +242,15 @@ def veiller():
 
 def _telecharger(k, p, vision):
     from .gustave import HF
-    f = fiche(k); L = [(HF % (p[2], p[3]), G.modele_local(p), p[4], f.get("sha256"))] + ([(HF % (p[2], f["vision"]["fichier"]), fichier_vision(k), f["vision"]["octets"] / 1e9, f["vision"]["sha256"])] if vision and f.get("vision") else [])
+    f = fiche(k); L = [(HF % (p[2], u), d, 0, sha) for u, d, _o, sha in G.parties(p)] + ([(HF % (p[2], f["vision"]["fichier"]), fichier_vision(k), f["vision"]["octets"] / 1e9, f["vision"]["sha256"])] if vision and f.get("vision") else [])
     try:
-        for url, dest, go, sha in L:
+        if not present(k): G.place_pour(p)
+        O = [x[2] for x in G.parties(p)]; tout = sum(O); fait = 0
+        for i, (url, dest, go, sha) in enumerate(L):
+            avant, fait = fait, fait + (O[i] if i < len(O) else 0)
             if os.path.exists(dest): continue
             la = dest + ".verif"
-            if not os.path.exists(la): G.telecharger(url, la, "", go, lambda a, b: _etat(telecharge={"cle": k, "nom": p[1], "fait": a, "total": b}))
+            if not os.path.exists(la): G.telecharger(url, la, "", go, lambda a, b: _etat(telecharge={"cle": k, "nom": p[1], "fait": avant + a, "total": tout} if len(O) > 1 and i < len(O) else {"cle": k, "nom": p[1], "fait": a, "total": b}))
             _etat(telecharge={"cle": k, "nom": p[1], "fait": 1, "total": 1, "controle": True}); G.verifier(la, "sha256:" + sha if sha else ""); os.replace(la, dest)
         _etat(telecharge=None); G.notifier("GUSTAVE", "%s est prêt." % p[1])
     except OSError as e:                                             # coupure : on reprendra ; place manquante ou fichier absent : on le dit
@@ -247,8 +264,9 @@ def prendre(metier):
     if metier in ("discuter", *REGLAGES) or not v or g == "compte": return None
     if g in ("cle", "adresse"): return source(v)
     p = G.PAR_CLE.get(v); from .emprunt import _ecartes
-    if not p or not present(v, metier) or not cohabite(p) or v in etat().get("erreurs", {}) or _ecartes.get(v, 0) > time.time() or metier != "voir" and v == G.lire_etat().get("actif"): return None
-    return {"par": "ici", "id": v, "cle": v, "nom": "ce PC", "modele": p[1], "ctx": contexte(p), "vision": metier == "voir", "metier": metier}
+    if not p or not present(v, metier) or (ampleur(p) > 8 if metier == "chef" else not cohabite(p)) or v in etat().get("erreurs", {}) or _ecartes.get(v, 0) > time.time() or metier != "voir" and v == G.lire_etat().get("actif"): return None
+    return fiche_moteur(v, metier)
+def fiche_moteur(k, metier): p = G.PAR_CLE[k]; return {"par": "ici", "id": k, "cle": k, "nom": "ce PC", "modele": p[1], "ctx": contexte(p), "vision": metier == "voir", "metier": metier}
 
 def source(v):
     """Un moteur qui n'est pas sur ce PC : clé de la personne, ou serveur à elle."""
@@ -274,11 +292,10 @@ def envoyer(o, corps, arret=None):
             e = etat()
             if e.get("actif") == o["cle"] and bool(e.get("vision")) == bool(o.get("vision")) and _repond(): break
             vu = vu or e.get("etape") == "demarre" and e.get("voulu") == o["cle"]
-            if fini() or e.get("etape") == "rate" and (vu or time.time() - t0 > 3) or time.time() - t0 > (DEMARRE if vu else 12): raise Perdu("%s n'a pas démarré" % o["modele"])
+            if fini() or e.get("etape") == "rate" and (vu or time.time() - t0 > 3) or time.time() - t0 > (max(DEMARRE, G.PAR_CLE[o["cle"]][4] * 8) if vu else 12): raise Perdu("%s n'a pas démarré" % o["modele"])
             time.sleep(.2)
-        p = G.PAR_CLE[o["cle"]]; pense = o.get("metier") == "reflechir" and G.materiel()["vram"] >= p[4]        # réfléchir longuement sans carte graphique prendrait dix minutes
-        d = {**p[6], **corps, "model": "gustave", "stream": True}; d["chat_template_kwargs"] = {"enable_thinking": pense, "reasoning_effort": "medium" if pense else "low"}
-        if pense: d["max_tokens"] = max(6000, d.get("max_tokens") or 0)
+        p = G.PAR_CLE[o["cle"]]; n = corps.pop("niveau", "faible"); e = EF.moteur("moyen" if n == "faible" and o.get("metier") == "reflechir" else n, p, contexte(p))        # la durée dépend de la vitesse de ce modèle sur ce PC
+        d = {**p[6], **corps, **e, "model": "gustave", "stream": True}; d["max_tokens"] = (d.get("max_tokens") or 2048) + d.pop("reflexion", 0)
         c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=900); c.connect()
         if arret is not None: arret.prise = c.sock
         c.request("POST", "/v1/chat/completions", json.dumps(d).encode(), G.entetes()); r = c.getresponse()
@@ -334,14 +351,19 @@ def au_besoin(d, texte, contexte=""):
     while fil and fil[0]["role"] != "user": del fil[0]
     try: b, N = K.pour(texte, 5200 if o["ctx"] > 9000 else 1900) if k != "traduire" else ("", [])
     except (OSError, ValueError, KeyError): b, N = "", []
-    r = _parler(d, o, [{"role": "system", "content": CONSIGNES[k]}] + fil + [{"role": "user", "content": "\n\n".join(x for x in (b, texte, contexte) if x)}], METIERS[k][0])
-    if r: d.metier = k; d.comp = N[0] if N else None
+    r = _parler(d, o, [{"role": "system", "content": consignes(k, texte, o["ctx"])}] + fil + [{"role": "user", "content": "\n\n".join(x for x in (b, texte, contexte) if x)}], METIERS[k][0])
+    if r: d.metier = k; d.comp = N[0] if N else None; r = r if k == "traduire" else d.soigner(texte, r, CONSIGNES[k])
     return r
+
+def consignes(k, texte, ctx):
+    """Le rôle du spécialiste, la méthode de son métier et la consigne générale de la personne."""
+    if k == "traduire": return CONSIGNES[k]
+    m = ME.pour(texte, 9000 if ctx > 20000 else 4200 if ctx > 9000 else 1700, k); return CONSIGNES[k] + ("\n\nTa méthode :\n" + m if m else "") + ME.dite()
 
 def _parler(d, o, L, quoi):
     from . import cerveau as C, emprunt as EM
     d.ecran.outil("%s : %s" % (quoi, o["modele"])); d.prete = o
-    try: r = (d.appeler(L, None, False, max_tokens=4000).get("content") or "").strip()
+    try: r = (d.appeler(L, None, False, max_tokens=4000, niveau=d.niveau).get("content") or "").strip()
     except EM.Perdu: return None                                     # le modèle de base prend la suite ; la raison est déjà à l'écran
     except (OSError, RuntimeError, KeyError, ValueError) as e: d.ecran.outil("%s : %s. Je réponds moi-même." % (o["nom"], e)); return None
     finally: d.prete = None
@@ -378,7 +400,7 @@ def o_regarder(fichier, question="Décris cette image."):
 
 # --- un mélange tout prêt pour ce PC
 STYLES = {"equilibre": ("Équilibré", ("code", "ecrire", "voir")), "code": ("Développeur", ("code", "reflechir")), "creation": ("Création", ("ecrire", "voir", "dessiner")), "complet": ("Complet", ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner"))}
-ORDRE = {"code": "muse-30b coder-30b qwen-27b devstral-24b coder-14b gpt-oss-20b coder-7b coder-1.5b", "reflechir": "qwen-27b gemma-31b gpt-oss-20b ministral-14b phi-14b r1-8b ministral-8b-r qwen-think-4b phi-mini", "ecrire": "gemma-31b gemma-26b ministral-14b gemma-12b ministral-8b gemma-e4b ministral-3b gemma-e2b",
+ORDRE = {"chef": "deepseek-4 glm-flash-5 qwen-122b gpt-oss-120b qwen4-35b muse15-30b qwen-27b gemma-26b gpt-oss-20b gemma-12b ministral-14b", "code": "muse15-30b muse-30b coder-30b qwen-27b devstral-24b coder-14b gpt-oss-20b coder-7b coder-1.5b", "reflechir": "qwen-27b gemma-31b gpt-oss-20b ministral-14b phi-14b r1-8b ministral-8b-r qwen-think-4b phi-mini", "ecrire": "gemma-31b gemma-26b ministral-14b gemma-12b ministral-8b gemma-e4b ministral-3b gemma-e2b",
          "traduire": "eurollm-9b gemma-trad", "voir": "gemma-26b gemma-12b qwen-vl-8b qwen-vl-4b qwen-vl-2b", "dessiner": "zimage klein xl soigne rapide", "filmer": "wan-5b wan-petit"}
 def proposer(style):
     """Pour chaque métier du style, le meilleur modèle qui tient ici sans ramer. Regroupe : un modèle qui sert à deux métiers ne se télécharge qu'une fois."""
@@ -412,7 +434,7 @@ def exporter(competences=False):
 def dossier():
     from gi.repository import GLib
     return os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~/Documents"), "GUSTAVE", "Mélanges")
-def _fichiers(k, voit): p = G.PAR_CLE[k]; return [(G.modele_local(p), os.path.basename(p[3]))] + ([(fichier_vision(k), k + ".vision.gguf")] if voit else [])
+def _fichiers(k, voit): p = G.PAR_CLE[k]; return [(f, os.path.basename(u)) for u, f, _o, _s in G.parties(p)] + ([(fichier_vision(k), k + ".vision.gguf")] if voit else [])
 def emporter(competences=False, modeles=False, dire=lambda f, t: None):
     """Range le mélange dans Documents › GUSTAVE › Mélanges ; avec les modèles, il s'installe sans Internet. Rend le dossier."""
     d = exporter(competences); D = os.path.join(dossier(), d["nom"]); os.makedirs(D, exist_ok=True)
@@ -499,9 +521,9 @@ def panneau():
     e = etat(); b = G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier(); M = []
     for m, (n, dit) in METIERS.items():
         v = choisi(m); p = G.PAR_CLE.get(v) if v else None; err = e.get("erreurs", {}).get(v, ""); t = e.get("telecharge") or {}
-        s = "Automatique, en ce moment %s" % b[1] if m == "discuter" and v == "auto" else "" if not p or m == "discuter" else err or ("Contrôle du fichier" if t.get("controle") else "Téléchargement, %d %%" % (100 * t["fait"] / max(1, t["total"]))) if err or t.get("cle") == v else "" if present(v, m) else "En attente de téléchargement"
+        s = "Automatique, en ce moment %s" % b[1] if m == "discuter" and v == "auto" else "" if m == "chef" and not v else "" if not p or m == "discuter" else err or ("Contrôle du fichier" if t.get("controle") else "Téléchargement, %d %%" % (100 * t["fait"] / max(1, t["total"]))) if err or t.get("cle") == v else "" if present(v, m) else "En attente de téléchargement"
         if m == "discuter" and G.lire_etat().get("etape") in ("moteur", "modele", "demarrage"): s = G.message_etat()
-        M.append({"id": m, "nom": n, "dit": dit, "choix": v, "choisi": nommer(v), "etat": s, "erreur": bool(err)})
+        M.append({"id": m, "nom": n, "dit": dit, "choix": v, "choisi": "Automatique : le plus fort disponible" if m == "chef" and not v else nommer(v), "etat": s, "erreur": bool(err)})
     m = G.materiel(); return {"nom": nom(), "metiers": M, "sur_ce_pc": sur_ce_pc(), "styles": [{"id": k, "nom": v[0]} for k, v in STYLES.items()], "pc": "%.0f Go de mémoire%s" % (m["ram"], ", carte graphique de %.0f Go" % m["vram"] if m["vram"] else ", sans carte graphique"), "en_ligne": C.choix() != "local", "copie": e.get("copie"), "trouves": trouves()}
 _copie = threading.Lock()
 def ordonner(c):
@@ -512,6 +534,10 @@ def ordonner(c):
         if f == "points": RE.relever(); return {"points": RE.points()[:40]}
         if f == "apercu": return {"dit": RE.apercu(c.get("valeur"))}
         return {"dit": RE.revenir(c.get("valeur"))}
+    if f == "chantiers":
+        from . import chantier
+        return chantier.ordonner(c)
+    if f == "effort": return EF.ordonner({k: c[k] for k in ("niveau", "alpha", "consigne") if k in c})
     if f == "veille":
         from . import veille_ia
         return veille_ia.ordonner(c)

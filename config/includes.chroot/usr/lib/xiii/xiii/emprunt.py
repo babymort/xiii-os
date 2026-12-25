@@ -6,7 +6,7 @@
 # S'il ne répond plus, GUSTAVE continue avec son propre modèle. Le service relève l'état des autres toutes les 40 secondes : une question n'attend jamais un PC éteint.
 # Application développée par Matthieu Lamotte.
 import concurrent.futures, hashlib, hmac, http.client, json, os, re, secrets, shutil, socket, ssl, struct, subprocess, sys, threading, time
-from . import config, gustave as G
+from . import config, effort as EF, gustave as G
 
 SERVICE = "_gustave._tcp.local"; PORTS = (8016, 8017)                 # 8017 : l'application Windows
 FRAIS, TAILLE = 100, 1 << 19
@@ -211,7 +211,7 @@ def corps_permis(c):
     for m in M:
         if m.get("role") not in ("system", "user", "assistant", "tool") or not isinstance(m.get("content") or "", str): raise ValueError
         R.append({k: m[k] for k in ("role", "content", "tool_calls", "tool_call_id") if k in m})
-    n = c.get("max_tokens"); d = dict((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], model="gustave", messages=R, stream=True, max_tokens=min(n, 4096) if type(n) is int and n > 0 else 2048, chat_template_kwargs={"enable_thinking": False})
+    n = c.get("max_tokens"); d = dict((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], model="gustave", messages=R, stream=True, max_tokens=min(n, 4096) if type(n) is int and n > 0 else 2048, **EF.moteur(c.get("niveau") if c.get("niveau") in EF.ORDRE else "faible", ctx=G.lire_etat().get("ctx", 8192))); d["max_tokens"] += d.pop("reflexion", 0)
     if c.get("tools"):
         if not isinstance(c["tools"], list) or len(c["tools"]) > 200: raise ValueError
         d["tools"] = c["tools"]

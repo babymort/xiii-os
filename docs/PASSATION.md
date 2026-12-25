@@ -241,9 +241,27 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Animer une image : seulement un dessin de GUSTAVE, comme pour la retouche. Ne pas ouvrir ce chemin aux photos.
 - Sans carte graphique : `chez()` cherche un PC relié qui a déjà un modèle de vidéo, `demander_a()` lui passe la description par `/video` (maison) ou `/api/video` (Tailscale). Seul un texte part. Sinon `impossible()` explique et prépare la description pour l'application Gemini.
 - `registre.MONTRE` : ce qui s'affiche dans la conversation (images jpg comprises, qui manquaient depuis GA7, et vidéos). `/api/image` répond aux demandes par morceaux.
-- Wan 2.2 5B ne rend que du bruit sous 832 × 480 : ne pas ajouter de taille plus petite. Vérifié le 25/12 avec les vrais modèles, images regardées : 832 × 480 à partir d'un texte et d'un dessin. Un premier essai en 320 × 192 passait pour bon alors que l'image était illisible, d'où `suivi()` dans `tests/videos.py`, qui compare les images entre elles.
+- Wan 2.2 5B ne rend que du bruit sous 832 × 480 : ne pas ajouter de taille plus petite. Vérifié le 25/12 avec les vrais modèles, images regardées : 832 × 480 à partir d'un texte et d'un dessin, 1280 × 704 à partir d'un texte. Un premier essai en 320 × 192 passait pour bon alors que l'image était illisible, d'où `suivi()` dans `tests/videos.py`, qui compare les images entre elles.
 - Sans carte graphique, ces essais prennent plus d'une heure : `videos wan-5b 832x480 9` se remet dans la liste de l'épreuve au besoin, `videos wan-petit` y reste.
 - Jamais essayé : une vraie carte graphique, LTX, deux vrais PC. Essais : `tests/videos.py`.
+
+### La Méthode, la réflexion et ALPHA (AG1 à AG8), 25/12
+- `methode.py` lit `/usr/share/xiii/methode/NN-nom.md` : un chapitre par fichier, `mots` dit quand il sert, « ! » marque les règles du noyau, « chantier: oui » le réserve aux projets. Ajouter une règle : une ligne « - … », courte, sans doublon. Aucune règle ne donne un droit.
+- Dosage : petit modèle, une règle jointe à la question (`rappel`) ; modèles moyens, le noyau dans les consignes et les chapitres utiles (`pour`) ; ALPHA dans un projet avec une grande mémoire, tout (`entiere`).
+- Contrôles sans modèle : `polir` (formules creuses), `comptes_faux` (calculs refaits), `code_faux`, `fautes`. `Dialogue.soigner()` les applique ; au niveau Fort, il rend une fois les fautes au modèle.
+- `effort.py` : un niveau vaut des secondes de réflexion, converties en mots-machine selon la vitesse mesurée (`vitesses` dans l'état). `appel(..., niveau=)` active la réflexion du modèle et son budget (`reasoning_budget_tokens`). Pour agir avec des outils, seuls Fort et Maximum réfléchissent. Un appel de classement ne réfléchit jamais.
+- `alpha.py` : `equipe`, `mener` (plan, parts, assemblage, relecture par un autre, corrections). Le chef est le métier « chef » de `moteurs.py` ; sans choix, le plus fort présent selon `RANG`. Sans modèle assez fort, ALPHA se tait et GUSTAVE répond comme avant.
+- Modèles en plusieurs fichiers : `suite` dans la fiche, `gustave.parties()`. Le premier fichier se pose en dernier : tant qu'il manque, le modèle n'est pas là.
+- Consigne générale : `methode.consigne()`, réglage « consigne ». Elle n'est pas envoyée aux grandes IA.
+- Relevé des modèles : `outils/modeles.py` et `outils/geants.py`, joués par `.github/workflows/releve.yml`.
+
+### Projets (AG5 à AG7), 25/12
+- `chantier.py` : une conversation dont le dossier est dans un dépôt Git devient un chantier. Outils `projet_*`, jamais une commande libre : seuls les essais du projet se lancent, avec accord.
+- Copies de travail dans Documents › GUSTAVE › Chantiers. Là, changer un fichier se fait sans demander (git garde tout) ; dans un autre dépôt de la personne, chaque changement demande. L'envoi demande toujours.
+- `preparer()` refuse la branche publique, un secret, un fichier qui ne se lit plus. `GARDES` : les fichiers qui protègent la personne, signalés avant l'envoi.
+- Relais : `docs/RELAIS.md`. Claude Code travaille dans la même copie, sans commande ni Git (`renfort._commande(projet=)`) ; sa limite atteinte, `_alpha()` reprend.
+- GitHub : `gh auth login`, code à recopier. Le jeton reste chez gh.
+- Essais : `tests/alpha.py` (`--reel mini|leger|standard`), `tests/chantier.py`. Jamais essayé : un vrai compte GitHub, un vrai Claude dans un projet, un modèle de plus de 20 Go. Pas encore passé par ZZ.
 
 ### Veille (GA12), 25/12
 - `veille_ia.py` (`veille.py` est l'écran de veille d'OS XIII). Trois sources : version suivante d'une famille employée, compétences GitHub changées, modèles très suivis. Cinq propositions au plus.

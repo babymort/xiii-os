@@ -163,7 +163,7 @@ faux = {"gustave": 1, "nom": "x", "metiers": {"code": {"modele": dict(G.PAR_CLE.
 import http.client
 p = PL.ouvrir(0); h = http.client.HTTPConnection("127.0.0.1", p.server_port, timeout=10); bis = {"Cookie": PL.BISCUIT + "=" + PL._secret()}
 def page(m, c=None, e=bis): h.request(m, "/api/melange", None if c is None else json.dumps(c), dict(e, **({"Origin": "http://127.0.0.1:%d" % p.server_port, "Content-Type": "application/json"} if c is not None else {}))); r = h.getresponse(); return r.status, json.loads(r.read())
-a, r = page("GET"); dire(a == 200 and len(r["metiers"]) == 8 and "secret-9" not in json.dumps(r) and page("GET", e={})[0] == 401, "la page : huit métiers, jamais une clé")
+a, r = page("GET"); dire(a == 200 and len(r["metiers"]) == 9 and "secret-9" not in json.dumps(r) and page("GET", e={})[0] == 401, "la page : neuf métiers, jamais une clé")
 dire(page("POST", {"faire": "choisir", "metier": "code", "valeur": "coder-7b"})[0] == 200 and M.choisi("code") == "coder-7b" and page("POST", {"faire": "examiner", "fichier": "../../../etc/passwd"})[0] == 400 and page("POST", {"faire": "x"})[0] == 400, "choisir marche ; lire ailleurs que dans le dossier des mélanges, non")
 M.effacer("coder-7b"); dire(M.choisi("code") == "" and not os.path.exists(G.modele_local(G.PAR_CLE["coder-7b"])), "effacer un modèle libère la place et son métier"); G.regler(palier="mini"); dire("modèle de base" in leve(M.effacer, "mini"), "jamais le modèle de base")
 print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); M._demander(""); time.sleep(1); os._exit(bool(rates))

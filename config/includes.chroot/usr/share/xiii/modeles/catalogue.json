@@ -597,5 +597,285 @@
    "octets": 1159030336,
    "sha256": "d406d03ebabefdef86a2c86bf0c1b65f9e046f7a81c218f25de4931b46a07fc4"
   }
+ },
+ {
+  "cle": "muse15-30b",
+  "nom": "Muse Glimmer 1.5 30B",
+  "auteur": "Meta",
+  "depot": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+  "fichier": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+  "octets": 15686273120,
+  "sha256": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
+  "licence": "apache-2.0",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Sorti le 18 décembre 2026. Très fort en code sur une carte de 24 Go.",
+  "version": "3fd47b689ebdc2e160b537717cae869a85e1811a"
+ },
+ {
+  "cle": "qwen4-35b",
+  "nom": "Qwen 4 35B A3B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen4-35B-A3B-GGUF",
+  "fichier": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+  "octets": 23664328800,
+  "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "code",
+   "voir"
+  ],
+  "dit": "Sorti en décembre 2026. Un grand modèle qui reste rapide. 48 Go de mémoire.",
+  "version": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 899283200,
+   "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+  },
+  "suite": [
+   {
+    "fichier": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+    "octets": 11520258240,
+    "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+   }
+  ]
+ },
+ {
+  "cle": "gpt-oss-120b",
+  "nom": "GPT-OSS 120B",
+  "auteur": "OpenAI",
+  "depot": "ggml-org/gpt-oss-120b-GGUF",
+  "fichier": "gpt-oss-120b-MXFP4.gguf",
+  "octets": 63387346208,
+  "sha256": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d",
+  "licence": "apache-2.0",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Raisonnement solide. Pour une station de travail de 80 Go.",
+  "version": "f59990363fbbb67f01bce03e5e7bf0929e3e320b"
+ },
+ {
+  "cle": "qwen-122b",
+  "nom": "Qwen 3.5 122B A10B",
+  "auteur": "Alibaba",
+  "depot": "unsloth/Qwen3.5-122B-A10B-GGUF",
+  "fichier": "Q4_K_M/Qwen3.5-122B-A10B-Q4_K_M-00001-of-00003.gguf",
+  "octets": 10943552,
+  "sha256": "467c9bd92ea518539cf75bf5a5fbfbd35e9a0b40d766ccaa67bf120e12041df3",
+  "licence": "apache-2.0",
+  "metiers": [
+   "ecrire",
+   "reflechir",
+   "code",
+   "voir"
+  ],
+  "dit": "Très polyvalent. Pour une station de travail de 96 Go.",
+  "version": "51eab4d59d53f573fb9206cb3ce613f1d0aa392b",
+  "vision": {
+   "fichier": "mmproj-F16.gguf",
+   "octets": 908724960,
+   "sha256": "691af71bd41d437ce4a1d989f589c4b492237d702b33819ed8f897f9fae6e725"
+  },
+  "suite": [
+   {
+    "fichier": "Q4_K_M/Qwen3.5-122B-A10B-Q4_K_M-00002-of-00003.gguf",
+    "octets": 49968146912,
+    "sha256": "90db14846413aebdac365b57206441437cac5f7e5037d94b325f0167f902e6e7"
+   },
+   {
+    "fichier": "Q4_K_M/Qwen3.5-122B-A10B-Q4_K_M-00003-of-00003.gguf",
+    "octets": 26557874144,
+    "sha256": "e3c24b8ebec070bb4f69ea0aca25a16531da7440cd515529953e046882901f97"
+   }
+  ]
+ },
+ {
+  "cle": "glm-flash-5",
+  "nom": "GLM 5.3 Flash, compact",
+  "auteur": "Z.ai",
+  "depot": "unsloth/GLM-5.3-Flash-GGUF",
+  "fichier": "UD-Q2_K_XL/GLM-5.3-Flash-UD-Q2_K_XL-00001-of-00004.gguf",
+  "octets": 9429984,
+  "sha256": "2f32eba33ebc75a715e9c85a010faac4c67542e38e8970bd961d544bfe815f9e",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Fait pour les longs travaux de code. 128 Go de mémoire conseillés.",
+  "version": "a38483c8cd5df544f53d70fb281afe97369d5ab6",
+  "suite": [
+   {
+    "fichier": "UD-Q2_K_XL/GLM-5.3-Flash-UD-Q2_K_XL-00002-of-00004.gguf",
+    "octets": 49294975936,
+    "sha256": "f4a9e1ab13d5d9620f5590c9a4aba4c169e6707a1554f3be3fe3112f80a66825"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/GLM-5.3-Flash-UD-Q2_K_XL-00003-of-00004.gguf",
+    "octets": 49949266048,
+    "sha256": "330a8ad76c787b3ab6df062dd30abea7aafe6a0e3d5860e8720dfa4abb2434a5"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/GLM-5.3-Flash-UD-Q2_K_XL-00004-of-00004.gguf",
+    "octets": 9466399584,
+    "sha256": "5c294f42edc5d69cf00a79ab444e61f0742e9933105fc5c85f97da54dab8946f"
+   }
+  ]
+ },
+ {
+  "cle": "glm-flash-5g",
+  "nom": "GLM 5.3 Flash",
+  "auteur": "Z.ai",
+  "depot": "unsloth/GLM-5.3-Flash-GGUF",
+  "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00001-of-00006.gguf",
+  "octets": 9429984,
+  "sha256": "b59c030090f012b38213bc8c4f78ce10767f2693d730d0dbcd3dc16a5f69e2bc",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Le même, plus précis. 256 Go de mémoire conseillés.",
+  "version": "a38483c8cd5df544f53d70fb281afe97369d5ab6",
+  "suite": [
+   {
+    "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00002-of-00006.gguf",
+    "octets": 49198039200,
+    "sha256": "d3ecb6ff3957a99878f9a0352676a0913748a431a9a4a1b1ffa5ade9b8947a74"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00003-of-00006.gguf",
+    "octets": 49988626304,
+    "sha256": "328073c004e7c5395b208247feed26089db247b94dd8fa4ab0f2569d86c1d770"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00004-of-00006.gguf",
+    "octets": 48700701344,
+    "sha256": "6803ab7effa6da4a0b02c9c7865952fdd6c5b2e10e53903348da369e90bd13f9"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00005-of-00006.gguf",
+    "octets": 49026026752,
+    "sha256": "852f3df9dacde3d196796f9fe738468e80c8701555ff0a8c30bc010fb8974dd8"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/GLM-5.3-Flash-UD-Q4_K_XL-00006-of-00006.gguf",
+    "octets": 2784497888,
+    "sha256": "c6ba510fafc1e12cc0addbc361a329c0c592ab96980098e7e25e107d8faa983e"
+   }
+  ]
+ },
+ {
+  "cle": "deepseek-4",
+  "nom": "DeepSeek V4.1 Flash, compact",
+  "auteur": "DeepSeek",
+  "depot": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+  "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00001-of-00007.gguf",
+  "octets": 5782365,
+  "sha256": "e26321148a0e05090dd88e49c97b002ab4eb4f1549430bdbc8f5198eb8dd4af2",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Parmi les plus forts modèles libres. 384 Go de mémoire conseillés.",
+  "version": "d84dcdef7b153330554f89c54070152486b12b8f",
+  "suite": [
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00002-of-00007.gguf",
+    "octets": 48556572320,
+    "sha256": "318e9ebce04fa2311b245caf8b9ed8ff5109bb2d391728210e3925e455d1dad5"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00003-of-00007.gguf",
+    "octets": 49676109472,
+    "sha256": "d1dc03f318e59c99fe8e914aca71167ed054ff2fcdba9640e108aa55297225d5"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00004-of-00007.gguf",
+    "octets": 49739174048,
+    "sha256": "7b39913467f8da6fa0e40c40d06bae14af3473ef0445be823fc0590becc77408"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00005-of-00007.gguf",
+    "octets": 49896202912,
+    "sha256": "56f1a7b5dba8d7eb872da03682d05229ee0e3a820c83c713857b21f90f11151a"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00006-of-00007.gguf",
+    "octets": 1747692448,
+    "sha256": "fa9f09c83bb866e6a3eb503503cbed295bdc7fd338880090bdb8deac2b6a8b89"
+   },
+   {
+    "fichier": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00007-of-00007.gguf",
+    "octets": 135172021792,
+    "sha256": "375dbff362ece43a40ff6254868857764fc7d6e496b8eab825a55649e674f1ef"
+   }
+  ]
+ },
+ {
+  "cle": "deepseek-4g",
+  "nom": "DeepSeek V4.1 Flash",
+  "auteur": "DeepSeek",
+  "depot": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+  "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00001-of-00009.gguf",
+  "octets": 5782086,
+  "sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db",
+  "licence": "mit",
+  "metiers": [
+   "reflechir",
+   "code"
+  ],
+  "dit": "Le plus puissant du catalogue. Un serveur de 768 Go, ou beaucoup de patience.",
+  "version": "d84dcdef7b153330554f89c54070152486b12b8f",
+  "suite": [
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00002-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "f95d71216fe4f7be7cd1136da2ed6b191f630a85c8a304996a57fee0a7798a3b"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00003-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "cfde8f1257371746882aa6c5607e7c43fa5533092ea997717c78942c9718c4f4"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00004-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "b38e21a8410c3469bd4d6aa3945b053e9ff7b90def7585623974041b20609dfd"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00005-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "f11db50070237bd026832b1fd09198599c48db827477623c2ddf7ce8b595eae3"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00006-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "4bf43867d04eafd64811334ff93700c14735c817b872211c4e28d9507fb72163"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00007-of-00009.gguf",
+    "octets": 48129640000,
+    "sha256": "7ddf3f304582eded15d3e0a29fca9f0178f9ce05480278defd638c7ac86f2e19"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00008-of-00009.gguf",
+    "octets": 208902215392,
+    "sha256": "0028dae06aef88321440d5177aee668f07075ab3b271984696aada010c3e0f02"
+   },
+   {
+    "fichier": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00009-of-00009.gguf",
+    "octets": 9165923392,
+    "sha256": "236422663bfd974e31a8819ff16aa132ab80a94ad3dba19aa9989380501222ce"
+   }
+  ]
  }
 ]

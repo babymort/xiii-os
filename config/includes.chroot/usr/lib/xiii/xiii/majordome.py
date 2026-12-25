@@ -12,7 +12,7 @@ from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_
 PETITS = ("essai", "mini", "leger")
 
 # --- consignes fixes : lues une fois par PC, gardées sur le disque
-from . import conduite
+from . import conduite, methode as ME
 DISCUTER = conduite.PETITE
 # un petit modèle imite mieux qu'il n'obéit : ces échanges lui donnent la longueur et le ton
 EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
@@ -216,7 +216,7 @@ class Majordome:
 
     def modele(self, consignes, messages, flux=True, **plus):
         from . import gustave as G
-        m = self.d.appeler([{"role": "system", "content": consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **plus))
+        m = self.d.appeler([{"role": "system", "content": consignes + ME.dite() if consignes is DISCUTER else consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
         return m.get("content") or ""
 
     # ---------------------------------------------------------------- entrée
@@ -733,7 +733,9 @@ class Majordome:
         p = plat(texte); f = None if re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
-        from . import moteurs
+        from . import alpha, moteurs
+        x = alpha.au_besoin(self.d, texte)                            # l'équipe, si ALPHA est allumé
+        if x is not None: self.note("discuter", sujet=""); return x
         x = moteurs.au_besoin(self.d, texte)                          # un spécialiste est branché pour ce métier
         if x is not None: self.note("discuter", sujet=""); return x
         x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
@@ -753,16 +755,18 @@ class Majordome:
             if y: self.d.ecran.outil("Compétence : " + y[0]["titre"]); self.note("discuter", sujet="", competence=y[0]["id"]); return y[1]
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
+        if not consigne and not bloc and len(p.split()) > 5 and not conduite.ECRIT.match(p) and not self.d.danger: consigne = ME.rappel(texte, n=1)        # une règle de la méthode, celle de cette question
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
-        r = self.modele(DISCUTER, H + q, temperature=.3, **o)
+        niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
+        r = self.modele(DISCUTER, H + q, temperature=.3, niveau=niveau, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
         if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
         r = conduite.adoucir(nom, r)
         if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
-        self.note("discuter", sujet=""); r = self.finir(self.honnete(texte, r)); doute = R.fragile(texte)
+        self.note("discuter", sujet=""); r = self.d.soigner(texte, self.finir(self.honnete(texte, r))); doute = R.fragile(texte)
         x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and renfort.reglage()["mode"] == "auto" else r)
         if x is not None: return x
         if doute:                                          # nom, date, record : un petit modèle se trompe souvent, il le dit

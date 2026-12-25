@@ -75,6 +75,8 @@ def racines():
     m = os.path.expanduser("~"); R = [("Dossier personnel", m)] + [(n, connu(n)) for n, _c, _r in CONNUS]
     if sys.platform == "win32": R += [("Disque %s:" % x, x + ":/") for x in "CDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.isdir(x + ":/")]
     else: R += [(e.name, e.path) for d in ("/media/" + os.path.basename(m), "/run/media/" + os.path.basename(m), "/mnt", "/Volumes") if os.path.isdir(d) for e in sorted(os.scandir(d), key=lambda e: e.name) if e.is_dir() and (d != "/mnt" or os.path.ismount(e.path))]
+    from . import chantier
+    R += [(v[0], d) for k, v in chantier.tous().items() for d in [chantier._dossier_de(k)[1]] if os.path.isdir(d)]        # les projets déjà récupérés
     vus = set(); return [{"nom": n, "chemin": p} for n, p in R if p and os.path.isdir(p) and not (p in vus or vus.add(p))]
 
 def permis(p):
@@ -294,6 +296,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/dossiers":
             try: return self.rendre(200, regarder(q["d"]) if q.get("d") else {"racines": racines()})
             except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+        if u.path == "/api/effort":
+            from . import effort
+            return self.rendre(200, effort.panneau())
         if u.path in ("/api/competences", "/api/competence"): return self.competences(u.path, q)
         if u.path == "/api/ecran": return self.ecran(q)
         if u.path == "/api/ecrans":
@@ -479,6 +484,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path in ("/api/travaux", "/api/reveil", "/api/avis"): return self.confier(u.path, a, c)
         cid = str(c.get("id") or "")
         if u.path == "/api/competence": return self.competence(c)
+        if u.path == "/api/effort" and a.get("genre") != "invite":
+            from . import effort
+            try: r = effort.ordonner(c)
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+            A.noter(self.nom_appareil, "Réglage", "réflexion %s%s" % (effort.nom(r["niveau"]).lower(), ", ALPHA allumé" if r["alpha"] else "")); return self.rendre(200, r)
         if u.path == "/api/dossiers":
             f = fil(cid) if CID.fullmatch(cid) else None
             if not f or f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})

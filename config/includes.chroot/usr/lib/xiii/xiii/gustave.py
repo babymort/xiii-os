@@ -203,7 +203,15 @@ def moteur_vulkan(exe):
     return bool(exe) and bool(glob.glob(os.path.join(os.path.dirname(exe), "ggml-vulkan*.dll" if WINDOWS else "libggml-vulkan*.so*")))
 
 def modele_local(p):
-    return os.path.join(DOSSIER, "modeles", os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + ".gguf")
+    s = modeles.PARTIE.search(p[3]); return os.path.join(DOSSIER, "modeles", os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + (s.group(0) if s else ".gguf"))
+def parties(p):
+    """[(fichier du dépôt, fichier ici, octets, empreinte)] à télécharger. Le premier vient en dernier : tant qu'il manque, le modèle n'est pas là."""
+    f = PAR_CLE.fiches.get(p[0], {}); ici = modele_local(p); S = [(y["fichier"], modeles.PARTIE.sub(modeles.PARTIE.search(y["fichier"]).group(0), ici), y["octets"], y["sha256"]) for y in f.get("suite", ())]
+    return S + [(p[3], ici, f.get("octets", int(p[4] * 1e9)), f.get("sha256", ""))]
+def place_pour(p):
+    """Lève OSError s'il manque de la place pour tous les fichiers de ce modèle."""
+    d = os.path.dirname(modele_local(p)); os.makedirs(d, exist_ok=True); reste = sum(o for _u, f, o, _s in parties(p) if not os.path.exists(f)) - sum(os.path.getsize(f + s) for _u, f, _o, _s in parties(p) for s in (".part", ".verif", ".verif.part") if os.path.exists(f + s)); libre = shutil.disk_usage(d).free
+    if libre < reste * 1.02 + 1e9: raise OSError("Place insuffisante : %s libres, %s nécessaires" % (go(libre / 1e9), go(reste * 1.02 / 1e9 + 1)))
 
 def installer(cle=None):
     p = PAR_CLE.get(cle) or palier(); ecrire_etat(palier=p[0], nom=p[1], erreur="")
@@ -211,13 +219,18 @@ def installer(cle=None):
     if not exe or (not moteur_vulkan(exe) and vulkan() and not lire_etat().get("vulkan_essaye")):      # carte graphique : moteur Vulkan, bien plus rapide
         ecrire_etat(vulkan_essaye=True); installer_moteur()
     if not os.path.exists(modele_local(p)):
-        sha = PAR_CLE.fiches.get(p[0], {}).get("sha256"); la = modele_local(p) + (".verif" if sha else ""); telecharger(HF % (p[2], p[3]), la, "modele", p[4])
-        if sha: verifier(la, "sha256:" + sha); os.replace(la, modele_local(p))
+        place_pour(p); P = parties(p); tout = sum(o for _u, _f, o, _s in P); fait = 0
+        for u, f, o, sha in P:
+            la = f + (".verif" if sha else "")
+            if not os.path.exists(f):
+                if not os.path.exists(la): telecharger(HF % (p[2], u), la, "modele", 0 if len(P) > 1 else p[4], (lambda a, _t, d=fait: ecrire_etat(etape="modele", fait=d + a, total=tout)) if len(P) > 1 else None)
+                if sha: verifier(la, "sha256:" + sha); os.replace(la, f)
+            fait += o
     return p
 
 def menage():
     """Efface les modèles des versions précédentes (ils ne servent plus et pèsent plusieurs Go)."""
-    garde = {n for k, p in PAR_CLE.tous().items() for n in (os.path.basename(modele_local(p)), k + ".vision.gguf")}
+    garde = {n for k, p in PAR_CLE.tous().items() for n in [os.path.basename(x[1]) for x in parties(p)] + [k + ".vision.gguf"]}
     for f in glob.glob(os.path.join(DOSSIER, "modeles", "*.gguf*")):
         if re.sub(r"\.(?:part|verif)", "", os.path.basename(f)) not in garde: os.remove(f)
 

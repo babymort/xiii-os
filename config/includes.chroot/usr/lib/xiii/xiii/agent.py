@@ -63,7 +63,7 @@ class Chat(Gtk.Box):
         self.tv.update_property([Gtk.AccessibleProperty.LABEL], ["Message à " + nom]); self.tv.set_size_request(-1, 44)
         k = Gtk.EventControllerKey(); k.connect("key-pressed", self.touche); self.tv.add_controller(k); s.append(self.tv)
         b = boite(False, 6); b.append(bouton(None, "rotate-ccw", "plat", taille=14, tip="Nouvelle conversation", rappel=self.nouvelle))
-        if modele == "gustave": self.b_mod = bouton("", None, "plat", "ag-modele", tip="Choisir le modèle", rappel=self.menu_modeles); b.append(self.b_mod); self.maj_modele()
+        if modele == "gustave": self.b_mod = bouton("", None, "plat", "ag-modele", tip="Choisir le modèle", rappel=self.menu_modeles); b.append(self.b_mod); self.maj_modele(); self.b_eff = bouton("", None, "plat", "ag-modele", tip="Temps de réflexion et ALPHA GUSTAVE", rappel=self.menu_effort); b.append(self.b_eff); self.maj_effort()
         self.b_lieu = None
         if modele == "gustave" and self.USAGE == "chat": self.b_lieu = bouton("", None, "plat", "ag-modele", rappel=self.menu_lieu); b.append(self.b_lieu); self.maj_lieu()
         self.l_etat = label("", "petit", "attenue", hexpand=True, ellipsize=True); b.append(self.l_etat)
@@ -98,6 +98,22 @@ class Chat(Gtk.Box):
         k = C.choix(self.USAGE)
         t = "OpenJarvis" if k == "openjarvis" else C.EN_LIGNE[k][0] + " (en ligne)" if k in C.EN_LIGNE else (G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[1]
         self.b_mod.set_child(label(t + " ▾", "petit"))
+
+    def maj_effort(self):
+        from . import alpha, effort as EF
+        self.b_eff.set_child(label(("ALPHA, %s ▾" if alpha.actif() else "Réflexion %s ▾") % EF.nom(EF.choisi()).lower(), "petit"))
+
+    def menu_effort(self):
+        """Faible, Moyen, Fort, Maximum ou Auto, et l'équipe d'ALPHA."""
+        from . import alpha, effort as EF
+        pop = Gtk.Popover(has_arrow=False, position=Gtk.PositionType.TOP); pop.set_parent(self.b_eff); v = boite(True, 2); v.set_size_request(320, -1); ici = EF.choisi()
+        def ligne(titre, detail, choisi, faire):
+            b = Gtk.Button(); b.add_css_class("plat"); b.add_css_class("ag-choix"); x = boite(False, 8); w = boite(True, 0, hexpand=True); w.append(label(titre, "gras" if choisi else "petit")); w.append(label(detail, "petit", "attenue", wrap=True, largeur=38)); x.append(w)
+            if choisi: x.append(ico("check", 14))
+            b.set_child(x); b.connect("clicked", lambda _b: (pop.popdown(), faire(), self.maj_effort())); v.append(b)
+        for k, (n, dit) in EF.NIVEAUX.items(): ligne(n, dit, k == ici, lambda k=k: EF.regler(k))
+        v.append(Gtk.Separator(margin_top=4, margin_bottom=4)); oui = alpha.actif(); ligne("ALPHA GUSTAVE", "Tous tes modèles travaillent ensemble : ils préparent, partagent, relisent et corrigent.", oui, lambda: alpha.regler(not oui))
+        pop.set_child(v); pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup(); return pop
 
     def menu_modeles(self):
         from . import gustave as G, ia_code as IC
