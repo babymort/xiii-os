@@ -1,6 +1,7 @@
 # OS XIII — un faux Claude Code, pour les essais : mêmes options, mêmes lignes en sortie, même relais d'outils (MCP), devant tests/faux_anthropic.py. Garde ses fils comme le vrai.
 # Application développée par Matthieu Lamotte.
 import json, os, re, subprocess, sys, urllib.error, urllib.request, uuid
+sys.stdin.reconfigure(encoding="utf-8"); sys.stdout.reconfigure(encoding="utf-8")
 a = sys.argv[1:]; val = lambda n, d="": a[a.index(n) + 1] if n in a else d; dire = lambda **k: print(json.dumps(k), flush=True)
 fil = val("--resume") or val("--session-id") or str(uuid.uuid4()); F = os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"\W", "-", os.getcwd()), fil + ".jsonl")
 if "--resume" in a and not os.path.exists(F): print("No conversation found with session ID: " + fil, file=sys.stderr); sys.exit(1)

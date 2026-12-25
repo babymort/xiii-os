@@ -366,7 +366,7 @@ def repondre(d, texte):
             d.ecran.outil("%s. ALPHA prend le relais%s" % (raison, ", là où Claude s'est arrêté" if d.relais else ""))
         o = alpha.chef(d); o = None if o and o["par"] == "compte" else o
         if o is None and G.petit(d.palier()) and d.moteur()[1] == "gustave":
-            return "Pour changer du code dans %s, il me faut un modèle plus fort que celui de ce PC. Trois solutions : relier un PC plus puissant, relier Claude dans « Grandes IA », ou choisir un chef dans « Mon GUSTAVE » › Diriger ALPHA GUSTAVE." % ch.nom
+            return "Pour changer du code dans %s, il me faut un modèle plus fort que celui de ce PC. Trois solutions : relier un PC plus puissant, relier Claude dans mes Réglages, ou choisir un chef dans « Mon GUSTAVE » › Diriger ALPHA GUSTAVE." % ch.nom
         return _alpha(d, ch, texte, o)
     finally: d.outils, d.resume = avant, res
 

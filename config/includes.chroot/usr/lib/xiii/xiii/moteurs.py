@@ -107,7 +107,7 @@ def _liste(metier, C, IM, RF):
         if metier == "voir" and not f.get("vision"): continue
         R.append({"id": k, "nom": p[1], "auteur": f.get("auteur", "Alibaba"), "dit": f.get("dit", "Réglé et essayé avec GUSTAVE."), "go": round(p[4] + (f["vision"]["octets"] / 1e9 if metier == "voir" else 0), 1), "la": present(k, metier), "avis": avis_chef(p) if metier == "chef" else avis(p, metier == "discuter"), "genre": "local", "perso": k in G.PAR_CLE.perso(), "licence": f.get("licence", "apache-2.0")})
     if metier == "discuter": return R
-    if metier != "voir": R += [{"id": "compte:" + k, "nom": nommer("compte:" + k), "dit": "Ton abonnement. La question part chez %s, avec ton accord." % RF.IA[k][1], "genre": "compte", "avis": "" if k in RF.actives() else "Pas encore relié : page « Grandes IA »"} for k in COMPTES]
+    if metier != "voir": R += [{"id": "compte:" + k, "nom": nommer("compte:" + k), "dit": "Ton abonnement. La question part chez %s, avec ton accord." % RF.IA[k][1], "genre": "compte", "avis": "" if k in RF.actives() else "Pas encore relié : Réglages, « Claude, Gemini et ChatGPT »"} for k in COMPTES]
     R += [{"id": "cle:" + k, "nom": nommer("cle:" + k), "dit": "Facturé à l'usage par %s, sur ta clé." % C.EN_LIGNE[k][2], "genre": "cle", "avis": ""} for k in C.en_ligne()]
     return R + [{"id": "adresse:" + i, "nom": a["nom"], "dit": a["url"], "genre": "adresse", "avis": ""} for i, a in adresses().items()]
 
@@ -466,7 +466,7 @@ def lire_melange(d):
         if m not in METIERS or not isinstance(x, dict): continue
         t = METIERS[m][0]
         if m == "discuter" and x.get("auto") is True: R["metiers"][m] = "auto"; R["dit"].append("%s : automatique, ici %s" % (t, G.PAR_CLE[G.choisir()][1])); continue
-        if x.get("compte") in COMPTES: R["metiers"][m] = "compte:" + x["compte"]; R["dit"].append("%s : %s%s" % (t, COMPTES[x["compte"]], "" if x["compte"] in RF.actives() else ", à relier ici dans « Grandes IA »")); continue
+        if x.get("compte") in COMPTES: R["metiers"][m] = "compte:" + x["compte"]; R["dit"].append("%s : %s%s" % (t, COMPTES[x["compte"]], "" if x["compte"] in RF.actives() else ", à relier ici dans les Réglages")); continue
         if m in REGLAGES:
             s = studio(m); v = x.get("dessin" if m == "dessiner" else "video")
             if v in s.MODELES: a = s.avis(v); R["metiers"][m] = "auto" if a.startswith("Trop") else v; R["dit"].append("%s : %s" % (t, s.nom(v) if R["metiers"][m] != "auto" else "automatique, l'autre est trop lourd ici"))
