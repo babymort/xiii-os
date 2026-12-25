@@ -328,6 +328,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - ASCII en couleurs : `ascii_vivant.py`, `SCENES` = (nom, titre, phrase, images, début de boucle).
 - Essais : `tests/backup.py`, `tests/clarte.py`.
 
+## Thème Glace (25/12)
+
+- `glace.py` : palettes `CLAIR` et `NUIT`, et `css(p)`, posée après `css_studio`. La palette garde `studio=True` (même disposition) et ajoute `glace=True`, `accent_haut`, `accent_bas`, `accent_lien`. Un test sur la disposition lit `studio` ; un test sur l'encre noire doit exclure `glace`.
+- Pas de flou en direct dans labwc : `mica.py` peint le fond d'écran flouté sous la barre et les panneaux. Il s'allume avec Glace, sauf si la transparence est coupée ou si le PC est ancien. `opacite_lisible` épaissit la teinte jusqu'à 4,5:1.
+- Un panneau n'a pas d'ombre portée : sa fenêtre a sa taille exacte, l'ombre serait coupée aux coins.
+- `config.modifier` retire le paysage vivant en passant à Glace et le rend ensuite (`avant_glace`).
+- Fonds : `outils/fond-glace.py`. L'idée vient de Nava OS (dépôt public RealNava) ; aucun code, logo ni fond n'en est repris.
+- Essai : `tests/glace.py`. À regarder pendant l'audit : la page d'accueil du mode Production demande 1488 px de large, thème Studio compris.
+
 ## Suites des outils (25/12)
 
 - Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.

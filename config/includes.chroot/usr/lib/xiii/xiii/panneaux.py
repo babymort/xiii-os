@@ -337,7 +337,7 @@ class Centre(Panneau):
         bx = boite(True, 2); P = self.shell.p
         if P.get("studio"):       # façon Centre de contrôle : pictogramme dans une pastille ronde, encre quand c'est activé
             rond = boite(False, 0, "tuile-rond", halign=Gtk.Align.START, margin_bottom=6)
-            rond.append(ico(icone, 16, ("#ffffff" if P["clair"] else "#111113") if on else "t")); bx.append(rond)
+            rond.append(ico(icone, 16, (P["sur_accent"] if P.get("glace") else "#ffffff" if P["clair"] else "#111113") if on else "t")); bx.append(rond)
         else:
             i = ico(icone, 18, P["sur_accent"] if on else "t"); i.set_halign(Gtk.Align.START); bx.append(i)
         bx.append(label(nom, "petit", "gras", ellipsize=True))
@@ -371,7 +371,8 @@ class Centre(Panneau):
             (self.tuile("moon", "Mode sombre", None, not theme.palette(c)["clair"],       # Façon Windows 11 / macOS : clair ↔ sombre du même thème
                         lambda: config.modifier(imitation_apparence="clair" if not theme.palette(c)["clair"] else "sombre"), "theme") if theme.imitation(c) else
              self.tuile("sun-moon", "Thème clair" if not theme.palette(c)["clair"] else "Thème sombre", "Clic : basculer", theme.palette(c)["clair"],
-                       lambda: config.modifier(theme={"sobre": "sobrec", "sobrec": "sobre", "studio": "studionuit", "studionuit": "studio", "studioauto": "studio" if not theme.palette(c)["clair"] else "studionuit"}.get(c["theme"], "sombre" if theme.palette(c)["clair"] else "clair")), "theme")),
+                       lambda: config.modifier(theme={"sobre": "sobrec", "sobrec": "sobre", "studio": "studionuit", "studionuit": "studio", "studioauto": "studio" if not theme.palette(c)["clair"] else "studionuit",
+                                                                   "glace": "glacenuit", "glacenuit": "glace", "glaceauto": "glace" if not theme.palette(c)["clair"] else "glacenuit"}.get(c["theme"], "sombre" if theme.palette(c)["clair"] else "clair")), "theme")),
             self.tuile(profils.courant(c)[2], "Profil", profils.courant(c)[1], profils.courant(c)[0] != "normal",
                        lambda: self.shell.menu_profils(self._t_profil), "profils"),
             self.tuile("scan-line", "Capture", "Zone, écran, vidéo", False, lambda: (sh.fermer(), S.detacher("sleep 0.4; xiii-outil-capture"))),

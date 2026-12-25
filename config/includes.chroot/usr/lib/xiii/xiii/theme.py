@@ -3,6 +3,7 @@
 # Application développée par Matthieu Lamotte.
 import os, subprocess, re
 from gi.repository import GLib, Gdk, GdkPixbuf
+from . import glace as GLACE
 
 LUCIDE = "/usr/share/xiii/lucide"
 ACCENTS = [("Cuivre XIII", "#f0b378"), ("Ambre", "#f5a623"), ("Corail", "#ff7a59"), ("Rouge régie", "#e57373"),
@@ -13,6 +14,9 @@ ACCENTS = [("Cuivre XIII", "#f0b378"), ("Ambre", "#f5a623"), ("Corail", "#ff7a59
 THEMES = [("studio", "Studio", "Clair et sobre : surfaces blanches, gris doux, ombres légères, une seule couleur d'accent"),
           ("studionuit", "Studio nuit", "Le Studio en sombre : gris profonds, surfaces élevées, même calme"),
           ("studioauto", "Studio auto", "Studio le jour, Studio nuit le soir (lever et coucher du soleil)"),
+          ("glace", "Glace", "Verre pastel : surfaces translucides, bords lumineux, pastilles et dégradé d'accent"),
+          ("glacenuit", "Glace nuit", "Le Glace en bleu nuit, reflets lilas"),
+          ("glaceauto", "Glace auto", "Glace le jour, Glace nuit le soir (lever et coucher du soleil)"),
           ("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signature de la suite"),
           ("verre", "Verre XIII", "Verre liquide : panneaux translucides, reflets irisés, mouvements doux — ambre et brun XIII"),
           ("clair", "Clair", "Papier chaud, verre beige, lueur ambre"),
@@ -45,6 +49,7 @@ SKINS = {
                    acc=None, r=16, plat=True, clair=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#111113"),
     "studionuit": dict(fond="#0b0b0d", panneau="#161618", carte="#1c1c1f", carte2="#232327", texte="#f2f2f4", attenue="#98989f", bord="rgba(255,255,255,0.08)",
                        acc=None, r=16, plat=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#f2f2f4"),
+    "glace": GLACE.CLAIR, "glacenuit": GLACE.NUIT,          # Glace (25/12) : même disposition que le Studio, habillage de verre pastel
     "sombre": dict(fond="#1e1e1e", panneau="#1c1b1a", carte="#2a2928", carte2="#232221", texte="#eee9e3", attenue="#9b938a", bord="rgba(255,255,255,0.08)", acc=None, r=12, verre=True),
     "verre": dict(fond="#17120e", panneau="#1d1712", carte="#2a221b", carte2="#221b15", texte="#f3ece4", attenue="#a89a8b", bord="rgba(255,236,214,0.14)", acc=None, r=12, verre=True, liquide=True),
     "clair": dict(fond="#eef0f2", panneau="#faf9f7", carte="#ffffff", carte2="#f3f1ee", texte="#1d1b19", attenue="#6d675f", bord="rgba(0,0,0,0.14)", acc=None, r=12, verre=True, clair=True),
@@ -180,6 +185,7 @@ def theme_effectif(cfg):
     t = cfg.get("theme", "sombre")
     if t == "auto": return "clair" if jour() else "sombre"
     if t == "studioauto": return "studio" if jour() else "studionuit"
+    if t == "glaceauto": return "glace" if jour() else "glacenuit"
     if t in IMIT.DISPOSITIONS: return IMIT.variante(t, cfg, jour)
     return t if (t in SKINS or t == "perso") else "sombre"
 
@@ -248,6 +254,9 @@ def palette(cfg):
         e = s["encre"]; p.update(pilule=e, pilule_lueur="none", sur_encre="#ffffff" if clair else "#111113", barre_fond=rgba(s["panneau"], .86 if clair else .82),
                                  barre_ligne=s["bord"], panneau_verre=s["carte"], panneau=s["carte"], accent_texte=s["texte"],         # icônes et libellés « accent » en encre
                                  ombre="rgba(0,0,0,0.10)" if clair else "rgba(0,0,0,0.55)", lueur="none", survol=rgba("#000000" if clair else "#ffffff", .045))
+        if s.get("glace"):                # Glace : l'encre laisse la place à l'accent, toujours lisible sur blanc comme sur le verre
+            p.update(glace=True, pilule=A, sur_encre=sur_accent(A), panneau=s["panneau"], accent_haut=melange(A, "#ffffff", .04 if sur_accent(A) == "#ffffff" else .28), accent_bas=melange(A, "#1b1460", .16) if sur_accent(A) == "#ffffff" else A,
+                     accent_lien=lisible(A, s["fond"]), ombre="rgba(60,70,130,0.18)" if clair else "rgba(4,6,20,0.55)", survol=rgba(s["texte"], .06))
     return p
 
 
@@ -375,7 +384,7 @@ button.tuile {{ background: {mute}; border: none; border-radius: 16px; padding: 
 button.tuile:hover {{ background: {mute_h}; border: none; }}
 button.tuile.on {{ background: {p['carte']}; border: none; box-shadow: {o1}; }}
 button.tuile.on label {{ color: {p['texte']}; }}
-.tuile-rond {{ background: {p['carte']}; border-radius: 999px; min-width: 30px; min-height: 30px; padding: 0 7px; }}
+.tuile-rond {{ background: {p['carte']}; border-radius: 999px; min-width: 16px; min-height: 30px; padding: 0 7px; }}
 button.tuile.on .tuile-rond {{ background: {e}; }}
 .tuile-sous {{ color: {p['attenue']}; opacity: 1; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['texte']}, .07); border-color: {p['texte']}; }}
@@ -685,7 +694,7 @@ button.dispo-zone:hover {{ background: {p['accent']}; }}
 .pile-ouverte {{ background: alpha({p['accent']},0.20); }}
 .icone-bureau label {{ color: {'#1d1b19' if p['clair'] and not cfg.get('fond_dynamique') else '#ffffff'}; text-shadow: 0 1px 3px {'rgba(255,255,255,0.95)' if p['clair'] and not cfg.get('fond_dynamique') else 'rgba(0,0,0,0.9)'}; }}
 button.emoji {{ font-size: 22px; padding: 2px; min-width: 36px; min-height: 36px; }}
-""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p)
+""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p) + GLACE.css(p)
 
 # --------------------------------------------------------------------------------------------- CSS Paramètres
 def nuit(cfg):
@@ -755,7 +764,7 @@ button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
-""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p) + css_densite(p)
+""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p) + GLACE.css(p) + css_densite(p)
 
 def unifier(css, p):
     """Une seule famille de titres et une seule à chasse fixe dans toutes les applications, celles du thème ; rien sous 11 px."""
@@ -834,7 +843,8 @@ def _ecrire(chemin, texte):
 
 FONDS_XIII = {"sombre": "/usr/share/xiii/wallpapers/xiii-sombre.png", "clair": "/usr/share/xiii/wallpapers/xiii-clair.png",
               "sobre": "/usr/share/xiii/wallpapers/xiii-sobre.png", "studio": "/usr/share/xiii/wallpapers/xiii-studio-clair.jpg",
-              "studionuit": "/usr/share/xiii/wallpapers/xiii-studio-nuit.jpg"}
+              "studionuit": "/usr/share/xiii/wallpapers/xiii-studio-nuit.jpg",
+              "glace": "/usr/share/xiii/wallpapers/xiii-glace-clair.jpg", "glacenuit": "/usr/share/xiii/wallpapers/xiii-glace-nuit.jpg"}
 
 FONDS_GENERES = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds-themes")
 
@@ -864,7 +874,7 @@ def image_verrou(src, p):
 def fond_theme(cfg):
     """Fond d'écran assorti au thème : fourni (Sombre, Clair, Sobre) ou dessiné (fond du thème, lueur de l'accent, logo XIII en filigrane)."""
     t = theme_effectif(cfg)
-    if t in FONDS_XIII and cfg.get("accent", "#f0b378").lower() == "#f0b378":
+    if t in FONDS_XIII and (cfg.get("accent", "#f0b378").lower() == "#f0b378" or t.startswith("glace")):
         return FONDS_XIII[t]
     im = IMIT.de(t)
     if im:      # Façon Windows 11 / macOS : fond dessiné (rubans bleus, collines au crépuscule)
@@ -948,7 +958,8 @@ def nom_icones(cfg):
             c2 = dict(cfg); c2["icones_style"] = "xiii"
             return IMIT.enveloppe(base, nom_icones(c2))
     A = p_["accent"].lower()
-    if p_.get("studio"): A = "#3a3a3f" if p_["clair"] else "#d6d6db"      # Studio : icônes monochromes, l'accent reste aux pastilles
+    if p_.get("glace"): A = "#465091" if p_["clair"] else "#ccd3ff"             # Glace : icônes bleu encre
+    elif p_.get("studio"): A = "#3a3a3f" if p_["clair"] else "#d6d6db"      # Studio : icônes monochromes, l'accent reste aux pastilles
     tierces = cfg.get("icones_tierces", True)
     if A == "#f0b378" and tierces: return "XIII"
     nom = "XIII-accent" if tierces else "XIII-marques"
@@ -1040,10 +1051,10 @@ scrollbar slider {{ background: alpha({tx},0.28); }}
 
 def css_couleurs(p):
     """Couleurs nommées de GTK 4 (champs, boutons, menus de base). Dans gtk.css pour les applis, et dans le style du bureau : lui ne relit pas gtk.css."""
-    pan = p["panneau_plein"]; bord = couleur_pleine(p["bord"], pan); clair = p["clair"]; A = p["accent"]
-    return f"""@define-color accent_color {p['texte'] if p.get('studio') else p['accent_texte']};
-@define-color accent_bg_color {p['texte'] if p.get('studio') else A};
-@define-color accent_fg_color {p['fond'] if p.get('studio') else p['sur_accent']};
+    pan = p["panneau_plein"]; bord = couleur_pleine(p["bord"], pan); clair = p["clair"]; A = p["accent"]; encre = p.get("studio") and not p.get("glace")
+    return f"""@define-color accent_color {p['texte'] if encre else p.get('accent_lien') or p['accent_texte']};
+@define-color accent_bg_color {p['texte'] if encre else A};
+@define-color accent_fg_color {p['fond'] if encre else p['sur_accent']};
 @define-color window_bg_color {pan};
 @define-color window_fg_color {p['texte']};
 @define-color view_bg_color {p['carte'] if clair else melange(p['fond'], '#000000', .1)};
@@ -1130,7 +1141,7 @@ selection-foreground={h(p['sur_accent'])}
     if cfg.get("fen_projet", True) and cfg.get("projet_actif"):
         from .projets import couleur
         cp = couleur(cfg["projet_actif"], cfg); titre_actif = melange(titre_fond, cp, .16 if p["clair"] else .24); bord_actif = cp if bw else bord_actif
-    E = p["texte"] if p.get("studio") else A; SE = p["fond"] if p.get("studio") else p["sur_accent"]
+    encre = p.get("studio") and not p.get("glace"); E = p["texte"] if encre else A; SE = p["fond"] if encre else p["sur_accent"]
     if imit:
         IMIT.ecrire_theme_labwc(imit, p, _ecrire)
         _ecrire(f"{conf}/labwc/themerc-override", "# Façon %s : tout est dans ~/.local/share/themes\n" % IMIT.NOMS[imit])
@@ -1154,7 +1165,7 @@ window.switcher.width: 600
 border.width: {bw}
 window.active.shadow.size: {sa}
 window.inactive.shadow.size: {si}
-window.active.shadow.color: {('#0000002e' if p.get('studio') else '#00000040') if p['clair'] else '#00000080'}
+window.active.shadow.color: {'#3c468240' if p.get('glace') and p['clair'] else ('#0000002e' if p.get('studio') else '#00000040') if p['clair'] else '#00000080'}
 window.inactive.shadow.color: {('#00000018' if p.get('studio') else '#00000022') if p['clair'] else '#00000050'}
 """)
     # coins arrondis et ombres : mêmes rayons que les panneaux XIII (rc.xml › theme)

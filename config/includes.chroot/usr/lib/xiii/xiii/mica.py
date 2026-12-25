@@ -6,8 +6,8 @@
 # Application développée par Matthieu Lamotte.
 import os, hashlib
 import gi
-gi.require_version("Gtk", "4.0"); gi.require_version("Gtk4LayerShell", "1.0"); gi.require_version("Graphene", "1.0")
-from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Graphene
+gi.require_version("Gtk", "4.0"); gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 from gi.repository import Gtk4LayerShell as LS
 
 CACHE = os.path.join(GLib.get_user_cache_dir(), "xiii", "mica")
@@ -40,6 +40,18 @@ def image_floue(fond, W, H):
         return f
     except Exception:
         return None
+
+
+def opacite_lisible(img, p, base):
+    """Teinte la plus légère sous laquelle le texte atténué garde 4,5:1, même sur la zone la plus sombre (ou la plus claire) du fond d'écran."""
+    from . import theme as T
+    try: pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(img, 24, 14, False)
+    except Exception: return .92
+    d, n, r = pb.get_pixels(), pb.get_n_channels(), pb.get_rowstride()
+    zones = ["#%02x%02x%02x" % tuple(d[y * r + x * n:y * r + x * n + 3]) for y in range(pb.get_height()) for x in range(pb.get_width())]
+    pire = (min if p["clair"] else max)(zones, key=T.lum); o = base
+    while o < .94 and T.contraste(p["attenue"], T.melange(pire, p["panneau_plein"], o)) < 4.5: o += .04
+    return min(o, .94)
 
 
 def taille_ecran(fenetre=None):
@@ -76,7 +88,8 @@ class Mica:
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 20)
 
     def actif(self):
-        return bool(self.sh.cfg.get("flou_panneaux", False)) and not self.sh.cfg.get("vieux_pc")
+        c = self.sh.cfg          # le thème Glace en a besoin : il s'allume avec lui, sauf transparence coupée
+        return bool(c.get("flou_panneaux", False) or (self.sh.p.get("glace") and c.get("transparence", True))) and not c.get("vieux_pc")
 
     def appliquer(self, nom, fenetre, widget, opacite=.74):
         """Fond flouté sous « widget » (enfant de « fenetre »), à la bonne place sur l'écran."""
@@ -85,22 +98,22 @@ class Mica:
             return
         def go():
             Wm, Hm = taille_ecran(fenetre)
-            img = image_floue(self.sh.cfg.get("fond"), Wm, Hm)
+            img = image_floue(self.sh.fond_actuel(), Wm, Hm)
             if not img or fenetre.get_width() < 2: return False
             x, y = position(fenetre, Wm, Hm)
             ok, bx, by = False, 0, 0
             try:
-                pt = widget.compute_point(fenetre, Graphene.Point().init(0, 0))
-                ok, bx, by = pt[0], pt[1].x, pt[1].y
+                ok, r = widget.compute_bounds(fenetre); bx, by = r.get_x(), r.get_y()          # bord compris : l'image part du même coin que « background-origin »
             except Exception:
                 pass
             x += int(bx) if ok else 0; y += int(by) if ok else 0
             classe = "mica-" + nom
             widget.add_css_class(classe)
             p = self.sh.p; teinte = p["panneau_plein"] if p["panneau_plein"].startswith("#") else "#202020"
+            o = opacite_lisible(img, p, .46) if p.get("glace") else opacite
             self.parts[nom] = (".%s { background-color: transparent; background-image: linear-gradient(alpha(%s,%.2f), alpha(%s,%.2f)), url(\"file://%s\"); "
-                               "background-size: auto, %dpx %dpx; background-position: 0 0, %dpx %dpx; background-repeat: no-repeat; }"
-                               % (classe, teinte, opacite, teinte, opacite, img, Wm, Hm, -x, -y))
+                               "background-origin: border-box; background-size: auto, %dpx %dpx; background-position: 0 0, %dpx %dpx; background-repeat: no-repeat; }"
+                               % (classe, teinte, min(.96, o + .14) if p.get("glace") else o, teinte, o, img, Wm, Hm, -x, -y))
             self.charger(); return False
         GLib.timeout_add(60, go)
 
@@ -113,6 +126,7 @@ class Mica:
         if not self.actif():
             self.parts.clear(); self.charger(); return
         if hasattr(sh, "barre") and hasattr(sh, "cb"): self.appliquer("barre", sh.barre, sh.cb, .70)
-        if hasattr(sh, "haut") and sh.haut.get_child() is not None: self.appliquer("haut", sh.haut, sh.haut.get_child(), .70)
+        if self.sh.p.get("glace"): self.parts.pop("haut", None); self.charger()          # Glace : barre du haut transparente, trois pastilles
+        elif hasattr(sh, "haut") and sh.haut.get_child() is not None: self.appliquer("haut", sh.haut, sh.haut.get_child(), .70)
         if sh.ouvert and sh.ouvert in sh.panneaux:
             w, obj = sh.panneaux[sh.ouvert]; self.appliquer("panneau", w, obj.widget)

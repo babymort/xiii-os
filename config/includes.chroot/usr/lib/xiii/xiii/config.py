@@ -16,7 +16,7 @@ DEFAUTS = {
     "theme": "studio", "studio_migre": False, "studio_lot2": False, "studio_lot5": False, "studio_lot6": False, "gustave_actif": True, "mode_pages": {}, "renommer_regles": {},      # thèmes : studio (défaut, 17/12) | studionuit | studioauto | sombre | clair | auto | sobre | sobrec | w2k | xp | mac9 | onze | macos | cyber | term | gb | regie | soleil | rainbow | sepia | perso
     "theme_perso": {"name": "Minuit bleu", "bg": "#0d1320", "panel": "#16203a", "text": "#e6ecf7", "accent": "#4fc3f7", "radius": "m", "shadow": "m", "glass": 0},
     "contraste": False,
-    "tailscale_serveur": "", "sorties_multiples": [], "coin_bureau": True, "barre_masquee": False, "barre_position": "bas", "barre_forme": "classique", "dock_masquage": True, "dock_grossissement": True, "dock_rebond": True, "barre_taille": "normale", "notif_petites": True, "imitation_apparence": "clair", "flou_panneaux": False, "barre_auto": False, "barre_tournage": True, "ecran_principal": None, "barre_tous_ecrans": True, "barre_applis_ecrans": "toutes", "modes_ecrans": {}, "avant_imitation": None, "ile_survol": True, "ile_minuteur": True, "ile_tally": True, "ile_media": True, "ile_meteo": True, "barre_modes_masquee": True, "haut_applis": False,
+    "tailscale_serveur": "", "sorties_multiples": [], "coin_bureau": True, "barre_masquee": False, "barre_position": "bas", "barre_forme": "classique", "dock_masquage": True, "dock_grossissement": True, "dock_rebond": True, "barre_taille": "normale", "notif_petites": True, "imitation_apparence": "clair", "flou_panneaux": False, "barre_auto": False, "barre_tournage": True, "ecran_principal": None, "barre_tous_ecrans": True, "barre_applis_ecrans": "toutes", "modes_ecrans": {}, "avant_glace": None, "avant_imitation": None, "ile_survol": True, "ile_minuteur": True, "ile_tally": True, "ile_media": True, "ile_meteo": True, "barre_modes_masquee": True, "haut_applis": False,
     "lecteur_ecran": False, "clavier_visuel": False, "soustitres_source": "pc", "soustitres_taille": 28,
     "densite": "normal",
     "accent": "#f0b378",
@@ -222,7 +222,7 @@ def modifier(_histo=True, **kw):
             from . import theme
             f = kw.get("fond", c.get("fond"))
             t = theme.theme_effectif(dict(c, **kw))
-            a = theme.accent_du_fond(f, clair=t in ("clair", "sobrec", "soleil", "sepia")) if f and not theme.fond_par_defaut(f) else None
+            a = theme.accent_du_fond(f, clair=t in ("clair", "sobrec", "soleil", "sepia", "glace")) if f and not theme.fond_par_defaut(f) else None
             if a: kw["accent"] = a
         except Exception:
             pass
@@ -239,6 +239,12 @@ def modifier(_histo=True, **kw):
                 kw["avant_imitation"] = None
         except Exception:
             pass
+        # Glace vient avec ses fonds pastel : le paysage vivant s'efface, et revient avec un autre thème s'il n'a pas été remplacé entre-temps
+        av, ap = (str(t or "").startswith("glace") for t in (c.get("theme"), kw["theme"]))
+        if ap and not av and c.get("fond_dynamique") == "vivant" and "fond_dynamique" not in kw: kw.update(fond_dynamique="", avant_glace="vivant")
+        elif av and not ap and c.get("avant_glace"):
+            if not c.get("fond_dynamique") and "/xiii-glace" in c.get("fond", ""): kw.setdefault("fond_dynamique", c["avant_glace"])
+            kw["avant_glace"] = None
     avant = {k: c.get(k) for k in kw if c.get(k) != kw[k]}
     c.update(kw); enregistrer(c)
     if _histo and avant and not (set(avant) <= SANS_HISTO):

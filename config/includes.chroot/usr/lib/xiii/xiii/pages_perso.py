@@ -7,7 +7,7 @@ from gi.repository import GdkPixbuf, PangoCairo
 class ApercuBureau(Gtk.DrawingArea):
     """Un bureau en petit, avec le vrai fond d'écran : le thème survolé s'y essaie, rien ne change tant qu'on n'a pas cliqué."""
     def __init__(self, cfg):
-        super().__init__(content_height=250, hexpand=True, overflow=Gtk.Overflow.HIDDEN); self.add_css_class("vignette"); self.cfg = self.vu = cfg; self.im = None; self.set_draw_func(self.dessin); self.update_property([Gtk.AccessibleProperty.LABEL], ["Aperçu du thème"])
+        super().__init__(content_height=250, hexpand=True, overflow=Gtk.Overflow.HIDDEN); self.add_css_class("vignette"); self.cfg = self.vu = cfg; self.im = None; self.pastels = {}; self.set_draw_func(self.dessin); self.update_property([Gtk.AccessibleProperty.LABEL], ["Aperçu du thème"])
         def lire():
             f = cfg.get("fond", "")
             if cfg.get("fond_dynamique"):
@@ -32,14 +32,18 @@ class ApercuBureau(Gtk.DrawingArea):
             l = self.create_pango_layout(t); d = Pango.FontDescription(theme.SKINS.get(self.vu["theme"], {}).get("police") or "Inter"); d.set_absolute_size(taille * Pango.SCALE); d.set_weight(Pango.Weight.SEMIBOLD if gras else Pango.Weight.NORMAL); l.set_font_description(d); w, h = l.get_pixel_size(); coul(c); cr.move_to(x - (w if droite else 0), y - h / 2); PangoCairo.show_layout(cr, l); return w
         ray = lambda c, d: float(re.sub(r"[^0-9.]", "", str(p.get(c, d))) or d)
         carre(0, 0, W, H, 12); cr.clip(); coul(p["fond"]); cr.paint()
-        if self.im: k = max(W / self.im.get_width(), H / self.im.get_height()); cr.save(); cr.scale(k, k); Gdk.cairo_set_source_pixbuf(cr, self.im, (W / k - self.im.get_width()) / 2, (H / k - self.im.get_height()) / 2); cr.paint(); cr.restore()
-        if p.get("imitation") != "onze": coul(p["panneau_plein"]); cr.rectangle(0, 0, W, 24); cr.fill(); texte("Fichiers", 14, 12, 11, p["texte"], True); texte("20:13", W - 14, 12, 11, p["texte"], droite=True)
-        L, HF = min(430, W * .56), 160; x, y = (W - L) / 2, 40; r = ray("rayon", 14); carre(x, y + 5, L, HF, r); coul("#000000", .16); cr.fill(); carre(x, y, L, HF, r); coul(p["panneau_plein"]); cr.fill()
+        im = self.im; g = p.get("glace")
+        if g and (im is None or c.get("fond_dynamique") == "vivant"):          # Glace vient avec son fond pastel : on le montre
+            if c["theme"] not in self.pastels: self.pastels[c["theme"]] = GdkPixbuf.Pixbuf.new_from_file_at_scale(theme.FONDS_XIII[c["theme"]], 900, -1, True)
+            im = self.pastels[c["theme"]]
+        if im: k = max(W / im.get_width(), H / im.get_height()); cr.save(); cr.scale(k, k); Gdk.cairo_set_source_pixbuf(cr, im, (W / k - im.get_width()) / 2, (H / k - im.get_height()) / 2); cr.paint(); cr.restore()
+        if p.get("imitation") != "onze": coul(p["panneau_plein"], .55 if g else 1); cr.rectangle(0, 0, W, 24); cr.fill(); texte("Fichiers", 14, 12, 11, p["texte"], True); texte("20:13", W - 14, 12, 11, p["texte"], droite=True)
+        L, HF = min(430, W * .56), 160; x, y = (W - L) / 2, 40; r = ray("rayon", 14); carre(x, y + 5, L, HF, r); coul("#000000", .16); cr.fill(); carre(x, y, L, HF, r); coul(p["panneau_plein"], .86 if g else 1); cr.fill()
         texte("Rushes du jour", x + 20, y + 24, 14, p["texte"], True); texte("Trois cartes copiées et vérifiées", x + 20, y + 44, 11.5, p["attenue"])
         carre(x + 20, y + 60, L - 40, 42, max(4, r * .7)); coul(p["carte2"]); cr.fill(); texte("Caméra 1", x + 34, y + 81, 12, p["texte"]); texte("128 Go", x + L - 34, y + 81, 12, p["attenue"], droite=True)
-        carre(x + 20, y + 116, 104, 28, ray("rayon_petit", 8) if not p.get("studio") else 14); coul(p["texte"] if p.get("studio") else p["accent"]); cr.fill(); texte("Décharger", x + 42, y + 130, 11.5, p["fond"] if p.get("studio") else p["sur_accent"], True)
+        carre(x + 20, y + 116, 104, 28, ray("rayon_petit", 8) if not p.get("studio") else 14); encre = p.get("studio") and not g; coul(p["texte"] if encre else p["accent"]); cr.fill(); texte("Décharger", x + 42, y + 130, 11.5, p["fond"] if encre else p["sur_accent"], True)
         carre(x + L - 58, y + 120, 38, 20, 10); coul(p["accent"]); cr.fill(); cr.arc(x + L - 30, y + 130, 8, 0, 7); coul("#ffffff"); cr.fill()
-        LB = 210; carre((W - LB) / 2, H - 38, LB, 30, r); coul(p["panneau_plein"]); cr.fill()
+        LB = 210; carre((W - LB) / 2, H - 38, LB, 30, r); coul(p["panneau_plein"], .7 if g else 1); cr.fill()
         for i in range(6): carre((W - LB) / 2 + 14 + i * 32, H - 32, 18, 18, 5); coul(p["accent"] if i == 0 else p["attenue"], 1 if i == 0 else .55); cr.fill()
 
 class PagesPerso:
@@ -85,6 +89,7 @@ class PagesPerso:
 
     # ================================================================== PERSONNALISATION
     CATEGORIES_THEMES = [("Studio (par défaut)", ("studio", "studionuit", "studioauto")),
+                         ("Verre pastel", ("glace", "glacenuit", "glaceauto")),
                          ("Essentiels", ("sombre", "clair", "auto", "verre", "sobre", "sobrec")),
                          ("Modernes", ("colloid", "papier", "encre")),
                          ("À la manière d'un autre système", ("onze", "macos", "xp", "w2k", "mac9")),

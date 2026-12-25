@@ -425,7 +425,7 @@ class Services:
 
     def theme_auto(self):
         """Thème Auto : passe au clair au lever du soleil, au sombre au coucher."""
-        if self.cfg.get("theme") in ("auto", "studioauto") or (theme.imitation(self.cfg) and self.cfg.get("imitation_apparence") == "auto"):
+        if self.cfg.get("theme") in ("auto", "studioauto", "glaceauto") or (theme.imitation(self.cfg) and self.cfg.get("imitation_apparence") == "auto"):
             e = theme.theme_effectif(self.cfg)
             if e != getattr(self, "_auto", e):
                 self._auto = e; c = self.cfg
