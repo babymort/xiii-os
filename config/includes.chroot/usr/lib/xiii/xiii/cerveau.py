@@ -5,7 +5,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, sys, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
-from . import conduite, effort, methode, registre as J, systeme as S
+from . import conduite, effort, methode, probleme, registre as J, systeme as S
 from .francais import plat
 from .outils_gustave import *
 from .outils_gustave import resume, SECRET, ADRESSE
@@ -286,6 +286,7 @@ class Dialogue:
         if r is not None: return self.finir(r)
         guide = next((g for g in self.guides if g.convient()), None)
         r = renfort.explicite(self, texte)                           # « demande à Claude… »
+        if r is None and not guide: r = probleme.repondre(self, texte)          # un énoncé chiffré : le modèle pose les calculs, le programme les fait
         if r is None and not guide: r = alpha.au_besoin(self, texte, contexte)          # l'équipe, si ALPHA est allumé
         if r is None and not guide: r = moteurs.au_besoin(self, texte, contexte)        # le spécialiste choisi pour ce métier dans « mon GUSTAVE »
         if r is None and not guide and not CE_PC.search(texte): r = renfort.au_besoin(self, texte)        # avec un guide, il ne le fait qu'une fois sûr que ce n'est pas une action

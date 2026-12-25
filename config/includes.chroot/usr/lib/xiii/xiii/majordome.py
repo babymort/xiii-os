@@ -12,7 +12,7 @@ from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_
 PETITS = ("essai", "mini", "leger")
 
 # --- consignes fixes : lues une fois par PC, gardées sur le disque
-from . import conduite, methode as ME
+from . import conduite, methode as ME, probleme as PB
 DISCUTER = conduite.PETITE
 # un petit modèle imite mieux qu'il n'obéit : ces échanges lui donnent la longueur et le ton
 EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
@@ -291,6 +291,9 @@ class Majordome:
         x = conduite.directe(texte, p0) or (not self.fil() and conduite.deuil(texte, p0) if self.court() else None)
         if x and not MEM.question(texte): self.note("discuter", sujet=""); return x
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
+        if PB.est(texte):                                            # un énoncé avec des données : ni un calcul à recopier, ni une question d'agenda
+            r_ = PB.repondre(self.d, texte); self.note("discuter", sujet="")
+            return r_ if r_ is not None else self.discuter(texte)
 
         if re.match(r"(?:raccourci|resume|reformule|corrige|tradui|simplifie|ameliore|reecri|allonge|developpe|continue|complete)\w*\b[^:]{0,60}:(?!//)\s*\S", p): return self.discuter(texte)
 

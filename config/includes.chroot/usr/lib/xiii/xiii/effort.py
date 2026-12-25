@@ -55,6 +55,7 @@ def juger(texte):
 def pour(d, texte):
     """(niveau, « dit » | « choisi » | « auto »)"""
     x = dit(texte)
+    if getattr(getattr(d, "ecran", None), "voix", False): return ("fort" if x in ("fort", "maximum") else "faible"), "dit" if x else "auto"        # à la voix, on n'attend pas
     if x: return x, "dit"
     n = getattr(d, "effort", "") or choisi()
     return (juger(texte), "auto") if n == "auto" else (n, "choisi")

@@ -29,7 +29,10 @@ if REEL:
          ("Julie a deux fois l'âge de Tom. Dans 6 ans, ils auront 42 ans à eux deux. Quel âge a Tom aujourd'hui ?", r"\b10 ans\b|\bTom a (?:donc )?10\b"),
          ("Un tournage commence à 21 h 40 et dure 4 h 35. À quelle heure finit-il ?", r"\b0?2 ?h ?15\b|\b2:15\b"),
          ("Dans une course, tu dépasses le deuxième. À quelle place es-tu ?", r"\b(?:deuxi[eè]me|2e|seconde?)\b"),
-         ("Combien y a-t-il de dimanches entre le 1er et le 31 janvier 2027, sachant que le 1er est un vendredi ?", r"\b5\b|\bcinq\b")]
+         ("Combien y a-t-il de dimanches entre le 1er et le 31 janvier 2027, sachant que le 1er est un vendredi ?", r"\b5\b|\bcinq\b"),
+         ("Je facture 380 € la journée. Le client veut 5 jours avec une remise de 10 %, plus 120 € de déplacement sans remise. Combien vais-je lui facturer ?", r"1[ \u202f\u00a0]?830\b"),
+         ("Une équipe de 6 personnes déjeune pendant 4 jours. Le traiteur compte 14 € par repas et offre un repas sur 8. Quel est le montant de la facture ?", r"\b294\b"),
+         ("Un disque de 2 To contient déjà 640 Go. Chaque jour de tournage ajoute 180 Go. Combien de jours entiers peut-on encore tourner avant qu'il soit plein ?", r"\b7\b|\bsept\b")]
     for n in ("faible", "fort"):
         bon = 0; t0 = time.time(); fautes = 0
         for q, a in Q:
@@ -54,6 +57,16 @@ m = "Bonjour,\n\nVoici le devis. N'hésitez pas à m'appeler."; dire(ME.polir(m,
 dire(ME.fautes("Voici :\n```python\ndef f(:\n  pass\n```", "écris une fonction python") and ME.fautes("1. a\n2. b", "donne-moi trois idées de titre pour mon film") and not ME.fautes("Ankara.", "la capitale de la Turquie ?"), "les manquements visibles se relèvent sans modèle")
 ME.regler_consigne("Réponds toujours en deux phrases. Je suis monteur."); dire("Je suis monteur" in C.systeme() and "jamais avant les accords" in ME.dite() and leve(ME.regler_consigne, "x" * 4000), "la consigne générale entre dans toutes les conversations, sans passer devant la sécurité"); ME.regler_consigne("")
 
+# ---------------------------------------------------------------- les problèmes à énoncé
+from xiii import probleme as PB
+T_ = ["Une camionnette loue 45 € par jour plus 0,20 € par kilomètre. Pour 3 jours et 260 km, quel est le total en euros ?", "Un tournage commence à 21 h 40 et dure 4 h 35. À quelle heure finit-il ?", "Julie a deux fois l'âge de Tom. Dans 6 ans, ils auront 42 ans à eux deux. Quel âge a Tom aujourd'hui ?"]
+N_ = ["J'ai 3 jours à 450 euros plus 240 de repas, ça fait combien ?", "mon budget max c'est 3000, avec budget.csv il me reste combien ?", "Ajoute un rendez-vous demain à 15 h avec Paul et un autre à 17 h avec Léa, combien ça en fait ?", "Explique-moi pourquoi le ciel est bleu", "Il reste combien de jours avant le 14 janvier 2027 si on part le 25 décembre 2026 ?", "Combien de rendez-vous j'ai dans mon agenda entre le 3 et le 12 janvier de cette année ?"]
+dire(all(PB.est(t) for t in T_) and not any(PB.est(t) for t in N_), "un énoncé se reconnaît, un calcul simple ou l'agenda ne s'y trompent pas", [t for t in T_ if not PB.est(t)] + [t for t in N_ if PB.est(t)])
+j = lambda E, r: json.dumps({"etapes": [{"quoi": a, "calcul": b} for a, b in E], "reponse": r}, ensure_ascii=False); x = PB.lire(j([("les jours", "45*3"), ("les km", "0,20 * 260"), ("le total", "R1 + R2")], "Cela coûte {R} €."))
+dire(x[1].startswith("Cela coûte 187 €.") and "135 + 52 = 187" in x[1] and PB.lire(j([("fin", "21h40+4h35")], "Il finit à {R}."))[1] == "Il finit à 2 h 15 (le lendemain)." and "5 h 20" in PB.lire(j([("x", "4*128/96")], "Tu filmes {R} heures."))[1], "le programme fait les calculs, les heures comprises", x)
+dire(not any(PB.lire(j([("x", c)], "{R}")) for c in ("__import__('os')", "9**9**9", "1/0", "R4+1", "(1" * 90)), "un calcul douteux est refusé")
+S__ = iter([j([("x", "1+1")], "{R}"), "pas du json", j([("x", "45*3+0.2*260")], "Total {R} €."), j([("x", "45*3"), ("y", "R1+52")], "Total {R} €.")]); dire("187" in PB.resoudre(lambda M, t, s, i: next(S__), "?", 5) and PB.resoudre(lambda M, t, s, i: j([("x", str(i))], "{R}"), "?", 4) is None, "il faut deux essais d'accord, sinon il ne répond pas au hasard")
+
 # ---------------------------------------------------------------- les niveaux
 G.ecrire_etat(actif="standard", ctx=16384); G.materiel = lambda: {"ram": 16, "vram": 0, "avx2": True, "coeurs": 8, "gpu": ""}
 dire(EF.demande_reglage("Mets la réflexion au maximum") == "maximum" and EF.demande_reglage("passe en réflexion faible") == "faible" and EF.demande_reglage("niveau de réflexion : auto") == "auto" and not EF.demande_reglage("mets le volume au maximum") and not EF.demande_reglage("quel est le niveau de réflexion d'un enfant ?"), "se règle en une phrase, sans confondre avec le volume", [EF.demande_reglage(x) for x in ("Mets la réflexion au maximum", "passe en réflexion faible", "niveau de réflexion : auto")])
@@ -61,6 +74,8 @@ J_ = {"Salut !": "faible", "La capitale de la Turquie ?": "faible", "Explique-mo
 dire(all(EF.juger(t) == n for t, n in J_.items()), "Auto juge la difficulté", {t: EF.juger(t) for t in J_})
 class D: effort = ""
 dire(EF.pour(D, "Réfléchis bien : quel plan choisir ?") == ("fort", "dit") and EF.pour(D, "La capitale de la France, en un mot ?")[0] == "faible" and "maximum" not in {EF.juger(t * 30) for t in J_}, "la phrase l'emporte, et Auto ne prend jamais Maximum seul")
+class V_: effort = "maximum"; ecran = type("E", (), {"voix": True})
+dire(EF.pour(V_, "Pourquoi le ciel est bleu ?")[0] == "faible" and EF.pour(V_, "Réfléchis bien, pourquoi le ciel est bleu ?")[0] == "fort", "à la voix, il répond tout de suite, sauf si on lui demande de réfléchir")
 s = G.PAR_CLE["standard"]; lent = {"ram": 8, "vram": 0, "avx2": False}; vite = {"ram": 32, "vram": 24, "avx2": True}
 dire(EF.budget("faible", s, 16384, vite) == 0 and EF.budget("moyen", G.PAR_CLE["mini"], 6144, lent) == 0 and EF.budget("fort", s, 16384, vite) > 1000 and EF.budget("fort", G.PAR_CLE["mini"], 6144, lent) < 900 and EF.budget("maximum", s, 16384, vite) <= 8192, "le temps de réflexion suit la vitesse du PC", [EF.budget("moyen", G.PAR_CLE["mini"], 6144, lent), EF.budget("fort", G.PAR_CLE["mini"], 6144, lent)])
 EF.mesurer("standard", {"predicted_per_second": 8.0, "predicted_n": 200}); EF.mesurer("standard", {"predicted_per_second": 80.0, "predicted_n": 3}); dire(EF.vitesse(s) == 8.0, "la vitesse se mesure sur de vraies réponses")
