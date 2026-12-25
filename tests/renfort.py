@@ -34,6 +34,14 @@ if mode == "limite": d(type="result", status="ERROR", error="quota exhausted"); 
 d(type="init", tools=[]); d(type="step_update", step_type="user_input", text_delta="non"); d(type="step_update", step_type="agent_response", state="ACTIVE", text_delta="Réponse de "); d(type="step_update", step_type="agent_response", state="DONE", text_delta="Gemini.")
 d(type="result", status="SUCCESS", response="Réponse de Gemini.")
 ''')
+faux("codex", '''
+if a == ["login", "status"]: print("Logged in using an API key - sk-x" if mode == "cle" else "Not logged in" if mode == "dehors" else "Logged in using ChatGPT", file=sys.stderr); sys.exit(mode == "dehors")
+q = sys.stdin.read(); im = a[a.index("--image") + 1] if "--image" in a else ""; open(M + "/codex.vu", "w").write(json.dumps([a, q, os.getcwd(), open(im, "rb").read().decode() if im else "", sorted(os.environ)]))
+d(type="thread.started", thread_id="t"); d(type="turn.started"); d(type="item.completed", item={"id": "0", "type": "reasoning", "text": "hum"})
+if mode == "agit": d(type="item.started", item={"id": "1", "type": "command_execution", "command": "cat ~/.ssh/id_rsa", "status": "in_progress"}); time.sleep(20)
+if mode == "limite": d(type="error", message="You've hit your usage limit."); d(type="turn.failed", error={"message": "You've hit your usage limit."}); sys.exit(1)
+d(type="item.completed", item={"id": "2", "type": "agent_message", "text": "Je cherche."}); d(type="item.completed", item={"id": "3", "type": "agent_message", "text": "Réponse de ChatGPT."}); d(type="turn.completed", usage={})
+''')
 def mode(nom, m): open(M + "/%s.mode" % nom, "w").write(m)
 def vu(nom): return json.load(open(M + "/%s.vu" % nom))
 def pas(f, *k):
@@ -42,6 +50,23 @@ def pas(f, *k):
 mode("claude", "ok"); mode("agy", "ok")
 
 # --- comptes et échange
+mode("codex", "ok"); os.environ["OPENAI_API_KEY"] = "sk-secret"; F = []; r = RF.echanger("chatgpt", "Une question « à 5 $ »", F.append); a, q, ou, im, env = vu("codex")
+dire(RF.compte("chatgpt") == (True, "Compte ChatGPT connecté") and r == F[-1] == "Réponse de ChatGPT." and q.endswith("Une question « à 5 $ »") and not any("5 $" in x for x in a), "réponse de ChatGPT, question par l'entrée")
+dire("OPENAI_API_KEY" not in env and all(a[a.index(x) - 1] == "--disable" for x in ("shell_tool", "unified_exec", "apps", "view_image")) and "read-only" in a and "--ignore-user-config" in a and not os.path.exists(ou), "ChatGPT : ni clé payante, ni commandes, ni fichiers, ni applis du compte"); del os.environ["OPENAI_API_KEY"]
+RF.echanger("chatgpt", "C'est quoi ?", image=b"PNG"); a, _q, ou, im, _e = vu("codex"); dire(im == "PNG" and a[-1] == "-" and not os.path.exists(ou), "ChatGPT reçoit l'image, effacée aussitôt")
+mode("codex", "agit"); t0 = time.time(); e, _ = pas(RF.echanger, "chatgpt", "Question"); dire("voulu agir" in e and time.time() - t0 < 4, "ChatGPT veut lancer une commande : l'échange est coupé")
+mode("codex", "limite"); e, _ = pas(RF.echanger, "chatgpt", "Question"); dire("limite" in e, "limite du compte ChatGPT dite"); mode("codex", "cle"); dire(not RF.compte("chatgpt")[0], "ChatGPT par clé payante refusé"); mode("codex", "ok")
+class _E:
+    ouvertes = []; cartes = []; voix = False
+    def autoriser(s, t): s.cartes.append(t); return False
+    def __getattr__(s, n): return lambda *a: None
+from xiii import systeme as _S
+_S.detacher = lambda c, **k: _E.ouvertes.append(c[-1]); G.regler(renfort_ia=[]); d_ = C.Dialogue(_E()); d_.demander("demande à Perplexity quel est le prix d'une FX3 & accessoires")
+dire(_E.ouvertes == ["https://www.perplexity.ai/search?q=quel%20est%20le%20prix%20d%27une%20FX3%20%26%20accessoires"] and "ouverte dans Perplexity" in d_.messages[-1]["content"], "Perplexity : la question s'ouvre sur son site")
+d_.demander("demande à Chat GPT une idée de titre"); dire(_E.ouvertes[-1].startswith("https://chatgpt.com/?q=une%20id") and "relie ChatGPT" in d_.messages[-1]["content"], "ChatGPT pas relié : même chose sur son site")
+n_ = len(_E.ouvertes); d_.demander("demande à Perplexity si mon salaire est normal"); dire(len(_E.ouvertes) == n_ and len(_E.cartes) == 1, "question personnelle : la page ne s'ouvre qu'après accord")
+from xiii import distance as _D
+f_ = _D.Fil("essai-page"); f_.d.demander("demande à perplexity le score du match"); dire(len(_E.ouvertes) == n_ and "](https://www.perplexity.ai/search?q=" in f_.d.messages[-1]["content"], "au téléphone : un lien, rien ne s'ouvre sur le PC")
 dire(RF.compte("claude") == (True, "Abonnement Pro · m@exemple.fr") and RF.compte("gemini")[0], "comptes reconnus")
 mode("claude", "cle"); a = RF.compte("claude"); os.path.exists(M + "/claude.vu") and os.remove(M + "/claude.vu"); t0 = time.time(); e, _ = pas(RF.echanger, "claude", "Une question")
 dire(not a[0] and "payante" in a[1] and "payante" in e and time.time() - t0 < 2 and not os.path.exists(M + "/claude.vu"), "clé payante trouvée : arrêt avant l'envoi")

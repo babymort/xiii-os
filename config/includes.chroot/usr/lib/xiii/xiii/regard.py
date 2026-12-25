@@ -105,14 +105,15 @@ class FilRapide(D.Fil):
         if d.arret.is_set(): return self.etat("Arrêté")
         demande = RF.voulu(d, texte) if RF._complet(d) else None; A = RF.actives(); vide = len(re.findall(r"\w{2,}", l["texte"] + l["choisi"])) < 6
         d.messages.append({"role": "user", "content": texte}); q = bloc(v, demande[1] if demande else texte, 12000)
-        if demande or (A and G.reglage().get("renfort", "demande") != "non" and (vide or ("claude" in A and IMAGE.search(plat(texte))))):          # une grande IA voit l'image ; GUSTAVE, lui, ne lit que le texte
-            ordre = [demande[0]] if demande and demande[0] in A else sorted(A, key=lambda k: k != "claude")
+        if demande or (A and G.reglage().get("renfort", "demande") != "non" and (vide or (set(RF.VOIENT) & set(A) and IMAGE.search(plat(texte))))):          # une grande IA voit l'image ; GUSTAVE, lui, ne lit que le texte
+            ordre = [demande[0]] if demande and demande[0] in A else sorted(A, key=lambda k: k not in RF.VOIENT)
+            if demande and demande[0] in RF.PAGES and demande[0] not in A: d.messages.pop(); return super().penser(texte)
             if demande and demande[0] and demande[0] not in A: return d.finir("%s n'est pas encore relié : %s." % (RF.IA[demande[0]][0], RF.OU))
             r, raison = RF.confier(d, q, ordre, True, "" if demande else "Je ne sais lire que le texte de l'écran. Pour une image, il faut la montrer.\n", v.image if v.image and len(v.image) < 3_500_000 else None) if ordre else (None, "Aucune grande IA n'est encore reliée : %s" % RF.OU)
             if d.arret.is_set(): return self.etat("Arrêté")
             if r: return d.finir(r)
             if demande: return d.finir("D'accord, je n'ai rien envoyé." if raison == "refus" else raison + ".")
-        if vide: return d.finir("Je ne vois pas de texte dans cette fenêtre, et je ne sais pas encore regarder les images." + ("" if A else " Une fois Claude relié, je pourrai lui montrer l'image, avec ton accord à chaque fois : %s." % RF.OU))
+        if vide: return d.finir("Je ne vois pas de texte dans cette fenêtre, et je ne sais pas encore regarder les images." + ("" if A else " Une fois Claude ou ChatGPT relié, je pourrai lui montrer l'image, avec ton accord à chaque fois : %s." % RF.OU))
         self.outil("Lu à l'écran" + (" : " + v.titre[:80] if v.titre else "")); ctx = G.lire_etat().get("ctx", 8192) if C.moteur()[1] == "gustave" else 200000
         t = C.Dialogue(self, outils=[], consignes=lambda: CONSIGNES)          # aucun outil : une page piégée ne peut rien faire faire
         t.messages += [{k: m[k] for k in ("role", "content")} for m in d.messages[-5:-1] if m["role"] in ("user", "assistant") and m.get("content")]

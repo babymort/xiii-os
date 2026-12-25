@@ -142,7 +142,7 @@ class PagesSuite:
         c.append(reglage("message-circle", "Essayer", "Une question courte pour vérifier qu'il répond", droite=bouton("Tester", None, "fantome", rappel=tester)))
         self._poste(c)
         c.append(reglage("book-open", "Compétences", "Ce que GUSTAVE sait faire, et les vôtres à ajouter", clic=lambda: self.aller("gustavesait")))
-        c.append(reglage("zap", "Grandes IA", "Claude et Gemini en renfort pour les questions difficiles, avec votre abonnement", clic=lambda: self.aller("gustaveia")))
+        c.append(reglage("zap", "Grandes IA", "Claude, Gemini et ChatGPT en renfort pour les questions difficiles, avec votre compte", clic=lambda: self.aller("gustaveia")))
         c.append(reglage("smartphone", "Accès à distance", "Lui parler depuis le téléphone ou un autre ordinateur, par une liaison privée", clic=lambda: self.aller("gustavedistance")))
         c.append(reglage("list-checks", "Travaux", "Plusieurs demandes à la suite, avec leur avancement et leur bilan", clic=lambda: self.aller("gustavetravaux")))
         c.append(reglage("alarm-clock", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails et mon agenda »", clic=lambda: self.aller("gustaveprog")))
@@ -218,10 +218,10 @@ class PagesSuite:
     def p_gustaveia(self, c, cle):
         """Claude et Gemini avec l'abonnement de la personne (GC3 à GC6)."""
         from . import renfort as RF
-        c.append(info("GUSTAVE répond seul le plus souvent. Pour une question difficile, il peut la confier à Claude ou à Gemini, avec l'abonnement que vous avez déjà : pas de clé, pas de crédits. "
+        c.append(info("GUSTAVE répond seul le plus souvent. Pour une question difficile, il peut la confier à Claude, Gemini ou ChatGPT, avec le compte que vous avez déjà : pas de clé, pas de crédits. "
                       "Vous vous connectez sur la page officielle ; GUSTAVE ne voit jamais votre mot de passe."))
         c.append(groupe_titre("Vos comptes"))
-        for k, sous in (("claude", "Abonnement Pro ou Max, par Claude Code"), ("gemini", "Abonnement Google AI Pro ou Ultra, par Antigravity")): self._grande_ia(c, k, sous)
+        for k, sous in (("claude", "Abonnement Pro ou Max, par Claude Code"), ("gemini", "Abonnement Google AI Pro ou Ultra, par Antigravity"), ("chatgpt", "Compte ChatGPT, même gratuit, par Codex")): self._grande_ia(c, k, sous)
         c.append(groupe_titre("Quand demander"))
         r = RF.reglage()
         def regler(**kv):

@@ -9,6 +9,7 @@ IAS = [
     ("claude", "Claude", "C", "https://claude.ai/new", "https://claude.ai/new?q=%s"),
     ("chatgpt", "ChatGPT", "G", "https://chatgpt.com/", "https://chatgpt.com/?q=%s"),
     ("gemini", "Gemini", "Ge", "https://gemini.google.com/app", None),
+    ("perplexity", "Perplexity", "P", "https://www.perplexity.ai/", "https://www.perplexity.ai/search?q=%s"),
     ("openjarvis", "OpenJarvis", "OJ", None, None),
 ]
 PAR_CLE = {x[0]: x for x in IAS}

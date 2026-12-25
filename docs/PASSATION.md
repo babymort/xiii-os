@@ -259,6 +259,8 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `rapide.py` (`xiii-rapide`, `C-A-g` dans `rc.xml`) : couche layer-shell et la page `/rapide` de `page_locale.py`. Sous Windows, `ecran_windows.py` (Suite XIII, `gustave/poste/compat/windows`) fait le raccourci, la photo et la lecture. `wlrctl` donne le nom de la fenêtre.
 - `/api/rapide` et `/api/grandes` n'existent que dans `page_locale.Porte` : ne jamais les ajouter à `distance.Porte`, un téléphone ne doit ni lire l'écran ni toucher aux comptes.
 - `renfort.Connexion` : connexion officielle par tuyaux, sans terminal (vérifié avec Claude Code 2.1.358 et Antigravity 1.6.4). Les Paramètres d'OS XIII gardent `connecter()`, avec `foot`. La même logique est recopiée pour Gustav0 dans `babymort/gustavo`, `appli/grandes.py`.
+- ChatGPT (GC2) : `codex exec`, vérifié avec Codex 0.180.0. Ses fonctions sont retirées une à une (`renfort.SANS`) : si une version en renomme une, il refuse de partir, et c'est voulu, car son bac à sable « read-only » laisse lire tout le disque. `renfort.INTERDIT` coupe l'échange s'il agit quand même.
+- Perplexity (GC8) : `renfort.ouvrir_page()`. Ne pas brancher les programmes qui reprennent les biscuits du navigateur : ses conditions interdisent l'accès automatisé, et le compte risque la fermeture. Le programme officiel (`perplexity computer exec --json`) demande Pro et consomme des crédits.
 - Vision : `--mmproj` empêche d'enregistrer les consignes lues (`/slots … save` répond 501), donc pas d'image dans le modèle local tant que ça dure.
 - Essais : `tests/regard.py` (sans modèle), `tests/regard_modele.py` (vrai modèle, 7 sur 7 en mini et en leger le 25/12). Pas encore passé par ZZ.
 

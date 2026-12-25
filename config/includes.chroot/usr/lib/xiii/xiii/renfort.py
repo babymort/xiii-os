@@ -1,6 +1,7 @@
-# OS XIII — le renfort de GUSTAVE (GC3 à GC6) : une question difficile confiée à Claude ou à Gemini, avec l'abonnement de la personne.
+# OS XIII — le renfort de GUSTAVE (GC2 à GC6) : une question difficile confiée à Claude, Gemini ou ChatGPT, avec le compte de la personne.
 # Aucun mot de passe ni clé ici : on lance le programme officiel de chaque service, tel quel, déjà connecté par sa propre page.
 #   Claude : Claude Code (claude -p). Gemini : Antigravity (agy), le seul que Google ouvre aux abonnés Pro et Ultra.
+#   ChatGPT : Codex (codex exec), ouvert par OpenAI à tous ses comptes. Perplexity : sa page, ouverte avec la question ; son programme, lui, se paie en crédits.
 # On leur confie une question entière et on lit la réponse. Ils ne pilotent jamais les outils de GUSTAVE et ne voient ni fichier, ni message, ni agenda.
 # Jamais de crédits : une clé payante ou un dépassement facturé fait arrêter l'échange, et GUSTAVE répond seul.
 # Application développée par Matthieu Lamotte.
@@ -8,10 +9,12 @@ import base64, os, re, sys, json, time, shutil, signal, tempfile, threading, sub
 from . import config, registre as J
 from .francais import plat
 
-IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity")}
+IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex")}
+PAGES = {"perplexity": ("Perplexity", "https://www.perplexity.ai/search?q="), "chatgpt": ("ChatGPT", "https://chatgpt.com/?q=")}        # sans rien relier : la question s'ouvre sur le site, avec le compte du navigateur
 OU = "Grandes IA, dans la colonne de gauche de la fenêtre de GUSTAVE" if sys.platform == "win32" else "Paramètres › GUSTAVE › Grandes IA"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
 PLAFOND = 40                                                         # questions par jour, réglable
+VOIENT = ("claude", "chatgpt")                                       # à qui l'on peut montrer une image
 SILENCE = 180                                                        # secondes sans un mot : on n'attend plus
 CONSIGNES = ("Tu réponds à une question transmise par GUSTAVE, l'assistant local d'un ordinateur. Réponds en français, en tutoyant, directement et complètement, sans te présenter. "
              "Tu n'as accès ni aux fichiers ni à l'ordinateur : n'écris aucun fichier, ne lance aucune commande, donne tout dans ta réponse. Si un fait a pu changer, vérifie-le sur le web. Si tu n'es pas sûr, dis-le.")
@@ -24,7 +27,7 @@ class Pas(Exception):
 # --- les programmes officiels
 def programme(k):
     n = IA[k][2]; L = [os.path.expanduser("~/.local/bin/" + n)]         # où l'éditeur le pose, même si le chemin des programmes ne le sait pas encore
-    if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe")]
+    if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "OpenAI", "Codex", "bin", n + ".exe")]
     return shutil.which(n) or next((p for p in L if os.path.isfile(p) and os.access(p, os.X_OK)), None)
 
 def reglage():
@@ -41,12 +44,20 @@ def relier(k, oui=True):
     L = [x for x in reglage()["ia"] if x != k]; G.regler(renfort_ia=L + [k] if oui else L)
     if oui: _noter(k, 0)
 
+def _env(k):
+    """Une clé payante posée sur ce PC pour autre chose ne doit pas passer devant le compte."""
+    return {n: v for n, v in os.environ.items() if k != "chatgpt" or n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
+
 def compte(k):
     """(connecté avec l'abonnement, phrase à montrer). Interroge le programme : jamais depuis l'interface directement."""
     p = programme(k)
     if not p: return False, "Pas encore installé"
-    try: r = subprocess.run([p, "auth", "status"] if k == "claude" else [p, "login", "--status"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+    try: r = subprocess.run({"claude": [p, "auth", "status"], "gemini": [p, "login", "--status"], "chatgpt": [p, "login", "status"]}[k], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k))
     except (OSError, subprocess.TimeoutExpired): return False, "%s ne répond pas" % IA[k][3]
+    if k == "chatgpt":
+        t = r.stdout + r.stderr
+        if "API key" in t: return False, "Codex utilise une clé payante, pas votre compte ChatGPT"
+        return (True, "Compte ChatGPT connecté") if r.returncode == 0 and "ChatGPT" in t else (False, "Pas encore connecté")
     if k == "gemini": return r.returncode == 0, "Compte Google connecté" if r.returncode == 0 else "Pas encore connecté"
     try: d = json.loads(r.stdout)
     except ValueError: d = {}
@@ -58,7 +69,7 @@ def installer(k):
     """Pose le programme officiel, depuis son éditeur. Rend « » ou la raison de l'échec."""
     if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
         try: r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s | iex"
-                                % ("https://claude.ai/install.ps1" if k == "claude" else "https://antigravity.google/cli/install.ps1")], capture_output=True, text=True, timeout=1200, env={k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}); print("renfort :", (r.stdout + r.stderr)[-1500:], file=sys.stderr); r = r.returncode
+                                % {"claude": "https://claude.ai/install.ps1", "gemini": "https://antigravity.google/cli/install.ps1", "chatgpt": "https://chatgpt.com/codex/install.ps1"}[k]], capture_output=True, text=True, timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() != "PSMODULEPATH"}, CODEX_NON_INTERACTIVE="1")); print("renfort :", (r.stdout + r.stderr)[-1500:], file=sys.stderr); r = r.returncode
         except (OSError, subprocess.TimeoutExpired): r = 1
         if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
     elif k == "claude":                                              # dépôt d'Anthropic, déjà connu de l'OS
@@ -66,8 +77,8 @@ def installer(k):
     else:
         d = tempfile.mkdtemp(prefix="xiii-")
         try:
-            r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", d + "/pose.sh", "https://antigravity.google/cli/install.sh"], timeout=60).returncode or \
-                subprocess.run(["bash", d + "/pose.sh", "--skip-aliases", "--skip-path"], capture_output=True, stdin=subprocess.DEVNULL, timeout=900).returncode
+            r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", d + "/pose.sh", "https://antigravity.google/cli/install.sh" if k == "gemini" else "https://chatgpt.com/codex/install.sh"], timeout=60).returncode or \
+                subprocess.run(["bash", d + "/pose.sh"] + (["--skip-aliases", "--skip-path"] if k == "gemini" else []), env=dict(os.environ, CODEX_NON_INTERACTIVE="1"), capture_output=True, stdin=subprocess.DEVNULL, timeout=900).returncode
         except (OSError, subprocess.TimeoutExpired): r = 1
         finally: shutil.rmtree(d, ignore_errors=True)
     return "" if not r and programme(k) else "Installation impossible. Vérifiez la connexion Internet, puis réessayez."
@@ -78,14 +89,14 @@ def connecter(k):
     dit = "Connexion à %s, par %s.\\nUne page s'ouvre dans votre navigateur : identifiez-vous comme d'habitude.\\nGUSTAVE ne voit ni votre mot de passe ni le code.\\n\\n" % (IA[k][0], IA[k][3])
     return subprocess.Popen(["foot", "--app-id=fr.xiii.connexion", "--title=Connexion à " + IA[k][0], "sh", "-c", 'printf "%b" "$1"; ' + cmd + ' || { printf "\\nLa connexion n\'a pas abouti. Entrée pour fermer. "; read x; }', programme(k), dit], start_new_session=True)
 
-PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|antigravity\.google|auth\.antigravity\.google)/[^\s\x1b\x07\"'<>]+")
+PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|auth\.openai\.com|antigravity\.google|auth\.antigravity\.google)/[^\s\x1b\x07\"'<>]+")
 class Connexion:
     """La même connexion officielle, sans terminal : le programme du service ouvre sa page dans le navigateur. S'il demande un code affiché par cette page, la personne le recopie
     dans GUSTAVE, qui le lui passe tel quel sans le garder. etat : ouvre, attend, verifie, fini, rate."""
     def __init__(self, k, fini=None):
         self.k, self.fini, self.url, self.etat, self.dit, self.texte = k, fini, "", "ouvre", "", ""; p = programme(k)
         if not p: self.etat, self.dit = "rate", "%s n'est pas installé" % IA[k][3]; return
-        self.p = subprocess.Popen([p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        self.p = subprocess.Popen([p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=_env(k))
         threading.Thread(target=self._lire, daemon=True).start()
 
     def _lire(self):
@@ -179,12 +190,17 @@ def repos(k):
 def heure(t): return time.strftime("%H h %M" if time.strftime("%j", time.localtime(t)) == time.strftime("%j") else "le %d/%m à %H h %M", time.localtime(t))
 
 # --- l'échange
+SANS = ("shell_tool", "unified_exec", "apps", "plugins", "hooks", "view_image", "computer_use", "browser_use", "browser_use_external", "in_app_browser", "image_generation", "goals")
+INTERDIT = ("command_execution", "file_change", "mcp_tool_call", "collab_tool_call")
 def _commande(k, p, voix, image=None):
     c = CONSIGNES + (VOIX if voix else "")
     if k == "claude":
         return [p, "-p", *(["--input-format", "stream-json"] if image else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
                 "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"], \
             lambda q: q if not image else json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(image).decode()}}, {"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
+    if k == "chatgpt":                                               # sans commandes, ni fichiers, ni applis reliées au compte : il ne lui reste que la recherche web
+        return [p, "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--no-read-memories", "--no-subagents", "-s", "read-only", "--web-search", "live"] \
+            + [x for f in SANS for x in ("--disable", f)] + (["--image", image] if image else []) + ["-"], lambda q: c + "\n\n" + q
     s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
     return [p, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", json.dumps(s)], \
         lambda q: json.dumps({"event": "user", "message": {"content": c + "\n\n" + q}}, ensure_ascii=False) + "\n"
@@ -208,9 +224,13 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None):
     """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas. image : un PNG montré avec la question (Claude seulement)."""
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
-    cmd, forme = _commande(k, prog, voix, image if k == "claude" else None); d = tempfile.mkdtemp(prefix="xiii-renfort-")        # dossier vide : rien à lire autour, aucune consigne de projet
+    d = tempfile.mkdtemp(prefix="xiii-renfort-"); vue = None
+    if image and k == "chatgpt":                                     # il ne prend une image que dans un fichier : effacé avec le dossier
+        vue = os.path.join(d, "vue.png")
+        with open(vue, "wb") as f: f.write(image)
+    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None))        # dossier vide : rien à lire autour, aucune consigne de projet
     err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
-    try: p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True)
+    try: p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=_env(k))
     except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
     prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
     def veiller():
@@ -241,6 +261,11 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None):
                     if e.get("type") == "message_start": texte = ""
                     if x: texte += x; flux and flux(texte)
                 elif t == "result": fin = m
+            elif k == "chatgpt":
+                i = m.get("item") or {}
+                if i.get("type") in INTERDIT: stop = Pas("ChatGPT a voulu agir sur l'ordinateur au lieu de répondre. J'ai arrêté l'échange", time.time() + 900)
+                elif i.get("type") == "agent_message" and i.get("text"): texte = i["text"]; flux and flux(texte)
+                elif t in ("turn.completed", "turn.failed", "error"): fin = m if t != "error" or not fin else fin
             else:
                 x = m.get("step_update") if isinstance(m.get("step_update"), dict) else m
                 if t == "step_update" and x.get("step_type") == "agent_response" and x.get("text_delta"): texte += x["text_delta"]; flux and flux(texte)
@@ -259,11 +284,14 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None):
     if k == "claude":
         if fin and not fin.get("is_error") and str(fin.get("result") or "").strip(): return str(fin["result"]).strip()
         raise _raison(k, str((fin or {}).get("result") or "") or e)
+    if k == "chatgpt":
+        if fin and fin.get("type") == "turn.completed" and texte.strip(): return texte.strip()
+        raise _raison(k, str(((fin or {}).get("error") or {}).get("message") or (fin or {}).get("message") or "") or e)
     if fin and fin.get("status") in (None, "SUCCESS") and not fin.get("error") and str(fin.get("response") or texte).strip(): return str(fin.get("response") or texte).strip()
     raise _raison(k, "quota" if p.returncode == 3 else json.dumps(fin.get("error"), ensure_ascii=False) if fin and fin.get("error") else e)
 
 # --- quand demander
-_Q = r"(claude|gemini|(?:la |une )?grande ia|une ia plus (?:puissante|forte))"
+_Q = r"(claude|gemini|(?:chat ?)?gpt|perplexity|(?:la |une )?grande ia|une ia plus (?:puissante|forte))"
 EXPLICITE = re.compile(r"\W*(?:gustave\W+)?(?:(?:est-ce que )?tu peux |peux[- ]tu |j'aimerais que tu |je veux que tu )?(?:demande[rs]?|pose[rs]?(?: (?:la|cette|ma) question)?|interroge[rs]?|consulte[rs]?)(?:[- ](?:le|la|lui))?(?: donc| aussi| plutot)?(?: a| aupres de)? " + _Q + r"\b(.*)", re.S)
 AVEC = re.compile(r"\W*(?:gustave\W+)?(?:avec|via|par) " + _Q + r" ?[,:](?! ?(?:on|nous|je|j'|il|elle|c'est) )(.*)", re.S)
 ET_LUI = re.compile(r"\W*(?:et |alors |mais )?(?:(?:qu'en|que|qu'est-ce qu'en) (?:pense|dit|dirait) " + _Q + r"|" + _Q + r",? (?:il |elle |lui )?(?:en )?(?:pense|dit|dirait)[ -]?(?:t-il |il )?(?:quoi)?|(?:et|et avec) " + _Q + r")\W*")
@@ -288,16 +316,16 @@ def _separer(texte):
     """« Demande à Claude d'écrire un pitch » : ("claude", "écrire un pitch"). « Et Gemini ? » : ("gemini", ""). None si aucune grande IA n'est demandée."""
     p = plat(texte); m = EXPLICITE.match(p) or AVEC.match(p)
     if not m:
-        m = ET_LUI.fullmatch(p); return (next((g for g in m.groups() if g), ""), "") if m else None
+        m = ET_LUI.fullmatch(p); g = next((g for g in m.groups() if g), "") if m else ""; return ({"chat gpt": "chatgpt", "gpt": "chatgpt"}.get(g, g), "") if m else None
     q = re.sub(r"^[\s,:;.!?-]*(?:(?:de |d['’]|pour )(?=\w+(?:er|ir|re)\b))?", "", texte[m.start(2):]).strip()
-    return m.group(1), q if len(re.findall(r"\w+", q)) > 1 else ""
+    return {"chat gpt": "chatgpt", "gpt": "chatgpt"}.get(m.group(1), m.group(1)), q if len(re.findall(r"\w+", q)) > 1 else ""
 
 def voulu(d, texte):
     """(ia ou « », question) si la personne demande elle-même une grande IA, sinon None."""
     v = _separer(texte)
     if not v: return None
     q = v[1] or next((x for x in map(_nue, (m["content"] for m in reversed(d.messages[1:-1]) if m["role"] == "user" and m.get("content"))) if x), "")        # sinon, la dernière vraie question
-    return (v[0] if v[0] in IA else "", q) if q else None
+    return (v[0] if v[0] in IA or v[0] in PAGES else "", q) if q else None
 
 def _nue(texte):
     v = _separer(texte); return v[1] if v else texte
@@ -315,10 +343,10 @@ def confier(d, question, ordre, carte, pourquoi="", image=None):
         if repos(k): raison = "%s se repose jusqu'à %s" % (IA[k][0], heure(repos(k))); continue
         def montrer(phrase):
             avant = d.toujours
-            ok = d.ecran.autoriser("Demander à %s ?\n%sPart chez %s, avec ton abonnement%s :\n%s" % (IA[k][0], pourquoi, IA[k][1], (", à la suite de vos échanges" if fil else "") + (", avec l'image de ce que tu as à l'écran" if image and k == "claude" else ""), question if len(question) < 1500 else question[:1500] + " […] (%d caractères en tout)" % len(question)))
+            ok = d.ecran.autoriser("Demander à %s ?\n%sPart chez %s, avec ton abonnement%s :\n%s" % (IA[k][0], pourquoi, IA[k][1], (", à la suite de vos échanges" if fil else "") + (", avec l'image de ce que tu as à l'écran" if image and k in VOIENT else ""), question if len(question) < 1500 else question[:1500] + " […] (%d caractères en tout)" % len(question)))
             if d.toujours and not avant: d.toujours = avant; d.renfort_ok = True        # « ne plus demander » vaut ici pour les grandes IA, pas pour les fichiers
             return ok
-        issue = {}; o = _outil(d, voix, image if k == "claude" else None)
+        issue = {}; o = _outil(d, voix, image if k in VOIENT else None)
         def f(question, ia, g=o[4]):
             _noter(ia)
             try: issue["r"] = g(question, ia)
@@ -334,12 +362,28 @@ def confier(d, question, ordre, carte, pourquoi="", image=None):
         raison = issue.get("e") or r.removeprefix("Erreur : ")
     return None, raison
 
+def ouvrir_page(d, k, question):
+    """Sans programme gratuit à lui parler, on ouvre sa page avec la question : elle part avec le compte du navigateur. Personne ne lit cette page à la place de la personne."""
+    import urllib.parse
+    from . import distance, regard, systeme as S
+    nom, u = PAGES[k]; u += urllib.parse.quote(question[:3000])
+    if getattr(d.ecran, "voix", False): return "%s se pose depuis un ordinateur. Demande-le à Claude ou à Gemini, ou ouvre GUSTAVE sur ton PC." % nom
+    ici = not isinstance(d.ecran, distance.Fil) or isinstance(d.ecran, regard.FilRapide) or sys.platform == "win32"          # au téléphone, la page s'ouvrirait sur le PC resté à la maison
+    if PERSO.search(plat(question)) and not d.ecran.autoriser("Ouvrir cette question dans %s ?\nCette question semble personnelle.\n%s" % (nom, question[:1500])): return "D'accord, je n'ai rien envoyé."
+    suite = " Une fois la réponse affichée, fais Ctrl + Alt + G et dis « résume cette page » : je la lirai avec toi."
+    if not ici: return "[Pose ta question dans %s](%s), avec ton compte." % (nom, u)
+    o = ("ouvrir_page", "Ouvre une page.", {"properties": {}, "required": []}, False, lambda page: (S.detacher(["xdg-open", page]), "ouvert")[1])
+    r = J.executer(o, {"page": u}, "Question ouverte dans %s : %s" % (nom, re.sub(r"\s+", " ", question)[:160]), None, d.ecran.outil, d.lot)[0]
+    if r != "ouvert": return "Je n'ai pas pu ouvrir la page. [La voici](%s)." % u
+    return "Ta question est ouverte dans %s, avec ton compte.%s" % (nom, suite) + ("" if k != "chatgpt" else " Pour que je lui parle directement, relie ChatGPT : %s." % OU)
+
 def explicite(d, texte):
     """« Demande à Claude… » : la réponse, ou la raison pour laquelle elle ne vient pas. None si ce n'est pas ça."""
     if not _complet(d): return None
     v = voulu(d, texte)
     if not v: return None
     ia, q = v; A = actives()
+    if ia in PAGES and ia not in A: return ouvrir_page(d, ia, q)
     if ia and ia not in A or not A:
         if ia and not A and not re.search(r"\b(?:gemini|ia)\b", plat(texte)) and not programme("claude"): return None        # « demande à Claude s'il vient » : ici, Claude est peut-être quelqu'un
         return "%s n'est pas encore relié. Ça se fait en deux clics, avec ton abonnement : %s." % (IA[ia][0] if ia else "Aucune grande IA", OU)
