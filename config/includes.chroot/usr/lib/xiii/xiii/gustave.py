@@ -138,8 +138,7 @@ def attendre_pret(arret=lambda: False, dire=lambda t: None, delai=600):
     """Attend la fin d'un démarrage. Faux s'il n'y a rien à attendre."""
     fin = time.time() + delai; vu = ""
     while time.time() < fin and not arret():
-        if pret(): return True
-        if not bientot(): return False
+        if not bientot(): return pret()                              # pendant un changement, l'ancien moteur dit encore « présent » alors qu'il s'arrête
         t = message_etat()
         if t != vu: vu = t; dire(t)
         time.sleep(.4)

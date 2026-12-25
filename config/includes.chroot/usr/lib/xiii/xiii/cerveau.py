@@ -119,6 +119,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
             r = c.getresponse()
         if r.status >= 400:
             t = r.read(2000).decode(errors="replace")
+            if modele == "gustave" and r.status == 503: raise ConnectionError(t[:200])          # il s'arrête, ou se charge : appeler() attend et refait la même demande
             raise RuntimeError({401: "clé refusée", 403: "accès refusé", 404: "modèle introuvable", 429: "trop de demandes ou crédit épuisé", 503: "le modèle se charge encore"}.get(r.status, "erreur %d : %s" % (r.status, t[:200])))
         if "event-stream" not in r.headers.get("Content-Type", ""): m = json.load(r)["choices"][0]["message"]; m["content"] = nettoyer(m.get("content")); return m
         texte, appels, infos, fini, pense = "", {}, {}, False, 0
@@ -126,6 +127,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
             if ligne.startswith(b"data:") and b"[DONE]" in ligne[:20]: fini = True; break
             if not ligne.startswith(b"data:"): continue
             d = json.loads(ligne[5:]); infos = d.get("timings") or infos
+            if d.get("error") and modele == "gustave" and re.search("shutting down|loading model", str(d["error"])): raise ConnectionError(str(d["error"])[:200])
             if d.get("error"): raise RuntimeError(str(d["error"].get("message", d["error"]))[:300])
             for ch in d.get("choices") or []:
                 de = ch.get("delta") or {}
@@ -249,7 +251,7 @@ class Dialogue:
         from . import emprunt, gustave as G
         for essai in range(3):
             url, modele, cle = self.cerveau(); t0 = time.time(); dernier = [0.0]
-            if modele == "gustave" and url == G.API and not G.pret() and G.bientot(): G.attendre_pret(self.arret.is_set, self.ecran.etat)          # un modèle qui démarre : la question l'attend
+            if modele == "gustave" and url == G.API and G.bientot(): G.attendre_pret(self.arret.is_set, self.ecran.etat)          # un modèle qui démarre : la question l'attend
             if self.arret.is_set(): return {}
             def penser(n):
                 if time.time() - dernier[0] > .8: dernier[0] = time.time(); self.ecran.etat("Réfléchit depuis %d s" % (time.time() - t0) if time.time() - t0 > 2 else "Réfléchit")

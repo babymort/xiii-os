@@ -1,7 +1,7 @@
 # OS XIII — la page du téléphone par le relais Google, dans un vrai navigateur (Playwright) : python3 tests/commun_page.py [dossier pour les images]. Faux Google, vrai script, vrai PC, faux modèle.
 # Application développée par Matthieu Lamotte.
 import os, re, secrets, shutil, subprocess, sys, tempfile, threading, time
-H = os.environ["HOME"] = os.path.realpath(tempfile.mkdtemp()); vues = sys.argv[1] if len(sys.argv) > 1 else ""; ici = os.path.dirname(os.path.abspath(__file__)); U_ = os.path.join(os.path.dirname(ici), "config/includes.chroot/usr"); sys.path.insert(0, os.path.join(U_, "lib/xiii")); sys.dont_write_bytecode = True
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.expanduser("~/.cache/ms-playwright")); H = os.environ["HOME"] = os.path.realpath(tempfile.mkdtemp()); vues = sys.argv[1] if len(sys.argv) > 1 else ""; ici = os.path.dirname(os.path.abspath(__file__)); U_ = os.path.join(os.path.dirname(ici), "config/includes.chroot/usr"); sys.path.insert(0, os.path.join(U_, "lib/xiii")); sys.dont_write_bytecode = True
 from xiii import config; config.partage = lambda n: os.path.join(U_, "share/xiii", n)
 from xiii import cerveau as C, commun as CO, distance as D, emprunt, gustave as G
 D.PAGES = config.partage("gustave-web"); CO.ADRESSE = re.compile(r"http://127\.0\.0\.1:\d+/exec"); G.notifier = lambda *a: None; G.pret = lambda: True; emprunt.capable = lambda: True; CO.VIF, CO.REPOS = .3, .6; CO.socket.gethostname = lambda: "Portable de Matt"; G.ecrire_etat(etape="pret", nom="Équilibré", actif="leger")
