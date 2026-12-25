@@ -211,7 +211,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `metier()` décide avec des mots, pas avec un modèle. Une demande qui agit sur le PC (`AGIR`) reste au modèle de base ; un spécialiste n'a aucun outil. Avec les petits modèles, il n'est appelé qu'une fois sûr que ce n'est pas une action (`Majordome.discuter`).
 - Voir une image : `--mmproj` sur le second moteur seulement. Sur le premier, llama-server ne saurait plus garder les consignes lues.
 - Un mélange (`.gustave`) est un fichier reçu, donc suspect : `modeles.valide()` n'accepte qu'un dépôt Hugging Face, un fichier .gguf et une empreinte ; chaque modèle est contrôlé avant de servir, même copié d'une clé USB. Ni clé, ni adresse de serveur n'en sortent.
-- Essais : `tests/moteurs.py` (faux moteur), `--reel` et `tests/images_modele.py` dans « Épreuve de GUSTAVE ». Pas encore passé par ZZ.
+- Essais : `tests/moteurs.py` (faux moteur), `--reel` et `tests/images_modele.py` dans « Épreuve de GUSTAVE ». Le 25/12, sur les machines de GitHub (4 cœurs, sans carte graphique) : klein 415 s par image, zimage 1063 s, les deux justes. Trop long pour chaque envoi : remettre « images klein » dans la liste des parties quand `images.py` change. Pas encore passé par ZZ.
 
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
