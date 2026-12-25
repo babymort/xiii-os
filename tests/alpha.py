@@ -33,11 +33,20 @@ if REEL:
          ("Je facture 380 € la journée. Le client veut 5 jours avec une remise de 10 %, plus 120 € de déplacement sans remise. Combien vais-je lui facturer ?", r"1[ \u202f\u00a0]?830\b"),
          ("Une équipe de 6 personnes déjeune pendant 4 jours. Le traiteur compte 14 € par repas et offre un repas sur 8. Quel est le montant de la facture ?", r"\b294\b"),
          ("Un disque de 2 To contient déjà 640 Go. Chaque jour de tournage ajoute 180 Go. Combien de jours entiers peut-on encore tourner avant qu'il soit plein ?", r"\b7\b|\bsept\b")]
-    for n in ("faible", "fort"):
+    # Jamais servies à régler le code : la vraie note est celle-ci. Si l'une d'elles sert un jour à corriger, la remplacer par une autre.
+    NEUVES = [("Une salle de montage coûte 60 € la demi-journée. On la prend 3 jours pleins, et l'assistant est payé 140 € par jour. Quel est le total ?", r"\b780\b"),
+              ("Un train part à 7 h 52 et arrive à 11 h 18. Combien de temps dure le trajet ?", r"\b3 ?h(?:eures?)?\s*(?:et )?26\b"),
+              ("Un réservoir de 50 litres est au quart plein. Combien de litres faut-il ajouter pour le remplir ?", r"\b37[,.]5\b"),
+              ("On doit relier 4 caméras placées à 35 mètres de la régie, avec 10 % de marge sur la longueur. Le câble se vend par bobines de 50 mètres. Combien de bobines faut-il acheter ?", r"(?i)\b(?:4|quatre)\*{0,2} bobines"),
+              ("Une vidéo de 12 minutes pèse 1,8 Go. Combien de Go pèsera une vidéo de 45 minutes au même débit ?", r"\b6[,.]75\b"),
+              ("Un frère a 3 ans de plus que sa sœur. Ensemble, ils ont 41 ans. Quel âge a la sœur ?", r"\b19 ans\b"),
+              ("Combien de samedis y a-t-il en mai 2027 ?", r"\b5\b|\bcinq\b"),
+              ("Un magasin baisse un prix de 20 %, puis encore de 10 % sur le prix baissé. L'objet coûtait 250 €. Quel est son prix final ?", r"\b180\b")]
+    for n, Q in (("faible", Q), ("fort", Q), ("fort", NEUVES)):
         bon = 0; t0 = time.time(); fautes = 0
         for q, a in Q:
             e = Ecran(); d = C.Dialogue(e); d.effort = n; d.demander(q); r = e.R[-1] if e.R else ""; ok = bool(re.search(a, r)); bon += ok; fautes += len(ME.fautes(r, q)); print("   %s %s | %s | %s" % ("bon " if ok else "FAUX", n, q[:46], re.sub(r"\s+", " ", r)[-150:]), [x for x in e.O if "réfléchi" in x], flush=True)
-        print("NIVEAU %s : %d sur %d, %.0f s par question, %d manquement(s) à la méthode, vitesses %s" % (n, bon, len(Q), (time.time() - t0) / len(Q), fautes, G.lire_etat().get("vitesses")), flush=True)
+        print(("NEUVES" if Q is NEUVES else "NIVEAU") + " %s : %d sur %d, %.0f s par question, %d manquement(s) à la méthode, vitesses %s" % (n, bon, len(Q), (time.time() - t0) / len(Q), fautes, G.lire_etat().get("vitesses")), flush=True)
     if not G.petit(k):
         G.regler(alpha=True); e = Ecran(); d = C.Dialogue(e); d.effort = "fort"; q = "Prépare le plan d'une captation multicam d'un concert dans une salle de 300 places, avec 3 caméras et 2 personnes, puis le budget de location pour 2 jours si chaque caméra coûte 90 € par jour et la régie 150 € par jour, et termine par trois risques à prévoir."; t0 = time.time(); d.demander(q)
         r = e.R[-1]; print("\n".join(e.O)); print(r[:3500]); dire(re.search(r"\b840\b", r) and len(r) > 600 and not ME.comptes_faux(r), "travail d'équipe en %.0f s : le total est juste (840 €)" % (time.time() - t0), r[-400:])
@@ -55,6 +64,7 @@ f = ME.comptes_faux("On a 3 × 45 = 145 €, puis 1 200 + 300 = 1 500, 10 / 3 = 
 dire(ME.polir("Excellente question ! Le Soleil est une étoile. N'hésite pas si tu as d'autres questions !", "c'est quoi le Soleil ?") == "Le Soleil est une étoile." and ME.polir("Oui 🎉 c'est fait ✨.", "ok ?") == "Oui c'est fait." and ME.polir("Bien sûr.", "tu peux ?") == "Bien sûr.", "les formules creuses et les émojis s'en vont", [ME.polir("Oui 🎉 c'est fait ✨.", "ok ?")])
 m = "Bonjour,\n\nVoici le devis. N'hésitez pas à m'appeler."; dire(ME.polir(m, "écris un mail pour envoyer le devis") == m, "un mail écrit pour quelqu'un garde ses politesses")
 dire(ME.fautes("Voici :\n```python\ndef f(:\n  pass\n```", "écris une fonction python") and ME.fautes("1. a\n2. b", "donne-moi trois idées de titre pour mon film") and not ME.fautes("Ankara.", "la capitale de la Turquie ?"), "les manquements visibles se relèvent sans modèle")
+an = "Total distance: 260 km. Days cost: 45 € × 3 = 135 €. The number is 187."; dire(ME.en_anglais(an, "Combien coûte la location pour 3 jours ?") and not ME.en_anglais(an, "Traduis en anglais : le total est de 187") and not ME.en_anglais(an, "What is the total for this rental?") and not ME.en_anglais("Le total est de 187 €, soit 135 + 52.", "Combien pour 3 jours et la distance ?") and not ME.en_anglais("Le mot « the number of the day » est anglais.", "C'est quoi cette phrase ?"), "une réponse partie en anglais se voit, une traduction demandée passe")
 ME.regler_consigne("Réponds toujours en deux phrases. Je suis monteur."); dire("Je suis monteur" in C.systeme() and "jamais avant les accords" in ME.dite() and leve(ME.regler_consigne, "x" * 4000), "la consigne générale entre dans toutes les conversations, sans passer devant la sécurité"); ME.regler_consigne("")
 
 # ---------------------------------------------------------------- les problèmes à énoncé

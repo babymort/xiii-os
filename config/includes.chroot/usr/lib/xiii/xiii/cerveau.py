@@ -343,7 +343,7 @@ class Dialogue:
         """La dernière lecture avant de rendre : formules creuses retirées, calculs refaits. Au niveau Fort, ce qui ne va pas est rendu une fois au modèle."""
         r = methode.polir(r, texte)
         if self.arret.is_set() or self.danger or not r: return r
-        F = methode.fautes(r, texte) if self.niveau in ("fort", "maximum") else ["Le calcul « %s = %s » est faux : le résultat est %s." % x for x in methode.comptes_faux(r)]
+        F = methode.fautes(r, texte) if self.niveau in ("fort", "maximum") else ["Le calcul « %s = %s » est faux : le résultat est %s." % x for x in methode.comptes_faux(r)] + ["Tu as répondu en anglais : réponds en français."] * methode.en_anglais(r, texte)
         if F:
             self.ecran.etat("Je relis")
             try: n = nettoyer(self.appeler([{"role": "system", "content": consignes or conduite.PETITE}, {"role": "user", "content": texte[:6000]}, {"role": "assistant", "content": r}, {"role": "user", "content": "En relisant ta réponse, on trouve ceci :\n- %s\nRécris la réponse entière, corrigée. Ne parle pas de la relecture." % "\n- ".join(F[:5])}], None, True, False, max_tokens=max(700, len(r) // 2)).get("content"))

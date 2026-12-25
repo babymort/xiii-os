@@ -119,12 +119,20 @@ def code_faux(r):
     return F
 
 ANNONCE = re.compile(r"^\s*(?:je vais |voici (?:une?|la|les|ma|mon|ce|quelques|comment)\b|pour repondre a|dans cette reponse|il est important de noter|tout d'abord)")
+EN_ = re.compile(r"\b(?:the|is|are|of|and|for|to|with|you|your|this|that|it|be|can|will|have|has|from|was|but|total|cost|number|days?|per|therefore|answer)\b")
+FR_ = re.compile(r"\b(?:le|la|les|un|une|des|du|de|est|sont|et|pour|avec|tu|ton|ta|ce|cette|il|elle|que|qui|dans|sur|pas|au|aux|en|par|donc|c'est)\b")
+def en_anglais(r, demande=""):
+    """Un petit modèle glisse parfois vers l'anglais. Une traduction, du code ou une demande en anglais n'en sont pas."""
+    p, q = plat(re.sub(r"```.*?```|«[^»]*»|\"[^\"]*\"", " ", r, flags=re.S)), plat(demande)
+    if re.search(r"\banglais|\benglish|\btradui|\bprompt\b|\btranslate", q) or len(FR_.findall(q)) <= len(EN_.findall(q)): return False
+    return len(EN_.findall(p)) >= 4 and len(EN_.findall(p)) > 2 * len(FR_.findall(p))
 def fautes(r, demande="", nombre=0):
     """Ce qui ne respecte pas la méthode et se voit sans modèle : [phrase à rendre au modèle]."""
     p, q, F = plat(r), plat(demande), []
     for a, b, v in comptes_faux(r): F.append("Le calcul « %s = %s » est faux : le résultat est %s." % (a, b, v))
     for l, e in code_faux(r): F.append("Le code %s ne se lit pas (%s)." % (l, e))
     if re.search(r"```", r) and re.search(r"(?m)^\s*(?:#|//|/\*)?\s*(?:\.\.\.|…|(?:le )?reste du code|a completer|your code here|todo)\b", p): F.append("Le code n'est pas complet : écris toutes les parties.")
+    if en_anglais(r, demande): F.append("Tu as répondu en anglais : réponds en français.")
     if PRODUIT.search(q): return F
     if OUVERTURE.match(r) or FERMETURE.search(r): F.append("Enlève la formule de politesse du début ou de la fin.")
     if ANNONCE.match(p) and len(r) < 1200: F.append("Commence par la réponse, sans l'annoncer.")
