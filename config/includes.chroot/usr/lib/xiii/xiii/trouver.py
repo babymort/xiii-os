@@ -11,6 +11,7 @@ from .francais import plat
 
 SUJETS = ("claude-skills", "agent-skills"); TEXTES = (".md", ".markdown", ".txt", ".csv", ".json", ".yaml", ".yml")
 PROGRAMMES = (".py", ".sh", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".ps1", ".bat", ".cmd", ".exe", ".rb", ".pl", ".go", ".rs", ".jar", ".dll", ".so")
+IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
 LIBRES = ("MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "ISC", "Unlicense", "MPL-2.0", "GPL-2.0", "GPL-3.0", "LGPL-3.0", "AGPL-3.0", "0BSD")
 CREUX = set("moi ca ce je tu il on un le la du de au en et ou si se sa son ma ta y a cherche chercher trouve trouver veux voudrais aimerais besoin internet github skill skills competence competences savoir faire pour avec dans mes mon des les une sur qui que quoi comment gustave apprendre truc chose aide aider permet permette meilleur meilleure bon bonne".split())
 ANGLAIS = dict(x.split() for x in """soustitre subtitles|etalonnage grading|etalonner grading|montage editing|monter editing|tournage filmmaking|cadrage camera|lumiere lighting|son audio|musique music|image image|images image|affiche poster|scenario screenplay
@@ -75,16 +76,20 @@ def _dedans(r, M):
     autres = [os.path.dirname(y) + "/" for y in S if y != p and len(os.path.dirname(y)) > len(d)]
     F = [x for x in A if x["path"].startswith(pre) and not any(x["path"].startswith(y) for y in autres)]
     return {"depot": r["full_name"], "dossier": d, "nom": C.get("name") or os.path.basename(d) or r["name"], "description": (C.get("description") or r.get("description") or "").strip(), "texte": t, "licence": C.get("license") or C.get("licence") or _licence(r),
-            "date": (r.get("pushed_at") or "")[:10], "etoiles": r.get("stargazers_count", 0), "programmes": sum(x["path"].lower().endswith(PROGRAMMES) for x in F), "octets": sum(x.get("size", 0) for x in F if x["path"].lower().endswith(TEXTES)), "adresse": "https://github.com/%s%s" % (r["full_name"], "/tree/HEAD/" + d if d else "")}
+            "date": (r.get("pushed_at") or "")[:10], "etoiles": r.get("stargazers_count", 0), "programmes": sum(x["path"].lower().endswith(PROGRAMMES) for x in F), "autres": sum(not x["path"].lower().endswith(PROGRAMMES + TEXTES + IMAGES) and not re.search(r"(?:^|/)(?:\.[^/]*|licen[sc]e[^/]*|copying|notice|makefile)$", x["path"], re.I) for x in F), "octets": sum(x.get("size", 0) for x in F if x["path"].lower().endswith(TEXTES)), "adresse": "https://github.com/%s%s" % (r["full_name"], "/tree/HEAD/" + d if d else "")}
 
 def convient(x):
     """(note de 0 à 2, phrase) : ce que cette compétence donnera ici."""
-    p = plat(x["texte"]); ordres = len(re.findall(r"(?m)^\s*(?:\$ )?(?:python3?|node|npx|npm|bash|sh|uvx?|pip|bun|deno|cargo|docker|\./)\s", x["texte"])) + len(re.findall(r"\bscripts?/[\w.-]+", x["texte"]))
-    if re.search(r"\bmcp__|\bmcp (?:server|tool)s?\b|api[_ ]key", p) and (ordres > 2 or p.count("mcp") > 4): return 0, "Elle dépend d'un service ou d'une clé que GUSTAVE n'a pas : peu utile ici."
+    t = x["texte"]; p = plat(t); ordres = len(re.findall(r"(?m)^\s*(?:\$ )?(?:python3?|node|npx|npm|bash|sh|uvx?|pip|bun|deno|cargo|docker|\./)\s", t)) + len(re.findall(r"\bscripts?/[\w.-]+", t))
+    r = K.examiner(t); service = re.search(r"\bmcp__|\bmcp (?:server|tool)s?\b|\bapi[_ -]?keys?\b|https?://api\.", p)
+    if r: return 0, "À lire de près : %s." % r
+    if service and (ordres > 2 or p.count("mcp") > 4 or len(re.findall(r"https?://api\.", p)) > 1): return 0, "Elle dépend d'un service en ligne ou d'une clé que GUSTAVE n'a pas : peu utile ici."
     if x["programmes"] and ordres > 5: return 0, "Le travail est fait par ses propres programmes, que GUSTAVE ne lance pas : peu utile ici."
+    if service: return 1, "Une partie demande un service en ligne ou une clé que GUSTAVE n'a pas. Le reste de la méthode servira."
     if x["programmes"] or ordres > 2: return 1, "La méthode servira. Les programmes qui l'accompagnent ne seront ni gardés ni lancés."
-    if len(x["texte"]) > 16000 and (G.lire_etat().get("actif") or G.palier()[0]) in ("essai", "mini"): return 1, "Elle est longue pour le modèle Rapide : il n'en lira que les parties utiles à ta question."
-    return 2, "Elle marche entièrement ici."
+    if x.get("autres"): return 1, "La méthode servira. %s qu'elle livre ne %s pas gardé%s : GUSTAVE ne prend que les textes." % (("Un fichier", "sera", "") if x["autres"] == 1 else ("%d fichiers" % x["autres"], "seront", "s"))
+    if len(t) > 16000 and (G.lire_etat().get("actif") or G.palier()[0]) in ("essai", "mini"): return 1, "Elle est longue pour le modèle Rapide : il n'en lira que les parties utiles à ta question."
+    return 2, "C'est une méthode écrite : GUSTAVE peut la suivre en entier."
 
 def _cle(depot, dossier): return hashlib.sha256((depot + ":" + dossier).encode()).hexdigest()[:10]
 def fiche(x): return {k: x[k] for k in ("id", "nom", "description", "depot", "licence", "date", "etoiles", "octets", "adresse", "note", "avis")}

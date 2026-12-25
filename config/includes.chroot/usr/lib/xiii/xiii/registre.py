@@ -157,7 +157,7 @@ def _defaire(genre, *v):
             from . import agenda as AG
             L = AG.locaux()
         else:
-            from .studio import Donnees
+            from .studio_donnees import Donnees
             d = Donnees(projet); L = getattr(d, quoi)()
         k = next((n for n, x in enumerate(L) if x.get("id") == i), None); t = (avant or (L[k] if k is not None else {})).get("titre", "")
         if avant is None:

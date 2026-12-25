@@ -235,6 +235,7 @@ class Majordome:
         for t in parties:
             try: r = self.comprendre(t)
             except OSError as e: r = "Ça n'a pas marché : %s" % e
+            except ImportError: r = "Ça, je ne sais le faire que sous OS XIII."       # une appli du bureau, absente de l'application Windows
             if r is None and len(parties) > 1: r = self.classer(t)
             if r is None and len(J_) == 1 and len(parties) == 1 and re.search(r"\?\s*$|^(?:que|quel|quelle|qui|quoi|combien|quand|de quoi|resume)\b", plat(texte)): r = self.g_lire(J_, texte)      # une question posée avec un document porte sur lui
             if r is None: r = self.classer(texte); R = [r]; break
@@ -488,7 +489,7 @@ class Majordome:
         m = re.match(r"c'est (?:regle|fait|bon|ok|fini|termine|boucle)\s+(?:pour |avec |cote )?(.+)$", p)
         if m and not q and self.tache(o[m.start(1):]): return self.g_tache_faite(self.tache(o[m.start(1):])["titre"])
         if re.match(r"(?:%s|vide[rz]?)\s+(?:toutes? )?(?:mes |les |ma |la )?(?:taches|liste(?: de taches)?)$" % SUPPRIME, p1):
-            from .studio import Donnees
+            from .studio_donnees import Donnees
             L = [x["titre"] for x in Donnees().taches() if x.get("statut") != "fait"]
             if not L: return "Ta liste est déjà vide."
             if not self.d.ecran.autoriser("Supprimer %s :\n%s" % (pluriel(len(L), "tâche"), "\n".join(L[:12]))): return "D'accord, je n'ai rien fait."
@@ -498,7 +499,7 @@ class Majordome:
             t = self.tache(o)
             if t: return self.g_tache_faite(t["titre"])
         if s("urgente?s?|prioritaires?|en premier|d'abord") and s("taches?|faire|quoi"):
-            from .studio import Donnees
+            from .studio_donnees import Donnees
             L = sorted((x for x in Donnees().taches() if x.get("statut") != "fait"), key=lambda x: (x.get("echeance") or "9", x.get("priorite") != "haute"))
             if L: self.faire("consulter", quoi="taches"); self.note("taches"); return self.dire("Le plus urgent : **%s**%s." % (L[0]["titre"], ", pour " + dire_date(L[0]["echeance"]) if L[0].get("echeance") else ""))
         if re.search(r"\b(?:(?:qu'est-ce que|quoi|que|ce que|j'ai|reste|des (?:trucs|choses)|liste).{0,22}(?:a faire)|mes taches|ma (?:liste|to-?do)|taches? (?:du jour|en cours|a faire|en retard|prevues?)|(?:quelles|j'ai (?:des|combien de)) taches)", p) and not r("cree|ecri"): return self.g_agenda(o) if quand(o)[0] else self.g_taches()
@@ -1413,7 +1414,7 @@ class Majordome:
 
     # ---------------------------------------------------------------- gestes : organisation
     def tache(self, t):
-        from .studio import Donnees
+        from .studio_donnees import Donnees
         M = [m for m in mots(quand(t)[3]) if m not in ("tache", "fait", "faite", "bon", "termine", "terminee", "ai", "deja", "bien")]; R = []
         for x in Donnees().taches():
             if x.get("statut") == "fait": continue
@@ -1421,7 +1422,7 @@ class Majordome:
             if k and k >= len(M) / 2: R.append((-k / max(len(N), 1), x["titre"], x))
         return min(R, key=lambda r: r[:2])[2] if R else None
     def g_taches(self):
-        from .studio import Donnees
+        from .studio_donnees import Donnees
         self.faire("consulter", quoi="taches"); L = [x for x in Donnees().taches() if x.get("statut") != "fait"]; self.note("taches")
         if not L: return self.dire("Rien à faire, ta liste est vide.")
         L.sort(key=lambda x: x.get("echeance") or "9"); return self.dire("Tu as %s :\n%s" % (pluriel(len(L), "tâche"), "\n".join("- **%s**%s" % (x["titre"], ", pour " + dire_date(x["echeance"]) if x.get("echeance") else "") for x in L[:15])))
@@ -1441,7 +1442,7 @@ class Majordome:
     def fouiller(self, M, motif=None):
         """[(fichier, ligne)] des petits textes (et des mémos) dont une ligne contient ces mots, et ce motif s'il est donné."""
         from .outils_gustave import SECRET
-        from .studio import Donnees
+        from .studio_donnees import Donnees
         R = [("Mémos", m.get("texte") or m["titre"]) for m in Donnees().memos()]
         for p, d in F.parcourir(profondeur=4, maxi=5000):
             if not d and os.path.splitext(p)[1].lower() in (".txt", ".md", ".csv") and os.path.getsize(p) < 200000 and not SECRET.search(os.path.realpath(p)) and "renommage-" not in p:
@@ -1465,7 +1466,7 @@ class Majordome:
         return next((e for e in L if e["id"] == self.dernier.get("rdv")), None) if not M else None
     def g_agenda(self, t=""):
         from . import agenda as AG
-        from .studio import Donnees
+        from .studio_donnees import Donnees
         p = plat(t); a = datetime.date.today(); d = quand(t)[0]; n = 1
         if re.search(r"semaine prochaine", p): d, n = a + datetime.timedelta(7 - a.weekday()), 7
         elif re.search(r"week-?\s?end", p): n = 2
@@ -1502,7 +1503,7 @@ class Majordome:
         r = self.faire("modifier_evenement", titre=e["titre"], annuler=True); return self.dire(self.suite(r, "**%s** (%s à %s) est retiré de l'agenda." % (e["titre"], dire_date(e["debut"]), dire_heure(e["debut"][11:16]))))
     def g_memos(self, q):
         """Les mémos, ou celui qui contient tous les mots de la question."""
-        from .studio import Donnees
+        from .studio_donnees import Donnees
         M = [m for m in mots(q) if m not in ("quoi", "moi", "deja")]; L = [m for m in Donnees().memos() if not q or (M and all(any(F._proche(a, b) for b in mots(m.get("titre", "") + " " + m.get("texte", ""))) for a in M))]
         if q and not L: return None
         self.note("memos"); return self.dire(("Tu m'avais fait noter : « %s »" % (L[0].get("texte") or L[0]["titre"]) if q else "Dans tes Mémos :\n" + "\n".join("- " + (m.get("texte") or m["titre"])[:120] for m in L[:12])) if L else "Tu n'as aucun mémo.")

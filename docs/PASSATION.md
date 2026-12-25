@@ -201,6 +201,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `essayer()` : un `Dialogue` sans aucun outil. C'est l'espace isolé : rien d'exécutable n'est là, et la méthode ne peut rien faire faire.
 - Un texte joint suspect n'est jamais rendu par `contenu()`, même si la compétence a été relue et allumée.
 - Corrections (GA3) : `Dialogue.proposer_retour()` les propose après une remarque sur la façon de répondre (`RETOUR`), une fois par compétence et par conversation. Elles vivent dans `competences.json` (`retours`), pas dans le fichier de la compétence. Jamais pour une fiche « fidèle » (santé, droit, argent).
+- `studio_donnees.py` : les données de Studio XIII (tâches, mémos, tableaux) sorties de `studio.py`, qui les réimporte. Sans ça, « c'est quoi… » et « donne-moi… » plantaient dans l'application Windows. Un module de GUSTAVE ne doit importer aucun module qui ouvre une fenêtre, même dans une fonction.
 - Essais : `tests/trouver.py` (faux GitHub), et `--reel` dans « Épreuve de GUSTAVE » (vrai GitHub, rien d'installé). Pas encore passé par ZZ.
 
 ## Recherche web de GUSTAVE (GU5)

@@ -132,7 +132,7 @@ def annonce(texte, regle):
     D = droits(texte)[1]; return "Programmer %s : %s\nJe le ferai seul, session ouverte, et je te préviendrai du résultat.\n%s" % (dire(regle), texte, "Sans te redemander, je pourrai : %s." % F.liste(D) if D else "Je ne pourrai rien modifier sans te demander.")
 
 def ajouter(texte, regle):
-    from .studio import nid
+    from .studio_donnees import nid
     x = {"id": nid(), "texte": texte, "regle": regle, "droits": droits(texte)[0], "on": True, "vu": datetime.datetime.now().isoformat(timespec="seconds"), "dernier": None}
     modifier(lambda L: L.append(x)); return x
 def retirer(i): modifier(lambda L: L.__setitem__(slice(None), [x for x in L if x["id"] != i]))

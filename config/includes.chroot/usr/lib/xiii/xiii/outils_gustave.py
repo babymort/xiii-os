@@ -186,13 +186,13 @@ def o_melangeur(type="atem-mini-pro", ip="", nom="Mélangeur XIII", arreter=Fals
 
 # --- outils d'Organiser, de la Boîte, des réglages ---
 def o_taches(toutes=False):
-    from .studio import Donnees
+    from .studio_donnees import Donnees
     d = Donnees(); L = [x for x in d.taches() if toutes or x.get("statut") != "fait"]
     return "\n".join("- [%s] %s%s" % ("x" if x.get("statut") == "fait" else " ", x["titre"], " (pour le %s)" % x["echeance"] if x.get("echeance") else "") for x in L) or "Aucune tâche"
 
 def o_ajouter_tache(titre, echeance="", priorite="moyenne"):
     import time
-    from .studio import Donnees, nid
+    from .studio_donnees import Donnees, nid
     d = Donnees(); i = nid(); J.trace("fiche", "taches", d.projet, i, None); d.taches().append({"id": i, "titre": titre, "priorite": priorite, "statut": "a_faire", "echeance": _date(echeance), "cree": time.time()})
     d.ecrire("taches"); return "Tâche ajoutée dans Organiser : " + titre
 
@@ -210,7 +210,7 @@ def _ressemble(L, titre):
     return L[R[0][1]] if R and R[0][0] < 0 else None
 
 def o_memo(texte):
-    from .studio import Donnees, nid
+    from .studio_donnees import Donnees, nid
     d = Donnees(); i = nid(); J.trace("fiche", "memos", d.projet, i, None); d.memos().insert(0, {"id": i, "titre": texte[:60], "texte": texte, "liste": [], "epingle": False}); d.ecrire("memos"); return "Mémo gardé : " + texte
 
 def o_retenir(texte):
@@ -222,7 +222,7 @@ def o_oublier(texte):
     L = M.cherche(texte, partout=True); M.retirer(L); J.trace("souvenirs", [], L); return "Oublié : " + " ; ".join(M.phrase(x) for x in L) if L else "Rien là-dessus dans la mémoire"
 
 def o_modifier_tache(titre, statut="", echeance=""):
-    from .studio import Donnees
+    from .studio_donnees import Donnees
     d = Donnees(); x = _ressemble([t for t in d.taches() if t.get("statut") != "fait"] or d.taches(), titre)
     if not x: return "Erreur : aucune tâche ne ressemble à « %s »" % titre
     J.trace("fiche", "taches", d.projet, x["id"], dict(x))

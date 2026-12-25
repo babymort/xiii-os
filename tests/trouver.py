@@ -50,7 +50,7 @@ T._lire = lire
 
 # --- chercher
 dire(T.mots_cles("Trouve-moi une compétence pour faire des sous-titres") == ["subtitles"] and T.mots_cles("étalonnage DaVinci Resolve") == ["grading", "davinci", "resolve"] and "quoi" in leve(T.chercher, "une compétence pour ça"), "les mots utiles partent en anglais, rien d'autre", T.mots_cles("Trouve-moi une compétence pour faire des sous-titres"))
-L = T.chercher("sous-titres"); dire(len(L) == 3 and "zimu" not in [x["nom"] for x in L] and {x["note"] for x in L[:2]} >= {2} and L[-1]["note"] < 2, "trois au plus, la plus utile d'abord, sans celles qu'on ne pourrait pas relire", [(x["nom"], x["note"]) for x in L])
+L = T.chercher("sous-titres"); dire(len(L) == 3 and "zimu" not in [x["nom"] for x in L] and L[0]["note"] == 2 and L[-1]["note"] < 2, "trois au plus, la plus utile d'abord, sans celles qu'on ne pourrait pas relire", [(x["nom"], x["note"]) for x in L])
 N = {x["nom"]: x for x in L}; dire("sans licence indiquée" in T.ligne(N["evil-subs"]) and "licence MIT" in T.ligne(N["clean-subtitles"]) and "01/12/2026" in T.ligne(N["clean-subtitles"]) and "Ko" in T.ligne(N["clean-subtitles"]), "apport, taille, licence, date et ce qui marchera ici")
 c = N["captions"]; dire(c["note"] == 1 and "ni gardés ni lancés" in c["avis"] and T.convient(T._prop(c["id"]) | {"texte": "npx x\n" * 9 + "api_key", "programmes": 2})[0] == 0, "programmes livrés : dit clairement")
 dire(not os.path.exists(T.quarantaine()) and not K._deposees(), "chercher ne télécharge ni n'installe aucune compétence")
@@ -99,4 +99,12 @@ e, d = conv("donne-moi une recette avec des tomates", "et avec des œufs ?"); di
 K.oublier_retour(i, 0); dire(not K.retours(i) and "plus" in leve(K.oublier_retour, i, 0), "une correction s'efface")
 for k in range(9): K.corriger(i, "point %d" % k)
 dire(len(K.retours(i)) == K.MAXI_RETOURS, "six corrections au plus : la fiche reste courte"); T._props.clear(); T.nettoyer(); dire(not os.path.exists(T.quarantaine()), "ce qui n'a pas été installé ne reste pas")
+
+# --- les phrases de tous les jours, là où le bureau d'OS XIII n'existe pas (application Windows)
+P = ["c'est quoi un gobo", "donne-moi une idée", "note que le code du portail est 4512", "donne-moi le code du portail", "mes mémos", "ajoute une tâche : charger les batteries", "mes tâches", "j'ai quoi demain dans mon agenda", "rappelle-moi le prénom du régisseur"]
+B = {}
+for q in P:
+    try: conv(q)
+    except Exception as x_: B[q] = repr(x_)
+dire(not B, "neuf phrases courantes sans panne", B); dire("4512" in " ".join(conv("mes mémos")[0].dits), "un mémo noté se retrouve")
 print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); sys.exit(bool(rates))
