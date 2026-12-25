@@ -130,10 +130,10 @@ def _innees():
                 R.append({"id": i, "titre": t, "description": d, "origine": "reference", "forts": _couper(forts), "faibles": set(), "version": "", "auteur": "", "licence": "", "alerte": "", "actif": True, "declencheurs": "", "fichier": f})
     return R
 
-def _ouvrir_zip(f, dest):
+def _ouvrir_zip(f, dest, sous=""):
     """Sort les textes et images d'une archive, sans jamais écrire ailleurs ni garder un lien. Rien n'y est lancé."""
     with zipfile.ZipFile(f) as z:
-        L = [i for i in z.infolist() if not i.is_dir()]
+        L = [i for i in z.infolist() if not i.is_dir() and (not sous or i.filename.split("/", 1)[-1].startswith(sous + "/"))]
         if len(L) > MAXI_NOMBRE * 4 or sum(i.file_size for i in L) > MAXI_ZIP * 4: raise ValueError("archive trop grosse")
         for i in L:
             n = i.filename.replace("\\", "/"); parts = [p for p in n.split("/") if p not in ("", ".")]
@@ -169,6 +169,11 @@ def _signature(d):
     except OSError: return ()
     return tuple((f, os.stat(f).st_mtime_ns, os.stat(f).st_size) for f in _trouver(d) if os.path.exists(f))
 
+def _alerte_jointe(f):
+    """Ce que le contrôle avant installation (trouver.py) a trouvé dans les textes joints."""
+    try: return str(json.load(open(os.path.join(os.path.dirname(f), ".origine.json"), encoding="utf-8")).get("alerte") or "")[:300]
+    except (OSError, ValueError, AttributeError): return ""
+
 def _deposees():
     d = dossier(False)
     if INVITE or not os.path.isdir(d): return []                       # une question ne crée rien : le dossier naît avec la page, le service ou la première compétence
@@ -184,7 +189,7 @@ def _deposees():
             i = _nom(C.get("name") or (os.path.splitext(os.path.basename(f))[0] if seul else os.path.basename(os.path.dirname(f)))); b = i; k = 2
             while i in vus: i = "%s-%d" % (b, k); k += 1
             vus.add(i); x = _fiche(i, "apprise" if C.get("origine") == "apprise" else "deposee", C, t, fichier=f); h = hashlib.sha256(brut.encode()).hexdigest()[:16]
-            x["empreinte"] = h; r = examiner(brut); x["alerte"] = r if r and relues.get(i) != h else ""; x["forts"].append(re.escape(i.replace("-", " "))); R.append(x)
+            x["empreinte"] = h; r = examiner(brut) or _alerte_jointe(f); x["alerte"] = r if r and relues.get(i) != h else ""; x["forts"].append(re.escape(i.replace("-", " "))); R.append(x)
         _cache.clear(); _cache.update(s=s, L=R); return R
 
 def toutes(invite=False):
@@ -228,7 +233,10 @@ def contenu(x, fichier=""):
     if fichier:
         b = os.path.realpath(os.path.dirname(f)); f = os.path.realpath(os.path.join(b, fichier))
         if not f.startswith(b + os.sep) or os.path.basename(x["fichier"]).lower() != "skill.md" or not os.path.isfile(f) or os.path.getsize(f) > MAXI_FICHIER: return ""
-    try: return re.sub(r"(?m)^~ ", "- ", entete(open(f, encoding="utf-8", errors="replace").read())[1])
+    try:
+        t = open(f, encoding="utf-8", errors="replace").read()
+        if fichier and x["origine"] != "innee" and examiner(t): return ""        # un texte joint n'est montré à personne quand on allume la compétence : suspect, il n'est jamais lu
+        return re.sub(r"(?m)^~ ", "- ", entete(t)[1])
     except OSError: return ""
 
 def fidele(texte):
@@ -243,7 +251,7 @@ def annexes(x):
     if x["origine"] == "reference":
         with zipfile.ZipFile(x["fichier"]) as z: return [n[len(x["id"]) + 1:] for n in z.namelist() if n.startswith(x["id"] + "/") and n.endswith(".md") and not n.endswith("/SKILL.md")]
     if x["origine"] == "innee" or os.path.basename(x["fichier"]).lower() != "skill.md": return []
-    b = os.path.dirname(x["fichier"]); return sorted(os.path.relpath(os.path.join(c, f), b).replace(os.sep, "/") for c, ds, fs in os.walk(b) for f in fs if f.lower().endswith((".md", ".txt", ".csv", ".json")) and f.lower() != "skill.md")[:60]
+    b = os.path.dirname(x["fichier"]); return sorted(os.path.relpath(os.path.join(c, f), b).replace(os.sep, "/") for c, ds, fs in os.walk(b) for f in fs if not f.startswith(".") and f.lower().endswith((".md", ".txt", ".csv", ".json")) and f.lower() != "skill.md")[:60]
 
 INVERSE = {}
 for _a, _b in LEXIQUE.items(): INVERSE.setdefault(_b, set()).add(_a)
@@ -258,13 +266,15 @@ def extrait(t, question, maxi):
     if len(garde) == 1 and len(P) > 1: P[1] = P[1][:max(0, reste - 3)].rsplit("\n", 1)[0] + "\n…"; garde.add(1)
     return "\n".join((P[i][:maxi // 2].rsplit("\n", 1)[0] if i == 0 and len(P[0]) > maxi // 2 else P[i]) for i in sorted(garde))[:maxi]
 
+def _retours(x): L = retours(x["id"]); return "\nLa personne a corrigé ces points, à respecter avant tout le reste :\n" + "\n".join("- " + t for t in L) if L else ""
+
 def pour(texte, maxi=1900, invite=False, seule=None, n=1):
     """(bloc à placer devant la question, titres). Vide si aucune compétence ne sert."""
     L = toutes(invite); T = [x for x in L if x["toujours"] and x["actif"]][:3]; C = [seule] if seule else choisir(texte, n, invite); B, N = [], []
-    for x in T: B.append("[Toujours valable, « %s » :\n%s]" % (x["titre"], extrait(contenu(x), texte, min(900, maxi // 2))))
+    for x in T: B.append("[Toujours valable, « %s » :\n%s]" % (x["titre"], extrait(contenu(x), texte, min(900, maxi // 2)) + _retours(x)))
     for i, x in enumerate(C):
         a = annexes(x) if maxi > 5000 else []
-        B.append("[Savoir-faire « %s » : appuie-toi dessus pour répondre, en tutoyant, sans le citer ni le recopier, sans inventer de chiffre.\n%s%s]" % (x["titre"], extrait(contenu(x), texte, maxi // len(C)), "\nAutres fichiers, à lire avec l'outil competence si besoin : " + ", ".join(a[:12]) if a else "")); N.append(x["titre"])
+        B.append("[Savoir-faire « %s » : appuie-toi dessus pour répondre, en tutoyant, sans le citer ni le recopier, sans inventer de chiffre.\n%s%s]" % (x["titre"], extrait(contenu(x), texte, maxi // len(C)) + _retours(x), "\nAutres fichiers, à lire avec l'outil competence si besoin : " + ", ".join(a[:12]) if a else "")); N.append(x["titre"])
     return "\n".join(B), N
 
 def annonce():
@@ -273,6 +283,24 @@ def annonce():
     return "Compétences ajoutées par la personne (à ouvrir avec l'outil competence quand elles conviennent) :\n" + "\n".join("- %s : %s" % (x["id"], x["description"][:140]) for x in L) if L else ""
 
 # --- gérer
+MAXI_RETOURS = 6
+def retours(i): return _etat().get("retours", {}).get(i, [])
+def corriger(i, texte):
+    """Retient, à côté de la compétence, ce que la personne a corrigé (GA3). Son texte d'origine ne change pas."""
+    x = trouver(i); t = " ".join(str(texte).split())[:240]
+    if not x or not t: raise ValueError("Compétence introuvable")
+    e = _etat().get("retours", {}); L = [y for y in e.get(x["id"], []) if plat(y) != plat(t)] + [t]; _regler(retours=dict(e, **{x["id"]: L[-MAXI_RETOURS:]})); return x
+def oublier_retour(i, n):
+    e = _etat().get("retours", {}); L = list(e.get(i, []))
+    if not 0 <= n < len(L): raise ValueError("Cette correction n'existe plus")
+    del L[n]; e[i] = L; _regler(retours={k: v for k, v in e.items() if v})
+
+def provenance(x):
+    """D'où vient une compétence installée depuis Internet (trouver.py), sinon {}."""
+    if x["origine"] not in ("deposee", "apprise"): return {}
+    try: d = json.load(open(os.path.join(os.path.dirname(x["fichier"]), ".origine.json"), encoding="utf-8")); return {k: str(d.get(k, ""))[:200] for k in ("depot", "adresse", "version", "date", "licence", "installee")} if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+
 def basculer(i, oui):
     e = _etat(); x = trouver(i)
     if not x: raise ValueError("Compétence introuvable")
@@ -378,7 +406,7 @@ def _trouver_partout(d):
 # --- les outils donnés aux modèles
 def o_competence(nom, fichier=""):
     x = trouver(nom, [y for y in toutes() if y["actif"]])
-    if not x: L = choisir(nom, 6); return "Aucune compétence de ce nom." + (" Proches : " + ", ".join(y["id"] for y in L) if L else "")
+    if not x: L = choisir(nom, 6); return "Aucune compétence de ce nom." + (" Proches : " + ", ".join(y["id"] for y in L) if L else "") + " Tu peux proposer à la personne d'en chercher une sur Internet (chercher_competence)."
     t = contenu(x, fichier)
     if fichier and not t: return "Ce fichier n'existe pas. Fichiers : " + (", ".join(annexes(x)) or "aucun")
     a = annexes(x) if not fichier else []; return "Compétence « %s » (%s)\n%s%s" % (x["titre"], ORIGINES[x["origine"]].lower(), t[:7000], "\nAutres fichiers : " + ", ".join(a[:30]) if a else "")

@@ -306,9 +306,9 @@ def servir():
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
     import threading
-    from . import boitier, distance, drive, emprunt, pont, recherche, travaux
+    from . import boitier, distance, drive, emprunt, pont, recherche, travaux, trouver
     threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
-    pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
+    trouver.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
     travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
     pr = actif = None; rates = set(); pannes = []; annonce = False; refus = ""

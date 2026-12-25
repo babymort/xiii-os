@@ -329,7 +329,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u == "/api/competences": return self.rendre(200, {"dossier": K.dossier(), "liste": [dict({k: x[k] for k in ("id", "titre", "description", "origine", "actif", "toujours", "alerte", "version", "auteur", "licence", "declencheurs")}, a_moi=x["origine"] in ("deposee", "apprise")) for x in K.toutes()]})
         x = next((x for x in K.toutes() if x["id"] == q.get("c")), None)
         if not x: return self.rendre(404, {"erreur": "Compétence introuvable"})
-        moi = x["origine"] in ("deposee", "apprise"); return self.rendre(200, {"titre": x["titre"], "texte": open(x["fichier"], encoding="utf-8", errors="replace").read() if moi else K.contenu(x), "annexes": K.annexes(x), "a_moi": moi, "alerte": x["alerte"]})
+        moi = x["origine"] in ("deposee", "apprise"); return self.rendre(200, {"titre": x["titre"], "texte": open(x["fichier"], encoding="utf-8", errors="replace").read() if moi else K.contenu(x), "annexes": K.annexes(x), "retours": K.retours(x["id"]), "provenance": K.provenance(x), "a_moi": moi, "alerte": x["alerte"]})
 
     def competence(self, c):
         from . import cerveau as C, competences as K, registre as J
@@ -340,6 +340,16 @@ class Porte(http.server.BaseHTTPRequestHandler):
             elif f in ("toujours", "parfois"): K.toujours(i, f == "toujours")
             elif f == "relue": K.relue(i); K.basculer(i, True)
             elif f == "ecrire": i = K.ecrire(str(c.get("nom") or "Compétence")[:80], str(c.get("texte") or ""), str(c.get("description") or "")[:400], str(c.get("declencheurs") or "")[:300], i=i or None)
+            elif f in ("chercher", "examiner", "essayer", "installer"):
+                from . import trouver as TR
+                if f == "chercher": return self.rendre(200, {"liste": TR.chercher(str(c.get("besoin") or "")[:120])})
+                if f == "examiner": return self.rendre(200, TR.preparer(i))
+                if A.arrete(): raise ValueError("Tout est arrêté")
+                if f == "essayer":
+                    if C.moteur()[1] == "gustave" and not emprunt.capable(): raise ValueError(G.message_etat())
+                    return self.rendre(200, TR.essayer(i, str(c.get("question") or "")))
+                x = TR.installer(i); p = K.provenance(x); A.noter(self.nom_appareil, "Compétence installée", "%s, %s, version %s" % (x["titre"], p.get("depot"), p.get("version", "")[:7])); return self.rendre(200, {"titre": x["titre"], "alerte": x["alerte"]})
+            elif f == "oublier": K.oublier_retour(i, int(c.get("n", -1)))
             elif f == "ajouter": R = K.ajouter(str(c.get("source") or "")); A.noter(self.nom_appareil, "Compétence ajoutée", ", ".join(x["titre"] for x in R[:5])); return self.rendre(200, {"ajoutees": [x["titre"] for x in R], "alertes": sum(bool(x["alerte"]) for x in R)})
             elif f == "effacer":
                 x = next((x for x in K.toutes() if x["id"] == i), None); p = x and K.racine(x)

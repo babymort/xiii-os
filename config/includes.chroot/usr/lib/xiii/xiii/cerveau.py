@@ -6,6 +6,7 @@
 import os, re, sys, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
 from . import conduite, registre as J, systeme as S
+from .francais import plat
 from .outils_gustave import *
 from .outils_gustave import resume, SECRET, ADRESSE
 
@@ -77,6 +78,7 @@ class Arret(threading.Event):
         try: self.prise.shutdown(socket.SHUT_RDWR)
         except Exception: pass
 
+RETOUR = re.compile(r"\b(?:trop|pas assez|plutot|moins|plus (?:court|long|simple|direct|precis|clair|detaille|naturel|serieux|drole)\w*|sans|arrete de|evite|jamais|toujours|pas de|je prefere|je voulais|enleve|tutoie|vouvoie)\b")        # une remarque sur la façon de répondre
 POLITESSE = re.compile(r"(bonjour|bonsoir|salut|coucou|hello|hey|merci( beaucoup)?|ça va|bonne (nuit|journée|soirée)|au revoir)( gustave)?[ !?.,]*", re.I)
 SAVOIR = re.compile(r"(donne(-| )moi |as-tu |tu as )?(un |des )?conseils?\b|comment (filmer|éclairer|cadrer|enregistrer|monter|exposer|choisir)|explique|pourquoi|c'est quoi|qu'est-ce qu(e c'est|'un|'une)|que(l|ls|lle|lles) (est|sont|était) |qui (est|était|a) ", re.I)
 CE_PC = re.compile(r"~|/|\bm(on|a|es)\b|\bce(tte|t)? (pc|ordinateur|fichier|dossier|programme|code|image|photo)|fichier|dossier|agenda|tâche|message|écran|disque|appli|réseau|wi-?fi|\bheure|aujourd|\bdate", re.I)
@@ -192,6 +194,7 @@ def reserve(args):
 
 class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
+    comp = comp_avant = retour = None; retours_dits = frozenset()    # la compétence dont vient de servir la réponse, et la correction proposée (GA3)
     prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
@@ -250,6 +253,11 @@ class Dialogue:
         self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None
         x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout
         if x: self.danger = self.danger or x[0] == "suicide"; return self.finir(x[1])
+        self.comp_avant, self.comp = self.comp, None; retour, self.retour = self.retour, None
+        if retour and OUI.match(texte) and len(texte) < 25:
+            from . import competences as K
+            try: K.corriger(*retour[:2]); return self.finir("C'est retenu pour « %s ». Tu peux l'effacer dans la page « Compétences »." % retour[2])
+            except (ValueError, OSError) as e: return self.finir("Ça n'a pas marché : %s." % e)
         from . import renfort
         guide = next((g for g in self.guides if g.convient()), None)
         r = renfort.explicite(self, texte)                           # « demande à Claude… »
@@ -275,7 +283,9 @@ class Dialogue:
                 m = self.tour()
             if self.arret.is_set(): break
             self.messages.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
-            if m.get("content"): self.ecran.reponse(m["content"])
+            if m.get("content"):
+                if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = self.proposer_retour(texte, m["content"])
+                self.ecran.reponse(m["content"])
             if not m.get("tool_calls"):
                 if not m.get("content"): self.ecran.reponse("Je n'ai pas trouvé de réponse. Reformulez, ou choisissez un modèle plus capable en bas du chat.")
                 return
@@ -289,7 +299,17 @@ class Dialogue:
     def guider(self, guide, texte, contexte):
         r = guide.repondre(texte, contexte)
         if self.arret.is_set(): return self.ecran.etat("Arrêté")
+        if r and not guide.__dict__.get("attente"): r = self.proposer_retour(texte, r)
         return self.finir(r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat.")
+
+    def proposer_retour(self, texte, r):
+        """La personne vient de corriger une réponse faite avec une compétence : proposer de le retenir, une fois par compétence."""
+        if not self.comp_avant or self.danger or len(texte) > 220 or self.comp_avant in self.retours_dits or not RETOUR.search(plat(texte)) or not any(o[0] == "retenir" for o in self.outils): return r
+        from . import competences as K
+        x = K.trouver(self.comp_avant)
+        if not x or x.get("fidele"): return r
+        self.retours_dits = self.retours_dits | {self.comp_avant}; self.comp = self.comp or self.comp_avant; self.retour = (x["id"], texte.strip(), x["titre"])
+        return r + "\n\nJe le retiens pour la prochaine fois avec « %s » ? Réponds « oui »." % x["titre"]
 
     def savoir(self, texte):
         """Joint à la question le savoir-faire qui lui convient ; à la première, le nom des compétences que la personne a ajoutées."""
@@ -302,7 +322,7 @@ class Dialogue:
         if F.travail() and not any(self.dossier in (m.get("jour") or "") for m in self.messages): self.messages[-1]["jour"] = (self.messages[-1].get("jour", "") + "\nDossier de travail choisi : %s. Un nom de fichier sans chemin s'y trouve ; ce qui est créé va là." % self.dossier).strip()
         if a: self.messages[-1]["jour"] = (self.messages[-1].get("jour", "") + "\n" + a).strip()
         if b: self.messages[-1]["savoir"] = b
-        if N: self.ecran.outil("Compétence : " + F.liste(N))
+        if N: self.comp = N[0]; self.ecran.outil("Compétence : " + F.liste(N))
 
     def finir(self, r):
         """Range la réponse dans la conversation, avec le nom de la grande IA si c'est elle qui l'a écrite."""

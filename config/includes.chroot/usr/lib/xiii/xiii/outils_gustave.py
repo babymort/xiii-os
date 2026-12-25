@@ -418,6 +418,12 @@ def o_competence(nom, fichier=""):
 def o_ajouter_competence(source):
     from . import competences as K
     return K.o_ajouter_competence(source)
+def o_chercher_competence(besoin):
+    from . import trouver
+    return trouver.o_chercher(besoin)
+def o_installer_competence(id):
+    from . import trouver
+    return trouver.o_installer(id)
 def o_apprendre(nom, methode, declencheurs=""):
     from . import competences as K
     return K.o_apprendre(nom, methode, declencheurs)
@@ -459,6 +465,8 @@ OUTILS = [
     ("competence", "Lit la méthode d'un métier avant de faire un travail soigné : textes, mails, CV, présentations, tableurs, graphiques, sites, code, débogage, jeux, films, son, lumière, marketing, devis, contrats, études… et celles que la personne a ajoutées. nom : le sujet en quelques mots.",
      P_("nom", nom="string", fichier={"type": "string", "description": "un autre fichier de cette compétence, si elle en annonce"}), False, o_competence),
     ("ajouter_competence", "Ajoute une compétence depuis un fichier .md, un dossier, un .zip ou une adresse GitHub donnés par la personne.", P_("source", source="string"), "chaque", o_ajouter_competence),
+    ("chercher_competence", "Cherche sur GitHub une compétence (skill) que tu n'as pas, quand la personne le demande ou l'accepte. N'installe rien.", P_("besoin", besoin={"type": "string", "description": "un à trois mots en anglais"}), False, o_chercher_competence),
+    ("installer_competence", "Installe une des propositions de chercher_competence, choisie par la personne.", P_("id", id="string"), "chaque", o_installer_competence),
     ("apprendre", "Garde une façon de faire que la personne vient d'expliquer et veut retrouver plus tard.", P_("nom methode", nom="string", methode={"type": "string", "description": "la méthode complète, en Markdown, dans les mots de la personne"}, declencheurs={"type": "string", "description": "les mots de ses demandes futures, séparés par des virgules"}), True, o_apprendre),
     ("programmer", "Programme une demande que tu referas seul : une fois plus tard, ou régulièrement. Pour un simple rappel ou un rendez-vous, prends plutôt une tâche ou l'agenda.",
      P_("texte quand", texte={"type": "string", "description": "la demande, sans le moment"}, quand={"type": "string", "description": "chaque jour à 8h, chaque lundi à 9h, le 1er de chaque mois, toutes les 2 heures, demain à 20h"}), "chaque", o_programmer),
@@ -490,13 +498,16 @@ def _moment(t):
 def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
+    if nom == "installer_competence":
+        from . import trouver
+        return trouver.resume(a.get("id"))
     if nom == "programmer":
         from . import programmes as P
         m = a.get("quand") if isinstance(a.get("quand"), dict) else (P.moment(str(a.get("quand"))) or [None])[0]; return P.annonce(a.get("texte"), m) if m else "Programmer : %s" % a.get("texte")
     return {"creer_document": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le document %s") % _ou(a.get("fichier")), "modifier_document": "Modifier %s : %s" % (_ou(a.get("fichier")), "%s passe à %s" % (a.get("chercher"), a["valeur"]) if a.get("valeur") else "ajouter « %s »" % str(a["ajouter"])[:80] if a.get("ajouter") else "« %s » devient « %s »" % (a.get("chercher"), a.get("remplacer", ""))), "chercher_web": "Recherche sur Internet : %s" % a.get("question"), "lire_page": "Lire la page %s" % a.get("adresse"), "ecrire_fichier": ("Modifier %s" if os.path.exists(chemin(a.get("fichier"))) else "Créer le fichier %s") % _ou(a.get("fichier")), "deplacer": "Déplacer %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))), "copier": "Copier %s vers %s" % (_quoi(a.get("source")), _ou(a.get("destination"))),
             "vider_corbeille": "Vider la corbeille : ces fichiers seront perdus pour de bon", "creer_dossier": "Créer le dossier %s" % _ou(a.get("dossier")), "ranger_dossier": "Ranger par type les fichiers de %s" % _ou(a.get("dossier")), "remettre": "Remettre les fichiers à leur place", "recuperer": "Récupérer %s dans la corbeille" % _quoi(a.get("chemins")),
             "annuler_action": "Annuler la dernière action", "arreter_programme": "Arrêter une tâche programmée", "retenir": "Retenir pour les prochaines fois : %s" % a.get("texte"), "oublier": "Oublier ce que je sais sur : %s" % a.get("texte"),
-            "competence": "Lire la compétence « %s »" % a.get("nom"), "ajouter_competence": "Ajouter une compétence depuis %s" % _ou(a.get("source")), "apprendre": "Apprendre « %s » pour les prochaines fois :\n%s" % (a.get("nom"), str(a.get("methode"))[:600]),
+            "chercher_competence": "Chercher une compétence sur GitHub : %s" % a.get("besoin"), "competence": "Lire la compétence « %s »" % a.get("nom"), "ajouter_competence": "Ajouter une compétence depuis %s" % _ou(a.get("source")), "apprendre": "Apprendre « %s » pour les prochaines fois :\n%s" % (a.get("nom"), str(a.get("methode"))[:600]),
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),

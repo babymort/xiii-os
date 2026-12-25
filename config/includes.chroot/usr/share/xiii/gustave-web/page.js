@@ -148,6 +148,8 @@ function dessinerComps() {
 }
 async function ouvrirComp(c) {
   ouverte = c; const x = c ? await api("/api/competence?c=" + encodeURIComponent(c.id)) : { titre: "Nouvelle compétence", texte: "", a_moi: true }; $("cotitre").textContent = x.titre; $("coneuf").hidden = !!c; $("conom").value = $("cowhen").value = $("coerreur").textContent = ""; $("cotexte").value = x.texte; $("cotexte").readOnly = !x.a_moi;
+  const v = x.provenance; $("coorigine").textContent = v?.depot ? `Vient de ${v.depot}, version ${(v.version || "").slice(0, 7)} du ${datefr(v.date)}${v.licence ? ", licence " + v.licence : ""}. Elle ne se met pas à jour seule.` : "";
+  $("coretours").replaceChildren(...x.retours?.length ? [H("h3", { textContent: "Ce que tu as corrigé" }), ...x.retours.map((t, n) => H("div", { className: "choix" }, H("p", { textContent: t }), H("button", { textContent: "Oublier", onclick: async () => { try { await faireComp("oublier", { c: c.id, n }); await ouvrirComp(c); } catch (y) { $("coerreur").textContent = y.message; } } })))] : []);
   $("coalerte").textContent = x.alerte ? `Attention : ${x.alerte}. Lis-la en entier avant de l'allumer.` : ""; $("cogarder").hidden = !x.a_moi; $("cogarder").textContent = "Enregistrer"; $("coeffacer").hidden = !c || !x.a_moi; $("cotoujours").hidden = !c; $("cotoujours").textContent = x.alerte ? "Je l'ai lue, l'allumer" : c?.toujours ? "Seulement quand elle sert" : "Toujours active"; if (!$("comp").open) $("comp").showModal();
 }
 const tenterComp = f => async e => { e?.preventDefault(); $("coerreur").textContent = ""; try { await f(); $("comp").close(); await lireComps(); } catch (x) { $("coerreur").textContent = x.message; } };
@@ -334,6 +336,21 @@ if (RAPIDE) {
   addEventListener("keydown", e => { if (e.key === "Escape") cacher(); }); addEventListener("focus", () => { relireVue(); $("texte").focus(); }); setInterval(() => { if (!document.hidden) relireVue(); }, 1500); relireVue();
 }
 
+/* --- chercher une compétence sur Internet, la contrôler, l'essayer, puis l'installer --- */
+let vuee = null; const datefr = d => d ? d.split("-").reverse().join("/") : "date inconnue", poids = n => n < 1e6 ? Math.max(1, Math.round(n / 1000)) + " Ko" : (n / 1e6).toFixed(1).replace(".", ",") + " Mo";
+const titreComp = n => { const t = n.replace(/-/g, " "); return t[0].toUpperCase() + t.slice(1); }, detailComp = x => [poids(x.octets), x.licence ? "licence " + x.licence : "sans licence indiquée", "mise à jour le " + datefr(x.date)].join(", ");
+$("ftrouver").onsubmit = async e => { e.preventDefault(); const b = e.submitter; $("cerreur").textContent = ""; $("cdit").textContent = "Recherche sur GitHub"; $("ltrouvees").replaceChildren(); if (b) b.disabled = true;
+  try { const { liste } = await faireComp("chercher", { besoin: $("tbesoin").value }); $("cdit").textContent = liste.length ? "Rien n'est installé tant que tu ne l'as pas dit." : "Rien de lisible trouvé. Essaie un autre mot, ou en anglais.";
+    $("ltrouvees").replaceChildren(...liste.map(x => H("section", { className: "grande" }, H("div", {}, H("b", { textContent: titreComp(x.nom) }), H("p", { textContent: x.description.length > 200 ? x.description.slice(0, 200) + "…" : x.description }), H("p", { className: "second", textContent: detailComp(x) }), H("p", { textContent: x.avis })), H("button", { textContent: "Regarder", onclick: v => regarderComp(x, v.currentTarget) })))); }
+  catch (x) { $("cdit").textContent = ""; $("cerreur").textContent = x.message; } if (b) b.disabled = false; };
+async function regarderComp(c, b) { b.disabled = true; b.textContent = "Contrôle en cours"; $("cerreur").textContent = "";
+  try { const x = vuee = await faireComp("examiner", { c: c.id }); $("ttitre").textContent = titreComp(x.nom); $("tdit").textContent = x.description; $("talerte").textContent = x.alerte ? `Attention : ${x.alerte}. Installée, elle restera éteinte tant que tu ne l'auras pas relue.` : "";
+    $("torigine").replaceChildren(H("a", { href: x.adresse, target: "_blank", rel: "noopener noreferrer", textContent: x.depot }), `, version ${x.version.slice(0, 7)}, ${detailComp(x)}. Elle restera à cette version.`);
+    $("tdroits").replaceChildren(...[x.avis, ...x.droits].map(t => H("li", { textContent: t }))); $("ttexte").textContent = x.texte; $("tessai").textContent = $("terreur").textContent = $("tquestion").value = ""; $("trouvee").showModal(); }
+  catch (x) { $("cerreur").textContent = x.message; } b.disabled = false; b.textContent = "Regarder"; }
+$("fessai").onsubmit = async e => { e.preventDefault(); const b = e.submitter, i = vuee.id; $("terreur").textContent = ""; $("tessai").textContent = "Essai en cours. Sur un petit PC, compte une à deux minutes."; if (b) b.disabled = true;
+  try { const r = await faireComp("essayer", { c: i, question: $("tquestion").value }); if (vuee.id === i) $("tessai").textContent = r.reponse; } catch (x) { $("tessai").textContent = ""; $("terreur").textContent = x.message; } if (b) b.disabled = false; };
+$("tinstaller").onclick = async e => { const b = e.currentTarget; b.disabled = true; $("terreur").textContent = ""; try { const r = await faireComp("installer", { c: vuee.id }); $("trouvee").close(); $("ltrouvees").replaceChildren(); $("tbesoin").value = ""; $("cdit").textContent = `Installée : ${r.titre}` + (r.alerte ? ". Relis-la avant de l'allumer." : ""); await lireComps(); } catch (x) { $("terreur").textContent = x.message; } b.disabled = false; };
 /* --- PC de la maison : emprunter le modèle d'un PC plus puissant, ou prêter celui-ci. Seulement devant ce PC. --- */
 const voisin = d => api("/api/voisins", d), vdire = t => $("verreur").textContent = t || "";
 const vfaire = f => async e => { const b = e?.currentTarget; if (b) b.disabled = true; vdire(); try { await f(); } catch (x) { vdire(x.message); } if (b) b.disabled = false; };

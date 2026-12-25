@@ -195,6 +195,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Comptes (M4) : clés « gmail », « gmail-2 »… (`boite-comptes.json`, noms dans `boite-noms.json`), une session par clé dans `web/<clé>`. `source(c)` dit d'où vient une conversation ; `non_lus` additionne par service, `non_lus_comptes` compte par compte.
 - Équipe (M5) : champs `etiquettes`, `pour`, `rappel`, `projet` de chaque conversation. `veiller()` est appelé chaque minute par la barre et ne fait rien si la fenêtre est ouverte. Les notifications des pages sont coupées, `nouveaux()` et `prevenir()` les remplacent.
 
+### Chercher une compétence, la contrôler, la corriger (GA3 à GA5), 25/12
+- `trouver.py` : `chercher()` interroge GitHub (sujets `claude-skills` et `agent-skills`, sans compte), garde trois propositions au plus. `mots_cles()` traduit les mots français courants ; seuls ces mots partent. L'API de GitHub limite à 10 recherches par minute et 60 lectures par heure : une recherche en coûte jusqu'à 10.
+- `preparer()` télécharge dans `quarantaine/`, ne garde que des textes, relève le numéro de version dans l'archive, et contrôle aussi les textes joints. `installer()` copie ce dossier-là, sans rien retélécharger. `.origine.json`, à côté du `SKILL.md`, garde dépôt, version, licence et alerte.
+- `essayer()` : un `Dialogue` sans aucun outil. C'est l'espace isolé : rien d'exécutable n'est là, et la méthode ne peut rien faire faire.
+- Un texte joint suspect n'est jamais rendu par `contenu()`, même si la compétence a été relue et allumée.
+- Corrections (GA3) : `Dialogue.proposer_retour()` les propose après une remarque sur la façon de répondre (`RETOUR`), une fois par compétence et par conversation. Elles vivent dans `competences.json` (`retours`), pas dans le fichier de la compétence. Jamais pour une fiche « fidèle » (santé, droit, argent).
+- Essais : `tests/trouver.py` (faux GitHub), et `--reel` dans « Épreuve de GUSTAVE » (vrai GitHub, rien d'installé). Pas encore passé par ZZ.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

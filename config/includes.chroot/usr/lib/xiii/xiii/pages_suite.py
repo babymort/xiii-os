@@ -178,6 +178,19 @@ class PagesSuite:
             if v.strip(): S.en_fond(K.ajouter, fini, v.strip())
         e = Gtk.Entry(placeholder_text="https://github.com/…", width_chars=30); e.connect("activate", lambda w: ajouter(w.get_text()))
         b = boite(False, 8); b.append(e); b.append(bouton("Ajouter", "download", "fantome", rappel=lambda: ajouter(e.get_text()))); c.append(reglage("cloud", "Depuis GitHub", "Un dépôt, un dossier ou un fichier SKILL.md", droite=b))
+        from . import trouver as TR
+        zt = boite(True, 6)
+        def chercher():
+            q = et.get_text().strip()
+            if not q: et.grab_focus(); return
+            vider(zt); zt.append(info("Recherche sur GitHub…"))
+            def fini(r):
+                vider(zt)
+                if isinstance(r, Exception) or not r: zt.append(info(str(r) if isinstance(r, Exception) else "Rien de lisible trouvé. Essayez un autre mot, ou en anglais.")); return
+                for x in r: zt.append(reglage("cloud", x["nom"].replace("-", " ").capitalize(), "%s\n%s, %s, mise à jour le %s. %s" % (x["description"][:180], TR.taille(x["octets"]), "licence " + x["licence"] if x["licence"] else "sans licence indiquée", TR.jour(x["date"]), x["avis"]), droite=bouton("Regarder", None, "fantome", rappel=lambda x=x: (self.toast("Contrôle en cours…"), S.en_fond(TR.preparer, lambda y: self.toast(str(y)) if isinstance(y, Exception) else self._trouvee(y), x["id"])))))
+            S.en_fond(TR.chercher, fini, q)
+        et = Gtk.Entry(placeholder_text="sous-titres, étalonnage DaVinci", width_chars=30); et.connect("activate", lambda _w: chercher()); et.update_property([Gtk.AccessibleProperty.LABEL], ["Compétence à chercher sur Internet"])
+        b = boite(False, 8); b.append(et); b.append(bouton("Chercher", "search", "fantome", rappel=chercher)); c.append(reglage("globe", "Chercher sur Internet", "Trois propositions au plus, contrôlées avant d'être installées", droite=b)); c.append(zt)
         def ligne(x):
             def basculer(v):
                 try: K.basculer(x["id"], v)
@@ -190,6 +203,26 @@ class PagesSuite:
             else:
                 x = Gtk.Expander(label="Tout voir"); v = boite(True, 6); x.set_child(v); c.append(x)
                 x.connect("notify::expanded", lambda w, _p, v=v, G_=G_: w.get_expanded() and not v.get_first_child() and [v.append(ligne(y)) for y in G_] and None)      # 175 lignes : dessinées seulement si on les demande
+
+    def _trouvee(self, x):
+        """Une compétence venue d'Internet, contrôlée, avant de l'installer (GA5)."""
+        from . import trouver as TR
+        w = Gtk.Window(title=x["nom"].replace("-", " ").capitalize(), default_width=640, default_height=640, transient_for=self.get_root() if hasattr(self, "get_root") else None, modal=True); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); w.set_child(v)
+        v.append(label("De %s, version %s, %s, %s. Elle restera à cette version." % (x["depot"], x["version"][:7], TR.taille(x["octets"]), "licence " + x["licence"] if x["licence"] else "sans licence indiquée"), "attenue", wrap=True, xalign=0))
+        if x["alerte"]: v.append(info("Attention : %s. Installée, elle restera éteinte tant que vous ne l'avez pas relue." % x["alerte"]))
+        v.append(label("\n".join("• " + t for t in [x["avis"]] + x["droits"]), wrap=True, xalign=0))
+        tv = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, editable=False, top_margin=8, bottom_margin=8, left_margin=8, right_margin=8); tv.update_property([Gtk.AccessibleProperty.LABEL], ["Texte de la compétence"]); tv.get_buffer().set_text(x["texte"]); sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(tv); v.append(sc)
+        q = Gtk.Entry(placeholder_text="Une question pour l'essayer sans l'installer", hexpand=True); q.update_property([Gtk.AccessibleProperty.LABEL], ["Question d'essai"])
+        def essayer():
+            if not q.get_text().strip(): q.grab_focus(); return
+            tv.get_buffer().set_text("Essai en cours…"); S.en_fond(TR.essayer, lambda r: tv.get_buffer().set_text(str(r) if isinstance(r, Exception) else r["reponse"]), x["id"], q.get_text())
+        q.connect("activate", lambda _w: essayer()); b = boite(False, 8); b.append(q); b.append(bouton("Essayer", None, "fantome", rappel=essayer)); v.append(b)
+        def installer():
+            def fini(r):
+                if isinstance(r, Exception): return self.toast(str(r))
+                self.toast("Installée : %s" % r["titre"]); w.close(); self.aller("gustavesait", False)
+            S.en_fond(TR.installer, fini, x["id"])
+        b = boite(False, 8, halign=Gtk.Align.END); b.append(bouton("Annuler", None, "fantome", rappel=w.close)); b.append(bouton("Installer", "download", "pilule", rappel=installer)); v.append(b); w.present()
 
     def _competence(self, x):
         """Lire, modifier ou écrire une compétence."""

@@ -787,7 +787,7 @@ class Majordome:
         try: b, N = K.pour(texte, 1900, seule=imposee or seule)
         except (OSError, ValueError, KeyError): return ""
         self.dernier["competence"] = N[0] if N else ""
-        if N: self.d.ecran.outil("Compétence : " + N[0])
+        if N: self.d.comp = N[0]; self.d.ecran.outil("Compétence : " + N[0])
         return b
 
     def dire_competences(self, p, texte):
@@ -797,6 +797,8 @@ class Majordome:
         nom = lambda t: re.sub(r"^(?:la |le |ma |mon |cette )?(?:competence|skill)s? ", "", t.strip(" «»\"'.?!"), flags=re.I)
         def une(t): return K.trouver(nom(t))
         if re.search(r"\b(?:ouvre|montre|ou (?:est|se trouve))\b.{0,12}\bdossier\b.{0,18}\b(?:competences?|skills?)\b", p): return self.faire("ouvrir", cible=K.dossier()) and self.dire("Le dossier de tes compétences est ouvert : **%s**. Dépose-y un fichier .md, un dossier ou un .zip, je m'en sers dès la question suivante." % court(K.dossier()))
+        m = re.search(r"\b(?:cherche|trouve|recherche|existe|deniche)\w*\b.{0,30}?\b(?:competences?|skills?)\b(.*)", p)
+        if m: return self.g_chercher_competence(re.sub(r"^\W*(?:sur (?:internet|github|le web)\W*)?(?:pour|de|sur|en|qui)?\s*", "", m.group(1)))
         m = re.search(r"\b(?:ajoute|installe|importe|recupere|charge)\w*\b.{0,30}?\b(?:competences?|skills?)\b(.*)", p)
         if m:
             s = texte[len(texte) - len(p) + m.start(1):] if len(texte) >= len(p) else ""; u = re.search(r"https?://\S+|~?/[^«»\"]+|[A-Za-z]:\\[^«»\"]+", texte); f = self.dernier.get("fichiers") or []
@@ -837,6 +839,21 @@ class Majordome:
             t += "Les miennes couvrent l'écriture (mails, CV, scénarios), l'image et le son (lumière, cadrage, montage, FFmpeg), le code et le débogage, les jeux (Godot, Unity, Unreal, Roblox…), les interfaces, les devis et contrats, la vente, l'organisation et la vie courante."
             return self.dire(t + ("\n\nÀ relire avant usage : %s." % F.liste([x["titre"] for x in A[:4]]) if A else "") + "\n\nPour en ajouter : dépose un fichier .md, un dossier ou un .zip dans **%s**." % court(K.dossier()))
         return None
+
+    def g_chercher_competence(self, besoin):
+        """Trois propositions prises sur GitHub (GA4) ; la réponse suivante en choisit une."""
+        from . import trouver as TR
+        if not besoin.strip(): return self.demande("Une compétence pour quoi faire ?", "chercher_competence", "besoin")
+        self.attente = None; self.d.ecran.outil("Chercher une compétence sur GitHub : %s" % besoin.strip(" ?.!"))
+        try: L = TR.chercher(besoin, self.d.ecran.etat)
+        except TR.Pas as e: return self.dire(str(e))
+        if not L: return self.dire("Je n'ai rien trouvé de lisible pour « %s ». Essaie avec un autre mot, ou en anglais." % besoin.strip(" ?.!"))
+        self.attente = {"geste": "installer_competence", "manque": "id", "args": {}, "choix": [x["id"] for x in L]}
+        return self.dire("%s\n\n%s\n\nRien n'est installé. Dis le numéro qui t'intéresse : je le contrôle et je te demande ton accord." % ("J'en ai trouvé une." if len(L) == 1 else "J'en ai trouvé %d." % len(L), "\n".join("%d. %s" % (n, TR.ligne(x)) for n, x in enumerate(L, 1))))
+    def g_installer_competence(self, id):
+        id = (id[0] if isinstance(id, list) else id) if id else ""; r = self.faire("installer_competence", id=id)
+        if r and "À relire" in r: return self.dire("Elle est rangée mais éteinte : %s Lis-la dans la page « Compétences », puis allume-la si elle te va." % r.split("\n")[-1])
+        return self.dire(self.suite(r, "C'est installé : « %s ». Je m'en sers dès la prochaine question qui s'y prête." % (r or "").split(" : ", 1)[-1]))
 
     PRETEND = re.compile(r"\b(?:c'est (?:fait|note|envoye|enregistre|supprime|cree|programme|ajoute|regle)|j'ai (?:bien |deja )?(?:cree|supprime|deplace|copie|ajoute|renomme|envoye|enregistre|modifie|note|programme|ouvert|lance|duplique|range)|je (?:vais|viens de) (?:le |la |les |te )?(?:creer|supprimer|deplacer|copier|ajouter|renommer|envoyer|ouvrir|lancer|dupliquer|prevenir|rappeler|tenir)|je (?:te |t'|le |la |les )(?:reveiller|rappeler|previendr|tiendr|enverr|supprimer|creer|deplacer|copier|ouvrir|preparer)ai|on va (?:juste )?(?:revenir|remettre|le faire)|voici (?:l'image|«|la photo|le fichier|ton dossier))")
     def honnete(self, texte, r):
