@@ -87,7 +87,7 @@ E, m5 = V.tour(L, E, {}, False); E, m6 = V.tour(L, E, {}, False); dit(len(m5) ==
 dit(V.basculer({"ip": "10.0.0.5", "nom": "ATEM"}) and V.liste()[0]["nom"] == "ATEM" and not V.basculer({"ip": "10.0.0.5"}) and not V.liste(), "Veille du réseau : ajouter et retirer un appareil")
 P = SC.prises([{"ip": "192.168.1.2"}, {"ip": "192.168.1.42"}, {"ip": "10.0.0.7"}, {"ip": "172.16.0.9"}], [("eth0", "192.168.1.42/24"), ("eth1", "10.0.0.1/24")]); B_ = SC.arbre(P)[0]
 dit([(x[0], [a["ip"] for a in x[2]]) for x in P] == [("eth0", ["192.168.1.2"]), ("eth1", ["10.0.0.7"]), ("ailleurs", ["172.16.0.9"])] and all(not (a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]) for i, a in enumerate(B_) for b in B_[i + 1:]), "Plan du réseau : chaque appareil derrière sa prise, aucune boîte sur une autre", P)
-Z.interfaces = lambda: [dict(dev="eth0", mode="auto", passerelle="192.168.1.1", ip="", nature="ethernet")]; faits = []; Z.nm = lambda *a, **k: (faits.append(a), (0, "", ""))[1]
+Z.DEMO = False; Z.interfaces = lambda: [dict(dev="eth0", mode="auto", passerelle="192.168.1.1", ip="", nature="ethernet")]; faits = []; Z.nm = lambda *a, **k: (faits.append(a), (0, "", ""))[1]
 dit(not Z.demarrer_autonome("eth0")[0] and not faits and not Z.ajouter_vlan("eth0", 5000)[0], "Réseau autonome : refusé quand une box distribue déjà les adresses", faits)
 k = Z.kit_headscale(T, "https://Reseau.Exemple.fr/"); y = open(k + "/config/config.yaml").read()
 try: Z.kit_headscale(T, "a b;rm"); mal = False
