@@ -1,0 +1,21 @@
+name: Relevé des modèles
+# Lit les fiches publiques de Hugging Face et les affiche dans le journal. Lecture seule : rien n'est téléchargé, rien n'est écrit dans le dépôt.
+on:
+  push:
+    branches: [beta]
+    paths: ['outils/geants.py', 'outils/modeles.py', '.github/workflows/releve.yml']
+permissions:
+  contents: read
+jobs:
+  geants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 outils/geants.py
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 outils/modeles.py > /tmp/journal.txt 2>&1; tail -40 /tmp/journal.txt; echo "CATALOGUE $(gzip -c config/includes.chroot/usr/share/xiii/modeles/catalogue.json | base64 -w0)"
