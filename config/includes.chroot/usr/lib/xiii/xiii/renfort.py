@@ -85,19 +85,12 @@ class Connexion:
     def __init__(self, k, fini=None):
         self.k, self.fini, self.url, self.etat, self.dit, self.texte = k, fini, "", "ouvre", "", ""; p = programme(k)
         if not p: self.etat, self.dit = "rate", "%s n'est pas installé" % IA[k][3]; return
-        c = [p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"]; self.maitre = None
-        if k == "gemini" and sys.platform == "win32":                # il lui faut une vraie console : elle s'ouvre à part, et se ferme quand c'est fini
-            self.p = subprocess.Popen(c, creationflags=0x10); threading.Thread(target=self._attendre, daemon=True).start(); return
-        if k == "gemini":                                            # il lui faut un terminal : on lui en donne un, invisible
-            import pty
-            self.maitre, e = pty.openpty(); self.p = subprocess.Popen(c, stdin=e, stdout=e, stderr=e, start_new_session=True, env=dict(os.environ, TERM="dumb")); os.close(e)
-        else: self.p = subprocess.Popen(c, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        self.p = subprocess.Popen([p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         threading.Thread(target=self._lire, daemon=True).start()
 
     def _lire(self):
-        n = self.maitre if self.maitre is not None else self.p.stdout.fileno()
         while True:
-            try: b = os.read(n, 4096)
+            try: b = os.read(self.p.stdout.fileno(), 4096)
             except OSError: break
             if not b: break
             self.texte = (self.texte + b.decode("utf-8", "replace"))[-20000:]; m = PAGES_OFFICIELLES.search(self.texte)
@@ -116,10 +109,8 @@ class Connexion:
     def code(self, c):
         """Le code affiché par la page officielle, passé au programme officiel."""
         c = str(c).strip()
-        if self.etat != "attend" or not re.fullmatch(r"[\w.~#/+=-]{4,2000}", c): return False
-        try:
-            if self.maitre is not None: os.write(self.maitre, c.encode() + b"\r")
-            else: self.p.stdin.write(c.encode() + b"\n"); self.p.stdin.flush()
+        if self.k != "claude" or self.etat != "attend" or not re.fullmatch(r"[\w.~#/+=-]{4,2000}", c): return False
+        try: self.p.stdin.write(c.encode() + b"\n"); self.p.stdin.flush()
         except OSError: return False
         self.etat = "verifie"; return True
 
@@ -137,7 +128,7 @@ def panneau(frais=False):
         p = programme(k); x = _cours.get(k); c = x if isinstance(x, Connexion) else None; t = _comptes.get(k)
         if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
         R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
-                  "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
+                  "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": k == "claude"} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
     return dict(reglage(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
 
 def ordonner(faire, k="", valeur=None):

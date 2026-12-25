@@ -254,6 +254,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Horaires : `suite.py` envoie CALL SHEETO et CONDUCO à `horaires.py`, que l'agenda lit.
 - `.github/workflows/suites.yml` essaie pour de vrai DHCP derrière ufw, VLAN, Headscale et la compilation Arduino.
 
+## Fenêtre rapide et grandes IA hors des Paramètres (GS8, GC3, GC4, 25/12)
+- `regard.py` : photo prise au raccourci, gardée en mémoire dix minutes ; `lire()` seulement si `vise(question)` ou si le bouton « Regarder » est enfoncé. `FilRapide` répond avec un `Dialogue` sans aucun outil : une page piégée ne peut rien faire faire. Le texte lu n'est jamais enregistré dans la conversation.
+- `rapide.py` (`xiii-rapide`, `C-A-g` dans `rc.xml`) : couche layer-shell et la page `/rapide` de `page_locale.py`. Sous Windows, `ecran_windows.py` (Suite XIII, `gustave/poste/compat/windows`) fait le raccourci, la photo et la lecture. `wlrctl` donne le nom de la fenêtre.
+- `/api/rapide` et `/api/grandes` n'existent que dans `page_locale.Porte` : ne jamais les ajouter à `distance.Porte`, un téléphone ne doit ni lire l'écran ni toucher aux comptes.
+- `renfort.Connexion` : connexion officielle par tuyaux, sans terminal (vérifié avec Claude Code 2.1.358 et Antigravity 1.6.4). Les Paramètres d'OS XIII gardent `connecter()`, avec `foot`. La même logique est recopiée pour Gustav0 dans `babymort/gustavo`, `appli/grandes.py`.
+- Vision : `--mmproj` empêche d'enregistrer les consignes lues (`/slots … save` répond 501), donc pas d'image dans le modèle local tant que ça dure.
+- Essais : `tests/regard.py` (sans modèle), `tests/regard_modele.py` (vrai modèle, 7 sur 7 en mini et en leger le 25/12). Pas encore passé par ZZ.
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.
