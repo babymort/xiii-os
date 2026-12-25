@@ -23,7 +23,7 @@ EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
             ("Écris un mail à Karim pour confirmer notre arrivée à 14h", "Objet : Notre arrivée à 14h\n\nBonjour Karim,\n\nJe te confirme que nous arriverons à 14h.\n\nÀ bientôt,\n[prénom]"),
             ("écris un message à Inès pour lui dire que j'arrive dans 5 minutes", "Coucou Inès, j'arrive dans 5 minutes !"),
             ("corrige : je vous est envoyer les photo hier", "Je vous ai envoyé les photos hier."),
-            ("reformule plus poli : tu m'as toujours pas payé", "Bonjour, sauf erreur de ma part, je n'ai pas encore reçu ton règlement. Peux-tu me dire où il en est ?"),
+            ("reformule plus poli : t'as encore oublié de rendre mon trépied", "Bonjour, je crois que tu as encore mon trépied. Peux-tu me dire quand je peux le récupérer ?"),
             ("Ma sœur vient d'emménager à Lyon", "Belle ville, elle va s'y plaire !"),
             ("Tu connais Claire ?", "Non, je ne la connais pas. Elle est dans ton équipe ?"),
             ("Commande un taxi", "Ça, je ne peux pas le faire : je n'ai pas accès aux services de commande. Je peux t'ouvrir un site si tu me dis lequel."),
@@ -278,7 +278,8 @@ class Majordome:
         ici = lambda x, T: any(x == y or len(x) > 4 and len(y) > 4 and x[:5] == y[:5] for y in T); rares = {x for x in M if 0 < sum(ici(x, T) for _i, _n, _d, T in A) <= 2 and len(x) > 4}
         for i, nom, d, T in A:
             k = sum(1 + (x in rares) for x in M if ici(x, T))
-            if k and (k >= 2 or k == len(M)) and i.startswith(("xiii-", "suite:")): R.append((-k, len(T), i, nom, d))
+            k += .5 * any(ici(x, mots(nom)) for x in M) if k else 0           # à égalité, celle qui en porte le nom
+            if k and (k >= 2 or k >= len(M)) and i.startswith(("xiii-", "suite:")): R.append((-k, len(T), i, nom, d))
         return min(R)[2:] if R else None
 
     def comprendre(self, texte):
@@ -288,7 +289,7 @@ class Majordome:
         def r(x): return re.match(r"(?:%s)" % x, p)
         def s(x): return re.search(r"\b(?:%s)\b" % x, p)
         dd_ = self.dossier_nomme
-        x = conduite.directe(texte, p0)
+        x = conduite.directe(texte, p0) or (not self.fil() and conduite.deuil(texte, p0) if self.court() else None)
         if x and not MEM.question(texte): self.note("discuter", sujet=""); return x
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
 
@@ -436,7 +437,7 @@ class Majordome:
             self.note("web"); return self.dire(self.suite(self.faire("ouvrir", libre=True, cible=u), "J'ouvre la recherche « %s » sur %s." % (x, {"youtube": "YouTube", "vimeo": "Vimeo", "wikipedia": "Wikipédia", "github": "GitHub"}.get(site, "Google"))))
         from . import fiches_tournage as T
         m = re.match(r"(?:je (?:veux|voudrais|dois|cherche a)|j'aimerais|j'ai envie de|il faut que je|comment (?:je|j'|on|faire pour|puis-je)|il me faut|(?=(?:converti|compress|sous-?titr|synchronis|chronometr|dict|mesur|calibr|scann|diffus|stream)\w*))\s*(.+?)(?:,? (?:t'as|tu as|y a|il y a|tu connais) (?:un|une|quoi|quelque).*)?$", p1)
-        if m and re.match(r"\w+(?:er|ir|re|e|is|ts?)\b", m.group(1)) and not re.search(r"\b\d", p) and not T.fiche(o) and not s("filmer|cadrer|eclairer|monter|tourner|regler|choisir|savoir|apprendre|ecrire|dessiner|supprimer|deplacer|renommer|ranger") and not self.fichier_dit(o):
+        if m and re.match(r"\w+(?:er|ir|re|e|is|ts?)\b", m.group(1)) and not re.search(r"\b\d", p) and not T.fiche(o) and not s("nettoie|nettoyer|filmer|cadrer|eclairer|monter|tourner|regler|choisir|savoir|apprendre|ecrire|dessiner|supprimer|deplacer|renommer|ranger") and not self.fichier_dit(o):
             a = self.outil_pour(o[m.start(1):m.end(1)])
             if a: self.note("aide"); self.attente = {"geste": "ouvrir", "manque": "quoi", "args": {"defaut": a[0]}}; return self.dire("**%s** est fait pour ça : %s. Je l'ouvre ?" % (a[1], a[2].split(" | ")[0].strip().rstrip(".")))
         m = re.match(r"(?:j'ai quoi|(?:il )?y a quoi|quel(?:le)? (?:outil|appli\w*|logiciel)|avec quoi (?:je peux|on peut)|(?:est-ce qu'il )?y a (?:un outil|une appli|un truc)|t'as (?:un outil|un truc|une appli)|(?:je veux |je voudrais |j'aimerais )?voir)\s+(?:pour |qui |je prends pour |j'utilise pour )?(.+)$", p1)
@@ -468,6 +469,7 @@ class Majordome:
             if c: return c
 
         # tâches
+        if re.match(r"(?:rappelle|redis)[- ]moi (?:le (?:nom|titre|budget|prix|lieu|sujet)|la (?:date|liste)|l'(?:adresse|idee|heure)|ce qu|quel|comment|combien|ou |qui )", p) and not any(quand(o)[:2]) and self.fil(): return self.discuter(texte)        # ce qu'on s'est dit, pas une tâche
         m = r(r"(?:(?:rappelle[rz]?|previens|prevenir|avertis|alerte|reveille[rz]?)[- ]moi(?!.*\.(?:txt|md|csv|pdf|docx))|fais[- ]moi penser|n'oublie pas|pense[rz]? a me rappeler|rappel\b)\s*(?::|de |d'|a |que |qu'|pour )?\s*")
         if m and m.end() < len(o):
             d, h, _f, t = quand(o[m.end():]); t = re.sub(r"(?i)^(?:de |d['’]|pour |que |à |a )", "", t) or ("Réveil" if "reveille" in p else "Rappel"); return self.g_ajouter_rdv(t, quand=o) if h else self.g_ajouter_tache(t, d.isoformat() if d else "")
@@ -732,10 +734,11 @@ class Majordome:
         if x is not None: self.note("discuter", sujet=""); return x
         H = self.fil(); nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
         o_ = conduite.oeuvre(texte) if nom not in ("reproche", "suite") else ""; doute_ = nom == "insistance" and len(avant) < 160 and re.search(r"\b(?:qui|quand|combien|capitale|annee|quel(?:le)?s?|c'est quoi|ou (?:est|se))\b", plat(avant)) and not R.A_MOI.search(plat(avant)) and not re.search(r"\d\s*[-+*x/]\s*\d", avant)
+        r_ = None
         if R.utile(texte) or R.mode() == "auto" and (o_ or doute_):          # l'actualité, une œuvre qu'il inventerait, un fait mis en doute : les pages décident, pas sa mémoire
-            r = self.g_web(avant if doute_ and not R.utile(texte) else texte, seul=True)
-            if r is not None: return r
-        if o_: self.note("discuter", sujet=""); return "Je ne connais pas assez « %s » pour t'en parler, et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_
+            r = r_ = self.g_web(avant if doute_ and not R.utile(texte) else texte, seul=True)
+            if r is not None and not (o_ and sum(x in plat(r) for x in mots(o_)) < (len(mots(o_)) + 1) // 2): return r          # des pages sur une autre œuvre n'apprennent rien
+        if o_: self.note("discuter", sujet=""); return "Je ne trouve rien de sûr sur « %s », et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_ if r_ else "Je ne connais pas assez « %s » pour t'en parler, et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_
         if self.d.danger: nom, consigne, taille = "danger", conduite.ENSUITE, 260
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
@@ -764,12 +767,16 @@ class Majordome:
         while self.debut < len(M) and M[self.debut]["role"] != "user": self.debut += 1
         return M[self.debut:]
 
+    def court(self):
+        """Le plus petit modèle : il recopie les exemples et rate les moments délicats."""
+        from . import gustave as G
+        return (G.lire_etat().get("actif") or "mini") in ("essai", "mini")
+
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""
         from . import competences as K
-        from . import gustave as G
         if nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage") or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p): return ""
-        imposee = getattr(self, "imposee", None); court_ = (G.lire_etat().get("actif") or "mini") in ("essai", "mini") and not imposee
+        imposee = getattr(self, "imposee", None); court_ = self.court() and not imposee
         if court_ and (conduite.ECRIT.match(p) or conduite.PRODUIRE.search(p)):          # le plus petit modèle recopierait la fiche : seulement celles de la personne, qu'elle a écrites pour ça
             mien = next((x for x in K.choisir(texte, 2) if x["origine"] in ("deposee", "apprise")), None)
             if not mien: return ""

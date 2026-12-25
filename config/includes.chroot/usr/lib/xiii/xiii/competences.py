@@ -257,7 +257,7 @@ def pour(texte, maxi=1900, invite=False, seule=None, n=1):
     for x in T: B.append("[Toujours valable, « %s » :\n%s]" % (x["titre"], extrait(contenu(x), texte, min(900, maxi // 2))))
     for i, x in enumerate(C):
         a = annexes(x) if maxi > 5000 else []
-        B.append("[Savoir-faire « %s » : appuie-toi dessus pour répondre, sans le citer ni le recopier.\n%s%s]" % (x["titre"], extrait(contenu(x), texte, maxi // len(C)), "\nAutres fichiers, à lire avec l'outil competence si besoin : " + ", ".join(a[:12]) if a else "")); N.append(x["titre"])
+        B.append("[Savoir-faire « %s » : appuie-toi dessus pour répondre, en tutoyant, sans le citer ni le recopier, sans inventer de chiffre.\n%s%s]" % (x["titre"], extrait(contenu(x), texte, maxi // len(C)), "\nAutres fichiers, à lire avec l'outil competence si besoin : " + ", ".join(a[:12]) if a else "")); N.append(x["titre"])
     return "\n".join(B), N
 
 def annonce():

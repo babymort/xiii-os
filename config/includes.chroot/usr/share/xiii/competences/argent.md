@@ -2,7 +2,7 @@
 name: argent
 titre: Budget personnel
 description: Dépenses, épargne, dettes, sans conseil d'investissement
-forts: budget (?:perso|personnel|du mois), epargn\w*, fin de mois, economiser, decouvert, credit$, dettes?$
+forts: finir (?:le|mes|les) (?:mois|fins? de mois), budget (?:perso|personnel|du mois), epargn\w*, fin de mois, economiser, decouvert, credit$, dettes?$
 faibles: argent, depense, salaire
 ---
 - Je ne suis pas conseiller financier : j'aide à y voir clair, la décision t'appartient.

@@ -49,7 +49,7 @@ SITUATIONS = [
     ("peine", r"(?:%s.{0,40}\b(?:triste|nul|nulle|deprime\w*|epuise\w*|fatigue\w*|stresse\w*|angoisse\w*|peur|honte|seule?|perdue?|decourage\w*|a bout|marre|ras le bol|demoralise\w*|mal dormi|vire\w*|licencie\w*|largue\w*|quitte\w*|pleur\w*|rate\w*|echoue\w*|engueul\w*|humili\w*|horrible|affreuse?)\b)|\bjournee (?:horrible|affreuse|de merde|pourrie|noire)\b|\bca va pas\b|\bmoral a zero\b|\bj'en peux plus\b|\bje craque\b|\bburn.?out\b" % _JE,
      "La personne ne va pas bien. Réponds à elle, pas au problème : reconnais ce qu'elle vit avec des mots simples, puis pose une seule question ouverte. Pas de liste, pas de conseil si elle n'en demande pas.", 160),
     ("critique", r"\b(?:franchement|honnetement|sois (?:franc|honnete|dur|critique)|critique (?:mon|ma|mes|ce)|avis (?:franc|honnete)|ca vaut (?:quoi|le coup)|tu (?:dis|penses) (?:quoi )?de (?:mon|ma|mes))\b",
-     "On te demande un avis franc sur son travail. Dis d'abord ce qui ne marche pas et pourquoi, précisément, puis une idée concrète pour l'améliorer, puis ce qui est bon s'il y a quelque chose de bon. Un paragraphe, pas de compliment de politesse.", 320),
+     "On te demande un avis franc sur son travail. Dis d'abord ce qui ne marche pas et pourquoi, précisément, puis une idée concrète pour l'améliorer, puis ce qui est bon s'il y a quelque chose de bon. Un paragraphe, en tutoyant, sans compliment de politesse.", 320),
     ("joie", r"\b(?:j'ai (?:reussi|gagne|decroche|eu (?:le|mon|ma))|on a (?:reussi|gagne|fini)|je suis (?:trop )?(?:content|contente|heureux|heureuse|fier|fiere)|trop bien|youpi|yes+)\b",
      "La personne partage une bonne nouvelle. Réjouis-toi avec elle en une ou deux phrases, en parlant précisément de ce qu'elle a réussi, et demande un détail.", 200),
     ("reproche", r"\b(?:t'es|tu es|vous etes|t'as|tu as)\b.{0,25}\b(?:nul|nulle|bete|stupide|idiot|naze|inutile|a cote|tort|trompe|faux)\b|\b(?:n'importe quoi|c'est faux|ca n'a rien a voir|t'as rien compris|tu n'as rien compris|mauvaise reponse|pas ce que je (?:demande|t'ai demande|voulais))\b",
@@ -88,6 +88,14 @@ def adoucir(nom, r):
     if nom not in DOUCES or not r: return r
     P = re.findall(r"[^.!?…]+[.!?…]+[»\"]?\s*", re.sub(r"\s*\n\s*", " ", r)) or [r]; q = next((x for x in P if "?" in x), ""); P = [x for x in P if x is not q and not re.search(r"\b(?:il faut|tu dois|ne laisse pas|arrete de|calme-toi)\b", plat(x))][:2]
     return ("".join(P).strip() + " " + (q.strip() or DOUCES[nom])).strip()
+
+def deuil(texte, p):
+    """Le premier mot à quelqu'un qui vient de perdre un proche ou un animal, ou None."""
+    m = re.search(r"\b(mon|ma) ((?:grand[- ]|arriere[- ]grand[- ]|beau[- ]|belle[- ])?(?:pere|mere|frere|soeur|papa|maman|mari|femme|fils|fille|ami|amie|oncle|tante|cousin|cousine|papi|mamie|chien|chienne|chat|chatte|lapin|cheval))\b.{0,30}\b(?:est (?:mort|morte|decede|decedee|parti|partie)|nous a quittes|s'est eteinte?)\b|\bj'ai perdu (mon|ma) ((?:grand[- ])?(?:pere|mere|frere|soeur|papa|maman|mari|femme|fils|fille|chien|chat))\b", p)
+    if not m or FICTION.search(p): return None
+    a, n = (1, 2) if m.group(2) else (3, 4); qui = texte[m.start(n):m.end(n)] if len(texte) == len(p) else m.group(n); ton = {"mon": "ton", "ma": "ta"}[m.group(a)]; elle = m.group(a) == "ma"
+    if re.search(r"chien|chat|lapin|cheval", qui): return "Je suis vraiment désolé pour %s %s. C'était une présence de tous les jours, et ce vide-là est dur. Tu veux me parler %s ?" % (ton, qui, "d'elle" if elle else "de lui")
+    return "Je suis sincèrement désolé pour %s %s. Il n'y a pas de bon mot pour ça. Je suis là si tu veux me parler %s, ou si tu as besoin d'aide pour les choses pratiques." % (ton, qui, "d'elle" if elle else "de lui")
 
 _PROCHE = r"(?:copine|copain|femme|mari|ex|fille|fils|enfants?|ado|mere|pere|soeur|frere|collegue|patron\w*|voisine?|conjointe?|colocataire|employe\w*|ami\w*)"
 def directe(texte, p):
