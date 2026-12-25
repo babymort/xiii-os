@@ -117,9 +117,9 @@ def associer(code, nom):
     j = secrets.token_urlsafe(32); v = d.get("invite")
     if v:
         inscrire("%s (%s)" % (v["qui"], nettoyer_nom(nom)), j, genre="invite", invite=v)
-        G.notifier("%s a rejoint le projet %s" % (v["qui"], v["projet"]), "%s. Pour l'arrêter : Paramètres › GUSTAVE › Accès à distance." % invites.ROLES[v["role"]]); return j
+        G.notifier("%s a rejoint le projet %s" % (v["qui"], v["projet"]), "%s. Pour l'arrêter : GUSTAVE › Réglages › Téléphone et accès à distance." % invites.ROLES[v["role"]]); return j
     inscrire(nom, j)
-    G.notifier("Nouvel appareil : " + nettoyer_nom(nom), "Il peut parler à GUSTAVE à distance. Ce n'est pas vous ? Retirez-le dans Paramètres › GUSTAVE › Accès à distance."); return j
+    G.notifier("Nouvel appareil : " + nettoyer_nom(nom), "Il peut parler à GUSTAVE à distance. Ce n'est pas vous ? Retirez-le dans GUSTAVE › Réglages › Téléphone et accès à distance."); return j
 
 def appareil(jeton):
     e = _empreinte(jeton or "")
@@ -467,7 +467,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not d or d.get("invite"): A.noter(ordis.qui(ip) or ip[:45], "Code d'association faux"); time.sleep(.5); return self.rendre(403, {"erreur": "Ce code n'est pas bon, ou il n'est plus valable. Affichez-en un autre sur le PC à lier."})
             try: d = ordis.accepter(c, ip)
             except ValueError as e: return self.rendre(400, {"erreur": str(e)})
-            G.notifier("PC lié : " + nettoyer_nom(c.get("nom")), "Il peut parler au GUSTAVE de ce PC, et l'inverse. Ce n'est pas vous ? Retirez-le dans Paramètres › GUSTAVE › Accès à distance."); A.noter(nettoyer_nom(c.get("nom")), "PC lié"); return self.rendre(200, d)
+            G.notifier("PC lié : " + nettoyer_nom(c.get("nom")), "Il peut parler au GUSTAVE de ce PC, et l'inverse. Ce n'est pas vous ? Retirez-le dans GUSTAVE › Réglages › Téléphone et accès à distance."); A.noter(nettoyer_nom(c.get("nom")), "PC lié"); return self.rendre(200, d)
         if u.path in ("/api/defi", "/api/ouvrir", "/api/code", "/api/quitter"): return self.porte(u.path, c)
         a = self.lie()
         if not a: return
@@ -607,7 +607,7 @@ def ouvrir(port=None):
     threading.Thread(target=s.serve_forever, daemon=True).start(); return s
 
 def veiller():
-    """La porte suit l'interrupteur de Paramètres, sans redémarrer GUSTAVE."""
+    """La porte suit l'interrupteur des réglages, sans redémarrer GUSTAVE."""
     def boucle():
         s = None
         while True:

@@ -234,7 +234,7 @@ def accord(x, texte, voulues, cmd):
     """Attend le « oui » d'où qu'il vienne : la notification de ce PC ou un appareil associé (GD5). Rend « oui », « voir » ou « »."""
     from . import accords as A, gustave as G, pousser
     from .outils_gustave import resume
-    n = A.deposer(x["texte"] + "\n" + "\n".join(resume(*v) for v in voulues), "Tâche programmée"); vu = []
+    n = A.deposer(x["texte"] + "\n" + "\n".join(resume(*v) for v in voulues), "Tâche programmée"); vu = []; from . import page_locale; page = page_locale.port_ouvert()        # la carte attend aussi en haut de la fenêtre de GUSTAVE
     try: p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     except OSError: p = None
     pousser.envoyer("GUSTAVE attend ton accord", x["texte"][:120], "/#accords")
@@ -242,7 +242,7 @@ def accord(x, texte, voulues, cmd):
         if p and p.poll() is not None and not vu:
             a = p.stdout.read().strip(); vu.append(a)
             if a == "oui": A.repondre(n, True)
-        if (vu or not p) and not vu[:1] == ["oui"] and not G.reglage().get("distance"): return True        # plus personne à attendre
+        if (vu or not p) and not vu[:1] == ["oui"] and not G.reglage().get("distance") and not page: return True        # plus personne à attendre
         return vu[:1] == ["voir"]                                   # sans bureau ouvert ou notification fermée : l'accord attend toujours sur le téléphone
     r = A.attendre(n, locale)
     if p and p.poll() is None: p.terminate()

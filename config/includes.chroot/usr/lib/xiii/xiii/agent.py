@@ -132,8 +132,8 @@ class Chat(Gtk.Box):
         v.append(Gtk.Separator(margin_top=4, margin_bottom=4))
         if IC.openjarvis_installe(): ligne("openjarvis", "OpenJarvis", "Sur ce PC, sans Internet")
         for k in en_l: ligne(k, C.EN_LIGNE[k][0] + " (en ligne)", "Votre clé. Vos messages et les fichiers lus partent chez %s" % C.EN_LIGNE[k][2])
-        b = bouton("Ajouter une clé Claude, ChatGPT ou Gemini" if len(en_l) < 3 else "Gérer les clés", "key-round", "plat", taille=13, rappel=lambda: (pop.popdown(), S.detacher(["xiii-parametres", "--page", "iacode"]))); v.append(b)
-        if self.USAGE == "chat": v.append(bouton("Claude, Gemini et ChatGPT avec votre compte", "zap", "plat", taille=13, rappel=lambda: (pop.popdown(), S.detacher(["xiii-parametres", "--page", "gustaveia"]))))
+        b = bouton("Ajouter une clé Claude, ChatGPT ou Gemini" if len(en_l) < 3 else "Gérer les clés", "key-round", "plat", taille=13, rappel=lambda: (pop.popdown(), S.detacher(["xiii-gustave", "reglages", "logiciels"]))); v.append(b)
+        if self.USAGE == "chat": v.append(bouton("Claude, Gemini et ChatGPT avec votre compte", "zap", "plat", taille=13, rappel=lambda: (pop.popdown(), S.detacher(["xiii-gustave", "reglages", "grandes"]))))
         pop.set_child(v); pop.connect("closed", lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup(); return pop
 
     def choisir_modele(self, k):

@@ -76,15 +76,7 @@ PAGES = [
     ("confidentialite", "Confidentialité", "eye", "securite", "Historique, localisation, caméra, micro et fichiers par application", "historique recents localisation"),
     ("jeux", "Jeux", "gamepad-2", None, "Steam, Proton, mode console, GameMode, MangoHud", "steam proton jeux gamemode mangohud console big picture"),
     ("sauvegarde", "Sauvegardes", "archive", "securite", "Sauvegarde des dossiers, instantanés du système", "sauvegarde backup time machine timeshift deja dup instantane snapshot btrfs retour arriere restaurer"),
-    ("claude", "Intelligence artificielle", "sparkles", None, "GUSTAVE, assistants pour le code, Claude Desktop, Claude Code, lien avec OS XIII", "claude ia ai gustave anthropic assistant code cowork mcp intelligence artificielle chat openjarvis"),
-    ("gustave", "GUSTAVE", "sparkles", "claude", "L'IA locale de l'OS : modèle choisi selon ce PC, téléchargé et branché tout seul", "gustave ia locale llama modele qwen hors ligne gpu carte graphique vulkan telechargement intelligence artificielle toujours allume laisser travailler capot veille coupure courant"),
-    ("gustavesait", "Compétences", "book-open", "claude", "Ce que GUSTAVE sait faire, et les vôtres à ajouter", "gustave competence competences skill skills savoir faire markdown md ajouter deposer apprendre methode github claude"),
-    ("gustaveia", "Grandes IA", "zap", "claude", "Claude, Gemini et ChatGPT en renfort de GUSTAVE, avec votre compte", "gustave claude gemini chatgpt perplexity grande ia renfort abonnement pro connexion compte google anthropic antigravity plafond limite confidentialite ia"),
-    ("gustaveprog", "Tâches programmées", "alarm-clock", "claude", "Ce que GUSTAVE fait seul, chaque jour ou à une heure donnée", "gustave taches programmees planifier chaque matin automatique resume mails agenda horaire recurrent rappel ia"),
-    ("gustavetravaux", "Travaux de GUSTAVE", "list-checks", "claude", "Plusieurs demandes à la suite, avec leur avancement et leur bilan", "gustave travaux file attente demandes suite avancement pause annuler reprendre bilan ia"),
-    ("gustavedistance", "Accès à distance", "smartphone", "claude", "GUSTAVE depuis le téléphone ou un autre ordinateur, par une liaison privée", "gustave distance telephone mobile web tailscale qr code appareil acces liaison privee partout ordinateurs lier reveiller wake on lan google drive ia"),
-    ("gustavejournal", "Journal de GUSTAVE", "history", "claude", "Ce qu'il a fait, annuler, lecture seule, dossiers interdits", "gustave journal historique actions annuler lecture seule dossiers interdits securite droits ia"),
-    ("iacode", "Assistants pour le code", "code-xml", "claude", "Claude, ChatGPT, Gemini ou OpenJarvis dans l'atelier de code du mode Création", "ia code cle api anthropic openai chatgpt gemini google openjarvis arduino raspberry kode dot programmation"),
+    ("claude", "Intelligence artificielle", "sparkles", None, "Ouvrir GUSTAVE sur ses réglages, Claude Desktop, Claude Code, lien avec OS XIII", "claude ia ai gustave anthropic assistant code cowork mcp intelligence artificielle chat openjarvis chatgpt gemini perplexity modele llama qwen cle api competence skill memoire journal droits taches programmees travaux distance telephone tailscale"),
     ("maj", "Mises à jour", "refresh-cw", None, "Mettre à jour OS XIII", "update mise a jour"),
     ("xiii", "Production", "clapperboard", None, "Suite XIII, projet actif, NDI, cartes d'acquisition", "tournage xiii suite production"),
     ("suite", "Outils de la Suite XIII", "layout-grid", "xiii", "Hors ligne, fichiers .xiii.json, envoi à DOSSIER, mise à jour", "suite outils conduco syno plano dossier encodo melango graphico hors ligne xiii json"),
@@ -97,9 +89,11 @@ PAGES = [
 # pages voisines affichées ensemble : la première garde sa place, les autres suivent en dessous (leur ancien lien y mène)
 REUNIES = {"vision": ["texte", "effets"], "souris": ["curseur"], "confidentialite": ["permissions"], "compte": ["connexion"], "heure": ["langue"], "ecranconnexion": ["verrou"], "bluetooth": ["telephone", "presse"], "ethernet": ["interfaces"]}
 DANS = {x: k for k, L in REUNIES.items() for x in L}
+# les réglages de GUSTAVE sont dans sa fenêtre : ces anciens liens l'ouvrent (xiii-gustave reglages RUBRIQUE)
+GUSTAVE = {"gustave": "", "gustavesait": "comps", "gustaveia": "grandes", "gustaveprog": "programmes", "gustavetravaux": "", "gustavedistance": "distance", "gustavejournal": "droits", "iacode": "logiciels"}
 # le reste de chaque catégorie passe sous « Réglages avancés »
 AVANCES = {"historique", "evenements", "reinitialiser", "automatisations", "profils", "temps", "multitache", "profilsreseau", "plateau", "tailscale", "duo", "vpn", "polices", "haut", "bureau", "widgets", "autostart", "famille", "utilisateurs",
-           "antivol", "iacode", "gustaveia", "gustavejournal", "gustavetravaux", "outilsprod", "acquisition"}
+           "antivol", "outilsprod", "acquisition"}
 ALIAS = {"avion": "reseau", "duo": "duo"}
 PAR_CLE = {p[0]: p for p in PAGES}
 CATEGORIES = [p for p in PAGES if p[3] is None]

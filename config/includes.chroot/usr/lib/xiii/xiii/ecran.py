@@ -33,7 +33,7 @@ def _env():
 
 def permis(quoi="voir"):
     m = mode()
-    if m == "non" or quoi == "main" and m != "main": raise Pas("Ce PC ne le permet pas. Ça se règle devant lui : Paramètres › GUSTAVE › Accès à distance")
+    if m == "non" or quoi == "main" and m != "main": raise Pas("Ce PC ne le permet pas. Ça se règle devant lui : GUSTAVE › Réglages › Téléphone et accès à distance")
 
 def sorties():
     """Les noms des écrans allumés."""

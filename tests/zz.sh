@@ -306,6 +306,7 @@ timeout 60 python3 "${GITHUB_WORKSPACE:-.}/tests/paysage.py" >> $R 2>/out/paysag
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/documents.py" >> $R 2>/out/documents-tests.log || { echo "PLANTAGE  tests/documents.py"; tail -8 /out/documents-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/recherche.py" >> $R 2>/out/recherche-tests.log || { echo "PLANTAGE  tests/recherche.py"; tail -8 /out/recherche-tests.log; } >> $R
 python3 "${GITHUB_WORKSPACE:-.}/tests/gustave.py" >> $R 2>/out/gustave-tests.log || { echo "PLANTAGE  tests/gustave.py"; tail -8 /out/gustave-tests.log; } >> $R
+python3 "${GITHUB_WORKSPACE:-.}/tests/reglages.py" >> $R 2>/out/gustave-reglages.log || { echo "PLANTAGE  tests/reglages.py"; tail -8 /out/gustave-reglages.log; } >> $R
 T0=$(date +%s)
 timeout 120 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G
 A=(G.versions_sans_api("ggml-org/llama.cpp","llama-%s-bin-ubuntu-x64.tar.gz") or [{"assets":[]}])[0]["assets"]
@@ -318,8 +319,8 @@ T1=$(date +%s)
 REP=$(timeout 180 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import gustave as G; print(G.demander("Réponds seulement par le mot : prêt").strip()[:60])' 2>&1)
 [ -n "$REP" ] && ! echo "$REP" | grep -q Traceback && echo "OK        GUSTAVE répond en $(( $(date +%s) - T1 )) s : « $REP »" >> $R || { echo "ÉCHEC     GUSTAVE ne répond pas : $REP"; tail -8 /root/.local/share/xiii/gustave/moteur.log; } >> $R
 python3 -c 'import sys; sys.path.insert(0,"/usr/lib/xiii"); from xiii import ia_code as I; print("OK        Atelier de code : GUSTAVE prêt par défaut" if "gustave" in I.prets() and I.reglages()["fournisseur"] == "gustave" else "ÉCHEC     Atelier de code : GUSTAVE pas branché")' >> $R
-xiii-parametres --page gustave > /out/p-gustave.log 2>&1 & sleep 4; grim -s 0.5 /out/parametres-gustave.png; pkill -f xiii.parametres; sleep 0.5
-grep -q Traceback /out/p-gustave.log && { echo "PLANTAGE  Paramètres › GUSTAVE"; grep -A5 Traceback /out/p-gustave.log | tail -6; } >> $R || echo "OK        Paramètres › GUSTAVE" >> $R
+xiii-gustave reglages > /out/p-gustave.log 2>&1 & sleep 7; grim -s 0.5 /out/gustave-reglages.png; pkill -f "main() reglages"; sleep 0.5
+grep -q Traceback /out/p-gustave.log && { echo "PLANTAGE  GUSTAVE › Réglages"; grep -A5 Traceback /out/p-gustave.log | tail -6; } >> $R || echo "OK        GUSTAVE › Réglages" >> $R
 echo "== GUSTAVE agent (outils de l'OS, accord avant d'agir)" >> $R
 rm -rf /tmp/zz-agent; mkdir -p /tmp/zz-agent; for i in 1 2 3; do echo x > /tmp/zz-agent/clip$i.mov; done
 python3 - >> $R 2>&1 <<'PY'
@@ -359,7 +360,7 @@ for _ in range(100):
 time.sleep(2); subprocess.run(["grim", "-s", "0.5", "/out/gustave-programme.png"]); config.modifier(gustave_actif=False); subprocess.run(["pkill", "-f", "main; main() tache"]); subprocess.run(["pkill", "-f", "notify-send -a GUSTAVE"])
 print(("OK        " if d and d["etat"] == "fait" else "ÉCHEC     ") + "GUSTAVE tâche programmée : lancée par la barre à l'heure dite, résultat en notification · %s" % (d and d["texte"][:80])); P.retirer(x["id"])
 PY
-xiii-parametres --page gustaveprog > /out/p-gustaveprog.log 2>&1 & sleep 4; grim -s 0.5 /out/parametres-gustaveprog.png; pkill -f xiii.parametres; sleep 0.5
+xiii-gustave reglages programmes > /out/p-gustaveprog.log 2>&1 & sleep 7; grim -s 0.5 /out/gustave-reglages-taches.png; pkill -f "main() reglages"; sleep 0.5
 # conversation avec image, carte d'accord et menu des modèles ouverts
 ffmpeg -v error -y -f lavfi -i testsrc=s=512x512 -frames:v 1 /usr/share/xiii/zz-image.png
 python3 - > /out/gustave-ecran.log 2>&1 <<'PY' &

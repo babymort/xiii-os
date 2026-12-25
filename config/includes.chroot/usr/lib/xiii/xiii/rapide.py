@@ -31,16 +31,9 @@ class Rapide(Gtk.Application):
         w.set_decorated(False); w.set_default_size(648, 548); b = Gtk.Box(css_classes=["rapide"], overflow=Gtk.Overflow.HIDDEN); w.set_child(b)
         s = L.ouvrir(0, False); V.fermer[0] = lambda: GLib.idle_add(self.cacher); V.grand[0] = lambda cid: S.detacher(["xiii-gustave", "fenetre"] + (["--conversation", cid] if cid else []))
         if not s: b.append(label("GUSTAVE ne peut pas ouvrir sa page sur ce PC.", wrap=True, margin_top=24, margin_start=24, margin_end=24)); return
-        v = self.vue = WebKit.WebView(network_session=WebKit.NetworkSession.new_ephemeral(), hexpand=True, vexpand=True); c = Gdk.RGBA(); c.parse("rgba(0,0,0,0)"); v.set_background_color(c)
-        v.get_settings().set_property("enable-media-stream", True); ici = "http://127.0.0.1:%d/" % s.server_port
-        v.connect("permission-request", lambda _v, r: ((r.allow if (_v.get_uri() or "").startswith(ici) else r.deny)(), True)[1])
-        v.connect("create", lambda _v, a: (S.detacher(["xdg-open", a.get_request().get_uri()]) if (a.get_request().get_uri() or "").startswith(("http://", "https://")) else None, None)[1])       # un lien de la réponse s'ouvre dans le navigateur
-        def aller(_v, d, genre):                                      # rien d'autre que la page de GUSTAVE dans cette fenêtre
-            if genre != WebKit.PolicyDecisionType.NAVIGATION_ACTION: return False
-            u = d.get_navigation_action().get_request().get_uri() or ""
-            if u.startswith(ici): return False
-            d.ignore(); return True
-        v.connect("decide-policy", aller); v.load_uri(L.adresse(s.server_port, "&rapide")); b.append(v)
+        from .vitre import vue
+        v = self.vue = vue(s.server_port, WebKit.NetworkSession.new_ephemeral()); c = Gdk.RGBA(); c.parse("rgba(0,0,0,0)"); v.set_background_color(c)
+        v.load_uri(L.adresse(s.server_port, "&rapide")); b.append(v)
         k = Gtk.EventControllerKey(); k.set_propagation_phase(Gtk.PropagationPhase.CAPTURE); k.connect("key-pressed", lambda _c, t, *_: (self.cacher(), True)[1] if t == Gdk.KEY_Escape else False); w.add_controller(k)
 
     def cacher(self):

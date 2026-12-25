@@ -67,7 +67,7 @@ class IA(Gtk.Application):
         h = boite(False, 6, margin_start=12, margin_end=8, margin_top=8, margin_bottom=8)
         self.sel = boite(False, 2); h.append(self.sel)
         h.append(Gtk.Box(hexpand=True))
-        h.append(bouton(None, "refresh-cw", "plat", taille=14, tip="Recharger", rappel=lambda: self.vue().reload() if self.vue() else None))
+        h.append(bouton(None, "refresh-cw", "plat", taille=14, tip="Recharger", rappel=lambda: self.vue().reload() if self.vue() else self.cur == "gustave" and self.pile.get_child_by_name("gustave").aller("")))
         h.append(bouton(None, "external-link", "plat", taille=14, tip="Ouvrir dans le navigateur", rappel=lambda: S.detacher(["xdg-open", self.vue().get_uri()]) if self.vue() else None))
         h.append(bouton(None, "chevrons-left", "plat", taille=14, tip="Plus large / plus étroit", rappel=self.elargir))
         h.append(bouton(None, "x", "plat", taille=14, tip="Masquer (Super + J)", rappel=lambda: self.win.set_visible(False)))
@@ -113,7 +113,8 @@ class IA(Gtk.Application):
         """GUSTAVE ou OpenJarvis : conversation dans le volet, avec les outils de l'OS (pas de terminal)."""
         from . import agent, gustave as G, ia_code as IC
         if k == "gustave":
-            return agent.Chat("gustave", "GUSTAVE", G.API, "gustave", G.pret, G.message_etat)
+            from .vitre import Page                                   # la même page que sa fenêtre, réglages compris
+            return Page()
         if not IC.openjarvis_installe(): return self.page_openjarvis()
         url = IC.reglages()["openjarvis_url"]
         def pret():
@@ -152,6 +153,7 @@ class IA(Gtk.Application):
         wv = self.vue()
         if not wv:                                            # GUSTAVE / OpenJarvis : la demande part directement dans la conversation
             ch = self.pile.get_child_by_name(k)
+            if k == "gustave": from .vitre import suite; ch.aller(suite(texte)); return
             if hasattr(ch, "envoyer"): ch.tv.get_buffer().set_text(texte); ch.envoyer()
             return
         if q and len(texte) < 6000:

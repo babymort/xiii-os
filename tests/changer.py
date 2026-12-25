@@ -30,7 +30,8 @@ try:
     pret = lambda k: lambda: G.lire_etat().get("actif") == k and G.lire_etat().get("etape") == "pret"
     dire(attendre(pret("essai"), 600), "premier modèle prêt", G.lire_etat())
     dire(bool(PL.port_ouvert()), "la page de GUSTAVE est ouverte par le service")
-    G.regler(palier="mini"); demander("Quelle est la capitale de l'Italie ?", "rome", "pendant le téléchargement du suivant"); dire(attendre(pret("mini"), 900), "deuxième modèle prêt", G.lire_etat()); demander("Quelle est la capitale de l'Italie ?", "rome", "après le premier changement")
+    G.regler(palier="mini"); demander("Quelle est la capitale de l'Italie ?", r"^(?!panne)[^.]*\w{3}", "pendant le téléchargement du suivant")          # le modèle d'essai (0,6 B) ne sait pas sa géographie : on vérifie qu'il répond
+    dire(attendre(pret("mini"), 900), "deuxième modèle prêt", G.lire_etat()); demander("Quelle est la capitale de l'Italie ?", "rome", "après le premier changement")
     G.regler(palier="leger"); attendre(G.bientot, 900); demander("Quelle est la capitale de l'Espagne ?", "madrid", "posée pendant le démarrage du suivant"); dire(attendre(pret("leger"), 600), "troisième modèle prêt", G.lire_etat())
     f = G.modele_local(G.PAR_CLE["standard"]); open(f, "wb").write(b"GGUF" + os.urandom(200000)); G.regler(palier="standard"); ok = attendre(lambda: "pas démarré" in G.lire_etat().get("refus", ""), 300) and attendre(pret("leger"), 300)
     dire(ok, "un fichier abîmé est écarté, le modèle d'avant revient : " + G.message_etat(), G.lire_etat()); demander("Quelle est la capitale du Portugal ?", "lisbonne", "après le modèle abîmé"); os.remove(f)

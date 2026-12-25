@@ -1,5 +1,5 @@
 # OS XIII — la file de travaux de GUSTAVE (GD6) : plusieurs demandes à la suite, faites l'une après l'autre, même page fermée.
-#   ajouter() / ordonner() : écrits par la page du téléphone, les Paramètres et le courrier de Drive. veiller() les fait, dans le service de GUSTAVE.
+#   ajouter() / ordonner() : écrits par la page du téléphone, ses réglages et le courrier de Drive. veiller() les fait, dans le service de GUSTAVE.
 #   Chaque travail est une conversation comme une autre : elle se suit, et ce qui demande un accord l'attend. Pendant ce temps, le suivant commence.
 #   Coupé par un redémarrage : repris seul si rien n'avait encore été changé ; sinon le modèle continue avec la liste de ce qui est fait, ou on te demande.
 #   Le bilan vient du journal (registre.py), pas de ce que le modèle raconte.

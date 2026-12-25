@@ -930,7 +930,7 @@ class Majordome:
         """Plusieurs recherches, un rapport avec toutes ses sources dans Documents/GUSTAVE."""
         from . import recherche as R
         from .outils_gustave import DIRE
-        if R.mode() == "non": return "La recherche sur Internet est coupée. Tu peux la rouvrir dans Paramètres › GUSTAVE."
+        if R.mode() == "non": return "La recherche sur Internet est coupée. Tu peux la rouvrir dans mes Réglages, « Internet »."
         self.d.ecran.outil("Recherche approfondie : %s" % sujet); d = R.approfondir(sujet, self.demander_web(False), 2800 if self.convient() else 8000, DIRE[0], self.d.arret.is_set)
         if self.d.arret.is_set(): return ""
         if not d: return "Je n'ai rien trouvé sur « %s » : pas de connexion, ou les moteurs ne répondent pas." % sujet
@@ -1348,7 +1348,7 @@ class Majordome:
             if not d: return self.dire("Je ne trouve pas de dossier « %s »." % nu(m.group(1)))
             try: J.interdire(d)
             except ValueError as e: return self.dire(str(e)[:1].upper() + str(e)[1:] + ".")
-            return self.dire("C'est noté : **%s** m'est interdit, je n'y lis et n'y change plus rien. Pour me le rouvrir : Paramètres › Journal de GUSTAVE." % court(d))
+            return self.dire("C'est noté : **%s** m'est interdit, je n'y lis et n'y change plus rien. Pour me le rouvrir : Réglages › Droits et journal." % court(d))
         if re.search(r"\b(?:qu'est-ce que tu as|qu'as[- ]tu|t'as|tu as) (?:deja )?(?:fait|modifie|change|touche)(?: quoi)?\b(?!.*\b(?:pour|avec)\b)|\b(?:montre|affiche|ouvre|donne)\b.{0,12}\b(?:ton (?:journal|historique)|tes (?:dernieres )?actions)\b", p):
             j = quand(texte)[0]; L = [x for x in J.lire(n=400) if x["etat"] == "fait" and (not j or datetime.date.fromtimestamp(x["t"]) == j)]
             if not L: return self.dire("Rien%s : je n'ai rien changé." % (" " + dire_date(j) if j else ""))

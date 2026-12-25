@@ -2,7 +2,7 @@
 #   executer() est le seul chemin vers ses outils : lecture seule et dossiers interdits d'abord, accord ensuite, action, puis une ligne dans le journal.
 #   Pendant l'action, les outils disent par trace() ce qu'ils ont changé ; annuler() s'en sert pour revenir en arrière.
 # Journal : ~/.local/share/xiii/gustave/journal.jsonl (une ligne par action, on ajoute sans jamais réécrire ; 600 lignes gardées) ;
-# copies des fichiers remplacés : ~/.local/share/xiii/gustave/avant/. Paramètres › Journal de GUSTAVE montre tout.
+# copies des fichiers remplacés : ~/.local/share/xiii/gustave/avant/. GUSTAVE › Réglages › Droits et journal montre tout.
 # Application développée par Matthieu Lamotte.
 import os, re, json, time, shutil, hashlib, threading, uuid
 from . import gustave as G
@@ -33,7 +33,7 @@ def modifie(o): return bool(o[3]) or o[0] in ECRIT
 def refus(o, args):
     """Pourquoi cette action est impossible, ou « »."""
     from .accords import arrete
-    if (modifie(o) or o[0] == "ouvrir") and arrete(): return "tout est arrêté, je ne touche à rien. Pour reprendre : Paramètres › GUSTAVE › Accès à distance"
+    if (modifie(o) or o[0] == "ouvrir") and arrete(): return "tout est arrêté, je ne touche à rien. Pour reprendre : GUSTAVE, bouton « Reprendre »"
     if modifie(o) and lecture_seule(): return "je suis en lecture seule, je n'ai rien changé. Dis « tu peux modifier » pour me redonner la main"
     L = interdits()
     if not L: return ""
@@ -41,7 +41,7 @@ def refus(o, args):
     P = [chemin(str(x)) for k in CHEMINS for x in (args.get(k) if isinstance(args.get(k), (list, tuple)) else [args.get(k)]) if x and "://" not in str(x)]
     P += [y for x in args.get("paires") or [] for y in x]
     for p in P:
-        if interdit(p, L): return "ce dossier m'est interdit (Paramètres › Journal de GUSTAVE)"
+        if interdit(p, L): return "ce dossier m'est interdit (GUSTAVE › Réglages › Droits et journal)"
         if modifie(o) and o[0] not in ("ecrire_fichier", "creer_dossier") and any((d + "/").startswith(os.path.realpath(p).rstrip("/") + "/") for d in L) and "destination" not in [k for k in CHEMINS if args.get(k) and chemin(str(args[k])) == p]: return "%s contient un dossier qui m'est interdit" % os.path.basename(p.rstrip("/"))
     return ""
 

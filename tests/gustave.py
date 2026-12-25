@@ -129,7 +129,8 @@ import sys, http.server
 a = sys.argv
 if "--help" in a: print("--parallel --cache-ram --reasoning"); sys.exit()
 if "9B" in a[a.index("-m") + 1]: print("error: unknown model architecture: 'neuf'"); sys.exit(1)
-import os
+import os, time
+if "4B" in a[a.index("-m") + 1]: time.sleep(1.5)                                  # un vrai modèle met un moment à se charger
 muet = os.path.basename(a[a.index("-m") + 1]) == "muette.gguf"                # se dit prêt, puis n'écrit jamais un mot
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(a[a.index("-m") + 1].encode())

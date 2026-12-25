@@ -81,7 +81,7 @@ def relayer(p, o, chemin, n=None):
         if n is not None: h.update({"Content-Length": str(n), "Content-Type": p.headers.get("Content-Type", "")})
         c.request("GET" if n is None else "POST", chemin, None if n is None else Corps(), h); r = c.getresponse()
         genre = r.headers.get("Content-Type", "application/json"); code = 502 if r.status in (401, 403) else r.status     # la page, elle, reste associée à ce PC
-        if code == 502: r.read(); return p.rendre(502, {"erreur": "%s ne reconnaît plus ce PC. Liez-les de nouveau dans Paramètres › GUSTAVE › Accès à distance." % o["nom"]})
+        if code == 502: r.read(); return p.rendre(502, {"erreur": "%s ne reconnaît plus ce PC. Liez-les de nouveau dans GUSTAVE › Réglages › Téléphone et accès à distance." % o["nom"]})
         p.send_response(code); p.entetes(genre); [p.send_header(k, r.headers[k]) for k in ("Content-Length", "X-Vue", "Content-Disposition") if r.headers.get(k)]; p.end_headers(); parti = True
         while b := r.read1(65536): p.wfile.write(b); p.wfile.flush()
     except (OSError, http.client.HTTPException):

@@ -525,7 +525,7 @@ class Creation(Bord):
                              ("sparkles", "Assistant", ", ".join(IC.NOMS[k] for k in pr) if pr else "à régler")):
             b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 10); x.append(ico(ic, 16, "d")); x.append(label(cle, "w-cle", hexpand=True))
             x.append(label(val, "w-val", ellipsize=True, largeur=26)); b.set_child(x)
-            b.connect("clicked", (lambda *_: S.detacher(["xiii-parametres", "--page", "iacode"])) if cle == "Assistant" and not pr else (lambda *_: self.aller("code"))); c.append(b)
+            b.connect("clicked", (lambda *_: S.detacher(["xiii-gustave", "reglages", "logiciels"])) if cle == "Assistant" and not pr else (lambda *_: self.aller("code"))); c.append(b)
         c.append(label("Kode Dot, Arduino, ESP32, Raspberry Pi Pico et Raspberry Pi : écrivez à la main ou demandez à l'assistant, puis envoyez à la carte.", "petit", "attenue", wrap=True))
         return c
 

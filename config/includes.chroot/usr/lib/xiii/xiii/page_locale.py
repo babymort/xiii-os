@@ -1,7 +1,7 @@
 # OS XIII — la page de GUSTAVE sur son propre ordinateur (GS4) : la fenêtre de l'application Windows, et de tout PC sans le bureau d'OS XIII.
 # La même page que le téléphone (distance.py), servie sur 127.0.0.1 seulement. Pas de code d'association : un laissez-passer à usage unique, donné par le
 # programme qui ouvre la fenêtre, pose un biscuit propre à ce navigateur. Un site ouvert ailleurs ne peut ni le lire ni envoyer une demande (Host et Origin vérifiés).
-# Cette page a en plus la fenêtre rapide (regard.py) et la connexion aux grandes IA (renfort.py), qui ne se règlent jamais depuis un téléphone.
+# Cette page a en plus tous les réglages de GUSTAVE (reglages.py), la fenêtre rapide (regard.py) et la connexion aux grandes IA (renfort.py), qui ne se règlent jamais depuis un téléphone.
 #   ouvrir() → serveur      adresse(port) → l'adresse à ouvrir une fois      fenetre(port) : ouvre la page comme une application, depuis n'importe quel programme de ce compte
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.parse
@@ -32,7 +32,7 @@ class Porte(D.Porte):
 
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
-        if u.path in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
+        if u.path in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"):   # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
             if not self.entree() or not self.lie(): return
             from . import regard, renfort
             if u.path == "/api/melange":
@@ -40,15 +40,25 @@ class Porte(D.Porte):
                 n = dict(urllib.parse.parse_qsl(u.query)).get("dessin"); f = n and banc.image(n)
                 if n: return self.rendre(200, open(f, "rb").read(), "image/png") if f and os.path.exists(f) else self.rendre(404)
                 return self.rendre(200, moteurs.panneau())
+            if u.path == "/api/regler":
+                from . import reglages as RG
+                q = dict(urllib.parse.parse_qsl(u.query))
+                if "qr" in q: return self.rendre(200, RG.qr(), "image/png") if RG.qr() else self.rendre(404)
+                try: return self.rendre(200, RG.panneau(q["s"]) if q.get("s") else {"liste": RG.liste()})
+                except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             if u.path == "/api/voisins": return self.rendre(200, emprunt.panneau("frais" in u.query))
             return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
         if u.path != "/entrer": return super().do_GET()
         if not self.entree(): return
         if not valable(dict(urllib.parse.parse_qsl(u.query)).get("p", "")): return self.rendre(403, {"erreur": "Ce lien a déjà servi. Ouvre GUSTAVE depuis son icône."})
-        self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/rapide" if "&rapide" in "&" + u.query else "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
+        d = dict(urllib.parse.parse_qsl(u.query)).get("d", "").strip(); suite = "/rapide" if "&rapide" in "&" + u.query else "/"
+        if d:                                                          # une demande faite ailleurs sur ce PC (barre, menu) : le laissez-passer prouve qu'elle vient d'un programme de ce compte
+            from . import accords as A, regard as V
+            if not A.arrete(): A.noter("Ce PC", "Demande", d); suite = "/#" + V.demander("", d, None)
+        self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", suite); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
 
     def do_POST(self):
-        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange"): return super().do_POST()
+        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"): return super().do_POST()
         if not self.entree(True) or not self.lie(): return
         try:
             n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
@@ -56,6 +66,7 @@ class Porte(D.Porte):
         from . import accords as A, cerveau as C, regard as V, renfort
         try:
             if self.path == "/api/melange": from . import moteurs; return self.rendre(200, moteurs.ordonner(c))
+            if self.path == "/api/regler": from . import reglages as RG; return self.rendre(200, RG.ordonner(c))
             if self.path == "/api/voisins": return self.rendre(200, emprunt.ordonner(c))
             if self.path == "/api/grandes":
                 f, k = str(c.get("faire")), str(c.get("ia") or c.get("quoi") or ""); renfort.ordonner(f, k, c.get("valeur"))

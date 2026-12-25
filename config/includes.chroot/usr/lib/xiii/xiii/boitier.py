@@ -2,7 +2,7 @@
 #   Une porte à part, sur le réseau de la maison seulement (port 8016, chiffrée). Elle n'est ouverte que si un boîtier est associé, ou pendant qu'on en associe un.
 #   Association : le code affiché ici se recopie sur la page web de Gustav0. Il sert aussi à prouver, des deux côtés, que personne ne s'est glissé au milieu.
 #   Une voix ne prouve pas qui parle. Donc : ce qui modifie quelque chose attend un accord sur le téléphone ou ce PC, et messages, agenda et fichiers
-#   ne sont lus à voix haute que si on l'a permis pour ce boîtier (Paramètres › GUSTAVE › Accès à distance).
+#   ne sont lus à voix haute que si on l'a permis pour ce boîtier (GUSTAVE › Réglages › Téléphone et accès à distance).
 #   Réponse : une ligne JSON par phrase, dès qu'elle est prête, pour que Gustav0 parle sans attendre la fin.
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, socket, ssl, subprocess, sys, threading, time

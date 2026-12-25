@@ -20,6 +20,9 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
         if "--page" in args:
             i = args.index("--page")
             if i + 1 < len(args): page = args[i + 1]
+        if page in GUSTAVE:                                            # ses réglages sont dans sa fenêtre
+            S.detacher(["xiii-gustave", "reglages"] + ([GUSTAVE[page]] if GUSTAVE[page] else [])); page = "claude"
+            if not self.win: return 0
         self.activate(); self.aller(ALIAS.get(page, page))
         return 0
 

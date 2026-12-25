@@ -1,9 +1,10 @@
 /* GUSTAVE Web — application développée par Matthieu Lamotte. Aucun texte reçu n'est jamais interprété comme du HTML. */
 "use strict";
 const $ = i => document.getElementById(i), H = (n, p = {}, ...e) => { const x = Object.assign(document.createElement(n), p); x.append(...e.filter(y => y != null)); return x; };
-let pcId = "", noms = {}, auto = false, conseil = "", ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
+const depart = location.hash; if (/^#(melange|reglages)/.test(depart)) history.replaceState(0, "", location.pathname);
+let local = false, pcId = "", noms = {}, auto = false, conseil = "", ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
 /* Le PC choisi (GD4) : les demandes passent par celui qui sert la page. Ce qui touche à cet appareil reste chez lui. */
-const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|rapide|grandes|voisins|melange|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
+const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|rapide|grandes|voisins|melange|regler|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
 const RAPIDE = location.pathname === "/rapide"; const lien = id => RAPIDE ? "/rapide" : "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
 async function api(u, d) {
   const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
@@ -135,7 +136,7 @@ async function montrerLieux(d) {
   if (!v.racines) $("projets").hidden = true; else if ($("lprojets").childElementCount) $("projets").hidden = false; $("lhaut").hidden = !!v.racines; $("lchoisir").hidden = !!v.racines; if (v.chemin) $("lchoisir").textContent = `Travailler dans « ${v.nom} »`; $("ldit").textContent = v.racines ? "GUSTAVE cherche, lit et range d'abord là. Il demande toujours avant de changer quelque chose." : `${v.chemin}, ${n ? n + (n > 1 ? " fichiers" : " fichier") : "aucun fichier"}`;
   $("llieux").replaceChildren(...L.map(x => H("button", { textContent: x.nom, onclick: () => montrerLieux(x.chemin) })), ...(L.length ? [] : [H("p", { className: "second", textContent: "Pas de sous-dossier." })])); $("llieux").scrollTop = 0;
 }
-$("choisirlieu").onclick = async () => { await montrerLieux(lieu); if (!vueLieu) await montrerLieux(""); $("lieux").showModal(); if (!$("ouvrirmelange").hidden) chantiers().then(dessinerProjets, () => {}); }; $("lhaut").onclick = () => montrerLieux(vueLieu.parent); $("lchoisir").onclick = () => poserLieu(vueLieu.chemin); $("lieuoter").onclick = () => poserLieu("");
+$("choisirlieu").onclick = async () => { await montrerLieux(lieu); if (!vueLieu) await montrerLieux(""); $("lieux").showModal(); if (local) chantiers().then(dessinerProjets, () => {}); }; $("lhaut").onclick = () => montrerLieux(vueLieu.parent); $("lchoisir").onclick = () => poserLieu(vueLieu.chemin); $("lieuoter").onclick = () => poserLieu("");
 
 /* --- réflexion, ALPHA et consigne générale --- */
 let eff = null;
@@ -147,7 +148,7 @@ function dessinerEffort(r) {
 }
 const lireEffort = () => api("/api/effort").then(dessinerEffort, () => { $("ouvrireffort").hidden = true; });
 async function changerEffort(d, dit = "") { $("eerreur").textContent = $("edit").textContent = ""; try { dessinerEffort(await api("/api/effort", d)); $("edit").textContent = dit; } catch (x) { $("eerreur").textContent = x.message; if (eff) dessinerEffort(eff); } }
-$("ouvrireffort").onclick = async () => { $("eerreur").textContent = $("edit").textContent = ""; $("effort").showModal(); await lireEffort(); $("econsigne").value = eff?.consigne || ""; $("echef").hidden = $("ouvrirmelange").hidden; };
+$("ouvrireffort").onclick = async () => { $("eerreur").textContent = $("edit").textContent = ""; $("effort").showModal(); await lireEffort(); $("econsigne").value = eff?.consigne || ""; $("echef").hidden = !local; };
 $("ealpha").onchange = () => changerEffort({ alpha: $("ealpha").checked }); $("fconsigne").onsubmit = e => { e.preventDefault(); changerEffort({ consigne: $("econsigne").value }, $("econsigne").value.trim() ? "Enregistré. Elle vaut dès ta prochaine demande." : "Consigne retirée."); };
 $("echef").onclick = async () => { $("effort").close(); $("ouvrirmelange").click(); try { const r = await melange({ faire: "effort" }), m = (await api("/api/melange")).metiers.find(x => x.id === "chef"); if (r && m) ouvrirMetier(m); } catch (x) { etat(x.message); } };
 
@@ -228,13 +229,13 @@ $("fabs").onsubmit = tenter(() => api("/api/absence", { dossier: $("dossier").va
 /* --- choix de l'ordinateur --- */
 const garde = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 async function choisirPc(id, muet) { if (id === pcId) return; pcId = id; lireEffort(); montres = ""; $("ntravaux").textContent = ""; if (!muet) { neuve(); lister(); pc(); } }
-const ditPc = e => e.en_ligne ? [e.arret ? "Tout est arrêté" : e.occupe ? "Occupé" : e.pret ? "Libre" : e.message || "Pas prêt", e.file ? e.file + (e.file > 1 ? " travaux en attente" : " travail en attente") : "", e.accords ? "attend ton accord" : "", e.modele && "modèle " + e.modele, e.libre !== undefined && e.libre + " Go libres"].filter(Boolean).join(", ") : e.delie ? "À lier de nouveau dans ses Paramètres" : "Éteint ou hors ligne" + (e.vu ? ", vu " + new Date(e.vu * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+const ditPc = e => e.en_ligne ? [e.arret ? "Tout est arrêté" : e.occupe ? "Occupé" : e.pret ? "Libre" : e.message || "Pas prêt", e.file ? e.file + (e.file > 1 ? " travaux en attente" : " travail en attente") : "", e.accords ? "attend ton accord" : "", e.modele && "modèle " + e.modele, e.libre !== undefined && e.libre + " Go libres"].filter(Boolean).join(", ") : e.delie ? "À lier de nouveau dans ses réglages" : "Éteint ou hors ligne" + (e.vu ? ", vu " + new Date(e.vu * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 async function pcs(frais) {
   const r = await api("/api/pcs" + (frais ? "?frais=1" : "")), ligne = (nom, dit, on, clic, ...plus) => { const l = H("div", { className: "pc" }, H("button", { onclick: clic }, H("span", { textContent: nom }), H("small", { textContent: dit })), ...plus); if (on) l.setAttribute("aria-current", "true"); return l; }; conseil = r.conseil; noms = Object.fromEntries(r.liste.map(e => [e.id, e.nom]));
   const prendre = (id, a) => () => { auto = a; garde("pc", a ? "auto" : id); $("pcs").close(); choisirPc(id); };
   $("lpcs").replaceChildren(...r.liste.length > 1 ? [ligne("GUSTAVE choisit", "Pour chaque nouvelle conversation, le plus capable de ceux qui sont libres. En ce moment : " + noms[conseil], auto, prendre(conseil, true))] : [], ...r.liste.map(e => ligne(e.nom, ditPc(e), !auto && e.id === pcId, e.en_ligne ? prendre(e.id, false) : () => { $("pcdit").textContent = e.nom + " ne répond pas."; },
     e.reveil ? H("button", { textContent: "Réveiller", onclick: async v => { v.target.disabled = true; try { await api("/api/reveil", { pc: e.id }); $("pcdit").textContent = `Réveil envoyé à ${e.nom}. Il lui faut une à deux minutes, s'il est branché par câble et si sa carte mère l'autorise.`; } catch (x) { $("pcdit").textContent = x.message; } } }) : null)));
-  $("pcdit").textContent = r.liste.length > 1 ? "" : "Pour en ajouter un : sur ce PC, Paramètres, GUSTAVE, Accès à distance, « Lier un ordinateur ».";
+  $("pcdit").textContent = r.liste.length > 1 ? "" : "Pour en ajouter un : sur ce PC, Réglages, « Téléphone et accès à distance », « Lier un ordinateur ».";
 }
 $("qui").onclick = async () => { if (invite) return; $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
 for (const b of document.querySelectorAll("dialog .ferme")) b.onclick = () => b.closest("dialog").close();
@@ -501,9 +502,54 @@ async function dessinerGrandes(r) {
 async function suivreGrandes() { const r = await api("/api/grandes").catch(() => null); if (r && r.ia.some(x => x.connexion?.etat === "attend")) gsuivi = setTimeout(suivreGrandes, 1500); else if (r) dessinerGrandes(r); }
 $("ouvrirgrandes").onclick = async () => { $("gerreur").textContent = ""; fermerVolet(); $("grandes").showModal(); $("lgrandes").replaceChildren(H("p", { textContent: "Vérification des comptes" })); try { await dessinerGrandes(); } catch (x) { $("gerreur").textContent = x.message; } };
 for (const [i, quoi, f] of [["gmode", "mode", v => v], ["gplafond", "plafond", Number]]) $(i).onchange = async e => { try { await grande({ faire: "regler", quoi, valeur: f(e.target.value) }); } catch (x) { $("gerreur").textContent = x.message; } };
-if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { $("tcomparer").hidden = false; $("ouvrirgrandes").hidden = $("ouvrirvoisins").hidden = $("ouvrirmelange").hidden = false; dessinerRaccourci(r.raccourci); if (location.hash === "#melange") { history.replaceState(0, "", "/"); $("ouvrirmelange").click(); } }, () => {});
+if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { local = true; $("tcomparer").hidden = false; $("ouvrircomp").hidden = $("ouvrirreglages").hidden = true; $("ouvrirhub").hidden = false; dessinerRaccourci(r.raccourci); const h = depart.match(/^#(melange|reglages(?:\.([a-z0-9]+))?)$/); if (h) h[1] === "melange" ? $("ouvrirmelange").click() : ouvrirHub(h[2]); }, () => {});
 function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
 $("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
+
+/* --- tous les réglages de GUSTAVE, dans sa fenêtre : reglages.py décrit chaque rubrique, la page la dessine --- */
+let hrub = "", htenu = "", hsuite = 0, hguette = 0, hliste = []; const hdire = (t, mal) => { $("hudit").textContent = t || ""; $("hudit").classList.toggle("erreur", !!mal); }, etroit = matchMedia("(max-width:760px)");
+const VERS = { effort: "ouvrireffort", grandes: "ouvrirgrandes", comps: "ouvrircomp", voisins: "ouvrirvoisins", melange: "ouvrirmelange", reglages: "ouvrirreglages" };
+async function ouvrirHub(s) { fermerVolet(); hdire(); hrub = ""; try { await dessinerHub(); } catch (x) { return etat(x.message); } if (!$("hub").open) $("hub").showModal(); const x = hliste.find(y => y.id === s); if (x?.vers) $(VERS[x.vers]).click(); else if (s || !etroit.matches) montrerRub(x ? s : "modele"); else dessinerHub(); }
+async function dessinerHub() {
+  hliste = (await api("/api/regler")).liste; const b = document.activeElement?.dataset?.r, seul = etroit.matches && hrub;
+  $("hunav").replaceChildren(...hliste.map(x => { const e = H("button", { onclick: () => x.vers ? $(VERS[x.vers]).click() : montrerRub(x.id) }, H("span", { textContent: x.nom }), H("small", { textContent: x.dit })); e.dataset.r = x.id; if (hrub.split("/")[0] === x.id) e.setAttribute("aria-current", "page"); return e; }));
+  $("hunav").hidden = !!seul; $("hupage").hidden = etroit.matches && !hrub; if (b) $("hunav").querySelector(`[data-r="${b}"]`)?.focus();
+}
+async function montrerRub(s) { hdire(); try { poserRub(await api("/api/regler?s=" + encodeURIComponent(s))); $("hupage").scrollTop = 0; await dessinerHub(); if (etroit.matches) $("hupage").focus(); } catch (x) { hdire(x.message, true); } }
+/* La rubrique se redessine sous les doigts : le bouton qui avait la main la garde, un champ en cours de saisie n'est jamais effacé. */
+function poserRub(p) {
+  clearTimeout(hsuite); clearTimeout(hguette); const a = document.activeElement, tenu = $("hupage").contains(a) ? a.dataset.f || a.id : htenu, haut = $("hupage").scrollTop, change = p.id !== hrub; hrub = p.id;
+  $("hupage").replaceChildren(H("h3", { textContent: p.titre }), ...p.L.map(dessinerLigne)); $("huretour").hidden = !(p.retour || etroit.matches); $("huretour").dataset.vers = p.retour || ""; if (!change) $("hupage").scrollTop = haut;
+  if (tenu) ([...$("hupage").querySelectorAll("[data-f],[id]")].find(e => (e.dataset.f || e.id) === tenu))?.focus({ preventScroll: true });
+  htenu = ""; if (p.suivre) hsuite = setTimeout(suivreRub, p.suivre * 1000); if (p.guette) hguette = setTimeout(guetterRub, 2000);
+}
+async function suivreRub() { if (!$("hub").open || document.hidden) { hsuite = setTimeout(suivreRub, 4000); return; } const e = document.activeElement; if ($("hupage").contains(e) && /INPUT|SELECT|TEXTAREA/.test(e.tagName) || $("hupage").querySelector("[data-touche]")) { hsuite = setTimeout(suivreRub, 3000); return; } const s = hrub; try { const p = await api("/api/regler?s=" + encodeURIComponent(s)); if (s === hrub && $("hub").open) poserRub(p); } catch { hsuite = setTimeout(suivreRub, 6000); } }
+async function guetterRub() { if (!$("hub").open) return; const s = hrub; try { const r = await api("/api/regler", { s: s.split("/")[0], f: "guetter" }); if (s !== hrub) return; if (r.arrive) { await montrerRub(s.split("/")[0]); return hdire(r.arrive + " est relié."); } } catch { } if (s === hrub) hguette = setTimeout(guetterRub, 2000); }
+async function reglerHub(f, v, champs) {
+  hdire(); htenu = f; try { const r = await api("/api/regler", { s: hrub, f, v, champs }); if (r.copier) await copier(r.copier); if (r.page) poserRub(r.page); hdire(r.dit); dessinerHub().catch(() => {}); pc(); lireEffort(); return true; }
+  catch (x) { hdire(x.message, true); return false; }
+}
+async function copier(t) { try { await navigator.clipboard.writeText(t); } catch { const e = H("textarea", { value: t }); $("hub").append(e); e.select(); document.execCommand("copy"); e.remove(); } }
+function dessinerGeste(a, nom) {
+  const f = a.f || "", poser = e => { e.dataset.f = f || a.vers || a.url || ""; return e; };
+  if (a.g === "bascule") { const e = H("button", { className: "inter", role: "switch", ariaLabel: nom, onclick: async () => { e.disabled = true; if (!await reglerHub(f, !a.v)) e.disabled = false; } }); e.setAttribute("aria-checked", a.v); return poser(e); }
+  if (a.g === "choix") { const e = H("select", { ariaLabel: nom, onchange: () => reglerHub(f, e.value) }, ...a.options.map(([k, n]) => H("option", { value: k, textContent: n }))); e.value = a.v; return poser(e); }
+  if (a.g === "lien") return poser(H("a", { className: "bouton", href: a.url, target: "_blank", rel: "noopener noreferrer", textContent: a.nom, ariaLabel: a.nom + " : " + nom }));
+  if (a.g === "aller") return poser(H("button", { textContent: a.nom, ariaLabel: a.nom + " : " + nom, onclick: async () => { const [q, id] = a.vers.split(":"); if (q === "conversation") { $("hub").close(); return ouvrir(id); } if (q === "metier") { try { const m = (await api("/api/melange")).metiers.find(x => x.id === id); if (m) await ouvrirMetier(m); } catch (x) { hdire(x.message, true); } return; } $(VERS[q]).click(); } }));
+  return poser(H("button", { className: a.fort ? "fort" : "", textContent: a.nom, ariaLabel: nom ? a.nom + " : " + nom : a.nom, onclick: async e => { if (a.sur && !confirm(a.sur)) return; e.target.disabled = true; if (!await reglerHub(f)) e.target.disabled = false; } }));
+}
+function dessinerLigne(x) {
+  if (x.t === "titre") return H("h4", { textContent: x.dit }); if (x.t === "texte") return H("p", { className: x.alerte ? "erreur" : "second", textContent: x.dit });
+  if (x.t === "etat") return H("div", { className: "etatia" }, H("b", { textContent: x.nom }), H("p", { textContent: x.dit }), x.part == null ? null : H("progress", { max: 1, value: x.part, ariaLabel: "Téléchargement" }));
+  if (x.t === "code") return H("div", { className: "codeappareil" }, x.qr ? H("img", { alt: "Code à viser avec le téléphone", src: "/api/regler?qr=" + Date.now() }) : null, H("p", { className: "codegh", textContent: x.code }), H("p", { className: "pas", textContent: x.dit }));
+  if (x.t === "form") return H("form", { className: "fregle", onsubmit: async e => { e.preventDefault(); const F = e.target; F.querySelectorAll("[data-touche]").forEach(c => delete c.dataset.touche); if (!await reglerHub(x.f, null, Object.fromEntries([...F.querySelectorAll("[name]")].map(c => [c.name, c.value])))) F.querySelector("[name]").dataset.touche = 1; } },
+    ...x.champs.flatMap(c => { const id = "h-" + (x.f + "-" + c.id).replace(/\W/g, "-"), e = c.genre === "choix" ? H("select", { id, name: c.id }, ...c.options.map(([k, n]) => H("option", { value: k, textContent: n }))) : H("input", { id, name: c.id, type: c.genre === "secret" ? "password" : "text", placeholder: c.ex, autocomplete: "off", spellcheck: false }); e.value = c.v; e.oninput = () => { e.dataset.touche = 1; }; return [H("label", { htmlFor: id, textContent: c.nom }), e]; }), H("button", { className: x.fort ? "fort" : "", textContent: x.nom }));
+  const g = x.actions.map(a => dessinerGeste(a, x.nom)); return H("div", { className: "choix reglage" }, H("div", {}, H("b", { textContent: x.nom }), x.dit ? H("p", { textContent: x.dit }) : null), g.length ? H("div", { className: "gestes" }, ...g) : null);
+}
+$("ouvrirhub").onclick = () => ouvrirHub(); $("huretour").onclick = () => { const v = $("huretour").dataset.vers; if (v) return montrerRub(v); hrub = ""; $("huretour").hidden = true; hdire(); dessinerHub().then(() => $("hunav").querySelector("button")?.focus(), () => {}); };
+etroit.onchange = () => { if ($("hub").open) hrub || etroit.matches ? montrerRub(hrub || "modele") : montrerRub("modele"); };
+/* Un réglage fait dans une autre page de la fenêtre se voit en revenant ici. */
+for (const d of ["effort", "grandes", "comps", "voisins", "melange", "metier", "reglages"]) $(d).addEventListener("close", () => { if ($("hub").open) { dessinerHub().catch(() => {}); if (hrub === "modele") suivreRub(); } });
 
 /* Arrivée par le QR code : le code est après le #, il ne part donc dans aucun journal. */
 const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();

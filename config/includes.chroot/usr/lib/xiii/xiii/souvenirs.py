@@ -1,7 +1,7 @@
 # OS XIII — la mémoire de GUSTAVE : ce que la personne a dit d'elle, de son équipe, de son matériel et de ses projets, gardé d'une conversation à l'autre.
 # Un seul fichier texte, lisible et modifiable : ~/.local/share/xiii/gustave/memoire.md (« ## rubrique », puis « - clé : valeur » dans les mots de la personne).
 # Rien n'est deviné : on ne garde que ce qui est dit clairement. Codes et mots de passe n'y entrent jamais (ils vont dans les Mémos).
-# Paramètres › GUSTAVE montre tout, retire une ligne ou tout, et coupe la mémoire. Avec un modèle en ligne, elle part avec la question.
+# GUSTAVE › Réglages › Mémoire montre tout, retire une ligne ou tout, et coupe la mémoire. Avec un modèle en ligne, elle part avec la question.
 # Application développée par Matthieu Lamotte.
 import os, re
 from . import gustave as G
@@ -37,7 +37,7 @@ def lire():
 def ecrire(R):
     f = fichier(); os.makedirs(os.path.dirname(f), exist_ok=True); t = "%s.tmp%d" % (f, os.getpid())
     with open(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as o:
-        o.write("# Ce que GUSTAVE retient\nTu peux corriger ou effacer une ligne ici, ou dans Paramètres › GUSTAVE.\n")
+        o.write("# Ce que GUSTAVE retient\nTu peux corriger ou effacer une ligne ici, ou dans GUSTAVE › Réglages › Mémoire.\n")
         for r in RUBRIQUES:
             L = [x for x in R if x[0] == r]
             if L: o.write("\n## %s\n" % r + "".join("- %s\n" % ("%s : %s" % (c, v) if c else "« %s »" % v) for _r, c, v in L))

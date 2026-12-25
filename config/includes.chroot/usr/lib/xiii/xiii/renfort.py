@@ -11,7 +11,7 @@ from .francais import plat
 
 IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex")}
 PAGES = {"perplexity": ("Perplexity", "https://www.perplexity.ai/search?q="), "chatgpt": ("ChatGPT", "https://chatgpt.com/?q=")}        # sans rien relier : la question s'ouvre sur le site, avec le compte du navigateur
-OU = "Grandes IA, dans la colonne de gauche de la fenêtre de GUSTAVE" if sys.platform == "win32" else "Paramètres › GUSTAVE › Grandes IA"
+OU = "GUSTAVE › Réglages › Claude, Gemini et ChatGPT"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
 PLAFOND = 40                                                         # questions par jour, réglable
 VOIENT = ("claude", "chatgpt")                                       # à qui l'on peut montrer une image
