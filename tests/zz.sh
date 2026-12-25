@@ -1280,6 +1280,7 @@ timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/backup.py" >> $R 2>/out/backup
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/clarte.py" >> $R 2>/out/clarte.log || { echo "PLANTAGE  tests/clarte.py"; tail -8 /out/clarte.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/glace.py" >> $R 2>/out/glace.log || { echo "PLANTAGE  tests/glace.py"; tail -8 /out/glace.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/bords.py" >> $R 2>/out/bords.log || { echo "PLANTAGE  tests/bords.py"; tail -8 /out/bords.log; } >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/partage.py" >> $R 2>/out/partage.log || { echo "PLANTAGE  tests/partage.py"; tail -8 /out/partage.log; } >> $R
 echo "== Améliorations de l'existant" >> $R
 timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
 place_facturo() {          # position de la fenêtre FACTURO, lue auprès de labwc-XIII

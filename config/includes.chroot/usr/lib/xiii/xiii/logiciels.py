@@ -138,6 +138,8 @@ def installer(src, progres):
         S.progres("xiii-logiciels.desktop", None)
 
 def _installer(src, progres):
+    from . import parental
+    if parental.soumis(): raise RuntimeError(parental.demander(src, src.partition(":")[2].split("|")[0]))
     t, _, v = src.partition(":")
     if t == "apt":
         progres("Installation (mot de passe administrateur)…")

@@ -395,6 +395,8 @@ class Console(Gtk.Application):
                             etat("Lichii installé", True); return
                     etat("Pas de version Linux publiée pour l'instant", True, False); return
                 t, _, app = src.partition(":")
+                from . import parental
+                if parental.soumis(): etat(parental.demander("%s:%s" % (t, PAQUETS.get(app, app)) if t == "apt" else src, e[1]), True, False); return
                 if t == "flatpak":
                     etat("Installation depuis Flathub…")
                     subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"], capture_output=True)

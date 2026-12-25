@@ -34,3 +34,6 @@ gir1.2-manette-0.2
 psmisc
 wf-recorder
 libinput-tools
+# Contrôle parental : applis bloquées par personne (setfacl), installations soumises à accord
+acl
+malcontent

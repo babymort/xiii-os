@@ -5,7 +5,7 @@ import sys, os, shutil, subprocess
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf
-from . import systeme as S
+from . import config, dlna, systeme as S
 from .appli import preparer, page
 from .diffusion import Diffusion, PORT
 from .ui import *
@@ -17,7 +17,7 @@ CSS = ".qr-diff { background: #fff; border-radius: 12px; padding: 8px; } .url-di
 class Diffuser(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.diffuser")
-        self.diff = None
+        self.diff = None; self.tele = None
 
     def do_activate(self):
         if getattr(self, "win", None): self.win.present(); return
@@ -34,6 +34,8 @@ class Diffuser(Gtk.Application):
         self.d_src = Gtk.DropDown.new_from_strings((["Écran " + n for n in self.ecrans] if len(self.ecrans) > 1 else ["Tout l'écran"]) + ["Une zone de l'écran…"]); r.append(self.d_src)
         self.d_q = Gtk.DropDown.new_from_strings([q[0] for q in QUALITES]); r.append(self.d_q)
         self.b = bouton("Diffuser", "cast", "pilule", rappel=self.basculer); r.append(self.b)
+        self.c_son = Gtk.CheckButton(label="Envoyer aussi le son du PC", active=config.charger().get("diffusion_son", True)); c.append(self.c_son)
+        self.c_son.connect("toggled", lambda w: config.modifier(_histo=False, diffusion_son=w.get_active()))
         self.etat = boite(False, 18); self.etat.set_visible(False); c.append(self.etat)
         self.qr = Gtk.Picture(); self.qr.set_size_request(180, 180); self.qr.set_can_shrink(True); q = boite(False, 0, "qr-diff"); q.append(self.qr); self.etat.append(q)
         col = boite(True, 6, valign=Gtk.Align.CENTER); self.etat.append(col)
@@ -42,6 +44,11 @@ class Diffuser(Gtk.Application):
         rb = boite(False, 8); col.append(rb)
         rb.append(bouton("Copier l'adresse", "copy", "fantome", rappel=lambda: Gdk.Display.get_default().get_clipboard().set_text(self.l_url.get_text())))
         rb.append(bouton("Voir ici", "external-link", "fantome", rappel=lambda: S.detacher(["xdg-open", self.l_url.get_text()])))
+        # ---- téléviseurs DLNA
+        t = boite(True, 10, "carte"); v.append(t); t.append(label("Vers un téléviseur du réseau (DLNA)", "gras"))
+        t.append(label("La plupart des TV connectées savent lire ce flux sans rien ouvrir. L'image arrive avec quelques secondes de retard : bien pour un film ou une présentation, pas pour jouer.", "petit", "attenue", wrap=True))
+        self.b_tv = bouton("Chercher les téléviseurs", "tv", "fantome", rappel=self.chercher_tv); self.b_tv.set_halign(Gtk.Align.START); t.append(self.b_tv)
+        self.z_tv = boite(True, 6); t.append(self.z_tv)
         # ---- TV
         c2 = boite(True, 10, "carte"); v.append(c2)
         c2.append(label("Vers une TV Chromecast ou Miracast", "gras"))
@@ -55,6 +62,24 @@ class Diffuser(Gtk.Application):
         v.append(label("La diffusion reste sur le réseau local (port %d, ouvert aux appareils du réseau seulement par le pare-feu, réglable dans Paramètres › Pare-feu) : rien ne sort sur Internet. Elle s'arrête quand vous fermez cette fenêtre." % PORT, "petit", "attenue", wrap=True))
         self.win.present()
 
+    def chercher_tv(self):
+        self.b_tv.set_sensitive(False); vider(self.z_tv); self.z_tv.append(label("Recherche…", "petit", "attenue"))
+        def fini(L):
+            self.b_tv.set_sensitive(True); vider(self.z_tv)
+            if isinstance(L, Exception) or not L: self.z_tv.append(label("Aucun téléviseur n'a répondu. Vérifiez qu'il est allumé, sur le même réseau, et que le partage multimédia (DLNA) est permis dans ses réglages.", "petit", "attenue", wrap=True)); return
+            for x in L:
+                r = boite(False, 10); r.append(ico("tv", 18, "d")); r.append(label(x.nom, hexpand=True, ellipsize=True)); r.append(label(x.ip, "petit", "attenue"))
+                b = bouton("Envoyer l'écran", None, "fantome", rappel=lambda x=x: self.vers_tv(x)); r.append(b); self.z_tv.append(r)
+        S.en_fond(dlna.chercher, fini)
+
+    def vers_tv(self, x):
+        if not self.diff: self.basculer()
+        if not self.diff: return
+        url = self.l_url.get_text() + "tv.ts"
+        if self.tele: S.en_fond(dlna.arreter, None, self.tele)
+        self.tele = x
+        S.en_fond(lambda: dlna.jouer(x, url, "Écran de " + os.uname().nodename), lambda r: self.l_info.set_text("%s refuse la lecture : %s" % (x.nom, r)) if isinstance(r, Exception) else None)
+
     def basculer(self):
         if self.diff: self.arreter(); return
         i = self.d_src.get_selected(); geo = None; sortie = None
@@ -65,7 +90,7 @@ class Diffuser(Gtk.Application):
         elif len(self.ecrans) > 1:
             sortie = self.ecrans[i]
         nom, larg, ips = QUALITES[self.d_q.get_selected()]
-        self.diff = Diffusion(PORT, sortie, larg, ips, geo, os.uname().nodename)
+        self.diff = Diffusion(PORT, sortie, larg, ips, geo, os.uname().nodename, self.c_son.get_active())
         try:
             url = self.diff.demarrer()
         except OSError as e:
@@ -81,12 +106,13 @@ class Diffuser(Gtk.Application):
 
     def tic(self):
         if not self.diff: return False
-        n = self.diff.spectateurs
+        n = self.diff.spectateurs + self.diff.televiseurs
         self.l_info.set_text(("%d spectateur%s" % (n, "s" if n > 1 else "") if n else "En attente d'un spectateur…") + " · %d images envoyées · capture : %s" % (self.diff.n, self.diff.moteur or "…"))
         return True
 
     def arreter(self):
         if not self.diff: return
+        if self.tele: S.en_fond(dlna.arreter, None, self.tele); self.tele = None
         self.diff.arreter(); self.diff = None
         self.etat.set_visible(False); self.b.set_label("Diffuser")
 

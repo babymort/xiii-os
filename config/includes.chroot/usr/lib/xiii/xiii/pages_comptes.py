@@ -279,9 +279,19 @@ class PagesComptes:
             lambda r: (self.toast("Déconnectez-vous puis choisissez « Invité »" if on else "Session invité supprimée") if getattr(r, "returncode", 1) == 0 else self.toast("Non modifié. " + (getattr(r, "stderr", "") or "").strip()[-120:]), self.aller("famille", False))))))
         L = [u for u in L if u.pw_name != "invite"]
         if not L: c.append(info("Aucun compte standard pour l'instant.")); return
-        conf = PA.charger()
+        conf = PA.charger(); D = PA.demandes()
+        if S.DEMO: conf = {"lea": dict(PA.DEFAUT, bloquees=["steam.desktop"])}; D = [{"fichier": "x", "nom": "Minetest", "compte": "lea", "source": "flatpak:net.minetest.Minetest", "t": time.time()}]
+        if D: c.append(groupe_titre("Demandes en attente"))
+        for d in D:
+            r_ = boite(False, 8)
+            def repondre(oui, d=d):
+                self.toast("Installation de « %s »…" % d["nom"] if oui else "Refus envoyé")
+                S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/bin/xiii-parental", "--accorder" if oui else "--refuser", d["fichier"], d["source"]], capture_output=True).returncode,
+                          lambda k: (self.toast(("« %s » est installé" % d["nom"] if oui else "Demande refusée") if k == 0 else "Rien n'a changé : installation impossible ou annulée"), self.aller("famille", False)))
+            r_.append(bouton("Refuser", None, "fantome", rappel=lambda f=repondre: f(False))); r_.append(bouton("Installer", None, "pilule", rappel=lambda f=repondre: f(True)))
+            c.append(reglage("download", "%s demande « %s »" % (d["compte"], d["nom"]), "%s : %s · installé pour tout l'ordinateur" % ("Flathub" if d["source"].startswith("flatpak") else "Logiciel Debian", d["source"].partition(":")[2]), droite=r_))
         for u in L:
-            nom = u.pw_gecos.split(",")[0] or u.pw_name; r = json.loads(json.dumps(PA.DEFAUT)); r.update(conf.get(u.pw_name, {})); actif = u.pw_name in conf and r.get("on", True)
+            nom = u.pw_gecos.split(",")[0] or u.pw_name; r = json.loads(json.dumps(PA.DEFAUT)); r["accord"] = u.pw_name not in conf; r.update(conf.get(u.pw_name, {})); actif = u.pw_name in conf and r.get("on", True)
             c.append(groupe_titre(nom))
             auj = PA.usage().get(u.pw_name, 0)
             zone = boite(True, 6)
@@ -303,11 +313,33 @@ class PagesComptes:
             c.append(reglage("hourglass", "Temps d'écran par jour", "Cinq minutes de préavis, puis la session se ferme", droite=dd))
             ck = Gtk.Switch(active=r.get("web", True), valign=Gtk.Align.CENTER); ck.connect("notify::active", lambda s_, _p, r=r: r.__setitem__("web", s_.get_active()))
             c.append(reglage("globe", "Filtrage web", "Sites pour adultes bloqués et recherche sûre (Google, Bing, YouTube)", droite=ck))
+            ca = Gtk.Switch(active=r.get("accord", True), valign=Gtk.Align.CENTER); ca.connect("notify::active", lambda s_, _p, r=r: r.__setitem__("accord", s_.get_active()))
+            c.append(reglage("hand", "Demander avant d'installer", "Un logiciel choisi dans le Centre de logiciels attend votre accord. Un programme téléchargé à la main sur Internet n'est pas couvert.", droite=ca))
+            nb = len(r.get("bloquees") or []); lb = label("%d appli%s bloquée%s" % (nb, "s" if nb > 1 else "", "s" if nb > 1 else "") if nb else "Aucune", "attenue", "petit"); hb = boite(False, 10); hb.append(lb)
+            hb.append(bouton("Choisir", None, "fantome", rappel=lambda r=r, lb=lb, nom=nom: self.choisir_bloquees(r, lb, nom)))
+            c.append(reglage("ban", "Applications bloquées", "Elles disparaissent du menu et ne s'ouvrent plus. Pour éviter les achats, bloquez la boutique ou le lanceur (Steam, Heroic).", droite=hb))
             sem = []
             for k_ in range(6, -1, -1):
                 j = datetime.date.today() - datetime.timedelta(days=k_); sem.append("%s %s" % (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"][j.weekday()], PA.duree(PA.usage(j).get(u.pw_name, 0))))
             c.append(info("Activité des 7 derniers jours : " + " · ".join(sem)))
             c.append(reglage("check", "Enregistrer ces réglages pour %s" % nom, "Un mot de passe administrateur est demandé", droite=bouton("Enregistrer", None, "pilule", rappel=enregistrer)))
+
+    def choisir_bloquees(self, r, lb, nom):
+        """Liste des applis avec une recherche ; celles qu'on ne peut pas bloquer sans en casser d'autres ne sont pas proposées."""
+        from . import apps, parental as PA
+        d = Gtk.Window(transient_for=self.win, modal=True, title="Applications bloquées", default_width=460, default_height=600); d.add_css_class("parametres")
+        v = boite(True, 10, margin_top=20, margin_bottom=20, margin_start=24, margin_end=24); d.set_child(v)
+        v.append(label("Applications bloquées pour " + nom, "gras", wrap=True)); e = Gtk.SearchEntry(placeholder_text="Rechercher une application"); v.append(e)
+        sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); z = boite(True, 2); sc.set_child(z); v.append(sc); choix = set(r.get("bloquees") or []); L = []
+        for a in apps.toutes():
+            i = a.get_id()
+            if not PA.cible(i) and not S.DEMO: continue
+            k = Gtk.CheckButton(active=i in choix); x = boite(False, 10); x.append(gicon_image(a.get_icon(), 22)); x.append(label(a.get_display_name(), ellipsize=True)); k.set_child(x)
+            k.connect("toggled", lambda w, i=i: (choix.add if w.get_active() else choix.discard)(i)); z.append(k); L.append((sans_accents(a.get_display_name().lower()), k))
+        e.connect("search-changed", lambda w: [k.set_visible(sans_accents(w.get_text().lower().strip()) in n) for n, k in L])
+        def garder():
+            r["bloquees"] = sorted(choix); n = len(choix); lb.set_text("%d appli%s, à enregistrer" % (n, "s" if n > 1 else "") if n else "Aucune, à enregistrer"); d.close()
+        b = boite(False, 8, halign=Gtk.Align.END); b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Garder ce choix", None, "pilule", rappel=garder)); v.append(b); d.present()
 
     def nouveau_compte(self):
         d = Gtk.Window(transient_for=self.win, modal=True, title="Nouveau compte", default_width=440); d.add_css_class("parametres")

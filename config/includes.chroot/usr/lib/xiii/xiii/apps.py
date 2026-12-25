@@ -50,10 +50,11 @@ def toutes():
     return list(_CACHE_TOUTES)
 
 def _toutes():
-    L = []
+    from . import parental
+    L = []; bloquees = parental.bloquees()          # compte enfant : les applis fermées par un parent ne sont pas proposées
     for a in Gio.AppInfo.get_all():
         try:
-            if not a.should_show() or a.get_id() in CACHES: continue
+            if not a.should_show() or a.get_id() in CACHES or a.get_id() in bloquees: continue
         except Exception:
             continue
         L.append(a)

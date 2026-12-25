@@ -58,6 +58,8 @@ def lanceur(nom, exe, icone="application-x-executable", depot=""):
 
 def installer(depot, progres):
     """Installe la dernière version publiée de « auteur/projet ». Renvoie un dict de suivi."""
+    from . import parental
+    if parental.soumis(): raise RuntimeError(parental.demander("github:" + depot, depot.split("/")[-1]))
     def p2(f, t):
         S.progres("xiii-store-github.desktop", f if f < 1 else None); progres(f, t)
     try:

@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 25/12/2026 à 21 h 40, Claude (conversation OS)
+
+Fait : RO2 (applis bloquées, installation soumise à l'accord d'un parent) et RO3 (diffusion avec le son, téléviseurs DLNA).
+Vérifié : `tests/partage.py` (son réel capté et relu, faux téléviseur, blocage réel sur un autre compte), les deux pages regardées.
+Pas essayé : un vrai téléviseur, l'écran capté par wf-recorder avec le son, `malcontent` sur Debian 13, ZZ.
+Ensuite : RO1 (fenêtres homogènes) et RO4 (gros fichiers, erreurs passées sous silence), puis l'audit.
+
 ## 25/12/2026 à 21 h 15, Claude (conversation OS)
 
 Fait : ce qui manquait aux tableaux de bord des modes (scripte, caméras, cartes mémoire, rendus, dernières parties, budget, météo du tournage, équipe), tâches d'Organiser dans Calendrier, section « À terminer sur l'OS » de la feuille de route. Dossier `MagicMock/` retiré du dépôt : un essai l'avait créé, il est maintenant ignoré.

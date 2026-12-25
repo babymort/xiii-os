@@ -1,6 +1,7 @@
 # OS XIII — Diffuser l'écran : l'écran (ou une zone) est diffusé sur le réseau local et s'ouvre dans n'importe quel
 # navigateur (TV connectée, téléphone, tablette, autre PC) par une adresse ou un QR code ; vers une TV Chromecast ou Miracast,
 # l'appli « Écrans réseau » (gnome-network-displays) prend le relais.
+# Le son du PC part à part, en PCM lu par la page (bouton « Activer le son ») ; pour un téléviseur DLNA (dlna.py), image et son dans un même flux « tv.ts ».
 # Moteur : wf-recorder (capture Wayland) en MJPEG, sinon grim image par image ; serveur HTTP en flux « multipart » (aucune
 # appli à installer côté spectateur, quelques dixièmes de seconde de retard).
 # Application développée par Matthieu Lamotte.
@@ -17,8 +18,21 @@ button{background:#f0b378;color:#1a1a1a;border:0;border-radius: 999px;padding:8p
 #t{position:fixed;top:14px;left:16px;font-weight:700;letter-spacing:1px;color:#f0b378;opacity:.8}
 </style></head><body><div id="t">XIII · {NOM}</div>
 <img id="e" src="/{CODE}/flux.mjpg" alt="Écran diffusé">
-<div id="b"><button onclick="document.documentElement.requestFullscreen()">Plein écran</button></div>
-<script>var e=document.getElementById('e');e.onerror=function(){setTimeout(function(){e.src='/{CODE}/flux.mjpg?'+Date.now()},1500)};</script>
+<div id="b"><button id="s" style="display:{SON}">Activer le son</button><button onclick="document.documentElement.requestFullscreen()">Plein écran</button></div>
+<script>var e=document.getElementById('e');e.onerror=function(){setTimeout(function(){e.src='/{CODE}/flux.mjpg?'+Date.now()},1500)};
+var s=document.getElementById('s'),ctx=null,lect=null;
+function taire(){if(lect)lect.cancel();if(ctx)ctx.close();ctx=lect=null;s.textContent='Activer le son'}
+s.onclick=function(){
+  if(ctx){taire();return}
+  ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});ctx.resume();s.textContent='Couper le son';var c=ctx,quand=0,reste=new Uint8Array(0);
+  fetch('/{CODE}/son.pcm').then(function(r){if(!r.ok)throw 0;lect=r.body.getReader();return (function lire(){return lect.read().then(function(x){
+    if(x.done||c!==ctx)return;
+    var t=new Uint8Array(reste.length+x.value.length);t.set(reste);t.set(x.value,reste.length);var n=t.length>>2;reste=t.slice(n*4);
+    if(n){var v=new DataView(t.buffer),b=c.createBuffer(2,n,48000);for(var k=0;k<2;k++){var d=b.getChannelData(k);for(var i=0;i<n;i++)d[i]=v.getInt16(i*4+k*2,true)/32768}
+      if(quand<c.currentTime+.02)quand=c.currentTime+.12;           // en retard : on reprend avec un peu d'avance
+      if(quand<c.currentTime+.6){var q=c.createBufferSource();q.buffer=b;q.connect(c.destination);q.start(quand);quand+=n/48000}}   // trop d'avance : on saute, le son reste avec l'image
+    return lire()})})()}).then(function(){if(c===ctx)taire()}).catch(function(){if(c===ctx){taire();s.textContent='Son indisponible'}})};
+</script>
 </body></html>"""
 
 
@@ -34,6 +48,13 @@ def nouveau_code():
     return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(6))
 
 
+def source_son():
+    """Le son qui sort du PC (« moniteur » de la sortie par défaut), ou None."""
+    try: n = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired): return None
+    return n + ".monitor" if n and not n.startswith("@") else None
+
+
 def ip_locale():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -46,9 +67,10 @@ def ip_locale():
 
 class Diffusion:
     """Capture + serveur. .image = dernière image JPEG, .spectateurs = nombre de navigateurs connectés."""
-    def __init__(self, port=PORT, sortie=None, largeur=1280, ips=15, geometrie=None, nom="Écran"):
+    def __init__(self, port=PORT, sortie=None, largeur=1280, ips=15, geometrie=None, nom="Écran", son=False):
         self.port, self.sortie, self.largeur, self.ips, self.geometrie, self.nom = port, sortie, largeur, ips, geometrie, nom
         self.code = nouveau_code()          # sans lui, personne d'autre sur le réseau ne voit l'écran
+        self.son = son; self.lecteurs = set(); self.televiseurs = 0
         self.image = None; self.n = 0; self.spectateurs = 0; self.actif = False; self.moteur = ""
         self.cond = threading.Condition(); self.proc = None; self.httpd = None
 
@@ -69,9 +91,38 @@ class Diffusion:
                     img = d.image or b""
                     self.send_response(200 if img else 503); self.send_header("Content-Type", "image/png" if img.startswith(b"\x89PNG") else "image/jpeg"); self.send_header("Content-Length", str(len(img)))
                     self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(img); return
-                b = PAGE.replace("{NOM}", html.escape(d.nom)).replace("{CODE}", d.code).encode()
+                if p[2:] == ["son.pcm"] and d.son: return self.verser("audio/L16; rate=48000; channels=2", ["parec", "-d", source_son() or "@DEFAULT_MONITOR@", "--format=s16le", "--rate=48000", "--channels=2", "--latency-msec=40"])
+                if p[2:] == ["tv.ts"]:
+                    with d.cond: d.televiseurs += 1
+                    try: return self.verser("video/mpeg", d.commande_tv(), (("transferMode.dlna.org", "Streaming"), ("contentFeatures.dlna.org", "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=8D100000000000000000000000000000")))
+                    finally:
+                        with d.cond: d.televiseurs -= 1
+                b = PAGE.replace("{SON}", "inline" if d.son else "none").replace("{NOM}", html.escape(d.nom)).replace("{CODE}", d.code).encode()
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b)))
                 self.end_headers(); self.wfile.write(b)
+
+            def do_HEAD(self):                          # un téléviseur demande d'abord ce qu'il va recevoir
+                ok = self.path.split("/")[1:] == [d.code, "tv.ts"]; self.send_response(200 if ok else 404)
+                if ok: self.send_header("Content-Type", "video/mpeg"); self.send_header("transferMode.dlna.org", "Streaming")
+                self.end_headers()
+
+            def verser(self, mime, cmd, entetes=()):
+                """Envoie la sortie d'un programme jusqu'au départ du lecteur."""
+                if len(d.lecteurs) >= 8: self.send_error(503); return
+                try: pr = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                except OSError: self.send_error(503); return
+                d.lecteurs.add(pr)
+                try:
+                    self.send_response(200); self.send_header("Content-Type", mime); self.send_header("Cache-Control", "no-store"); self.send_header("Connection", "close")
+                    for k, v in entetes: self.send_header(k, v)
+                    self.end_headers(); self.connection.settimeout(15); fd = pr.stdout.fileno()
+                    while d.actif and (x := os.read(fd, 65536)): self.wfile.write(x)
+                except OSError: pass
+                finally:
+                    d.lecteurs.discard(pr); pr.terminate()
+                    try: pr.wait(3)
+                    except subprocess.TimeoutExpired: pr.kill(); pr.wait()
+                    pr.stdout.close()
 
             def flux(self):
                 self.send_response(200)
@@ -103,8 +154,17 @@ class Diffusion:
         threading.Thread(target=self.capturer, daemon=True).start()
         return "http://%s:%d/%s/" % (ip_locale(), self.port, self.code)
 
+    def commande_tv(self):
+        """H.264 et AAC en MPEG-TS : ce que lisent les téléviseurs DLNA."""
+        c = ["wf-recorder", "-y", "-D", "-c", "libx264", "-x", "yuv420p", "-r", "25", "-p", "preset=ultrafast", "-p", "tune=zerolatency", "-p", "g=25", "-p", "crf=23", "-F", "scale=%d:-2" % self.largeur, "-m", "mpegts", "-f", "/dev/stdout"]
+        if self.son and source_son(): c += ["--audio=" + source_son(), "-C", "aac"]
+        if self.sortie: c += ["-o", self.sortie]
+        if self.geometrie: c += ["-g", self.geometrie]
+        return c
+
     def arreter(self):
         self.actif = False
+        for pr in list(self.lecteurs): pr.terminate()
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try: self.proc.wait(3)
@@ -187,11 +247,11 @@ class Diffusion:
 
 
 def main():
-    """xiii-diffuser [--serveur [--duree N] [--sortie NOM]] : sans option, l'appli ; --serveur : diffusion seule (vérifications)."""
+    """xiii-diffuser [--serveur [--duree N] [--sortie NOM] [--son]] : sans option, l'appli ; --serveur : diffusion seule (vérifications)."""
     if "--serveur" in sys.argv:
         duree = float(sys.argv[sys.argv.index("--duree") + 1]) if "--duree" in sys.argv else 0
         sortie = sys.argv[sys.argv.index("--sortie") + 1] if "--sortie" in sys.argv else None
-        d = Diffusion(sortie=sortie); print(d.demarrer(), flush=True)
+        d = Diffusion(sortie=sortie, son="--son" in sys.argv); print(d.demarrer(), flush=True)
         t0 = time.time()
         try:
             while not duree or time.time() - t0 < duree:

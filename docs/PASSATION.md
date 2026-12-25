@@ -352,6 +352,17 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Une carte d'une colonne doit tenir dans 266 px, sinon le tableau dépasse d'un écran de 1440.
 - Essai : `tests/bords.py`.
 
+## Diffusion avec le son, contrôle parental complet (25/12)
+
+- Diffusion : l'image reste en MJPEG ; le son part à part (`son.pcm`, par `parec`), lu par la page après un clic, avec 0,1 à 0,6 s d'avance au plus. `tv.ts` = H.264 et AAC pour un téléviseur, un `wf-recorder` par lecteur, 8 au plus.
+- `dlna.py` : recherche depuis le port 8791/udp, ajouté à l'exception « diffusion » du pare-feu. `xiii-parefeu init` rouvre une exception qui a gagné un port.
+- Applis bloquées : `parental.cible(id)` donne le fichier à fermer, `bloquer()` pose une ACL par personne et la repose toutes les dix minutes. `COMMUNS` protège les programmes dont d'autres dépendent.
+- Demandes : dossier `/var/lib/xiii/parental/demandes` (1777). Le compte est celui du propriétaire du fichier. `--accorder` reçoit aussi la source lue à l'écran : si elle a changé, rien n'est installé.
+- `parental.soumis()` est à vérifier dans tout nouvel installateur. Flatpak en ligne de commande est interdit par `malcontent`, ajouté aux paquets avec `acl`.
+- Un compte enfant réglé avant garde son fonctionnement (`accord` à faux).
+- Limites : un programme téléchargé à la main n'est pas couvert ; un achat dans une boutique ne s'intercepte pas, on bloque la boutique.
+- Essai : `tests/partage.py`, à lancer en administrateur pour le blocage réel.
+
 ## Suites des outils (25/12)
 
 - Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.
