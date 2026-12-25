@@ -1,0 +1,7 @@
+#!/bin/sh
+# xiii-maj: relancer (mise à jour d'OS XIII : ce script est relancé quand il change)
+# Animations de démarrage ASCII en couleurs (éclosion, cerisier, lever de soleil, planète, papillon, feu d'artifice)
+# pour Paramètres › Animation de démarrage. L'animation choisie n'est pas modifiée.
+set -e
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core >/dev/null
+python3 /usr/lib/xiii/xiii/ascii_vivant.py /usr/share/plymouth/themes

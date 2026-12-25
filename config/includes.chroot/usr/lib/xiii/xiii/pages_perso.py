@@ -804,35 +804,22 @@ class PagesPerso:
         rb.append(bouton("Importer une vidéo ou un GIF…", "upload", "fantome", rappel=lambda: S.detacher("xiii-demarrage"))); col.append(rb); h.append(col)
         c.append(h)
         from .lancement_boot import VARIANTES as LANCEMENTS
-        c.append(groupe_titre("Lancement XIII"))
-        g0 = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True)
-        for nom, titre, desc in LANCEMENTS:
-            th = "xiii-lancement-" + nom; d = "/usr/share/plymouth/themes/" + th
-            imgs = sorted(glob.glob(d + "/f-*.png"))
-            if not imgs: continue
-            carte = boite(True, 6, "carte")
-            pic = Gtk.Picture.new_for_filename(imgs[len(imgs) * 3 // 4]); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(220, 124); pic.add_css_class("miniature"); carte.append(pic)
-            carte.append(label(titre + ("  ✓" if cur == th else ""), "gras")); carte.append(label(desc, "petit", "attenue", wrap=True))
-            rb = boite(False, 6)
-            rb.append(bouton("Aperçu", "play", "fantome", rappel=lambda th=th, t=titre: A.fenetre_apercu(self.win, t, theme=th)))
-            rb.append(bouton("Actuelle" if cur == th else "Utiliser", None, "pilule" if cur == th else "fantome", rappel=lambda th=th: self.appliquer_animation(th)))
-            carte.append(rb); g0.append(carte)
-        c.append(g0)
         from .ascii_boot import VARIANTES
-        c.append(groupe_titre("Logo XIII en ASCII"))
-        g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True)
-        for nom, titre, desc in VARIANTES:
-            th = "xiii-ascii-" + nom; d = "/usr/share/plymouth/themes/" + th
-            imgs = sorted(glob.glob(d + "/f-*.png"))
-            carte = boite(True, 6, "carte")
-            if imgs:
-                pic = Gtk.Picture.new_for_filename(imgs[len(imgs) * 2 // 3]); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(220, 124); pic.add_css_class("miniature"); carte.append(pic)
-            carte.append(label(titre + ("  ✓" if cur == th else ""), "gras")); carte.append(label(desc, "petit", "attenue", wrap=True))
-            rb = boite(False, 6)
-            rb.append(bouton("Aperçu", "play", "fantome", rappel=lambda th=th, t=titre: A.fenetre_apercu(self.win, t, theme=th)))
-            rb.append(bouton("Actuelle" if cur == th else "Utiliser", None, "pilule" if cur == th else "fantome", rappel=lambda th=th: self.appliquer_animation(th)))
-            carte.append(rb); g.append(carte)
-        c.append(g)
+        from .ascii_vivant import SCENES
+        for groupe, prefixe, L, repere in (("ASCII en couleurs", "xiii-vivant-", [x[:3] for x in SCENES], .8), ("Lancement XIII", "xiii-lancement-", LANCEMENTS, .75), ("Logo XIII en ASCII", "xiii-ascii-", VARIANTES, .66)):
+            c.append(groupe_titre(groupe))
+            g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, homogeneous=True)
+            for nom, titre, desc in L:
+                th = prefixe + nom; imgs = sorted(glob.glob("/usr/share/plymouth/themes/%s/f-*.png" % th))
+                if not imgs: continue
+                carte = boite(True, 6, "carte")
+                pic = Gtk.Picture.new_for_filename(imgs[int(len(imgs) * repere)]); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(220, 124); pic.add_css_class("miniature"); carte.append(pic)
+                carte.append(label(titre + ("  ✓" if cur == th else ""), "gras")); carte.append(label(desc, "petit", "attenue", wrap=True))
+                rb = boite(False, 6)
+                rb.append(bouton("Aperçu", "play", "fantome", rappel=lambda th=th, t=titre: A.fenetre_apercu(self.win, t, theme=th)))
+                rb.append(bouton("Actuelle" if cur == th else "Utiliser", None, "pilule" if cur == th else "fantome", rappel=lambda th=th: self.appliquer_animation(th)))
+                carte.append(rb); g.append(carte)
+            c.append(g)
         # ---- store d'animations (façon Bazzite)
         cat = A.catalogue()
         c.append(groupe_titre("Store d'animations (%d)" % len(cat)))

@@ -38,6 +38,13 @@ def images_theme(theme):
     anim = [p for p in L if re.search(r"(progress|f|throbber|animation|frame)[-_]?\d+\.png$", os.path.basename(p))]
     return anim or L
 
+def rythme(theme):
+    """(images par seconde, reprise de la boucle) : les scènes ASCII en couleurs vont moins vite et ne rejouent pas leur entrée."""
+    if theme.startswith("xiii-vivant-"):
+        from .ascii_vivant import SCENES
+        return 17, next((x[4] for x in SCENES if x[0] == theme[12:]), 0)
+    return 25, 0
+
 class Lecteur(Gtk.Picture):
     """Joue un GIF ou une suite d'images (25 i/s) ; s'arrête quand il n'est plus affiché."""
     def __init__(self, largeur=320, hauteur=180):
@@ -60,12 +67,13 @@ class Lecteur(Gtk.Picture):
             d = it.get_delay_time(); self._src = GLib.timeout_add(max(20, d if d > 0 else 40), pas); return False
         self.set_pixbuf(it.get_pixbuf()); self._src = GLib.timeout_add(40, pas)
 
-    def suite(self, images, fps=25):
+    def suite(self, images, fps=25, boucle=0):
+        """« boucle » : image où l'animation reprend, une fois l'entrée jouée."""
         self.stop(); self._images = images; self._i = 0
         if not images: return
         def pas():
             if not self._images: return False
-            self.set_filename(self._images[self._i % len(self._images)]); self._i += 1; return True
+            self.set_filename(self._images[self._i]); self._i = self._i + 1 if self._i + 1 < len(self._images) else boucle; return True
         pas(); self._src = GLib.timeout_add(int(1000 / fps), pas)
 
 def fenetre_apercu(parent, titre, gif=None, theme=None):
@@ -80,7 +88,7 @@ def fenetre_apercu(parent, titre, gif=None, theme=None):
     k = Gtk.EventControllerKey(); k.connect("key-pressed", lambda c, kv, *_: (w.close(), True)[1] if kv == Gdk.KEY_Escape else False); w.add_controller(k)
     w.present()
     if gif: l.gif(gif)
-    elif theme: l.suite(images_theme(theme))
+    elif theme: l.suite(images_theme(theme), *rythme(theme))
     w.connect("close-request", lambda *_: (l.stop(), False)[1])
     return w
 
@@ -93,6 +101,11 @@ def nom_lisible(theme):
             from .ascii_boot import VARIANTES
             for nom, titre, _d in VARIANTES:
                 if "xiii-ascii-" + nom == theme: return "Logo XIII en ASCII — " + titre
+        except Exception: pass
+    if theme.startswith("xiii-vivant-"):
+        try:
+            from .ascii_vivant import SCENES
+            return "ASCII en couleurs — " + next(x[1] for x in SCENES if "xiii-vivant-" + x[0] == theme)
         except Exception: pass
     if theme.startswith("xiii-lancement-"):
         try:
