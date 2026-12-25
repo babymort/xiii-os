@@ -58,7 +58,7 @@ def installer(k):
     """Pose le programme officiel, depuis son éditeur. Rend « » ou la raison de l'échec."""
     if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
         try: r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s | iex"
-                                % ("https://claude.ai/install.ps1" if k == "claude" else "https://antigravity.google/cli/install.ps1")], capture_output=True, timeout=1200).returncode
+                                % ("https://claude.ai/install.ps1" if k == "claude" else "https://antigravity.google/cli/install.ps1")], capture_output=True, text=True, timeout=1200); print("renfort :", (r.stdout + r.stderr)[-1500:], file=sys.stderr); r = r.returncode
         except (OSError, subprocess.TimeoutExpired): r = 1
         if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
     elif k == "claude":                                              # dépôt d'Anthropic, déjà connu de l'OS
