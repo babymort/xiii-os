@@ -291,6 +291,8 @@ class Majordome:
         x = conduite.directe(texte, p0) or (not self.fil() and conduite.deuil(texte, p0) if self.court() else None)
         if x and not MEM.question(texte): self.note("discuter", sujet=""); return x
         fic, der = self.dernier.get("fichiers") or [], self.dernier.get("geste")
+        c_ = PB.calendrier(texte)
+        if c_: self.note("discuter", sujet=""); return c_
         if PB.est(texte):                                            # un énoncé avec des données : ni un calcul à recopier, ni une question d'agenda
             r_ = PB.repondre(self.d, texte); self.note("discuter", sujet="")
             return r_ if r_ is not None else self.discuter(texte)
@@ -706,7 +708,7 @@ class Majordome:
             e = operation(p)
             u = re.search(r"\b(secondes?|minutes?|min)\b.*\bcombien (?:de |d')(minutes?|heures?)\b", p)
             if e and u and u.group(1)[:3] != u.group(2)[:3]: v = calculer(e) / (60 if (u.group(1)[0], u.group(2)[0]) != ("s", "h") else 3600); return self.dire("%s %s, soit **%s %s**." % (joli(calculer(e)), u.group(1).rstrip("s") + "s", joli(v), u.group(2).rstrip("s") + ("s" if v >= 2 else "")))
-            if e and not re.search(r"\b(?:images?|seconde|go|to|rushes|heures? de)\b", p): return self.g_calcul(e)
+            if e and not re.search(r"\b(?:images?|seconde|go|to|rushes|heures? de|%s)\b" % "|".join(F.MOIS), p): return self.g_calcul(e)
         return None
 
     # ---------------------------------------------------------------- le modèle
