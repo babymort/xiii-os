@@ -17,7 +17,7 @@ ministral-3b|Ministral 3 3B|Mistral AI (France)|mistralai/Ministral-3-3B-Instruc
 ministral-8b|Ministral 3 8B|Mistral AI (France)|mistralai/Ministral-3-8B-Instruct-2512-GGUF|discuter ecrire reflechir voir|Français d'origine, très bon en rédaction.
 ministral-14b|Ministral 3 14B|Mistral AI (France)|mistralai/Ministral-3-14B-Instruct-2512-GGUF|discuter ecrire reflechir voir|Le plus capable des Ministral.
 ministral-8b-r|Ministral 3 8B Raisonnement|Mistral AI (France)|mistralai/Ministral-3-8B-Reasoning-2512-GGUF|reflechir|Prend le temps de réfléchir avant de répondre.
-devstral-24b|Devstral Small 2|Mistral AI (France)|unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF|code|Fait pour travailler sur plusieurs fichiers à la fois.
+devstral-24b|Devstral Small 2|Mistral AI (France)|bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF|code|Fait pour travailler sur plusieurs fichiers à la fois.
 qwen-0.8b|Qwen 3.5 0,8B|Alibaba|unsloth/Qwen3.5-0.8B-GGUF|discuter|Le plus petit utile. Pour un très vieux PC.
 qwen-27b|Qwen 3.8 27B|Alibaba|unsloth/Qwen3.8-27B-GGUF|discuter reflechir code|Parmi les meilleurs en code sur une seule carte de 24 Go.
 qwen4-35b|Qwen 4 35B A3B|Alibaba|unsloth/Qwen4-35B-A3B-GGUF|discuter ecrire reflechir code|Tout récent, polyvalent. Demande un moteur à jour.
@@ -38,8 +38,6 @@ qwen-think-4b|Qwen 3 4B Réflexion|Alibaba|unsloth/Qwen3-4B-Thinking-2507-GGUF|r
 smollm3|SmolLM 3 3B|Hugging Face|ggml-org/SmolLM3-3B-GGUF|discuter|Petit, entièrement ouvert, parle bien français.
 lucie-7b|Lucie 7B|OpenLLM France|OpenLLM-France/Lucie-7B-Instruct-v1.1-gguf|ecrire|Fait en France, entraîné autant sur le français que sur l'anglais.
 eurollm-9b|EuroLLM 9B|Projet européen|bartowski/EuroLLM-9B-Instruct-GGUF|traduire ecrire|Toutes les langues de l'Union européenne.
-aya-8b|Hunyuan MT 7B|Tencent|unsloth/Hunyuan-MT-7B-GGUF|traduire|Spécialiste de la traduction.
-hy-mt-1.8b|Hunyuan MT 1.5 1,8B|Tencent|tencent/HY-MT1.5-1.8B-GGUF|traduire|Traduction sur un PC modeste.
 gemma-trad|TranslateGemma 4B|Google|mradermacher/translategemma-4b-it-GGUF|traduire|Traduction, 55 langues.
 granite-3b|Granite 4.1 3B|IBM|ibm-granite/granite-4.1-3b-GGUF|discuter|Petit et sobre, bon pour suivre des consignes.
 qwen-vl-2b|Qwen 3 VL 2B|Alibaba|unsloth/Qwen3-VL-2B-Instruct-GGUF|voir|Décrit une image et lit du texte, sur presque tous les PC.
@@ -50,7 +48,7 @@ LIBRES = ("apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "gemma", "llama3.2",
 def lire(u): return json.load(urllib.request.urlopen(urllib.request.Request("https://huggingface.co" + u, headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=60))
 QUANT = ["Q4_K_M", "UD-Q4_K_M", "Q4_K_XL", "UD-Q4_K_XL", "MXFP4", "UD-IQ4_XS", "Q4_K_S", "IQ4_XS", "Q4_0", "Q4"]
 def fichier(A):
-    G = [a for a in A if a["path"].lower().endswith(".gguf") and not re.search(r"mmproj|imatrix|-of-|/mtp|mtp-|draft|assistant", a["path"], re.I)]
+    G = [a for a in A if a["path"].lower().endswith(".gguf") and a["size"] > 2e8 and not re.search(r"mmproj|imatrix|-of-|/mtp|mtp-|draft|dflash|assistant", a["path"], re.I)]
     for q in QUANT:
         X = [a for a in G if re.search(r"(?:^|[-._/])%s\.gguf$" % re.escape(q), a["path"], re.I)]
         if X: return min(X, key=lambda a: a["path"].count("/"))
@@ -64,13 +62,17 @@ def main():
             if not a: manque.append("%s : aucun fichier 4 bits (%s)" % (cle, ", ".join(x["path"] for x in A if x["path"].endswith(".gguf"))[:200])); continue
             if lic not in LIBRES: manque.append("%s : licence « %s »" % (cle, lic)); continue
             if "voir" in metiers:
-                V = [x for x in A if re.search(r"mmproj", x["path"], re.I) and x["path"].endswith(".gguf")]; v = next((x for m in ("F16", "BF16", "Q8_0", "F32", "") for x in V if m.lower() in x["path"].lower()), None)
+                V = [x for x in A if re.search(r"mmproj", x["path"], re.I) and x["path"].endswith(".gguf")]; v = next((x for m in (r"[-_.]f16", r"q8_0", r"bf16", "") for x in V if re.search(m, x["path"], re.I)), None)
                 if not v: metiers.remove("voir")
             if not metiers: manque.append(cle + " : pas de fichier de vision"); continue
             x = {"cle": cle, "nom": nom, "auteur": auteur, "depot": depot, "fichier": a["path"], "octets": a["size"], "sha256": (a.get("lfs") or {}).get("oid", ""), "licence": lic, "metiers": metiers, "dit": dit, "version": d.get("sha", "")}
             if v: x["vision"] = {"fichier": v["path"], "octets": v["size"], "sha256": (v.get("lfs") or {}).get("oid", "")}
             R.append(x); print("%-15s %-55s %6.2f Go  %s%s" % (cle, a["path"], a["size"] / 1e9, lic, "  + " + v["path"] if v else ""), flush=True)
         except Exception as e: manque.append("%s : %s (%s)" % (cle, e, depot))
+    if "--voir" in sys.argv:
+        for depot in ("unsloth/Qwen4-35B-A3B-GGUF", "unsloth/Z-Image-Turbo-GGUF", "unsloth/FLUX.2-klein-4B-GGUF", "Comfy-Org/z_image_turbo", "Comfy-Org/flux2-klein-4B", "Comfy-Org/flux2-klein", "koboldcpp/imgmodel", "Comfy-Org/flux2-dev"):
+            try: print("\n## " + depot, *["%s %.2f" % (x["path"], x["size"] / 1e9) for x in lire("/api/models/%s/tree/main?recursive=true" % depot) if x.get("size", 0) > 2e7], sep="\n")
+            except Exception as e: print("##", depot, e)
     print("\nManquent :\n" + "\n".join(manque)); 
     if "--voir" not in sys.argv:
         os.makedirs(os.path.dirname(F), exist_ok=True); json.dump(R, open(F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
