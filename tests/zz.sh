@@ -1263,6 +1263,7 @@ echo "== Logiciels GitHub validés le 02/12" >> $R
 timeout 100 python3 "${GITHUB_WORKSPACE:-.}/tests/logiciels_github.py" >> $R 2>/out/logiciels-github.log || { echo "PLANTAGE  tests/logiciels_github.py"; tail -8 /out/logiciels-github.log; } >> $R
 echo "== Suites (mélangeur, renommer, atelier, réseau de plateau, ma journée)" >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/suites.py" >> $R 2>/out/suites.log || { echo "PLANTAGE  tests/suites.py"; tail -8 /out/suites.log; } >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/backup.py" >> $R 2>/out/backup.log || { echo "PLANTAGE  tests/backup.py"; tail -8 /out/backup.log; } >> $R
 echo "== Améliorations de l'existant" >> $R
 timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
 place_facturo() {          # position de la fenêtre FACTURO, lue auprès de labwc-XIII

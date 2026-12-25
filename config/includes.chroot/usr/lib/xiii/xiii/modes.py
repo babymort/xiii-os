@@ -16,7 +16,7 @@ MODES = [  # clé, nom, icône, description, profil appliqué
     ("fiction", "Fiction", "clapperboard", "Tuiles pour le tournage fiction : timecode, SCRIPTO et outils du plateau", "tournage"),
     ("multicam", "Multicam", "cctv", "Tuiles pour le direct multicaméra : timecode, CONDUCO, MELANGO, GRAPHICO, tally", "tournage"),
     ("creation", "Création", "palette", "Tous les outils de création : 2D, 3D, photo, vidéo, son, design avec l'IA", None),
-    ("backup", "Backup", "hard-drive-download", "Déchargement des cartes : copie, vérification par checksum, rapport BACKUPO", None),
+    ("backup", "Backup", "hard-drive-download", "Copie des cartes et disques de rushes : vérification de chaque fichier, rapport BACKUPO", None),
     ("gaming", "Gaming", "gamepad-2", "Façon console : Steam Big Picture, émulateurs, jeux", "jeu"),
 ]
 PAR_CLE = {m[0]: m for m in MODES}
@@ -479,23 +479,27 @@ class VueMode:
         B = self.backup
         sup = B.supports()
         # rien n'est redessiné tant que rien ne change (pas de clignotement, moins de processeur)
-        sig = repr(([(x["chemin"], x["utilise"] // 10 ** 7) for x in sup], [(t["etat"], round(t.get("fraction", 0), 3), t.get("texte")) for t in B.transferts[-8:]], B.auto))
+        sig = repr(([(x["chemin"], x["utilise"] // 10 ** 7) for x in sup], [(t["etat"], round(t.get("fraction", 0), 3), t.get("texte")) for t in B.transferts[-8:]], B.branchement()))
         if sig == getattr(self, "_sig_backup", None): return
         self._sig_backup = sig
         vider(self.zone_supports)
-        if not sup: self.zone_supports.append(label("Branchez une carte, un disque ou un SSD : il apparaît ici" + (" et le déchargement démarre seul." if B.auto else "."), "attenue"))
+        if not sup: self.zone_supports.append(label("Branchez une carte, un disque ou un SSD : il apparaît ici" + (" et la copie démarre seule." if B.auto else "."), "attenue"))
         for s in sup:
             r = boite(False, 10, "w-ligne"); r.append(ico("memory-stick" if s["amovible"] else "hard-drive", 22, "d"))
             col = boite(True, 0, hexpand=True); col.append(label(s["nom"], "gras")); col.append(label("%s · %s utilisés" % (s["chemin"], S.humain(s["utilise"])), "petit", "attenue")); r.append(col)
-            en_cours = any(t["source"] == s["chemin"] and t["etat"] in ("copie", "verification") for t in B.transferts)
-            r.append(bouton("En cours…" if en_cours else "Décharger", "download", "pilule", rappel=lambda s=s: B.demarrer(s)))
+            en_cours = any(t["source"] == s["chemin"] and t["etat"] in ("attente", "copie", "verification") for t in B.transferts)
+            if B.est_destination(s): r.append(label("Reçoit les rushes", "petit", "attenue"))
+            else:
+                b = bouton("En cours…" if en_cours else "Copier", "download", "pilule", rappel=lambda s=s: (lambda x: None if x[0] else B.avis("Copie impossible : " + s["nom"], x[1]))(B.demarrer(s)))
+                b.set_sensitive(not en_cours); r.append(b)
             self.zone_supports.append(r)
         vider(self.zone_transferts)
-        if not B.transferts: self.zone_transferts.append(etat_vide("arrow-down-up", "Aucun transfert en cours"))
+        if not B.transferts: self.zone_transferts.append(etat_vide("arrow-down-up", "Aucune copie en cours"))
         for t in reversed(B.transferts[-8:]):
             c = boite(True, 6, "w-ligne")
-            h = boite(False, 8); h.append(ico({"copie": "copy", "verification": "shield-check", "fini": "circle-check", "erreur": "triangle-alert"}[t["etat"]], 18, "c" if t["etat"] != "erreur" else "d"))
+            h = boite(False, 8); h.append(ico({"attente": "hourglass", "annule": "circle-x", "copie": "copy", "verification": "shield-check", "fini": "circle-check", "erreur": "triangle-alert"}[t["etat"]], 18, "c" if t["etat"] != "erreur" else "d"))
             h.append(label("%s → %s" % (t["nom_support"], t["dossier"].replace(os.path.expanduser("~"), "~")), "gras", hexpand=True, ellipsize=True))
+            if t["etat"] in ("attente", "copie", "verification"): h.append(bouton(None, "x", "plat", tip="Annuler la copie", rappel=lambda t=t: B.annuler(t)))
             if t["etat"] in ("fini", "erreur") and t.get("pdf"): h.append(bouton(None, "file-text", "plat", tip="Rapport PDF", rappel=lambda p=t["pdf"]: S.detacher(["xdg-open", p])))
             if t["etat"] in ("fini", "erreur") and t.get("lien"):
                 h.append(bouton(None, "send", "plat", tip="Renvoyer à BACKUPO et DOSSIER", rappel=lambda t=t: (S.detacher(["xiii-suite", "--backupo", t["lien"]]),

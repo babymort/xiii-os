@@ -293,6 +293,21 @@ class PagesAppareils:
     def p_autoplay(self, c, cle):
         c.append(reglage("usb", "Monter automatiquement les clés et disques", "Ils apparaissent dans les fichiers dès leur branchement, avec une notification",
                          droite=interrupteur(self.cfg["montage_auto"], lambda on: self.regler(montage_auto=on))))
+        from . import backup, dechargement as DE
+        M = backup.Moteur(__import__("types").SimpleNamespace(cfg=self.cfg), ecouter=False); refaire = lambda: self.aller("autoplay", False)
+        c.append(groupe_titre("Copie des rushes"))
+        c.append(reglage("memory-stick", "Quand une carte ou un disque de rushes est branché", "Dans tous les modes. Une clé sans vidéo, son ni photo s'ouvre normalement.", droite=DE.choix_quand(M, refaire)))
+        for n, ic, t in ((1, "hard-drive-download", "Copier vers"), (2, "copy-plus", "Deuxième copie")):
+            x = M.cible(n); m = os.path.expanduser("~")
+            c.append(reglage(ic, t, ("Aucune" if not x else x["chemin"].replace(m, "~") if x["present"] else "« %s » n'est pas branché : rien ne sera copié ailleurs" % x["nom"]), droite=DE.choix_disque(M, n, refaire)))
+        c.append(reglage("arrow-up-from-line", "Éjecter la carte quand tout est vérifié", None, droite=interrupteur(self.cfg.get("backup_ejecter", False), lambda on: self.regler(backup_ejecter=on))))
+        R = self.cfg.get("backup_regles") or {}
+        if R:
+            c.append(groupe_titre("Réponses retenues"))
+            for k, r in R.items():
+                c.append(reglage("memory-stick", r["nom"], "Copié sans demander" if r["regle"] == "copier" else "Jamais copié",
+                                 droite=bouton("Redemander", None, "fantome", rappel=lambda k=k, r=r: (M.regle({"id": k, "nom": r["nom"]}, None), refaire()))))
+        c.append(groupe_titre("Disques"))
         c.append(reglage("hard-drive", "Gérer les disques", "Formater, vérifier, créer des partitions", clic=lambda: S.detacher("gnome-disks")))
 
     def p_android(self, c, cle):

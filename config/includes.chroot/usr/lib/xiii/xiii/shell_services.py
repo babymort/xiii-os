@@ -397,6 +397,8 @@ class Services:
 
     def automontage(self):
         """Clés USB, cartes et disques externes montés par le bureau lui-même (remplace udiskie : ~30 Mo de mémoire en moins)."""
+        from . import backup
+        self.dechargement = backup.Moteur(self)                       # copie des rushes au branchement, dans tous les modes
         self._vm = Gio.VolumeMonitor.get()
         def ajout(vm, vol):
             if not self.cfg.get("montage_auto", True) or vol.get_mount() or not vol.can_mount() or not vol.should_automount(): return
@@ -413,7 +415,8 @@ class Services:
                 def attendre():
                     return subprocess.run(["notify-send", "-a", "Disques", "-i", "drive-removable-media", "--action=ouvrir=Ouvrir", "Support branché : " + nom, chemin],
                                           capture_output=True, text=True, timeout=600).stdout.strip()
-                S.en_fond(attendre, lambda r: S.detacher(["xiii-fichiers", chemin]) if r == "ouvrir" else None)
+                def notifier(): S.en_fond(attendre, lambda r: S.detacher(["xiii-fichiers", chemin]) if r == "ouvrir" else None)
+                self.dechargement.annoncer(chemin, notifier)          # une seule annonce : cette notification, ou la copie des rushes
             vol.mount(Gio.MountMountFlags.NONE, Gtk.MountOperation.new(None), None, fini)
         self._vm.connect("volume-added", ajout)
         from . import sons

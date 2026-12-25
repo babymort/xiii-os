@@ -339,25 +339,25 @@ class Multicam(Bord):
 class Backup(Bord):
     NOM = "Backup"
     DIRECT = ["offload", "systeme"]
-    SECTIONS = [("DÉCHARGEMENT", [("accueil", "layout-dashboard", "Vue d'ensemble")]), ("EN DIRECT", [("direct", "radio-tower", "Historique et système")])]
+    SECTIONS = [("COPIE", [("accueil", "layout-dashboard", "Vue d'ensemble")]), ("EN DIRECT", [("direct", "radio-tower", "Historique et système")])]
 
     def __init__(self, V, mode):
         from . import backup as B
-        if not V.backup: V.backup = B.Moteur(V.shell)
+        if not V.backup: V.backup = getattr(V.shell, "dechargement", None) or B.Moteur(V.shell)
         self.B = V.backup
         super().__init__(V, mode)
 
     def sous_titre(self):
         en = sum(1 for t in self.B.transferts if t["etat"] in ("copie", "verification"))
-        return ("%d transfert%s en cours" % (en, "s" if en > 1 else "")) if en else ("Déchargement automatique activé" if self.B.auto else "Branchez une carte pour commencer")
+        return ("%d copie%s en cours" % (en, "s" if en > 1 else "")) if en else ({"auto": "Une carte branchée est copiée tout de suite", "rien": "Copie à la demande : cliquez sur Copier"}.get(self.B.branchement(), "Branchez une carte : la copie vous est proposée"))
 
     def specs(self):
         self.V._sig_backup = None
         self.V.zone_supports = boite(True, 8); self.V.zone_transferts = boite(True, 8)       # toujours là, même si la carte est masquée
-        return [("transfert", "Transfert", self.c_reglage, 2, 1), ("destinations", "Destinations", self.c_destination, 2, 1),
+        return [("transfert", "Quand une carte est branchée", self.c_reglage, 2, 1), ("destinations", "Où vont les rushes", self.c_destination, 2, 1),
                 ("supports", "Supports branchés", lambda: self.c_zone("Supports branchés", self.V.zone_supports), 4, 1),
-                ("transferts", "Transferts", lambda: self.c_zone("Transferts", self.V.zone_transferts), 4, 1),
-                ("apres", "Après le déchargement", self.c_apres, 2, 1), ("renommer", "Renommer en lot", self.c_renommer, 2, 1),
+                ("transferts", "Copies", lambda: self.c_zone("Copies", self.V.zone_transferts), 4, 1),
+                ("apres", "Après la copie", self.c_apres, 2, 1), ("renommer", "Renommer en lot", self.c_renommer, 2, 1),
                 ("historique", "Copie des rushes", lambda: self.c_widget("offload"), 2, 1), ("contenu", "Contenu de la copie", self.c_arbre, 2, 1)]
 
     def c_zone(self, titre, z):
@@ -369,7 +369,7 @@ class Backup(Bord):
         """Renommer en lot les rushes déchargés (dernier transfert terminé, ou la copie principale)."""
         c = self.carte("Renommer en lot")
         fini = [t for t in self.B.transferts if t["etat"] == "fini"]
-        d = fini[-1]["dossier"] if fini else self.B.destination(); m = os.path.expanduser("~")
+        d = fini[-1]["dossier"] if fini else self.B.cible()["chemin"]; m = os.path.expanduser("~")
         c.append(label("Nouveaux noms pour tout un dossier de rushes : modèle à balises ({projet}, {n}, {date}…), aperçu des conflits, "
                        "fichiers liés gardés ensemble, annulation possible.", "petit", "attenue", wrap=True))
         b = Gtk.Button(); b.add_css_class("w-kv"); x = boite(False, 8); x.append(label("Dossier", "w-cle", hexpand=True))
@@ -382,31 +382,28 @@ class Backup(Bord):
         super().remplir_accueil(); self.V.maj_backup()
 
     def c_reglage(self):
-        B = self.B; c = self.carte("Transfert")
-        en = Gtk.Entry(text=B.nom, placeholder_text="Nom du transfert, ex. J03_CAM-A"); en.connect("changed", lambda w: B.set_nom(w.get_text())); c.append(en)
-        en.update_property([Gtk.AccessibleProperty.LABEL], ["Nom du transfert"])
-        r = boite(False, 8); r.append(label("Décharger dès qu'une carte est branchée", "petit", hexpand=True, wrap=True))
-        sw = Gtk.Switch(active=B.auto, valign=Gtk.Align.CENTER); sw.update_property([Gtk.AccessibleProperty.LABEL], ["Déchargement automatique"]); sw.connect("notify::active", lambda w, *_: B.set_auto(w.get_active())); r.append(sw); c.append(r)
-        r = boite(False, 8); r.append(label("Somme de contrôle", "petit", hexpand=True))
+        from .dechargement import choix_quand
+        B = self.B; c = self.carte("Quand une carte est branchée")
+        def rang(t, w): r = boite(False, 8); r.append(label(t, "petit", hexpand=True, wrap=True)); r.append(w); c.append(r)
+        rang("Ce que fait OS XIII, dans tous les modes", choix_quand(B, lambda: self.V.recharger()))
+        en = Gtk.Entry(text=B.nom, placeholder_text="ex. J03_CAM-A (sinon la date)"); en.connect("changed", lambda w: B.set_nom(w.get_text()))
+        en.update_property([Gtk.AccessibleProperty.LABEL], ["Nom du transfert"]); rang("Nom du transfert", en)
         algos = ["xxh64", "md5", "sha256"]; dd = Gtk.DropDown.new_from_strings(["xxHash64 (rapide)", "MD5", "SHA-256"])
-        dd.update_property([Gtk.AccessibleProperty.LABEL], ["Somme de contrôle"]); dd.set_selected(algos.index(B.algo) if B.algo in algos else 0); dd.connect("notify::selected", lambda d, *_: B.set_algo(algos[d.get_selected()])); r.append(dd); c.append(r)
+        dd.update_property([Gtk.AccessibleProperty.LABEL], ["Somme de contrôle"]); dd.set_selected(algos.index(B.algo) if B.algo in algos else 0); dd.connect("notify::selected", lambda d, *_: B.set_algo(algos[d.get_selected()]))
+        rang("Somme de contrôle", dd)
         return c
 
     def c_destination(self):
-        B = self.B; c = self.carte("Destinations"); m = os.path.expanduser("~")
-        d2 = B.destination2()
-        for cle, val, fn in (("Copie principale", B.destination().replace(m, "~"), lambda: B.choisir_destination(self.V.recharger)),
-                             ("Deuxième copie", d2.replace(m, "~") if d2 else "aucune", lambda: B.choisir_destination2(self.V.recharger))):
-            b = Gtk.Button(); b.add_css_class("w-kv"); b.set_tooltip_text("Changer"); x = boite(False, 8)
-            x.append(label(cle, "w-cle", hexpand=True)); x.append(label(val, "w-val", ellipsize=True, largeur=28)); x.append(ico("chevron-right", 14, "d")); b.set_child(x)
-            b.connect("clicked", lambda _b, fn=fn: fn()); c.append(b)
-        if d2: c.append(bouton("Retirer la deuxième copie", None, "plat", rappel=lambda: (config.modifier(backup_destination2=""), self.V.recharger())))
-        try: u = shutil.disk_usage(B.destination()); c.append(label("%s libres sur la copie principale" % S.humain(u.free), "petit", "attenue"))
-        except OSError: pass
+        from .dechargement import choix_disque
+        B = self.B; c = self.carte("Où vont les rushes"); m = os.path.expanduser("~")
+        for n, t in ((1, "Copier vers"), (2, "Deuxième copie")):
+            r = boite(False, 8); r.append(label(t, "petit", hexpand=True)); r.append(choix_disque(B, n, lambda: self.V.recharger())); c.append(r)
+            x = B.cible(n)
+            if x: c.append(label(x["chemin"].replace(m, "~") if x["present"] else "Branchez « %s » : rien n'est copié ailleurs en attendant." % x["nom"], "petit", "attenue", ellipsize=x["present"], wrap=not x["present"]))
         return c
 
     def c_apres(self):
-        c = self.carte("Après le déchargement"); cf = self.sh.cfg
+        c = self.carte("Après la copie"); cf = self.sh.cfg
         for cle, txt in (("backup_vers_suite", "Envoyer le rapport à BACKUPO et DOSSIER"), ("backup_ejecter", "Éjecter la carte si tout est vérifié")):
             cb = Gtk.CheckButton(label=txt, active=bool(cf.get(cle, cle == "backup_vers_suite")))
             cb.connect("toggled", lambda w, k=cle: config.modifier(_histo=False, **{k: w.get_active()})); c.append(cb)
@@ -423,7 +420,8 @@ class Backup(Bord):
 
     def c_arbre(self):
         from .modes import arbre
-        c = self.carte("Contenu de la copie principale", droite=bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-fichiers", self.B.destination()])))
+        c = self.carte("Contenu de la copie principale", droite=bouton("Ouvrir", None, "plat", rappel=lambda: S.detacher(["xiii-fichiers", self.B.cible()["chemin"]])))
+        if not self.B.destination(): c.append(label("« %s » n'est pas branché." % self.B.cible()["nom"], "petit", "attenue")); return c
         a = arbre(self.B.destination()); a.set_size_request(-1, 220); c.append(a)
         return c
 

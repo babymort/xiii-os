@@ -25,7 +25,7 @@ PAGES = [
     ("clavier", "Clavier", "keyboard", "appareils", "Disposition, répétition, raccourcis", "azerty qwerty raccourcis disposition"),
     ("raccourcis", "Raccourcis clavier", "command", "appareils", "Changer, ajouter, supprimer tous les raccourcis", "raccourci touche combinaison clavier shortcut super ctrl alt"),
     ("webcam", "Caméras", "webcam", "appareils", "Tester la webcam", "camera video"),
-    ("autoplay", "Exécution automatique", "usb", "appareils", "Montage des clés et disques", "cle usb disque montage"),
+    ("autoplay", "Clés, cartes et disques", "usb", "appareils", "Ce qui se passe au branchement, copie des rushes, disque de destination", "cle usb disque montage execution automatique autoplay carte memoire rushes backup dechargement copie destination navette"),
     ("reseau", "Réseau et Internet", "globe", None, "Wi-Fi, Ethernet, VPN, partage de connexion", "internet"),
     ("wifi", "Wi-Fi", "wifi", "reseau", "Réseaux, mots de passe, QR code", "sans fil reseau mot de passe qr code"),
     ("ethernet", "Ethernet", "ethernet-port", "reseau", "Câble réseau, adresse IP", "cable rj45 ip"),
