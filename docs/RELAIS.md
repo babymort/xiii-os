@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 25/12/2026 à 22 h 45, Claude (conversation GUSTAVE)
+
+Fait : tous les réglages de GUSTAVE dans sa fenêtre, retirés des Paramètres (pages `gustave…` et `iacode` supprimées de `pages_suite.py` et `pages_index.py`). Fenêtre et volet montrent la page web. Changer de modèle ne le rend plus muet. Claude peut tenir une conversation entière, relais complet avec ALPHA. Feuille de route à part : `docs/feuille-de-route-gustave.html`.
+Vérifié : tous les essais de GUSTAVE, la fenêtre ouverte en GTK et WebKit, trois vrais modèles échangés sur les machines de GitHub, Claude Code officiel devant un faux serveur.
+Pas essayé : un vrai compte Claude, la fenêtre sous labwc, ZZ.
+Ensuite : le retour de Matthieu avec son compte, puis « Auto » entre GUSTAVE et Claude, puis la voix. Pour l'autre conversation : ne pas remettre de réglage de GUSTAVE dans les Paramètres.
+
 ## 25/12/2026 à 22 h, Claude (conversation OS)
 
 Fait : RO1 (un seul bouton principal, un titre partout) et RO4 (`theme.py` et `fichiers.py` découpés). Les dialogues des outils réunis en onglets s'ouvrent de nouveau.

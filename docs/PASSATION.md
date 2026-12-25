@@ -29,6 +29,7 @@
 
 ## Partage du travail (24/12)
 - Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, `conduite.py`, `competences.py`, `page_locale.py`, `usr/share/xiii/competences/`, `usr/share/xiii/gustave-web/`, et `tests/epreuve_gustave.py`.
+- **Feuille de route de GUSTAVE : `docs/feuille-de-route-gustave.html`** (depuis le 25/12). `docs/feuille-de-route.html` est celle de l'OS ; ses phases GU, GD, GC, GS, GA, AG et GL ne sont plus tenues à jour.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
 - Dernier ZZ complet réussi : 4aca7203 (572 OK, 0 échec). GU5 et GU7 (dbd5ba04 à 13a8ef34) : essais locaux et épreuve du vrai modèle bons (590 sur 594), ZZ pas encore passé.
@@ -257,14 +258,31 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
   - Ces huit questions sont dans `NEUVES` (`tests/alpha.py`). Si l'une sert un jour à corriger le code, la remplacer.
 - `alpha.py` : `equipe`, `mener` (plan, parts, assemblage, relecture par un autre, corrections). Le chef est le métier « chef » de `moteurs.py` ; sans choix, le plus fort présent selon `RANG`. Sans modèle assez fort, ALPHA se tait et GUSTAVE répond comme avant.
 - Modèles en plusieurs fichiers : `suite` dans la fiche, `gustave.parties()`. Le premier fichier se pose en dernier : tant qu'il manque, le modèle n'est pas là.
-- Consigne générale : `methode.consigne()`, réglage « consigne ». Elle n'est pas envoyée aux grandes IA.
+- Consigne générale : `methode.consigne()`, réglage « consigne ». Elle ne part que dans une conversation tenue par Claude.
 - Relevé des modèles : `outils/modeles.py` et `outils/geants.py`, joués par `.github/workflows/releve.yml`.
+
+### Réglages de GUSTAVE dans sa fenêtre (RG1 à RG4), 25/12
+- Décision de Matthieu : aucun réglage de GUSTAVE dans les Paramètres d'OS XIII. `reglages.py` décrit chaque rubrique en lignes (titre, texte, ligne, form, code, etat), la page les dessine (`dessinerLigne`), `page_locale.py` les sert sur `/api/regler`. Ajouter un réglage : une ligne dans la rubrique et son geste dans `GESTES`. Jamais servi à un téléphone.
+- `vitre.py` : la page dans une fenêtre WebKit (`xiii-gustave fenetre`, `xiii-gustave reglages [rubrique]`) et dans le volet Super + J (`ia.py`). `agent.Chat` ne sert plus qu'à l'Atelier et à OpenJarvis. Une demande de la barre passe par `/entrer?…&d=`, avec le laissez-passer signé.
+- `pages_index.GUSTAVE` : les anciens liens `xiii-parametres --page gustave…` ouvrent la bonne rubrique.
+- Changer de modèle (`gustave.py`) : `commande()` ne force plus la carte graphique, `dit_un_mot()` fait écrire un mot avant de dire « prêt », `demarrer()` retente au processeur, `repli()` prend un modèle déjà là, `pourquoi()` donne la raison. `guide()` remplace `petit()` pour choisir entre guides et outils. Essai avec de vrais modèles : `tests/changer.py --reel`.
+- Tâches programmées hors d'OS XIII : `gustave._chaque_minute`. Essais : `tests/reglages.py`.
+
+### Claude tient une conversation (CC1, CC2), 25/12
+- `avec_claude.py` : `Dialogue.avec == "claude"`. `converser()` lance Claude Code avec un relais d'outils (`relais_claude.py`, MCP par l'entrée standard) vers une porte locale ouverte le temps de la réponse. Chaque outil passe par `Dialogue.agir` : mêmes accords, même journal, mêmes interdits. Ni terminal, ni accès direct aux fichiers, sauf Read, Edit et Write dans un projet.
+- Fil : `--session-id` puis `--resume`, depuis un dossier fixe (Claude Code range ses fils par dossier). `d.claude` = fil, dossier et `vu`, le nombre de messages qu'il connaît ; les suivants lui sont racontés. Fil introuvable : toute la conversation est racontée.
+- Coupé : `d.relais` (plan, gestes faits, fichiers changés, derniers mots) part dans le contexte du modèle suivant, et dans RELAIS.md pour un projet. Un petit modèle ne tente pas de finir : `point()` dit où on en est.
+- Modèle : Opus par défaut (réglage `claude_modele`), comme l'offre Pro. Pas Fable, qui peut passer en crédits. L'arrêt avant tout crédit payant n'a pas changé.
+- La consigne générale et la mémoire partent chez Anthropic dans ce mode seulement, et la page le dit.
+- `outils_gustave` : `montrer_plan` et `proposer_choix`, montrés par la page sans passer par le journal. `plan_dabord` bloque dans `agir()` tout ce qui modifie tant que le plan n'est pas accepté.
+- `fils.py` : reprendre une question (les suites remplacées attendent dans `autres`), chercher, renommer, effacer. Conversation sans trace : `d.prive`, et `souvenirs.sans_trace()`.
+- Essais : `tests/avec_claude.py` avec `faux_claude.py` et `faux_anthropic.py` ; `--vrai CHEMIN` joue les mêmes cas avec le programme officiel (partie « claude » de l'épreuve). Jamais essayé : un vrai compte. Pas encore passé par ZZ.
 
 ### Projets (AG5 à AG7), 25/12
 - `chantier.py` : une conversation dont le dossier est dans un dépôt Git devient un chantier. Outils `projet_*`, jamais une commande libre : seuls les essais du projet se lancent, avec accord.
 - Copies de travail dans Documents › GUSTAVE › Chantiers. Là, changer un fichier se fait sans demander (git garde tout) ; dans un autre dépôt de la personne, chaque changement demande. L'envoi demande toujours.
 - `preparer()` refuse la branche publique, un secret, un fichier qui ne se lit plus. `GARDES` : les fichiers qui protègent la personne, signalés avant l'envoi.
-- Relais : `docs/RELAIS.md`. Claude Code travaille dans la même copie, sans commande ni Git (`renfort._commande(projet=)`) ; sa limite atteinte, `_alpha()` reprend.
+- Relais : `docs/RELAIS.md`. Claude Code travaille dans la même copie, sans terminal ni Git, et lance les essais par GUSTAVE (`avec_claude.py`) ; sa limite atteinte, `_alpha()` reprend avec `d.relais`.
 - GitHub : `gh auth login`, code à recopier. Le jeton reste chez gh.
 - Essais : `tests/alpha.py` (`--reel mini|leger|standard`), `tests/chantier.py`. Jamais essayé : un vrai compte GitHub, un vrai Claude dans un projet, un modèle de plus de 20 Go. Pas encore passé par ZZ.
 
