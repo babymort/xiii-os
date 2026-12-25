@@ -132,12 +132,17 @@ class PagesAppareils:
             ("rotate-ccw", "Revenir aux raccourcis d'origine", lambda: confirmer(self.win, "Revenir aux raccourcis d'origine ?", "Tous vos changements de raccourcis seront perdus.", "Réinitialiser",
                                                                             lambda _: (R.reinitialiser(), self.toast("Raccourcis d'origine rétablis"), self.aller("raccourcis", False))))])))
         c.append(haut)
+        ess = groupe_titre("L'essentiel"); c.append(ess); ge = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=6, homogeneous=True); c.append(ge)
+        for txt, touches in R.essentiels(L):
+            r = boite(False, 10, "reglage"); r.append(label(txt, hexpand=True, ellipsize=True)); r.append(label(touches, "mono", "gras")); ge.append(r)
+        c.append(info("Super + F1 les affiche à l'écran, à tout moment."))
+        c.append(groupe_titre("Tous les raccourcis"))
         c.append(info("Cliquez sur une combinaison pour la changer, puis appuyez sur les nouvelles touches. Les changements s'appliquent tout de suite. "
                       "Les raccourcis internes aux applications (Ctrl+C, Ctrl+S…) se règlent dans chaque application."))
         for cat in R.CATEGORIES:
             idx = [i for i, s in enumerate(L) if s["categorie"] == cat]
             if not idx: continue
-            t = groupe_titre(cat); c.append(t); grp = []
+            t = Gtk.Expander(); t.set_label_widget(label("%s (%d)" % (cat, len(idx)), "gras")); t.set_margin_top(6); corps = boite(True, 4, margin_top=6); t.set_child(corps); c.append(t); grp = []
             for i in sorted(idx, key=lambda i: L[i]["texte"].lower()):
                 s = L[i]
                 droite = boite(False, 6)
@@ -148,13 +153,14 @@ class PagesAppareils:
                     ("pencil", "Changer l'action", lambda: self.raccourci_nouveau(L, enregistrer, remplacer=i)),
                     None,
                     ("trash-2", "Supprimer ce raccourci", lambda: (L.pop(i), enregistrer("Raccourci supprimé")))])))
-                r = reglage(None, s["texte"], None, droite=droite); c.append(r)
+                r = reglage(None, s["texte"], None, droite=droite); corps.append(r)
                 lignes.append((r, (s["texte"] + " " + R.humain(s["cle"]) + " " + s["cle"]).lower(), t)); grp.append(r)
         def filtrer(*_):
             q = rech.get_text().lower().strip(); vis_titres = {}
             for r, txt, t in lignes:
                 v = not q or all(m in txt for m in q.split()); r.set_visible(v); vis_titres[t] = vis_titres.get(t, False) or v
-            for t, v in vis_titres.items(): t.set_visible(v)
+            for t, v in vis_titres.items(): t.set_visible(v); t.set_expanded(bool(q) and v)
+            ess.set_visible(not q); ge.set_visible(not q)
         rech.connect("search-changed", filtrer)
 
     def raccourci_capturer(self, L, i, enregistrer, doubler=False, nouveau=None):

@@ -45,10 +45,6 @@ class MenuDemarrer:
         # espaces : les familles d'outils (Échanges, Photo, Vidéo et son, Plateau…), sous les épingles
         he = boite(False, 6); he.append(label("Espaces", "gras", hexpand=True)); self.grille_esp = self.flow(5 if self.studio else 4)
         if not self.studio: acc.append(he); acc.append(self.grille_esp)            # en Studio, les espaces ouvrent la page « Toutes les applications »
-        for f in sorted(os.listdir("/usr/share/applications")) if os.path.isdir("/usr/share/applications") else []:
-            if f.startswith("xiii-espace-") and f.endswith(".desktop"):
-                a = Gio.DesktopAppInfo.new(f)
-                if a: self.grille_esp.append(self.tuile_app(a))
         self.bloc_rec = boite(True, 8)
         h2 = boite(False, 6); h2.append(label("Récents" if self.studio else "Recommandé" if onze else "Recommandés", "gras", hexpand=True)); self.bloc_rec.append(h2)
         self.grille_rec = Gtk.FlowBox(max_children_per_line=2, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=4, homogeneous=True)
@@ -73,6 +69,8 @@ class MenuDemarrer:
         self.sous.add_named(defilant(self.grille_cat), "cats")
         self.liste_az = boite(True, 2); self.sous.add_named(defilant(self.liste_az), "az")
         if self.studio: tt.append(self.grille_esp)
+        self.vue_simple = boite(False, 8); self.texte_simple = label("", "petit", "attenue", hexpand=True); self.vue_simple.append(self.texte_simple); tt.append(self.vue_simple)
+        self.vue_simple.append(bouton("Tout afficher", None, "fantome", rappel=lambda: config.modifier(vue="complete")))
         tt.append(self.sous); self.pile.add_named(tt, "toutes")
         # --- une catégorie
         cv = boite(True, 10)
@@ -199,8 +197,19 @@ class MenuDemarrer:
         r.append(bouton(None, "eye", "plat", taille=16, role="d", tip="Aperçu rapide", rappel=lambda: (self.shell.fermer(), S.detacher(["xiii-apercu", f]))))
         return r
 
+    def remplir_espaces(self):
+        from . import metiers
+        vider(self.grille_esp); cfg = self.shell.cfg
+        for f in sorted(os.listdir("/usr/share/applications")) if os.path.isdir("/usr/share/applications") else []:
+            if (f.startswith("xiii-espace-") or f == "xiii-blackmagic.desktop") and f.endswith(".desktop") and metiers.visible(f, cfg):
+                a = apps.par_id(f)
+                if a: self.grille_esp.append(self.tuile_app(a))
+        m = metiers.simple(cfg); self.vue_simple.set_visible(bool(m))
+        if m: self.texte_simple.set_text("Vue simple : " + m[0])
+
     def remplir_toutes(self):
-        vider(self.grille_cat); vider(self.liste_az)
+        from . import metiers
+        self.remplir_espaces(); vider(self.grille_cat); vider(self.liste_az)
         for cle, nom, ic, L in apps.par_categorie():
             b = Gtk.Button(); b.add_css_class("cat")
             v = boite(True, 8)
@@ -213,6 +222,7 @@ class MenuDemarrer:
             self.grille_cat.append(b)
         lettre = None
         for a in apps.toutes():
+            if a.get_id().startswith("xiii-espace-") or a.get_id() == "xiii-blackmagic.desktop" or not metiers.visible(a.get_id(), self.shell.cfg): continue          # les espaces sont déjà au-dessus
             l = sans_accents(a.get_display_name()[:1]).upper()
             l = l if l.isalpha() else "#"
             if l != lettre:

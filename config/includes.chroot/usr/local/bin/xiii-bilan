@@ -258,10 +258,10 @@ code{background:#f0ebe4;padding:1px 5px;border-radius:4px}@media print{.no{displ
 <div class=c><span class=n>%d / %d</span> éléments reconnus · note de forme <b>%d / 100</b></div>
 <h2>Matériel</h2><table>%s</table><h2>Pilotes et firmwares</h2><table>%s</table>""" % (e(modele), e(modele), e(ver), datetime.date.today().strftime("%d/%m/%Y"), ok_n, tot, note,
         "".join("<tr><td>%s</td><td><b>%s</b></td><td>%s</td></tr>" % (pastille(ok), e(n), e(str(v)).replace("\n", "<br>")) for n, v, ok, _a in B), lignes(Pl))
-    if Pk: h += "<div class=c><b>Solution proposée :</b> installer <code>%s</code> — bouton « Installer les pilotes conseillés » dans Utilitaires XIII › Pilotes, puis redémarrer.</div>" % e(" ".join(Pk))
+    if Pk: h += "<div class=c><b>Solution proposée :</b> installer <code>%s</code> — bouton « Installer les pilotes conseillés » dans Santé du PC › Pilotes, puis redémarrer.</div>" % e(" ".join(Pk))
     if U: h += "<h2>Périphériques USB</h2><table>%s</table>" % "".join("<tr><td>%s</td><td><b>%s</b></td><td>%s</td></tr>" % (pastille(bool(p)), e(n), e(p) if p else "pas de pilote : peut demander un logiciel du fabricant") for n, p in U)
     h += "<h2>Santé</h2><table>%s</table><div class=c>%s</div>" % (lignes(S_), "".join("<p>• %s</p>" % e(t) for t in C))
-    h += "<p class=s>Rapport généré par OS XIII — Utilitaires XIII. Application développée par Matthieu Lamotte.</p></html>"
+    h += "<p class=s>Rapport généré par OS XIII — Santé du PC. Application développée par Matthieu Lamotte.</p></html>"
     chemin = chemin or os.path.join(sh("xdg-user-dir DOCUMENTS") or os.path.expanduser("~/Documents"), "Compatibilité OS XIII — %s.html" % modele.replace("/", "-"))
     os.makedirs(os.path.dirname(chemin), exist_ok=True); open(chemin, "w", encoding="utf-8").write(h)
     return chemin

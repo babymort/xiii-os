@@ -28,16 +28,16 @@ AFFICHAGES_CLES = [a[0] for a in AFFICHAGES]
 
 # outils proposés par mode : (type, id, nom, icône) — type suite = outil de la Suite XIII, app = .desktop, cmd = commande
 OUTILS = {
-    "production": [("suite", "index", "Suite XIII", None), ("suite", "documents", "Documents", None), ("suite", "plano", "PLANO", None), ("suite", "syno", "SYNO", None),
+    "production": [("suite", "index", "Suite XIII", None), ("app", "xiii-pret.desktop", "Prêt à tourner ?", None), ("suite", "documents", "Documents", None), ("suite", "plano", "PLANO", None), ("suite", "syno", "SYNO", None),
                    ("suite", "deviso", "DEVISO", None), ("suite", "callsheeto", "CALL SHEETO", None), ("suite", "decoup", "DECOUP", None), ("suite", "planno", "PLANNO", None),
                    ("suite", "casto", "CASTO", None), ("suite", "matos", "MATOS", None), ("suite", "dossier", "DOSSIER", None), ("suite", "encodo", "ENCODO", None),
                    ("app", "xiii-blackmagic.desktop", "Blackmagic", "video"), ("app", "xiii-tally.desktop", "Tally", None),
                    ("app", "xiii-stadiview.desktop", "StadiView", None), ("app", "xiii-facturo.desktop", "FACTURO", None)],
-    "fiction": [("suite", "scripto", "SCRIPTO", None), ("suite", "callsheeto", "CALL SHEETO", None), ("suite", "decoup", "DECOUP", None), ("suite", "cadro", "CADRO", None),
+    "fiction": [("app", "xiii-pret.desktop", "Prêt à tourner ?", None), ("suite", "scripto", "SCRIPTO", None), ("suite", "callsheeto", "CALL SHEETO", None), ("suite", "decoup", "DECOUP", None), ("suite", "cadro", "CADRO", None),
                 ("suite", "storyboardo", "STORYBOARDO", None), ("suite", "repero", "REPERO", None), ("suite", "sono", "SONO", None), ("suite", "lumo", "LUMO", None),
                 ("suite", "backupo", "BACKUPO", None), ("app", "xiii-timecode.desktop", "Timecode LTC", None), ("app", "xiii-lut.desktop", "LUT", None),
                 ("app", "xiii-mesure-audio.desktop", "Mesure audio", None), ("app", "xiii-prompteur.desktop", "Prompteur", None)],
-    "multicam": [("suite", "conduco", "CONDUCO", None), ("suite", "melango", "MELANGO", None), ("suite", "graphico", "GRAPHICO", None), ("suite", "runo", "RUNO", None),
+    "multicam": [("app", "xiii-pret.desktop", "Prêt à tourner ?", None), ("suite", "conduco", "CONDUCO", None), ("suite", "melango", "MELANGO", None), ("suite", "graphico", "GRAPHICO", None), ("suite", "runo", "RUNO", None),
                  ("app", "xiii-tally.desktop", "Tally", None), ("app", "xiii-retour.desktop", "Retour plateau", None), ("app", "xiii-ndi.desktop", "NDI", None),
                  ("app", "xiii-regie.desktop", "Régie", None), ("app", "xiii-multiview.desktop", "Multiview NDI", None), ("app", "xiii-prompteur.desktop", "Prompteur", None),
                  ("app", "xiii-mesure-audio.desktop", "Mesure audio", None), ("app", "xiii-mires.desktop", "Mires", None),
@@ -160,7 +160,7 @@ class VueMode:
         if mode == "creation": return [o for _t, _c, L in CREATION for o in L if o[0] != "app" or apps.par_id(o[1])]
         return [o for o in OUTILS.get(mode, []) if o[0] != "app" or apps.par_id(o[1]) or o[1] == "xiii-blackmagic.desktop"]
 
-    ETAPES = [("Préparation", "#a371f7", ("syno", "dossier", "documents", "deviso", "planno", "casto", "repero", "scripto", "storyboardo", "decoup", "index", "plano", "callsheeto", "matos")),
+    ETAPES = [("Préparation", "#a371f7", ("syno", "dossier", "documents", "deviso", "planno", "casto", "repero", "scripto", "storyboardo", "decoup", "index", "plano", "callsheeto", "matos", "xiii-pret.desktop")),
               ("Tournage", "#f0b378", ("cadro", "sono", "lumo", "conduco", "runo", "graphico", "melango", "xiii-tally.desktop", "xiii-timecode.desktop", "xiii-prompteur.desktop", "xiii-regie.desktop", "xiii-multiview.desktop", "xiii-ndi.desktop", "xiii-retour.desktop", "xiii-mires.desktop", "xiii-mesure-audio.desktop", "xiii-blackmagic.desktop", "xiii-stadiview.desktop")),
               ("Montage", "#4cc2ff", ("backupo", "encodo", "xiii-lut.desktop")),
               ("Livraison", "#3fb950", ("xiii-facturo.desktop",))]

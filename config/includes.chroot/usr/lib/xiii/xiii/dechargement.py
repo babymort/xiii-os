@@ -1,7 +1,9 @@
 # OS XIII — copie des rushes : fenêtre qui s'ouvre quand une carte ou un disque est branché, et choix du disque de destination
 # (le même partout : cette fenêtre, le mode Backup, Paramètres). Le moteur est dans backup.py.
 # Application développée par Matthieu Lamotte.
-from .vues import *
+from gi.repository import Gtk, GLib
+from . import systeme as S
+from .ui import *
 from .backup import EN_COURS
 
 QUAND = [("demander", "Me demander"), ("auto", "Copier tout de suite"), ("rien", "Ne rien faire")]
@@ -69,6 +71,7 @@ class Fenetre:
 
     def ouvrir(self):
         if self.w is None:
+            from .vues import surface, touches, LS
             self.w = surface(self.M.shell, "xiii-dechargement", ancres="", clavier=LS.KeyboardMode.ON_DEMAND, exclusif=0); touches(self.w, self.fermer)
             self.w.connect("close-request", lambda *_: (self.fermer(), True)[1])
         self.rendu(); self.w.present()

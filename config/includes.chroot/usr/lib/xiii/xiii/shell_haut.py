@@ -116,7 +116,8 @@ class Haut:
             pop = Gtk.Popover(has_arrow=False); pop.set_parent(b); pop.set_position(Gtk.PositionType.BOTTOM); pop.add_css_class("menu-modes")
             v = boite(True, 2, margin_top=8, margin_bottom=8, margin_start=8, margin_end=8); v.set_size_request(340, -1)
             v.append(label("Mode d'utilisation", "section", margin_start=8))
-            for k, n, i2, d, _pp in MODES:
+            from . import metiers
+            for k, n, i2, d, _pp in metiers.modes(self.cfg):
                 it = Gtk.Button(); it.add_css_class("ligne"); it.add_css_class("plat")
                 if k == cur: it.add_css_class("mode-actif")
                 r = boite(False, 12); r.append(ico(i2, 20, "c" if k == cur else "t"))

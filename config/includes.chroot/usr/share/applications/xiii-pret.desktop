@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Prêt à tourner ?
+Comment=Disques, batterie, horaires, réseau : tout vérifier avant le tournage
+Exec=xiii-pret
+Icon=xiii-pret
+Categories=XIII;AudioVideo;
+Keywords=tournage;check-list;checklist;vérifier;préparer;avant;
+Terminal=false

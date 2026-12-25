@@ -27,7 +27,7 @@ class PremiersPas(Gtk.Application):
         self.b_passer = bouton("Passer", None, "plat", rappel=self.suivant); bas.append(self.b_passer)
         self.b_suiv = bouton("Suivant", "arrow-right", "pilule", rappel=self.suivant); bas.append(self.b_suiv)
         r.append(bas)
-        for k in ETAPES: self.pile.add_named(getattr(self, "e_" + k)(), k)
+        for k in ETAPES: self.pile.add_named(defilant(getattr(self, "e_" + k)()), k)
         self.win.set_child(r); self.i = 0; self.aller(0); self.win.present()
 
     def cadre(self, ic, titre, sous):
@@ -80,7 +80,10 @@ class PremiersPas(Gtk.Application):
             if premier: b.set_group(premier)
             premier = premier or b; bx = boite(True, 6); bx.append(ico(ic, 28, "c")); bx.append(label(nom, "gras", xalign=0.5)); bx.append(label(sous, "petit", "attenue", xalign=0.5)); b.set_child(bx)
             b.connect("toggled", lambda b, k=k: b.get_active() and config.modifier(mode_bureau=k)); g.append(b)
-        v.append(g); v.append(label("Le sélecteur en haut au centre change d'écran à tout moment.", "petit", "attenue", xalign=0.5)); return v
+        v.append(g)
+        from . import metiers
+        v.append(label("Et que voulez-vous voir dans le menu ?", "gras", xalign=0.5, margin_top=6)); v.append(metiers.choix(config.charger()))
+        v.append(label("Le sélecteur en haut au centre change d'écran à tout moment.", "petit", "attenue", xalign=0.5)); return v
 
     def e_fichiers(self):
         v = self.cadre("folder-input", "Vos fichiers", "Vous venez de Windows ou d'un Mac ? Récupérez Bureau, Documents, Images, Musique et Vidéos de l'ancien système "

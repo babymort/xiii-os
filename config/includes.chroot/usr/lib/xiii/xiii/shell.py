@@ -233,6 +233,9 @@ class Shell(Barre, Haut, Services, Gtk.Application):
         if nom == "meteo": nom = "widgets"
         if nom == "vue":
             self.fermer(); self.vue_taches.ouvrir(); return
+        if nom == "aide":                     # Super + F1 : raccourcis à connaître
+            if getattr(self, "aide_raccourcis", None): self.aide_raccourcis.fermer(); return
+            self.fermer(); self.aide_raccourcis = vues.AideRaccourcis(self); return
         if nom == "dispositions":
             self.fermer(); self.dispositions.ouvrir(); return
         if nom.startswith("mode-"):          # xiii-ctl mode-classique : change de mode (utilisé par la console du mode Gaming)
@@ -415,6 +418,7 @@ class Shell(Barre, Haut, Services, Gtk.Application):
         if ancien.get("barre_icones_px") != cfg.get("barre_icones_px"): self.positionner_barre(); self.maj_taches()
         if ancien.get("notif_position") != cfg.get("notif_position"): self.placer_bulles()
         if ancien.get("barre_droite_masquee") != cfg.get("barre_droite_masquee"): self.zone_droite()
+        if any(ancien.get(k) != cfg.get(k) for k in ("vue", "metier")) and getattr(self, "menu", None): self.menu.remplir_toutes()
         if any(ancien.get(k) != cfg.get(k) for k in ("menu_taille", "menu_colonnes", "menu_lignes", "menu_recents_nb")) and "demarrer" in self.panneaux:
             w, _o = self.panneaux["demarrer"]; self.menu = MenuDemarrer(self); w.set_child(self.menu.widget); self.panneaux["demarrer"] = (w, self.menu)
         if any(ancien.get(k) != cfg.get(k) for k in ("profil", "mode_tournage", "barre_tournage", "barre_position")): self.maj_barre_tournage()

@@ -25,9 +25,33 @@ DEFAUTS_LABWC = [
 ]
 
 # ------------------------------------------------------------------ noms lisibles
-CATEGORIES = ["Système et bureau", "Fenêtres", "Bureaux virtuels", "Ancrage et dispositions", "Applications", "Captures", "Son et luminosité", "Personnalisés"]
+CATEGORIES = ["Système et bureau", "Fenêtres", "Bureaux virtuels", "Ancrage et dispositions", "Applications", "Captures", "Son et luminosité", "Accessibilité", "Personnalisés"]
+
+# les douze à connaître (dans cet ordre) : page Raccourcis et aide à l'écran (Super + F1)
+ESSENTIELS = ["xiii-ctl demarrer", "xiii-ctl lanceur", "xiii-ia", "xiii-fichiers", "xiii-ctl centre", "xiii-ctl vue", "xiii-ctl dispositions", "xiii-ctl presse", "xiii-outil-capture", "xiii-ctl bureau", "xiii-verrou", "xiii-taches"]
+
+def essentiels(L=None):
+    """[(texte, combinaison)] avec les touches réellement réglées sur ce PC."""
+    L = L or lire(); R = []
+    for c in ESSENTIELS:
+        s = next((s for s in L if s["actions"][:1] == [("Execute", {"command": c})]), None)
+        if s: R.append((s["texte"], humain(s["cle"])))
+    return R
 
 COMMANDES = {
+    "xiii-ctl lanceur": ("Tout chercher", "Système et bureau"),
+    "xiii-ctl aide": ("Voir les raccourcis à connaître", "Système et bureau"),
+    "xiii-ctl ile": ("Ouvrir la pastille du haut", "Système et bureau"),
+    "xiii-ctl scene": ("Ranger les fenêtres par scènes", "Fenêtres"),
+    "xiii-ctl alttab": ("Passer d'une fenêtre à l'autre", "Fenêtres"), "xiii-ctl alttab-prec": ("Fenêtre précédente", "Fenêtres"),
+    "xiii-ctl vignette": ("Garder la fenêtre en vignette", "Fenêtres"), "xiii-outil pip": ("Vidéo en petite fenêtre", "Fenêtres"),
+    "xiii-ctl bureau-nouveau": ("Nouveau bureau", "Bureaux virtuels"), "xiii-ctl bureau-retirer": ("Fermer ce bureau", "Bureaux virtuels"),
+    "xiii-outil kando": ("Menu en cercle (Kando)", "Applications"), "xiii-journal": ("Journal de tournage", "Applications"), "xiii-barre-jeu": ("Barre de jeu", "Applications"),
+    "xiii-controle-vocal": ("Contrôle vocal", "Applications"), "xiii-outil extraits": ("Textes tout prêts", "Applications"),
+    "xiii-outil pipette": ("Pipette : couleur à l'écran", "Captures"), "xiii-outil regle": ("Règle à l'écran", "Captures"), "xiii-outil-capture": ("Capture d'écran", "Captures"),
+    "xiii-acces --lecteur": ("Lecteur d'écran", "Accessibilité"), "xiii-acces --contraste": ("Contraste élevé", "Accessibilité"), "xiii-acces --clavier": ("Clavier à l'écran", "Accessibilité"),
+    "xiii-acces --soustitres": ("Sous-titres en direct", "Accessibilité"), "xiii-acces --dicter": ("Dicter du texte", "Accessibilité"), "xiii-acces --traduire": ("Traduire la sélection", "Accessibilité"),
+    "xiii-ctl volume-plus": ("Monter le son", "Son et luminosité"), "xiii-ctl volume-moins": ("Baisser le son", "Son et luminosité"), "xiii-ctl volume-muet": ("Couper le son", "Son et luminosité"),
     "xiii-ctl demarrer": ("Ouvrir le menu Démarrer", "Système et bureau"),
     "xiii-ctl demarrer-recherche": ("Rechercher", "Système et bureau"),
     "xiii-ctl centre": ("Centre de contrôle", "Système et bureau"),
@@ -44,7 +68,7 @@ COMMANDES = {
     "xiii-parametres": ("Paramètres", "Applications"),
     "xiii-fichiers": ("Explorateur de fichiers", "Applications"),
     "xiii-taches": ("Gestionnaire des tâches", "Applications"),
-    "xiii-ia": ("Assistant XIII", "Applications"),
+    "xiii-ia": ("Demander à une IA", "Applications"),
     "xiii-voix": ("Commandes vocales", "Applications"),
     "claude-desktop": ("Claude", "Applications"),
     "xiii-claude-code": ("Claude Code dans le projet", "Applications"),
@@ -93,6 +117,8 @@ ACTIONS = [
     ("SendToDesktop", {"to": "left", "wrap": "yes"}, "Envoyer au bureau précédent", "Bureaux virtuels"),
     ("SendToDesktop", {"to": "right", "wrap": "yes"}, "Envoyer au bureau suivant", "Bureaux virtuels"),
     ("ShowMenu", {"menu": "root-menu"}, "Menu du bureau", "Système et bureau"),
+    ("ZoomIn", {}, "Loupe : agrandir l'écran", "Accessibilité"), ("ZoomOut", {}, "Loupe : réduire", "Accessibilité"), ("ToggleMagnify", {}, "Loupe : activer", "Accessibilité"),
+    ("VirtualOutputAdd", {}, "Ajouter un écran virtuel", "Système et bureau"), ("VirtualOutputRemove", {}, "Retirer l'écran virtuel", "Système et bureau"),
     ("Reconfigure", {}, "Recharger la configuration", "Système et bureau"),
 ] + [("Execute", {"command": k}, v[0], v[1]) for k, v in COMMANDES.items() if k not in ("labwc --reconfigure",)]
 

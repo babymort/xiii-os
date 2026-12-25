@@ -12,7 +12,7 @@ from .pages_suite import PagesSuite
 class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesComptes, PagesSuite, Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.Parametres", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.cfg = config.charger(); self.win = None; self.page = "accueil"; self.histo = []; self.resultats = []
+        self.cfg = config.charger(); self.win = None; self.page = "accueil"; self.histo = []; self.avances = set(); self.resultats = []
 
     def do_command_line(self, cl):
         args = cl.get_arguments()[1:]
@@ -121,6 +121,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
     def aller(self, cle, histo=True):
         cle = ALIAS.get(cle, cle)
         if cle not in PAR_CLE: cle = "accueil"
+        if cle in DANS: self.trouve = sans_accents(PAR_CLE[cle][1].lower()); cle = DANS[cle]          # page réunie à une autre : on y va, à sa partie
         if histo and self.page != cle and self.win: self.histo.append(self.page)
         self.page = cle
         if not self.win: return
@@ -136,6 +137,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
         contenu = boite(True, 4, margin_start=40, margin_end=40, margin_bottom=40, hexpand=True)
         try:
             getattr(self, "p_" + cle, self.p_categorie)(contenu, cle)
+            for k in REUNIES.get(cle, []): contenu.append(groupe_titre(PAR_CLE[k][1])); getattr(self, "p_" + k)(contenu, k)
         except Exception as e:
             import traceback; traceback.print_exc()
             contenu.append(label("Erreur dans cette page : %s" % e, "attenue", wrap=True))
@@ -183,9 +185,17 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
 
     # ------------------------------------------------------------------ page catégorie générique
     def p_categorie(self, c, cle):
-        for p in PAGES:
-            if p[3] == cle:
-                c.append(reglage(p[2], p[1], p[4], clic=lambda k=p[0]: self.aller(k)))
+        L = [p for p in PAGES if p[3] == cle and p[0] not in DANS]; plus = [p for p in L if p[0] in AVANCES]
+        def ligne(p): return reglage(p[2], p[1], p[4], clic=lambda k=p[0]: self.aller(k))
+        for p in L:
+            if p not in plus or len(plus) < 2: c.append(ligne(p))
+        if len(plus) < 2: return
+        suite = boite(True, 4); suite.set_visible(cle in self.avances)
+        for p in plus: suite.append(ligne(p))
+        b = Gtk.Button(margin_top=12, halign=Gtk.Align.START); b.add_css_class("fantome")
+        def texte(): bx = boite(False, 8); bx.append(label("Réglages avancés (%d)" % len(plus))); bx.append(ico("chevron-up" if suite.get_visible() else "chevron-down", 16, "d")); b.set_child(bx)
+        def basculer(*_): suite.set_visible(not suite.get_visible()); (self.avances.add if suite.get_visible() else self.avances.discard)(cle); texte()
+        b.connect("clicked", basculer); texte(); c.append(b); c.append(suite)
 
     # ================================================================== ACCUEIL
     def p_accueil(self, c, cle):

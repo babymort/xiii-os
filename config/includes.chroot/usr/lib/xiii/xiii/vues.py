@@ -155,6 +155,20 @@ DISPOSITIONS = [("Moitiés", ["gauche", "droite"]), ("Quarts", ["haut-gauche", "
                 ("Tiers", ["tiers-gauche", "tiers-centre", "tiers-droite"]), ("Deux tiers + un tiers", ["deux-tiers-gauche", "tiers-droite"]),
                 ("Un tiers + deux tiers", ["tiers-gauche", "deux-tiers-droite"]), ("Centré", ["centre"])]
 
+class AideRaccourcis:
+    """Super + F1 : les raccourcis à connaître, avec les touches réglées sur ce PC."""
+    def __init__(self, shell):
+        from . import raccourcis as R
+        self.shell = shell; self.w = surface(shell, "xiii-aide", ancres="", exclusif=0); touches(self.w, self.fermer)
+        p = boite(True, 14, "panneau"); p.set_size_request(620, -1); self.w.set_child(p)
+        h = boite(False, 8); h.append(label("Raccourcis à connaître", "w-grand", hexpand=True)); h.append(bouton(None, "x", "plat", tip="Fermer", rappel=self.fermer)); p.append(h)
+        g = Gtk.Grid(column_spacing=36, row_spacing=12, column_homogeneous=True); p.append(g)
+        for i, (t, k) in enumerate(R.essentiels()):
+            r = boite(False, 10); r.append(label(t, hexpand=True, wrap=True)); r.append(label(k, "gras")); g.attach(r, i % 2, i // 2, 1, 1)
+        b = bouton("Tous les raccourcis", "keyboard", "fantome", rappel=lambda: (self.fermer(), S.detacher(["xiii-parametres", "--page", "raccourcis"]))); b.set_halign(Gtk.Align.END); p.append(b)
+        self.w.present()
+    def fermer(self): self.shell.aide_raccourcis = None; self.w.destroy()
+
 class Dispositions:
     def __init__(self, shell):
         self.shell = shell

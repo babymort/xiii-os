@@ -683,8 +683,10 @@ class PagesPerso:
         c.append(reglage("maximize-2", "Taille du menu", "Plus grand : plus d'applications épinglées visibles d'un coup",
                          droite=deroulant([("compact", "Compacte"), ("normal", "Normale"), ("grand", "Grande")], self.cfg.get("menu_taille", "normal"), lambda v: self.regler(menu_taille=v))))
         c.append(reglage("history", "Afficher les fichiers récents (Recommandés)", "", droite=interrupteur(cfg["menu_recommandes"], lambda on: self.regler(menu_recommandes=on))))
-        c.append(reglage("layout-grid", "Affichage de « Toutes les applications »", "",
-                         droite=deroulant([("categories", "Par catégories"), ("az", "Liste A – Z")], cfg["menu_vue"], lambda v: self.regler(menu_vue=v))))
+        c.append(groupe_titre("Ce qui s'affiche"))
+        c.append(info("Choisissez un métier : le menu, les espaces et les modes ne montrent que ses outils. La recherche trouve toujours tout le reste."))
+        from . import metiers
+        c.append(metiers.choix(cfg, lambda: self.plus_tard("demarrer")))
         c.append(groupe_titre("Épinglées dans le menu"))
         self.liste_epingles(c, "menu_epingles")
 

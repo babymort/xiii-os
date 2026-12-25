@@ -47,7 +47,7 @@ ESPACES = {
         ("Boutons", [("pack", "companion", None), ("pack", "satellite", None)]),
         ("Repérage", [("app", "xiii-stadiview", "StadiView")])]),
     "organisation": ("Projets et agenda", "calendar-check", "Projets, factures, agenda, heure, calculs et notes : le bureau de production", [
-        ("Projets", [("app", "xiii-studio", "Studio XIII"), ("app", "xiii-facturo", "FACTURO (factures)")]),
+        ("Projets", [("app", "xiii-pret", None), ("app", "xiii-studio", "Studio XIII"), ("app", "xiii-facturo", "FACTURO (factures)")]),
         ("Temps", [("app", "xiii-calendrier", "Calendrier"), ("app", "xiii-horloge", "Horloge, alarmes, minuteurs")]),
         ("Notes et calculs", [("app", "xiii-ensemble-notes", None), ("app", "xiii-calculatrice", "Calculatrice"), ("pack", "appflowy", None), ("pack", "excalidraw", None)])]),
     "documents": ("Documents et PDF", "file-text", "Écrire, numériser, archiver, signer, garder ses mots de passe", [

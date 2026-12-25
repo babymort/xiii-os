@@ -8,7 +8,7 @@ from gi.repository import Gtk, Gdk, GLib, Gio, Pango, Graphene
 from . import config, theme, systeme as S, apps
 from .ui import *
 from . import animations as A
-from .pages_index import PAGES, PAR_CLE, CATEGORIES, ALIAS, INDEX
+from .pages_index import PAGES, PAR_CLE, CATEGORIES, ALIAS, INDEX, REUNIES, DANS, AVANCES
 from .panneaux import METEO
 
 FONDS_PERSO = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds")
