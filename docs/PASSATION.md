@@ -222,6 +222,18 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `config.adapter_deb` corrige les noms « t64 » des paquets faits pour Ubuntu (NDI pour OBS). Le fond virtuel OBS est fixé à la version 1.3.7 : les suivantes visent une Debian plus récente.
 - WinApps utilise le mode `manual` : le conteneur Windows appartient à l'administrateur, WinApps s'y connecte seulement. Jamais essayé avec un vrai Windows.
 
+## Rangement et copie des rushes (25/12)
+
+- Noms : le `Name=` du raccourci est la seule référence (nom simple, sans « XIII ») ; l'ancien nom va dans `Keywords`. Après un changement : `python3 -m xiii.ensemble --desktops <dossier>` puis `python3 -m xiii.espaces --desktops <dossier>`.
+- Ensembles (`ensemble.py`) : outils voisins dans une fenêtre à onglets, par `hote.embarquer`. Les anciens raccourcis restent, cachés du menu. `apps.lancer` ouvre le bon onglet.
+- `trouver.py` : actions en langage courant et outils cachés, pour le menu et Alt + Espace. Un nouvel outil y ajoute sa ligne.
+- Paramètres : `pages_index.REUNIES` (pages affichées ensemble, l'ancienne clé marche toujours) et `AVANCES` (repliées).
+- Vue simple : `metiers.py`. Elle ne masque que des applis XIII spécialisées, jamais un logiciel installé.
+- `pret.controles(cfg)` : points de « Prêt à tourner ? ».
+- Copie des rushes : un seul `backup.Moteur`, créé par la barre (`shell.dechargement`) ; ailleurs, `ecouter=False`. Destination = chemin + disque (`backup_destination_disque`) : passer par `poser_destination`. `cible(n)["present"]` avant d'écrire. Copies vérifiées retenues dans `rushes-copies.json`. La notification « Support branché » attend sa décision (`annoncer`).
+- ASCII en couleurs : `ascii_vivant.py`, `SCENES` = (nom, titre, phrase, images, début de boucle).
+- Essais : `tests/backup.py`, `tests/clarte.py`.
+
 ## Suites des outils (25/12)
 
 - Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.
