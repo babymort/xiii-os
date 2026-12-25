@@ -115,6 +115,7 @@ def lire(t, texte=""):
     if not s and (n := arrondir(v, texte)) != v: L.append("Arrondi à l'entier %s : %s" % ("au-dessus" if n > v else "en dessous", dire(n))); v = n
     horloge = s == "h" and bool(re.search(r"\b(?:a|vers) \{r\}|heure", plat(phrase))); r = dire(v, s, horloge)
     if not s and v != int(v) and v < 1000 and re.search(r"\{R\} ?h(?:eures?)?\b", phrase): r = dire(v * 60, "h"); phrase = re.sub(r"\{R\} ?h(?:eures?)?\b", "{R}", phrase)        # 5,33 heures : 5 h 20
+    if not s and v == int(v) and v >= 60 and re.search(r"\{R\} ?min(?:utes?)?\b", phrase): r = dire(v, "h"); phrase = re.sub(r"\{R\} ?min(?:utes?)?\b", "{R}", phrase)        # 320 minutes : 5 h 20
     phrase = phrase.replace("{R}", r) if "{R}" in phrase else ""
     if s == "h": phrase = re.sub(r"(\d h \d\d) ?(?:h|heures?)\b", r"\1", phrase)
     lendemain = " (le lendemain)" if horloge and v >= 1440 and "lendemain" not in phrase else ""
@@ -131,6 +132,7 @@ def resoudre(demander, texte, essais=3, stop=lambda: False):
         if not x: continue
         o = oublies(t, texte)                                        # il a sauté une donnée : l'essai suivant le sait
         if o: rappel = "\n\n(Un premier calcul n'utilisait pas %s. Vérifie s'il le faut.)" % " ni ".join(dire(a) for a in o[:4])
+        if len(o) > 1: continue                                      # deux données ignorées : ce compte-là est faux, même répété
         if x[0] in vus: return vus[x[0]]
         vus[x[0]] = x[1]
     return None

@@ -756,7 +756,7 @@ class Majordome:
         elif self.court():
             from . import competences as K
             if nom in ("explique", ""): consigne, taille = consigne and "Explique en deux ou trois phrases simples, en tutoyant, seulement ce dont tu es sûr.", 200 if consigne else 0          # plus long, il invente
-            y = K.fidele(texte) if nom not in ("suite", "insistance", "reproche", "toi") and not conduite.ECRIT.match(p) and not conduite.PRODUIRE.search(p) else None
+            y = K.fidele(texte) if nom not in ("suite", "insistance", "reproche", "toi") and not PB.est(texte) and not conduite.ECRIT.match(p) and not conduite.PRODUIRE.search(p) else None
             if y: self.d.ecran.outil("Compétence : " + y[0]["titre"]); self.note("discuter", sujet="", competence=y[0]["id"]); return y[1]
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)

@@ -15,6 +15,7 @@ NIVEAUX = {"auto": ("Auto", "GUSTAVE choisit selon la question."),
            "maximum": ("Maximum", "Prend tout son temps : plusieurs pistes, puis une relecture par un autre modèle.")}
 ORDRE = ("faible", "moyen", "fort", "maximum")
 SECONDES = {"faible": 0, "moyen": 20, "fort": 90, "maximum": 900}      # de réflexion avant de répondre, au plus
+SANS = ("mini",)        # mesuré le 25/12 sur neuf problèmes : en réfléchissant, ce modèle passe de six bonnes réponses à quatre, et met deux fois plus de temps
 PLAFOND = {"faible": 0, "moyen": 1500, "fort": 6000, "maximum": 24000}        # en mots-machine, même sur un PC très rapide
 TOURS = {"faible": 8, "moyen": 16, "fort": 30, "maximum": 60}         # allers-retours avec les outils
 EN_LIGNE = {"faible": "low", "moyen": "medium", "fort": "high", "maximum": "max"}        # Claude Code : --effort
@@ -76,6 +77,8 @@ def mesurer(cle, infos):
 
 def budget(n, p=None, ctx=8192, m=None):
     """Mots-machine de réflexion permis à ce niveau, sur ce PC. 0 : il répond directement (moins de 256 ne servirait à rien)."""
+    from . import gustave as G
+    if (p or G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[0] in SANS: return 0
     b = int(min(SECONDES[n] * vitesse(p, m), PLAFOND[n], ctx // 2 - 600)); return b if b >= 256 else 0
 def moteur(n, p=None, ctx=8192, m=None):
     """Ce qu'on ajoute à la demande faite au moteur local."""
@@ -84,8 +87,9 @@ def moteur(n, p=None, ctx=8192, m=None):
     return {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": {"moyen": "low", "fort": "medium", "maximum": "high"}[n]}, "reasoning_budget_tokens": b, "reflexion": b}
 
 def panneau():
-    from . import alpha, methode as ME
-    return {"niveau": choisi(), "niveaux": [{"id": k, "nom": a, "dit": b} for k, (a, b) in NIVEAUX.items()], "alpha": alpha.actif(), "equipe": alpha.panneau(), "consigne": ME.consigne()}
+    from . import alpha, gustave as G, methode as ME
+    seul = (G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[0] in SANS and not alpha.actif()
+    return {"niveau": choisi(), "note": "Ton modèle est le plus petit : il répond moins bien quand il réfléchit, alors il s'en passe. Un niveau plus haut lui fait refaire ses calculs plusieurs fois." if seul else "", "niveaux": [{"id": k, "nom": a, "dit": b} for k, (a, b) in NIVEAUX.items()], "alpha": alpha.actif(), "equipe": alpha.panneau(), "consigne": ME.consigne()}
 def ordonner(c):
     """Ce que change la page : le niveau, ALPHA ou la consigne générale. Lève ValueError avec une phrase à montrer."""
     from . import alpha, methode as ME
