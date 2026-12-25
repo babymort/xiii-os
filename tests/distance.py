@@ -209,6 +209,11 @@ k = D.nouveau_code(); J2 = aller("POST", "/api/associer", {"code": k, "nom": "PC
 dire(aller("GET", "/api/etat", b=J)[0] == 401 and aller("GET", "/api/etat", b=J2)[0] == 200 and aller("POST", "/api/quitter", {}, b=J2)[0] == 200 and aller("GET", "/api/etat", b=J2)[0] == 401, "appareil retiré du PC, ou par lui-même : plus rien ne passe")
 import socket
 with socket.socket() as z: z.bind(("127.0.0.1", 0)); LI.PORT = z.getsockname()[1]
+# --- un PC lié emprunte le modèle de celui-ci (emprunt.py)
+from xiii import ordis as OR, emprunt as EM
+OR.vient_de = lambda h, ip: h == "tour.tail1234.ts.net"; D.inscrire("TOUR", "p" * 43, genre="pc", hote="tour.tail1234.ts.net"); G.ecrire_etat(actif="standard", ctx=32768); q = {"messages": [{"role": "user", "content": "a"}]}
+G.PORT = int(C.moteur()[0].split(":")[2].split("/")[0]); x = [aller("GET", "/api/pc", b="p" * 43)[1].get("prete"), aller("POST", "/api/modele", q, b="p" * 43)[0]]; G.regler(preter=False); x += [aller("GET", "/api/pc", b="p" * 43)[1].get("prete"), aller("POST", "/api/modele", q, b="p" * 43)[0], aller("GET", "/api/reglages", b="p" * 43)[0]]
+dire(x == [True, 200, False, 503, 403], "un PC lié peut emprunter le modèle, sauf si on l'interdit ; les réglages lui restent fermés"); [D.retirer(a["id"]) for a in D.appareils()]
 def ouverte():
     try: socket.create_connection(("127.0.0.1", LI.PORT), 1).close(); return True
     except OSError: return False

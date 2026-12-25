@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), H = (n, p = {}, ...e) => { const x = Object.assign(document.createElement(n), p); x.append(...e.filter(y => y != null)); return x; };
 let pcId = "", noms = {}, auto = false, conseil = "", ici = null, flux = null, suite = 0, occupe = false, joints = [], essai = 0, brouillon = null, attend = 0;
 /* Le PC choisi (GD4) : les demandes passent par celui qui sert la page. Ce qui touche à cet appareil reste chez lui. */
-const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|rapide|grandes|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
+const voie = u => pcId && !/^\/api\/(reglages|push|cle|absence|courrier|rapide|grandes|voisins|verrouiller|ouvrir|defi|code|quitter|associer|pcs|reveil)\b/.test(u) ? "/pc/" + pcId + u : u;
 const RAPIDE = location.pathname === "/rapide"; const lien = id => RAPIDE ? "/rapide" : "/" + (pcId ? `#pc.${pcId}${id ? "." + id : ""}` : id ? "#" + id : ""), lireLien = h => { const m = h.match(/^#(?:pc\.([0-9a-f]{8})(?:\.|$))?([\w-]*)$/); return m ? { pc: m[1] || "", id: m[2] } : { pc: "", id: "" }; };
 async function api(u, d) {
   const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
@@ -334,6 +334,24 @@ if (RAPIDE) {
   addEventListener("keydown", e => { if (e.key === "Escape") cacher(); }); addEventListener("focus", () => { relireVue(); $("texte").focus(); }); setInterval(() => { if (!document.hidden) relireVue(); }, 1500); relireVue();
 }
 
+/* --- PC de la maison : emprunter le modèle d'un PC plus puissant, ou prêter celui-ci. Seulement devant ce PC. --- */
+const voisin = d => api("/api/voisins", d), vdire = t => $("verreur").textContent = t || "";
+const vfaire = f => async e => { const b = e?.currentTarget; if (b) b.disabled = true; vdire(); try { await f(); } catch (x) { vdire(x.message); } if (b) b.disabled = false; };
+async function dessinerVoisins(frais) {
+  const r = await api("/api/voisins" + (frais ? "?frais" : "")), pc = (nom, dit, texte, f) => H("section", { className: "grande" }, H("div", { className: "choix" }, H("div", {}, H("b", { textContent: nom }), H("p", { textContent: dit })), H("button", { textContent: texte, onclick: vfaire(f) })));
+  $("lvoisins").replaceChildren(...r.pcs.filter(x => x.par === "maison").map(x => pc(x.nom, x.refuse ? "Il ne reconnaît plus ce PC. Retire-le, puis relie-le de nouveau." : !x.allume ? "Éteint, ou GUSTAVE n'y tourne pas" : !x.prete ? "Il ne prête pas son modèle" : !x.pret ? "Son modèle se prépare" : x.arret ? "Tout est arrêté là-bas" : x.occupe ? "Occupé" : r.choisi === x.id ? `Utilisé en ce moment, modèle ${x.modele}` : `Libre, modèle ${x.modele}`, "Retirer", async () => { await voisin({ faire: "retirer", id: x.id }); await dessinerVoisins(); })));
+  $("lemprunteurs").replaceChildren(...r.voisins.map(x => pc(x.nom, "Peut emprunter le modèle de ce PC", "Retirer", async () => { await voisin({ faire: "congedier", id: x.id }); await dessinerVoisins(); })));
+  $("vemprunter").checked = r.emprunter; $("vpreter").checked = r.preter; $("vpossible").textContent = r.possible ? "Un autre PC peut utiliser le modèle de celui-ci. Il n'a accès à aucun fichier." : "Le modèle de ce PC est trop petit pour aider un autre PC."; $("vmontrer").hidden = $("vpreter").parentElement.hidden = !r.possible;
+}
+const vlister = vfaire(async () => { $("vpc").replaceChildren(new Option("Recherche en cours", "")); const { trouves } = await voisin({ faire: "chercher" }); $("vpc").replaceChildren(...trouves.map(x => new Option(x.nom, x.adresse + " " + x.port)), ...trouves.length ? [] : [new Option("Aucun PC trouvé. Le code est-il affiché ?", "")]); });
+$("ouvrirvoisins").onclick = async () => { fermerVolet(); vdire(); $("fvoisin").hidden = true; $("vajouter").hidden = false; $("vaffiche").textContent = ""; $("voisins").showModal(); try { await dessinerVoisins(); await dessinerVoisins(true); } catch (x) { vdire(x.message); } };
+$("vajouter").onclick = () => { $("fvoisin").hidden = false; $("vajouter").hidden = true; $("vcode").focus(); vlister(); };
+$("vannuler").onclick = () => { $("fvoisin").hidden = true; $("vajouter").hidden = false; vdire(); };
+$("vchercher").onclick = vlister;
+$("fvoisin").onsubmit = async e => { e.preventDefault(); const [a, p] = $("vpc").value.split(" "), main = $("vadresse").value.trim(), b = e.submitter; if (!main && !a) return vdire("Choisis un ordinateur, ou écris son adresse."); vdire(); if (b) b.disabled = true;
+  try { await voisin({ faire: "relier", adresse: main || a, port: main ? 0 : Number(p), code: $("vcode").value }); $("fvoisin").reset(); $("fvoisin").hidden = true; $("vajouter").hidden = false; await dessinerVoisins(); } catch (x) { vdire(x.message); } if (b) b.disabled = false; };
+$("vmontrer").onclick = vfaire(async () => { const { code } = await voisin({ faire: "code" }); $("vaffiche").replaceChildren(H("b", { className: "vcode", textContent: code }), " À recopier sur l'autre PC. Il sert une fois, pendant dix minutes. Si Windows demande d'autoriser GUSTAVE ou Python sur les réseaux privés, accepte."); });
+for (const quoi of ["emprunter", "preter"]) $("v" + quoi).onchange = async e => { try { await voisin({ faire: "regler", quoi, valeur: e.target.checked }); await dessinerVoisins(); } catch (x) { vdire(x.message); e.target.checked = !e.target.checked; } };
 /* --- grandes IA : Claude et Gemini, avec l'abonnement de la personne. Seulement devant ce PC. --- */
 let gsuivi = 0; const grande = d => api("/api/grandes", d);
 async function dessinerGrandes(r) {
@@ -353,7 +371,7 @@ async function dessinerGrandes(r) {
 async function suivreGrandes() { const r = await api("/api/grandes").catch(() => null); if (r && r.ia.some(x => x.connexion?.etat === "attend")) gsuivi = setTimeout(suivreGrandes, 1500); else if (r) dessinerGrandes(r); }
 $("ouvrirgrandes").onclick = async () => { $("gerreur").textContent = ""; fermerVolet(); $("grandes").showModal(); $("lgrandes").replaceChildren(H("p", { textContent: "Vérification des comptes" })); try { await dessinerGrandes(); } catch (x) { $("gerreur").textContent = x.message; } };
 for (const [i, quoi, f] of [["gmode", "mode", v => v], ["gplafond", "plafond", Number]]) $(i).onchange = async e => { try { await grande({ faire: "regler", quoi, valeur: f(e.target.value) }); } catch (x) { $("gerreur").textContent = x.message; } };
-if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { $("ouvrirgrandes").hidden = false; dessinerRaccourci(r.raccourci); }, () => {});
+if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { $("ouvrirgrandes").hidden = $("ouvrirvoisins").hidden = false; dessinerRaccourci(r.raccourci); }, () => {});
 function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
 $("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
 

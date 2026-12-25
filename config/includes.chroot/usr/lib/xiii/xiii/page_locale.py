@@ -5,7 +5,7 @@
 #   ouvrir() → serveur      adresse(port) → l'adresse à ouvrir une fois      fenetre(port) : ouvre la page comme une application, depuis n'importe quel programme de ce compte
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.parse
-from . import config, distance as D, gustave as G
+from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
@@ -32,9 +32,10 @@ class Porte(D.Porte):
 
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
-        if u.path in ("/api/rapide", "/api/grandes"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
+        if u.path in ("/api/rapide", "/api/grandes", "/api/voisins"):                 # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
             if not self.entree() or not self.lie(): return
             from . import regard, renfort
+            if u.path == "/api/voisins": return self.rendre(200, emprunt.panneau("frais" in u.query))
             return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
         if u.path != "/entrer": return super().do_GET()
         if not self.entree(): return
@@ -42,13 +43,14 @@ class Porte(D.Porte):
         self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", "/rapide" if "&rapide" in "&" + u.query else "/"); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
 
     def do_POST(self):
-        if self.path not in ("/api/rapide", "/api/grandes"): return super().do_POST()
+        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins"): return super().do_POST()
         if not self.entree(True) or not self.lie(): return
         try:
             n = int(self.headers.get("Content-Length", "")); assert 0 < n <= D.TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
         from . import accords as A, cerveau as C, regard as V, renfort
         try:
+            if self.path == "/api/voisins": return self.rendre(200, emprunt.ordonner(c))
             if self.path == "/api/grandes":
                 f, k = str(c.get("faire")), str(c.get("ia") or c.get("quoi") or ""); renfort.ordonner(f, k, c.get("valeur"))
                 if f in ("relier", "retirer", "connecter", "installer"): A.noter("Ce PC", "Grande IA", "%s : %s" % (f, k))
@@ -62,7 +64,7 @@ class Porte(D.Porte):
                 t = c.get("texte")
                 if not isinstance(t, str) or not t.strip(): raise ValueError("Écrivez une demande")
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
-                if C.moteur()[1] == "gustave" and not G.pret(): return self.rendre(503, {"erreur": G.message_etat()})
+                if C.moteur()[1] == "gustave" and not emprunt.capable(): return self.rendre(503, {"erreur": G.message_etat()})
                 A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"))})
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})

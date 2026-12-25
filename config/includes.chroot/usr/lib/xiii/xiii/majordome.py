@@ -191,8 +191,7 @@ class Majordome:
 
     def convient(self):
         """Pour un petit modèle local, et seulement avec les outils de l'ordinateur (l'atelier de code a les siens)."""
-        from . import gustave as G
-        return self.d.moteur()[1] == "gustave" and (G.lire_etat().get("actif") or G.palier()[0]) in PETITS and any(o[0] == "consulter" for o in self.d.outils)
+        return self.d.petit() and any(o[0] == "consulter" for o in self.d.outils)
 
     # ---------------------------------------------------------------- outillage
     def dire(self, t): self.recap = t; return t
@@ -216,9 +215,8 @@ class Majordome:
         return "J'en vois plusieurs, lequel ?\n" + "\n".join("%d. %s" % (i, court(p)) for i, p in enumerate(L[:6], 1))
 
     def modele(self, consignes, messages, flux=True, **plus):
-        from . import cerveau as C, gustave as G
-        url, modele, cle = self.d.moteur()
-        m = C.appel(url, [{"role": "system", "content": consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, modele, cle, None, self.d.ecran.flux if flux else None, self.d.arret, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and modele == "gustave" and G.lire_etat().get("places") == 2 else {}, **plus))
+        from . import gustave as G
+        m = self.d.appeler([{"role": "system", "content": consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **plus))
         return m.get("content") or ""
 
     # ---------------------------------------------------------------- entrée
@@ -774,8 +772,7 @@ class Majordome:
 
     def court(self):
         """Le plus petit modèle : il recopie les exemples et rate les moments délicats."""
-        from . import gustave as G
-        return (G.lire_etat().get("actif") or "mini") in ("essai", "mini")
+        return self.d.palier() in ("essai", "mini")
 
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""

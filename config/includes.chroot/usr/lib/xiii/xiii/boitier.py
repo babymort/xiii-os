@@ -6,9 +6,9 @@
 #   Réponse : une ligne JSON par phrase, dès qu'elle est prête, pour que Gustav0 parle sans attendre la fin.
 # Application développée par Matthieu Lamotte.
 import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, socket, ssl, subprocess, sys, threading, time
-from . import accords as A, distance as D, ecoute as E, gustave as G, pousser
+from . import accords as A, certificat, distance as D, ecoute as E, emprunt, gustave as G, pousser
 
-PORT, OUBLI = 8016, 300                                              # cinq minutes sans parler : nouvelle conversation
+PORT, OUBLI = 8016 if sys.platform == "linux" else 8017, 300                                              # cinq minutes sans parler : nouvelle conversation
 CONSIGNE = ("Tu es GUSTAVE. Tu parles à voix haute, par Gustav0, un petit appareil posé sur un bureau. Tu tutoies.\n"
             "Réponds en une à trois phrases courtes, comme à l'oral : ni liste, ni titre, ni adresse web, ni code. Écris les nombres et les unités comme ils se disent. "
             "Si tu ne sais pas, dis-le en une phrase. Tu n'as accès à aucun fichier, message ou agenda.")
@@ -17,12 +17,16 @@ SANS_ACCORD = ("ajouter_tache", "garder_memo", "ajouter_evenement")  # ajouter s
 _verrou = threading.RLock(); _suite = {}
 
 def boitiers(): return [a for a in D.appareils() if a.get("genre") == "boitier"]
+def voisins(): return [a for a in D.appareils() if a.get("genre") == "voisin"]        # PC de la maison à qui celui-ci prête son modèle (emprunt.py)
 def _certificat():
     """Propre à ce PC, fait une fois. Gustav0 en retient l'empreinte : aucun autre PC ne peut se faire passer pour celui-ci."""
     c, k = (os.path.join(G.DOSSIER, "boitier." + x) for x in ("crt", "key"))
     if not (os.path.exists(c) and os.path.exists(k)):
         os.makedirs(G.DOSSIER, exist_ok=True); vieux = os.umask(0o077)
         try: subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "7300", "-subj", "/CN=gustave", "-keyout", k, "-out", c], check=True, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):                # pas d'openssl sur ce système
+            for f, t in zip((c, k), certificat.fabriquer()):
+                with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="ascii") as o: o.write(t)
         finally: os.umask(vieux)
     return c, k
 def empreinte(): return hashlib.sha256(ssl.PEM_cert_to_DER_cert(open(_certificat()[0]).read())).hexdigest()
@@ -43,8 +47,8 @@ def associer(c):
         d = _attendu(); n = str(c.get("nonce"))
         if not d or not re.fullmatch(r"[0-9a-f]{32}", n): return None
         if not hmac.compare_digest(_preuve(d["k"], "boitier", empreinte(), n), str(c.get("preuve"))): d["essais"] -= 1; D.config.ecrire_json(_f_code(), d, 0o600); return None
-        os.remove(_f_code()); j = secrets.token_urlsafe(32); D.inscrire(c.get("nom") or "Gustav0", j, genre="boitier", perso=False)
-    A.noter("Gustav0", "Appareil associé"); G.notifier("Gustav0 est relié", "Il peut poser des questions au GUSTAVE de ce PC."); return {"jeton": j, "nom": socket.gethostname(), "preuve": _preuve(d["k"], "pc", empreinte(), n, j)}
+        os.remove(_f_code()); j = secrets.token_urlsafe(32); pc = c.get("genre") == "pc"; nom = D.nettoyer_nom(c.get("nom") or ("PC" if pc else "Gustav0")); D.inscrire(nom, j, genre="voisin" if pc else "boitier", perso=False)
+    A.noter(nom, "PC relié" if pc else "Appareil associé"); G.notifier("%s est relié" % nom, "Il peut réfléchir avec le modèle de ce PC, sans accès à vos fichiers." if pc else "Il peut poser des questions au GUSTAVE de ce PC."); return {"jeton": j, "nom": socket.gethostname(), "preuve": _preuve(d["k"], "pc", empreinte(), n, j)}
 
 # --- de l'écrit à l'oral
 def a_dire(t):
@@ -119,17 +123,18 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def rendre(self, code, d=None):
         b = json.dumps(d or {}, ensure_ascii=False).encode(); self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
-    def lie(self):
+    def lie(self, genres=("boitier",)):
         a = D.appareil((self.headers.get("Authorization") or "").removeprefix("Bearer "))
-        if a and a.get("genre") == "boitier" and ipaddress.ip_address(self.client_address[0]).is_private: return a
+        if a and a.get("genre") in genres and ipaddress.ip_address(self.client_address[0]).is_private: return a
         self.rendre(401, {"erreur": "Ce boîtier n'est plus associé"}); return None
 
     def do_GET(self):
         from . import ordis
         if self.path not in ("/etat", "/etat?parle"): return self.rendre(404)
-        if not self.lie(): return
-        if self.path == "/etat?parle": E.chauffer()                  # il vient d'entendre son nom
-        e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret")})
+        a = self.lie(("boitier", "voisin"))
+        if not a: return
+        if self.path == "/etat?parle" and a["genre"] == "boitier": E.chauffer()                  # il vient d'entendre son nom
+        e = ordis.ici(); self.rendre(200, {k: e[k] for k in ("nom", "pret", "modele", "rang", "occupe", "arret") + (("prete", "ctx") if a["genre"] == "voisin" else ())})
 
     def do_POST(self):
         if self.path == "/ecouter":                                  # le son de la phrase, transcrit ici, jamais gardé (GS3)
@@ -138,6 +143,12 @@ class Porte(http.server.BaseHTTPRequestHandler):
             except (ValueError, AssertionError): return self.rendre(413, {"erreur": "Son trop long"})
             try: return self.rendre(200, {"texte": E.transcrire(self.rfile.read(n))})
             except E.Pas as e: return self.rendre(503, {"erreur": str(e)})
+        if self.path == "/modele":                                   # un autre PC emprunte notre modèle : du texte entre, du texte sort
+            a = self.lie(("voisin",))
+            if not a: return
+            try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= emprunt.TAILLE; c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
+            except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
+            self.request.settimeout(300); return emprunt.preter(self, a["nom"], c)
         try: n = int(self.headers.get("Content-Length", "")); assert 0 <= n <= 20000; c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
         if self.path == "/lier":
@@ -150,7 +161,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if self.path != "/demander" or not isinstance(t, str) or not t.strip(): return self.rendre(400, {"erreur": "Demande vide"})
         if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté"})
         from . import cerveau as C
-        if C.moteur()[1] == "gustave" and not G.pret(): return self.rendre(503, {"erreur": "Le modèle se prépare"})
+        if C.moteur()[1] == "gustave" and not emprunt.capable(): return self.rendre(503, {"erreur": "Le modèle se prépare"})
         A.noter(a["nom"], "Demande", t); self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.end_headers(); self.close_connection = True; fini = threading.Event(); prise = threading.Lock()
         def sortir(d):
             with prise:
@@ -174,16 +185,18 @@ def ouvrir(port=PORT, adresse=""):
 def veiller():
     """Ouverte tant qu'il y a un boîtier, ou un code affiché. Annoncée sur le réseau pour que Gustav0 trouve ce PC seul."""
     def boucle():
-        s = annonce = None
+        s = annonce = fini = None
         while True:
             try:
-                on = bool(boitiers() or _attendu())
+                on = bool(boitiers() or voisins() or _attendu())
                 if boitiers() or G.reglage().get("distance"): E.preparer()        # prête avant la première phrase
                 E.ranger()
                 if on and not s:
                     s = ouvrir()
                     if s and shutil.which("avahi-publish-service"): annonce = subprocess.Popen(["avahi-publish-service", "GUSTAVE de " + socket.gethostname(), "_gustave._tcp", str(PORT), "id=" + empreinte()[:16]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    elif s: fini = threading.Event(); emprunt.annoncer(PORT, empreinte()[:16], fini)
                 elif not on and s:
+                    if fini: fini.set(); fini = None
                     s.shutdown(); s.server_close(); s = None
                     if annonce: annonce.terminate(); annonce.wait(5); annonce = None
             except Exception as e: print("boitier :", e, file=sys.stderr)

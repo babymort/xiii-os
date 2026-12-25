@@ -63,16 +63,13 @@ def relire(code, demande):
 class Codeur:
     def __init__(self, d): self.d = d
     def convient(self):
-        from . import gustave as G
-        from .majordome import PETITS
-        return self.d.moteur()[1] == "gustave" and (G.lire_etat().get("actif") or G.palier()[0]) in PETITS and any(o[0] == "ecrire_programme" for o in self.d.outils)
+        return self.d.petit() and any(o[0] == "ecrire_programme" for o in self.d.outils)
     def outil(self, nom, **a):
         from . import registre as J
         r = J.executer(next(o for o in self.d.outils if o[0] == nom), a, self.d.resume(nom, a), None, self.d.ecran.outil, self.d.lot)[0]; self.d.ecran.resultat(nom, r); return r
     def modele(self, consignes, texte, flux, maxi):
-        from . import cerveau as C
-        url, modele, cle = self.d.moteur(); fiche = getattr(self.d, "fiche_code", lambda: "")()
-        return C.appel(url, [{"role": "system", "content": consignes.format(fiche=fiche, aide=AIDE["cpp" if "C++" in fiche else "python"] if "MicroPython" not in fiche else "")}, {"role": "user", "content": texte}], modele, cle, None, self.d.ecran.flux if flux else None, self.d.arret, plus={"temperature": .2, "max_tokens": maxi}).get("content") or ""
+        fiche = getattr(self.d, "fiche_code", lambda: "")()
+        return self.d.appeler([{"role": "system", "content": consignes.format(fiche=fiche, aide=AIDE["cpp" if "C++" in fiche else "python"] if "MicroPython" not in fiche else "")}, {"role": "user", "content": texte}], flux=flux, plus={"temperature": .2, "max_tokens": maxi}).get("content") or ""
 
     def repondre(self, texte, contexte=""):
         p = plat(texte); code = bloc(contexte); arret = self.d.arret.is_set

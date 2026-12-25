@@ -7,7 +7,7 @@
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import accords as A, config, ecoute, ecran, gustave as G, invites, liaison, ordis, pousser
+from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, pousser
 
 PAGES = config.partage("gustave-web")
 FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
@@ -296,8 +296,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
             except ecran.Pas as e: return self.rendre(503, {"erreur": str(e)})
         if u.path == "/api/etat":
             from . import cerveau as C, drive
-            e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"
-            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or G.pret(), "message": G.message_etat() if local else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"; o = local and emprunt.prendre()
+            return self.rendre(200, {"pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -438,6 +438,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path in ("/api/defi", "/api/ouvrir", "/api/code", "/api/quitter"): return self.porte(u.path, c)
         a = self.lie()
         if not a: return
+        if u.path == "/api/modele":                                   # un PC lié emprunte notre modèle (emprunt.py)
+            return emprunt.preter(self, a["nom"], c) if a.get("genre") == "pc" else self.rendre(403, {"erreur": "Refusé"})
         if u.path == "/api/verrouiller": _ouverts.pop(a["id"], None); return self.rendre(200)
         if u.path in ("/api/push", "/api/cle", "/api/absence", "/api/arret", "/api/courrier"): return self.regler(u.path, a, c)
         if u.path == "/api/accord":
@@ -537,7 +539,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer." if not invite else "Le propriétaire a mis GUSTAVE à l'arrêt"})
         if invite and invites.occupe(): return self.rendre(429, {"erreur": "GUSTAVE répond déjà à un invité. Réessaie dans un instant."})
         from . import cerveau as C
-        if C.moteur()[1] == "gustave" and not G.pret(): return self.rendre(503, {"erreur": G.message_etat()})
+        if C.moteur()[1] == "gustave" and not emprunt.capable(): return self.rendre(503, {"erreur": G.message_etat()})
         with _verrou:
             if cid.startswith("prog-"): cid = ""                     # le compte rendu d'une tâche programmée reste tel quel
             neuf = cid or datetime.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); f = invites.fil(invite, neuf, not cid) if invite else fil(neuf, not cid)

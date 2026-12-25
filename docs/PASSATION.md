@@ -129,6 +129,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Courrier : enveloppe ECDH P-256, HKDF, AES-GCM, signée ECDSA par une clé non exportable du navigateur ; elle contient le code d'ouverture, vérifié et compté comme dans la page. Même format dans `page.js` (`enveloppe`), `drive.ouvrir` et `tests/travaux.py` : changer les trois.
 - **À voir côté OS** : l'identifiant Google partagé de rclone, utilisé par « Lecteurs réseau » pour Drive, est en cours de retrait par Google. Le lecteur Google Drive risque de ne plus se connecter ; le jeton des Comptes en ligne est une voie possible.
 
+### Emprunter le modèle d'un autre PC (GD11)
+- `emprunt.py` : seule la réflexion part. Les outils, les fichiers et les accords restent sur le PC où l'on parle. Le PC qui prête reçoit du texte et la description des outils, n'exécute rien et n'écrit rien de la conversation.
+- Deux chemins : la maison (porte de `boitier.py`, code à recopier, appareil de genre « voisin », route `/modele`), et les PC liés par Tailscale (`/api/modele`, dans `ordis.PERMIS`). La maison ne demande aucun compte et marche avec l'application Windows (port 8017, 8016 y étant la page locale).
+- `Dialogue.cerveau()` dit quel modèle réfléchit ; `Dialogue.moteur` reste le choix de la personne. Pour savoir si les guides servent, employer `d.petit()`, `d.palier()`, `d.ctx()`, jamais `G.lire_etat()` directement. Un tour de modèle passe par `d.appeler()`, qui revient au modèle local si l'autre PC lâche.
+- `prendre()` ne va jamais sur le réseau : il lit `emprunt.json`, relevé toutes les 40 secondes par le service et ignoré après 100 secondes. Un PC en échec est écarté deux minutes.
+- `corps_permis()` : liste blanche de ce qu'un autre PC peut demander au moteur. Une seule demande prêtée à la fois. Jamais une IA en ligne : on ne prête pas une clé payante.
+- `certificat.py` fabrique le certificat là où openssl manque (Windows). `annoncer()` remplace avahi au même endroit.
+- Essais : `tests/emprunt.py` (deux programmes, faux modèles). Pas encore essayé entre deux vrais PC ni passé par ZZ.
+
 ### Invités et écran (GD8, GD9)
 - `invites.py` : appareil de genre « invite ». `distance.lie` n'ouvre que `invites.PERMIS` ; une nouvelle route de `distance.py` lui est donc fermée. Ses conversations sont rangées sous la clé `inv:ID:CID` et dans `invites/ID/`, jamais avec celles du propriétaire.
 - Chaque demande lance `enfant()` dans bubblewrap : ni dossier personnel, ni comptes, le projet vu comme `/projet` (lecture seule pour le rôle « lire »). La protection est là, pas dans les consignes du modèle. Un nouvel outil ou un nouveau geste `g_…` du majordome est refusé aux invités tant qu'il n'est pas dans `LIRE`, `CHANGER` ou `GESTES`.

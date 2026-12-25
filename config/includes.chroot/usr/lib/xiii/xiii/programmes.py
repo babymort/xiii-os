@@ -250,10 +250,10 @@ def accord(x, texte, voulues, cmd):
 
 def main(i):
     """xiii-gustave tache ID : joue, puis montre le résultat et attend un éventuel clic."""
-    from . import cerveau as C, gustave as G
+    from . import cerveau as C, emprunt, gustave as G
     permis = []
     for _ in range(150):                                             # à l'ouverture de session, le modèle met un moment à se charger
-        if C.moteur()[1] != "gustave" or G.pret() or G.lire_etat().get("erreur"): break
+        if C.moteur()[1] != "gustave" or emprunt.capable() or G.lire_etat().get("erreur"): break
         time.sleep(2)
     for _ in range(2):
         etat, texte, voulues = executer(i, permis); x = trouver_id(i)

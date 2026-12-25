@@ -88,9 +88,10 @@ class Service:
 
     @staticmethod
     def petit():
-        from . import cerveau as C
+        from . import cerveau as C, emprunt
         from .majordome import PETITS
-        return C.moteur()[1] == "gustave" and (G.lire_etat().get("actif") or G.palier()[0]) in PETITS
+        o = emprunt.prendre()
+        return C.moteur()[1] == "gustave" and (G.PALIERS[o["rang"]][0] if o else G.lire_etat().get("actif") or G.palier()[0]) in PETITS
 
     def lancer(self, x):
         from . import distance as D
@@ -135,8 +136,8 @@ class Service:
         if d["pause"] or A.arrete() or len(self.F) >= ENSEMBLE or any(not f.attend for f in self.F.values()): return
         x = next((x for x in lire()["L"] if x["etat"] == "attente"), None)
         if not x: return
-        from . import cerveau as C
-        if C.moteur()[1] == "gustave" and not G.pret(): return        # le modèle se charge encore
+        from . import cerveau as C, emprunt
+        if C.moteur()[1] == "gustave" and not emprunt.capable(): return        # le modèle se charge encore
         self.lancer(x)
 
 def veiller():

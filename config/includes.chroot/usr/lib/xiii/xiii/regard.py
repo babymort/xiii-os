@@ -5,7 +5,7 @@
 # La photo est oubliée dix minutes après, ou à la prochaine. Rien ne part ailleurs, sauf si la personne demande une grande IA et dit oui à la carte qui montre ce qui part.
 # Application développée par Matthieu Lamotte.
 import os, re, subprocess, sys, tempfile, threading, time
-from . import distance as D, gustave as G
+from . import distance as D, emprunt, gustave as G
 from .francais import plat
 
 WINDOWS = sys.platform == "win32"; OUBLI = 600
@@ -114,12 +114,14 @@ class FilRapide(D.Fil):
             if r: return d.finir(r)
             if demande: return d.finir("D'accord, je n'ai rien envoyé." if raison == "refus" else raison + ".")
         if vide: return d.finir("Je ne vois pas de texte dans cette fenêtre, et je ne sais pas encore regarder les images." + ("" if A else " Une fois Claude ou ChatGPT relié, je pourrai lui montrer l'image, avec ton accord à chaque fois : %s." % RF.OU))
-        self.outil("Lu à l'écran" + (" : " + v.titre[:80] if v.titre else "")); ctx = G.lire_etat().get("ctx", 8192) if C.moteur()[1] == "gustave" else 200000
+        self.outil("Lu à l'écran" + (" : " + v.titre[:80] if v.titre else ""))
         t = C.Dialogue(self, outils=[], consignes=lambda: CONSIGNES)          # aucun outil : une page piégée ne peut rien faire faire
         t.messages += [{k: m[k] for k in ("role", "content")} for m in d.messages[-5:-1] if m["role"] in ("user", "assistant") and m.get("content")]
         while len(t.messages) > 1 and t.messages[1]["role"] != "user": del t.messages[1]
-        t.arret, t.sans, t.redites = d.arret, True, 0; t.messages.append({"role": "user", "content": bloc(v, texte, 2600 if ctx < 7000 else 5000 if ctx < 10000 else 11000)})
-        m = t.tour(); r = (m.get("content") or "").strip()
+        t.arret, t.sans, t.redites = d.arret, True, 0; t.emprunter(); ctx = t.ctx(); t.messages.append({"role": "user", "content": bloc(v, texte, 2600 if ctx < 7000 else 5000 if ctx < 10000 else 11000)})
+        try: m = t.tour()
+        except emprunt.Perdu: t.messages[-1]["content"] = bloc(v, texte, 2600 if t.ctx() < 7000 else 5000 if t.ctx() < 10000 else 11000); m = t.tour()
+        r = (m.get("content") or "").strip()
         if d.arret.is_set(): return self.etat("Arrêté")
         d.finir((C.boucle(r) or r) if r else "Je n'ai pas réussi à répondre à partir de l'écran. Redemande-le autrement.")
 

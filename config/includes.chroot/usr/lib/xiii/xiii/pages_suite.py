@@ -291,6 +291,7 @@ class PagesSuite:
         c.append(reglage("octagon-x", "Tout arrêter" if not AC.arrete() else "Tout est arrêté", "Coupe ce que GUSTAVE fait, ici et à distance. Il ne change plus rien jusqu'à la reprise." if not AC.arrete() else "GUSTAVE ne change rien sur ce PC, et les tâches programmées attendent.",
                             droite=bouton("Tout arrêter" if not AC.arrete() else "Reprendre", None, "fantome" if not AC.arrete() else "pilule", rappel=lambda: ((AC.reprendre if AC.arrete() else AC.arreter_tout)(), ici()))))
         zone = boite(True, 12); c.append(zone); c.append(groupe_titre("Gustav0")); bz = boite(True, 12); c.append(bz); self._gu_boitiers(bz, ici)
+        c.append(groupe_titre("Emprunter un modèle plus capable")); vz = boite(True, 12); c.append(vz); self._gu_voisins(vz, ici)
         def suite(r):
             """Une étape se finit sur le site de Tailscale : on l'ouvre, puis on regarde toutes les 4 secondes si c'est fait."""
             if isinstance(r, Exception): self.toast(str(r)); return dessiner(LI.etape())
@@ -433,6 +434,45 @@ class PagesSuite:
                 return not n
             GLib.timeout_add_seconds(2, guetter)
         z.append(reglage("plus", "Relier Gustav0", "Le boîtier de bureau écoute et parle, ce PC réfléchit. Sur le réseau de la maison seulement.", droite=bouton("Afficher le code", None, "fantome", rappel=ajouter)))
+
+    def _gu_voisins(self, z, ici):
+        """Réfléchir avec le modèle d'un PC plus puissant de la maison, ou prêter celui-ci (emprunt.py)."""
+        from . import boitier as B, distance as DI, emprunt as EM, gustave as G_
+        r = G_.reglage()
+        z.append(reglage("cpu", "Emprunter quand un PC est libre", "La question et ce que GUSTAVE lit pour y répondre passent par l'autre PC, chiffrés, et n'y sont pas gardés. Vos fichiers restent ici.", droite=interrupteur(r.get("emprunter", True) is not False, lambda on: G_.regler(emprunter=on))))
+        z.append(reglage("share-2", "Prêter le modèle de ce PC", "Aux PC liés seulement. Ils n'ont accès à aucun fichier par ce chemin." if EM.rang(G_.lire_etat().get("actif")) >= 2 else "Le modèle de ce PC est trop petit pour aider un autre PC.", droite=interrupteur(r.get("preter", True) is not False, lambda on: G_.regler(preter=on))))
+        lus = boite(True, 12); z.append(lus)
+        for a in B.voisins(): z.append(reglage("laptop", a["nom"], "Peut emprunter le modèle de ce PC.", droite=bouton("Retirer", "x", "fantome", rappel=lambda a=a: (DI.retirer(a["id"]), ici()))))
+        def montrer(p):
+            if z.get_root() is None or isinstance(p, Exception): return
+            vider(lus)
+            for x in p["pcs"]:
+                dit = "Il ne reconnaît plus ce PC." if x.get("refuse") else "Éteint ou hors ligne." if not x["allume"] else "Il ne prête pas son modèle." if not x.get("prete") else "Son modèle se prépare." if not x.get("pret") else "Utilisé pour vos questions, modèle %s." % x["modele"] if x["id"] == p["choisi"] else "Libre, modèle %s." % x["modele"] if not x.get("occupe") else "Occupé."
+                lus.append(reglage("laptop", x["nom"], dit, droite=bouton("Retirer", "x", "fantome", rappel=lambda x=x: (EM.retirer(x["id"]), ici())) if x["par"] == "maison" else None))
+        def afficher():
+            code = B.nouveau_code(); avant = {a["id"] for a in B.voisins()}; vider(z); z.append(label(code[:4] + " " + code[4:], "page-titre", xalign=.5, selectable=True))
+            z.append(label("Sur le PC à aider, dans GUSTAVE, choisissez « Relier un PC plus puissant », puis « %s », et recopiez ce code. Il sert une fois, pendant dix minutes." % GLib.get_host_name(), "attenue", wrap=True, xalign=0)); b = bouton("Terminé", None, "fantome", rappel=ici); b.set_halign(Gtk.Align.CENTER); z.append(b)
+            def guetter():
+                if z.get_root() is None: return False
+                n = next((a for a in B.voisins() if a["id"] not in avant), None)
+                if n: self.toast("%s est relié" % n["nom"]); ici()
+                return not n
+            GLib.timeout_add_seconds(2, guetter)
+        def relier():
+            vider(z); z.append(label("Sur l'autre PC : sous OS XIII, cette même page ; sous Windows, GUSTAVE puis « PC de la maison ». Appuyez-y sur « Afficher un code ».", "attenue", wrap=True, xalign=0)); T = []
+            choix = Gtk.DropDown.new_from_strings(["Recherche…"]); choix.set_sensitive(False); choix.update_property([Gtk.AccessibleProperty.LABEL], ["Ordinateur à relier"]); adresse = Gtk.Entry(placeholder_text="192.168.1.20"); adresse.update_property([Gtk.AccessibleProperty.LABEL], ["Adresse de l'ordinateur"])
+            code = Gtk.Entry(placeholder_text="ABCD 2345", max_length=9); code.update_property([Gtk.AccessibleProperty.LABEL], ["Code affiché par l'autre ordinateur"]); dit = label("", "attenue", "petit", wrap=True, xalign=0)
+            def trouves(L): T[:] = L if isinstance(L, list) else []; choix.set_model(Gtk.StringList.new([x["nom"] for x in T] or ["Aucun ordinateur trouvé"])); choix.set_sensitive(bool(T))
+            def chercher(): S.en_fond(EM.chercher, trouves)
+            def go():
+                a = adresse.get_text().strip(); x = T[choix.get_selected()] if T else None
+                if not a and not x or not code.get_text().strip(): dit.set_text("Il faut un ordinateur, ou son adresse, et son code."); return
+                dit.set_text("Liaison en cours…"); S.en_fond(EM.lier, lambda r: dit.set_text(str(r)) if isinstance(r, Exception) else (self.toast("%s est relié" % r), ici()), a or x["adresse"], code.get_text(), 0 if a else x["port"])
+            code.connect("activate", lambda _e: go()); d = boite(False, 8); d.append(choix); d.append(bouton("Chercher", None, "fantome", rappel=chercher)); z.append(reglage("laptop", "Ordinateur", "", droite=d)); z.append(reglage("network", "Ou son adresse", "", droite=adresse)); z.append(reglage("key-round", "Son code", "", droite=code)); z.append(dit)
+            b = boite(False, 8, halign=Gtk.Align.END); b.append(bouton("Annuler", None, "fantome", rappel=ici)); b.append(bouton("Relier", None, "pilule", rappel=go)); z.append(b); chercher()
+        z.append(reglage("plus", "Relier un PC plus puissant", "Sur le réseau de la maison, sans Tailscale. Les PC liés plus bas servent aussi.", droite=bouton("Relier", None, "fantome", rappel=relier)))
+        z.append(reglage("key-round", "Aider un autre PC avec celui-ci", "", droite=bouton("Afficher un code", None, "fantome", rappel=afficher)))
+        if EM.sources(): S.en_fond(EM.panneau, montrer, True)
 
     def _gu_drive(self, z, ici):
         """Le dossier GUSTAVE de Google Drive (GD7)."""

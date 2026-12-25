@@ -67,6 +67,8 @@ def moteur(usage="chat"):
     if k == "openjarvis": return r["openjarvis_url"], IC.modele(r, k) or "default", ""
     return G.API, "gustave", ""
 
+PRETE = "gustave-prete"                                               # le modèle d'un autre PC de la maison (emprunt.py)
+
 class Arret(threading.Event):
     """Bouton Arrêter : coupe la connexion en cours, le moteur cesse aussitôt de calculer."""
     prise = None
@@ -89,41 +91,49 @@ def nettoyer(t):
     return re.sub(r"<(tool_call|tool_response|function[^>]*)>.*?(</\1>|$)|</?(?:tool_call|tool_response|function|parameter)[^>]*>|<\|[^|]*\|>", "", t, flags=re.S).strip()        # un petit modèle écrit parfois un appel d'outil dans sa réponse
 
 def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, max_tokens=None, forcer=False, sans=False, plus=None):
-    """Un tour du modèle, lu au fil de l'eau : flux(texte) reçoit le texte déjà écrit. Rend le message complet."""
-    u = urllib.parse.urlsplit(url.rstrip("/") + "/chat/completions"); corps = {"model": modele, "messages": messages, "stream": True}
+    """Un tour du modèle, lu au fil de l'eau : flux(texte) reçoit le texte déjà écrit. Rend le message complet.
+    Modèle emprunté à un autre PC (emprunt.py) : « url » est ce PC. Lève emprunt.Perdu s'il s'arrête en route."""
+    prete = url if modele == PRETE else None; u = urllib.parse.urlsplit("" if prete else url.rstrip("/") + "/chat/completions"); corps = {"model": modele, "messages": messages, "stream": True}
     if outils: corps["tools"] = schemas(outils)
     if outils and forcer: corps["tool_choice"] = "required"
     elif outils and sans: corps.update({"tool_choice": "none"}, **({"prompt_hints": False} if modele == "gustave" else {}))
-    if modele == "gustave":
+    if prete: corps["max_tokens"] = max_tokens or 2048               # le reste est réglé là-bas, pour son modèle
+    elif modele == "gustave":
         from . import gustave as G
         cle = cle or G.cle(); corps.update((G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[6], chat_template_kwargs={"enable_thinking": False}, max_tokens=max_tokens or 2048)
     elif "anthropic.com" in u.netloc: corps["max_tokens"] = max_tokens or 4096
     elif "openai.com" in u.netloc and outils: corps["reasoning_effort"] = "none"                  # exigé avec des outils sur cette adresse
     corps.update(plus or {})
-    c = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=900)
+    if prete:
+        from . import emprunt
+        c, r = emprunt.envoyer(prete, corps, arret)
+    else: c = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=900)
     try:
-        c.connect()
-        if arret: arret.prise = c.sock                             # gardée à part : http.client l'oublie dès que la réponse commence
-        c.request("POST", u.path, json.dumps(corps).encode(), dict({"Content-Type": "application/json"}, **({"Authorization": "Bearer " + cle} if cle else {})))
-        r = c.getresponse()
+        if not prete:
+            c.connect()
+            if arret: arret.prise = c.sock                         # gardée à part : http.client l'oublie dès que la réponse commence
+            c.request("POST", u.path, json.dumps(corps).encode(), dict({"Content-Type": "application/json"}, **({"Authorization": "Bearer " + cle} if cle else {})))
+            r = c.getresponse()
         if r.status >= 400:
             t = r.read(2000).decode(errors="replace")
             raise RuntimeError({401: "clé refusée", 403: "accès refusé", 404: "modèle introuvable", 429: "trop de demandes ou crédit épuisé", 503: "le modèle se charge encore"}.get(r.status, "erreur %d : %s" % (r.status, t[:200])))
         if "event-stream" not in r.headers.get("Content-Type", ""): m = json.load(r)["choices"][0]["message"]; m["content"] = nettoyer(m.get("content")); return m
-        texte, appels, infos = "", {}, {}
-        for ligne in r:
-            if not ligne.startswith(b"data:") or b"[DONE]" in ligne: continue
+        texte, appels, infos, fini = "", {}, {}, False
+        for ligne in emprunt.lignes(prete, r) if prete else r:
+            if ligne.startswith(b"data:") and b"[DONE]" in ligne[:20]: fini = True; continue
+            if not ligne.startswith(b"data:"): continue
             d = json.loads(ligne[5:]); infos = d.get("timings") or infos
             if d.get("error"): raise RuntimeError(str(d["error"].get("message", d["error"]))[:300])
             for ch in d.get("choices") or []:
                 de = ch.get("delta") or {}
                 if de.get("content"):
                     texte += de["content"]; n = len(texte)
-                    if modele == "gustave" and n > 300 and n // 60 > (n - len(de["content"])) // 60 and boucle(texte): return {"role": "assistant", "content": nettoyer(boucle(texte)), "timings": infos}
+                    if (prete or modele == "gustave") and n > 300 and n // 60 > (n - len(de["content"])) // 60 and boucle(texte): return {"role": "assistant", "content": nettoyer(boucle(texte)), "timings": infos}
                     if flux: flux(nettoyer(texte))
                 for a in de.get("tool_calls") or []:
                     x = appels.setdefault(a.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}); f = a.get("function") or {}
                     x["id"] = a.get("id") or x["id"]; x["function"]["name"] += f.get("name") or ""; x["function"]["arguments"] += f.get("arguments") or ""
+        if prete and not fini: raise emprunt.Perdu("%s ne répond plus" % prete["nom"])        # coupé au milieu : la réponse n'est pas entière
         m = {"role": "assistant", "content": nettoyer(texte), "timings": infos}
         if appels: m["tool_calls"] = [appels[i] for i in sorted(appels)]
         return m
@@ -182,6 +192,7 @@ def reserve(args):
 
 class Dialogue:
     """Une conversation. L'écran fournit flux(t), reponse(t), outil(t), autoriser(t) -> bool, resultat(nom, res) et etat(t)."""
+    prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
         self.arret = Arret(); self.toujours = False; self.dossier = ""; self.precedente = None; self.lot = self.origine = ""; self.vider()
@@ -191,13 +202,52 @@ class Dialogue:
         self.guides = (majordome.Majordome(self), codeur.Codeur(self))
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = self.danger = False; self.renfort = ""; self.renfort_non = 0
 
+    # --- quel modèle réfléchit : le nôtre, celui d'un autre PC de la maison, ou une IA en ligne
+    def cerveau(self): return (self.prete, PRETE, "") if self.prete else self.moteur()
+    def local(self): return self.cerveau()[1] in ("gustave", PRETE)
+    def ctx(self):
+        from . import gustave as G
+        return self.prete["ctx"] if self.prete else G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
+    def palier(self):
+        from . import gustave as G
+        return G.PALIERS[min(self.prete["rang"], len(G.PALIERS) - 1)][0] if self.prete else G.lire_etat().get("actif") or G.palier()[0]
+    def petit(self):
+        """Un petit modèle local ou emprunté : il lui faut les guides."""
+        from .majordome import PETITS
+        return self.local() and self.palier() in PETITS
+
+    def emprunter(self):
+        """Au début d'une demande : un PC plus capable est-il libre ?"""
+        from . import emprunt
+        self.prete = emprunt.prendre() if self.moteur()[1] == "gustave" else None; nom = self.prete["nom"] if self.prete else ""
+        if nom and nom != self.prete_dit: self.ecran.outil("Réfléchit avec %s%s" % (nom, " (%s)" % self.prete["modele"] if self.prete.get("modele") else ""))
+        self.prete_dit = nom
+
+    def perdre(self, e):
+        """Le PC emprunté a lâché : on continue avec notre modèle, s'il est prêt."""
+        from . import emprunt, gustave as G
+        emprunt.ecarter(self.prete); self.prete = None; self.prete_dit = ""
+        if not G.pret(): raise RuntimeError("%s, et le modèle de ce PC n'est pas prêt. Réessaie dans un instant." % e)
+        self.ecran.outil("%s : je continue sur ce PC" % e)
+
+    def appeler(self, L, outils=None, rattraper=True, flux=True, **o):
+        """Un tour de modèle. Si le PC emprunté lâche, il est refait ici ; rattraper=False : lève emprunt.Perdu pour que l'appelant change de méthode."""
+        from . import emprunt
+        for _ in range(2):
+            url, modele, cle = self.cerveau()
+            try: return appel(url, L, modele, cle, outils, self.ecran.flux if flux else None, self.arret, **o)
+            except emprunt.Perdu as e:
+                if self.arret.is_set(): return {}
+                self.perdre(e)
+                if not rattraper: raise
+
     def demander(self, texte, contexte=""):
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             from . import souvenirs
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""
+        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0] = self.ecran.etat; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None
         x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout
         if x: self.danger = self.danger or x[0] == "suicide"; return self.finir(x[1])
         from . import renfort
@@ -205,22 +255,24 @@ class Dialogue:
         r = renfort.explicite(self, texte)                           # « demande à Claude… »
         if r is None and not guide and not CE_PC.search(texte): r = renfort.au_besoin(self, texte)        # avec un guide, il ne le fait qu'une fois sûr que ce n'est pas une action
         if r is not None: return self.finir(r)
+        if self.moteur()[1] == "gustave": self.emprunter(); guide = next((g for g in self.guides if g.convient()), None)
         if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
-            r = guide.repondre(texte, contexte)
-            if self.arret.is_set(): return self.ecran.etat("Arrêté")
-            r = r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat."
-            return self.finir(r)
-        if len(self.messages) == 2 and self.moteur()[1] == "gustave":
+            return self.guider(guide, texte, contexte)
+        if len(self.messages) == 2 and self.cerveau()[1] == "gustave":
             from . import gustave as G
             G.reprendre(self.messages[:1], self.outils)
-        local = self.moteur()[1] == "gustave"; self.sans = local and sans_outil(texte); self.redites = 0
+        local = self.local(); self.sans = local and sans_outil(texte); self.redites = 0
         if local and self.ouvrir_direct(texte): return
         self.savoir(texte)
-        from . import recherche
+        from . import emprunt, recherche
         if recherche.approfondie(texte) and any(o[0] == "chercher_web" for o in self.outils):          # le plan de travail est le même pour tous les modèles
             r = self.guides[0].g_approfondir(recherche.approfondie(texte)); self.messages.append({"role": "assistant", "content": r}); return self.ecran.etat("Arrêté") if self.arret.is_set() else self.ecran.reponse(r)
         for _ in range(16):                                          # au plus 16 allers-retours d'outils par demande
-            m = self.tour()
+            try: m = self.tour()
+            except emprunt.Perdu:                                    # le PC emprunté a lâché : retour au modèle d'ici, et à son guide s'il n'a encore rien fait
+                guide = next((g for g in self.guides if g.convient()), None)
+                if guide and not faits: return self.guider(guide, texte, contexte)
+                m = self.tour()
             if self.arret.is_set(): break
             self.messages.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
             if m.get("content"): self.ecran.reponse(m["content"])
@@ -234,11 +286,16 @@ class Dialogue:
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
 
+    def guider(self, guide, texte, contexte):
+        r = guide.repondre(texte, contexte)
+        if self.arret.is_set(): return self.ecran.etat("Arrêté")
+        return self.finir(r or "Je n'ai pas trouvé de réponse. Dis-le autrement, ou choisis un modèle plus capable en bas du chat.")
+
     def savoir(self, texte):
         """Joint à la question le savoir-faire qui lui convient ; à la première, le nom des compétences que la personne a ajoutées."""
         if not any(o[0] == "competence" for o in self.outils): return
-        from . import competences as K, gustave as G
-        ctx = G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
+        from . import competences as K
+        ctx = self.ctx()
         try: b, N = K.pour(texte, 14000 if ctx > 20000 else 5200 if ctx > 9000 else 2400); a = K.annonce() if sum(m["role"] == "user" for m in self.messages) == 1 else ""
         except (OSError, ValueError, KeyError) as e: return print("compétences :", e, file=sys.stderr)
         if self.danger: b = "[%s]" % conduite.ENSUITE; N = []
@@ -262,14 +319,12 @@ class Dialogue:
         self.messages.append({"role": "assistant", "content": "C'est ouvert."}); self.ecran.reponse("C'est ouvert."); return True
 
     def tour(self):
-        from . import gustave as G
-        url, modele, cle = self.moteur(); ctx = G.lire_etat().get("ctx", 8192) if modele == "gustave" else 200000
         def un(L, **o):
-            try: return appel(url, L, modele, cle, self.outils, self.ecran.flux, self.arret, **dict({"sans": self.sans or self.redites > 1}, **o))
+            try: return self.appeler(L, self.outils, False, **dict({"sans": self.sans or self.redites > 1}, **o))
             except Exception:
                 if self.arret.is_set(): return {}
                 raise
-        L = pour_moteur(self.messages, ctx); m = un(L)
+        L = pour_moteur(self.messages, self.ctx()); m = un(L)
         if m.get("content") and not m.get("tool_calls") and tourne_en_rond(m["content"], self.messages):
             L[-1]["content"] += ("\n(Tu m'as déjà demandé ça et je viens de répondre. Ne repose pas la question : agis maintenant avec ce que j'ai dit, en choisissant toi-même ce qui manque.)")
             m = un(L, forcer=bool(self.outils))

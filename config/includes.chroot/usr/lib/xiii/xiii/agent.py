@@ -204,7 +204,8 @@ class Chat(Gtk.Box):
     def envoyer(self):
         buf = self.tv.get_buffer(); t = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
         if not t or self.occupe: return
-        if self.d.moteur()[1] == "gustave" and not self.pret() or self.cle != "gustave" and not self.pret():
+        from .emprunt import prendre
+        if self.d.moteur()[1] == "gustave" and not self.pret() and not prendre() or self.cle != "gustave" and not self.pret():
             self.l_etat.set_text(self.attente() or "%s n'est pas encore prêt" % self.nom); return
         buf.set_text(""); self.bulle_moi(t); self.occupe = True; self.phase = "réfléchit"; t0 = GLib.get_monotonic_time()
         flux_bouton(self.b_env, ico("square", 12, self.encre), "Arrêter (Échap)")
