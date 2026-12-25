@@ -481,7 +481,7 @@ def apercu_renommage(a):
     except Exception as e: return "Renommer les fichiers de %s (%s)" % (a.get("dossier"), e)
     return "Renommer les fichiers de %s\n%s" % (_ou(a.get("dossier")), "\n".join(ap[1:6] + (["…"] if len(ap) > 6 else [])))
 
-def _ou(p): return F.court(chemin(p)) if p and "://" not in str(p) and str(p).startswith(("/", "~")) else str(p)
+def _ou(p): return F.court(chemin(p)) if p and "://" not in str(p) and (str(p).startswith("~") or os.path.isabs(str(p))) else str(p)
 def _quoi(x): return _ou(x) if not isinstance(x, (list, tuple)) else "%d fichiers (%s%s)" % (len(x), ", ".join(os.path.basename(p) for p in x[:4]), "…" if len(x) > 4 else "")
 def _moment(t):
     try: t = _date(t, "T" in str(t)); return F.dire_date(t) + (" à " + F.dire_heure(t[11:16]) if "T" in t else "")
