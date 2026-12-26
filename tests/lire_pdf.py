@@ -8,8 +8,8 @@ ICI = [a for a in sys.argv[1:] if not a.startswith("--") and os.path.isdir(os.pa
 if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H)
 for s_ in (sys.stdout, sys.stderr): s_.reconfigure(encoding="utf-8")
 from xiii import config
-P_ = os.path.join(ICI[0], "../../share/xiii")
-if os.path.isdir(P_): config.partage = lambda n: os.path.join(P_, n)
+P_ = next((d for d in (os.path.join(ICI[0], "partage"), os.path.join(ICI[0], "../../share/xiii")) if os.path.isdir(d)), "")
+if P_: config.partage = lambda n: os.path.join(P_, n)
 from xiii import lire_pdf as LP, majordome as MJ
 rates = []
 def dire(ok, t, d=""): print(("OK        " if ok else "ÉCHEC     ") + "PDF : " + t + ("" if ok else " %r" % (d,)), flush=True); ok or rates.append(t)
