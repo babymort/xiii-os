@@ -10,6 +10,8 @@ R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "c
 try: import gi
 except ImportError:                                                  # Windows et Mac n'ont pas GTK : rien ici ne s'en sert
     from unittest import mock; gi = mock.MagicMock(); sys.modules.update({"gi": gi, "gi.repository": gi.repository})
+try: import fcntl
+except ImportError: from unittest import mock; sys.modules["fcntl"] = mock.MagicMock()
 from xiii import renfort as RF
 rates = []
 def dire(ok, t, d=""): print(("OK        " if ok else "ÉCHEC     ") + "Comptes d'IA : " + t + ("" if ok else " %r" % (d,)), flush=True); ok or rates.append(t)
