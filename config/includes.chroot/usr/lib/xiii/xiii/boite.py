@@ -27,7 +27,7 @@ CHEZ_SOI = ("google.com", "gstatic.com", "googleusercontent.com", "microsoftonli
 UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"     # navigateur pris en charge par les quatre services
 CANAUX = {"gmail": ("Gmail", "mail"), "outlook": ("Outlook", "mail-open"), "whatsapp": ("WhatsApp", "message-circle"), "teams": ("Teams", "users"), "mail": ("Mail", "at-sign")}
 STATUTS = [("ouverte", "Ouverte"), ("attente", "En attente"), ("resolue", "Résolue")]
-REPONSES = [("repondre", "Répondre", "", "reponse"), ("oui", "Dire oui", "je suis d'accord", "reponse"), ("non", "Dire non", "je refuse, poliment, sans inventer de raison", "reponse"), ("delai", "Demander un délai", "je réponds plus tard, je demande un peu de temps", "reponse")]
+REPONSES = [("repondre", "Répondre", "", "reponse"), ("oui", "Dire oui", "oui, c'est d'accord", "reponse"), ("non", "Dire non", "désolé, ce n'est pas possible", "reponse"), ("delai", "Demander un délai", "j'ai besoin d'un peu de temps, je reviens vers vous bientôt", "reponse")]
 TYPES = ["Bien reçu, je reviens vers vous dans la journée.", "Je vous envoie la feuille de service ce soir.",
          "Les rushes sont copiés et vérifiés, je vous partage le lien.", "Pouvez-vous me rappeler quand vous êtes disponible ?"]
 

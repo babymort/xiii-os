@@ -66,12 +66,12 @@ class Demande(Gtk.Box):
         def fini(r):
             if n != self.n: return
             coupe = a.is_set(); self.arret = None
-            if isinstance(r, Exception): self.dit(str(r) if isinstance(r, aide.Pas) else "GUSTAVE ne répond pas : %s." % str(r)[:120], False, erreur=True); return
+            if isinstance(r, Exception): self.dit(str(r) if isinstance(r, aide.Pas) else "GUSTAVE ne répond pas : %s." % str(r)[:120], False, erreur=True); self.e.grab_focus(); return
             t = r or self.texte(); self.buf.set_text(t); self.dit("Arrêté avant la fin. Relisez avant d'accepter." if coupe and t else "Arrêté." if coupe else "", False)
             if t and mode == "remplacer" and t.strip() == self.depart.strip(): self.etat.set_text("Rien à changer."); self.gestes.set_visible(False); return
             # le bouton prend le clavier après la mise en page : la fenêtre défile jusqu'à lui
             # un document n'est lu qu'après le départ : la source est redemandée si elle était vide
-            d = aide.a_verifier((self.depart or self.source()) + " " + consigne, t, mode); self.doute.set_text(d); self.doute.set_visible(bool(d)); t and GLib.timeout_add(60, lambda: (self.b_oui.get_mapped() and self.b_oui.grab_focus(), False)[1])
+            d = aide.a_verifier((self.depart or self.source()) + " " + consigne, t, mode, consigne in aide.FIDELES); self.doute.set_text(d); self.doute.set_visible(bool(d)); t and GLib.timeout_add(60, lambda: (self.b_oui.get_mapped() and self.b_oui.grab_focus(), False)[1])
         S.en_fond(lambda: self.travail(consigne, mode, suivre, a), fini)
     def dit(self, t, occupe, erreur=False):
         """L'état du panneau : ce qui se passe, et les boutons qui vont avec."""
