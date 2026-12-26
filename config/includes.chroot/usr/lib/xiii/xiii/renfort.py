@@ -59,15 +59,25 @@ def _env(k):
     return {n: v for n, v in os.environ.items() if n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
 ESSAI = False                                                        # tests/grandes_ia.py : les vrais programmes face à un faux serveur
 
+def _demander(cmd, k, temps=30):
+    """(code, texte) d'une commande courte. Dans un fichier et pas un tuyau : sous Windows, Grok laisse un aide derrière lui qui garde le tuyau ouvert."""
+    with tempfile.TemporaryFile() as f:
+        p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=_env(k))
+        try: c = p.wait(temps)
+        except subprocess.TimeoutExpired: p.kill(); p.wait(5); c = None
+        f.seek(0); return c, f.read().decode("utf-8", "replace")
+
 def compte(k):
     """(connecté avec l'abonnement, phrase à montrer). Interroge le programme : jamais depuis l'interface directement."""
     p = programme(k)
     if not p: return False, "Pas encore installé"
     if k == "copilot": return _compte_copilot()
     if k == "grok":                                                  # « whoami » dit le compte, ou s'arrête en erreur
-        try: r = subprocess.run([p, "whoami"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k))
+        try: c, t = _demander([p, "whoami"], k)
         except (OSError, subprocess.TimeoutExpired): return False, "Grok Build ne répond pas"
-        m = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", r.stdout); return (True, "Compte Grok connecté" + (" · " + m.group(0) if m else "")) if r.returncode == 0 and "not authenticated" not in r.stdout.lower() else (False, "Pas encore connecté")
+        if re.search(r"(?i)not (authenticated|logged in|signed in)", t): return False, "Pas encore connecté"
+        if c is None: return False, "Grok Build ne répond pas"
+        m = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", t); return (True, "Compte Grok connecté" + (" · " + m.group(0) if m else "")) if c == 0 else (False, "Pas encore connecté")
     try: r = subprocess.run({"claude": [p, "auth", "status"], "gemini": [p, "login", "--status"], "chatgpt": [p, "login", "status"]}[k], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k))
     except (OSError, subprocess.TimeoutExpired): return False, "%s ne répond pas" % IA[k][3]
     if k == "chatgpt":

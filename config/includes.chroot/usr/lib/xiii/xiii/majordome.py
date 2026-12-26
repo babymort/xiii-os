@@ -163,7 +163,9 @@ def contenu(p, maxi=7000):
     if J.interdit(p): return None
     e = os.path.splitext(p)[1].lower()
     try:
-        if e == ".pdf": t = subprocess.run(["pdftotext", "-layout", p, "-"], capture_output=True, text=True, timeout=30).stdout
+        if e == ".pdf":
+            from . import lire_pdf, outils_gustave
+            t = lire_pdf.lire(p, maxi, outils_gustave.DIRE[0] or (lambda _t: None))          # les pages scannées sont reconnues, un plan de feux est compté
         elif e in (".docx", ".xlsx", ".pptx"):
             from . import documents
             return documents.lire(p)[:maxi]

@@ -59,13 +59,13 @@ def bibliotheque(module, paquet, dire=lambda t: None):
     try: importlib.import_module(module); return
     except ImportError: pass
     d = os.path.join(os.environ.get("GUSTAVE_DOSSIER") or "", "bibliotheques")
-    if not G.WINDOWS or not os.environ.get("GUSTAVE_DOSSIER"): raise OSError("il manque la bibliothèque %s" % module)
-    dire("Je prépare l'atelier d'images, une seule fois"); exe = os.path.join(os.path.dirname(sys.executable), "python.exe")
+    if not os.environ.get("GUSTAVE_DOSSIER"): raise OSError("il manque la bibliothèque %s" % module)
+    dire("Je prépare un outil, une seule fois"); exe = os.path.join(os.path.dirname(sys.executable), "python.exe")
     r = subprocess.run([exe if os.path.exists(exe) else sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--only-binary", ":all:", "--no-deps", "--target", d, paquet], capture_output=True, text=True, timeout=900)
     if d not in sys.path: sys.path.append(d)
     importlib.invalidate_caches()
     try: importlib.import_module(module)
-    except ImportError: print("pip :", r.stderr[-400:], file=sys.stderr); raise OSError("un outil d'images n'a pas pu être téléchargé. Ce PC est-il connecté ?") from None
+    except ImportError: print("pip :", r.stderr[-400:], file=sys.stderr); raise OSError("un outil n'a pas pu être téléchargé. Ce PC est-il connecté ?") from None
 
 def preparer_moteur(dire=lambda t: None):
     if not os.path.exists(MOTEUR):

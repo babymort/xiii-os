@@ -89,7 +89,7 @@ function poserPhase(ou, t, style) {
 /* La tête tourne : le texte part du même côté, monte, descend et penche avec elle. d = [droite-gauche, haut-bas, penché], en radians. */
 const tetes = new Map(); globalThis.visiTete = (moi, d) => { const e = tetes.get(moi); if (e) e.style.transform = `translate(${(d[0] * 26).toFixed(1)}px,${(-d[1] * 22).toFixed(1)}px) rotate(${(-d[2] * 34).toFixed(2)}deg)`; };
 /* La phase en cours, pas la réponse : réfléchir, chercher, lire, travailler. */
-function direPhase(t) { const e = $("viphase"); if (!e) return; const on = occupe && !oral && visiNom !== "ecrit" && visiNom !== "parole" && visiNom !== "accord" && t && !/^(?:écrit|prêt)/i.test(t); poserPhase(e, on ? t : "", allure?.visi.phase || "reflet"); $("ecrire").classList.toggle("dit-phase", !!on); }
+function direPhase(t) { const e = $("viphase"); if (!e) return; const on = occupe && !oral && visiNom !== "ecrit" && visiNom !== "parole" && visiNom !== "accord" && t && !/^(?:écrit|prêt|attend)/i.test(t); poserPhase(e, on ? t : "", allure?.visi.phase || "reflet"); $("ecrire").classList.toggle("dit-phase", !!on); }
 
 /* --- le Visi de la barre --- */
 let visi = null, visiVue = null, visiNom = "", visiArret = 0, visiVie = 0, visiGeste = 0, allure = null, dernierSigne = 0, vuSouris = 0, ecritVu = 0;

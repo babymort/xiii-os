@@ -3,9 +3,14 @@
 #   python3 tests/mise_en_page.py          sans Playwright, la partie page est sautée
 # Application développée par Matthieu Lamotte.
 import os, re, sys, tempfile
-os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.expanduser("~/.cache/ms-playwright")); os.environ["HOME"] = os.path.realpath(tempfile.mkdtemp())
-R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr"); sys.path.insert(0, R + "/lib/xiii"); sys.dont_write_bytecode = True
-from xiii import config; config.partage = lambda n: os.path.join(R, "share/xiii", n)
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.expanduser("~/.cache/ms-playwright"))
+H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "GUSTAVE_MODELES")]
+ICI = [a for a in sys.argv[1:] if not a.startswith("--") and os.path.isdir(os.path.join(a, "xiii")) or a.endswith(("compat", "windows"))] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii")]; sys.path[:0] = ICI; sys.dont_write_bytecode = True
+if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H)
+for s_ in (sys.stdout, sys.stderr): s_.reconfigure(encoding="utf-8")
+from xiii import config
+P_ = os.path.join(ICI[0], "../../share/xiii")
+if os.path.isdir(P_): config.partage = lambda n: os.path.join(P_, n)
 from xiii import conduite, mise_en_page as M, methode
 rates = []
 def dire(ok, t, d=""): print(("OK        " if ok else "ÉCHEC     ") + "Mise en page : " + t + ("" if ok else " %r" % (d,)), flush=True); ok or rates.append(t)

@@ -98,7 +98,8 @@ def ranger(L):
         p = os.path.join(HISTO, i + ".json")
         try: la[i] = {"id": i, "titre": json.load(open(p, encoding="utf-8")).get("titre", "Conversation"), "date": int(os.path.getmtime(p)), "occupe": False}
         except (OSError, ValueError, AttributeError): pass
-    return [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]
+    from . import projet_ia as PI
+    return [dict(x, projet=True) if PI.est(x["id"]) else x for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
 
 def effacer(f):
     """La conversation, et le fil que Claude Code en gardait sur ce PC."""
@@ -108,4 +109,5 @@ def effacer(f):
         for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)
     if os.path.exists(f.fichier): os.remove(f.fichier)
     if f.id in epinglees(): epingler(f.id, False)
+    from . import projet_ia; projet_ia.oublier(f.id)
     with D._verrou: D._fils.pop(f.id, None)

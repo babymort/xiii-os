@@ -44,7 +44,7 @@ def suivi(cle):
     return e
 
 # ---------------------------------------------------------------- les rubriques
-GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
+GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("projets", "Projets", ("projets", "metiers")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
            ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("reseau", "commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("version", "avis", "pc"))]
 def groupes():
     L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
@@ -53,6 +53,7 @@ def _perso():
     v = PA.reglage()["voix"]; n = AV.liste()["neufs"]; h = EQ.hybride(); from . import agents as AT
     A = [a for a in AT.liste() if a["on"]]; k = PE.choisie(); return [("personnalite", "Personnalité", {"auto": "Auto, selon le projet.", "perso": "La tienne."}.get(k) or PE.P[k][0] + ".", "", "personnalite"), ("visi", "Visi", "%s." % AP.FIGURES[AP.visi()["figure"]] if AP.visi()["place"] != "non" else "Caché.", "", "visi"),
         ("voix", "Voix", "%s." % PA.PAR_ID[v][1] if v in PA.PAR_ID else "Aucune pour l'instant.", "", "voix"), ("micro", "Micro", "Il répond à « Gustave »." if OR.reglage()["nom"] else "Dicter, et lui parler.", "", "micro"), ("theme", "Thème", AP.MODES[AP.theme()["mode"]] + ".", "", "theme"), ("equipe", "Priorités", EQ.resume() + ".", "", "equipe"), ("hybride", "Réponse hybride", EQ.MODES[h["mode"]][0] + "." if h["on"] else "Éteinte.", "", "hybride"),
+        ("projets", "Comment ils avancent", "Feuille de route, saisons, audit.", "", "projets"), ("metiers", "Qui fait quoi", "Une IA et un modèle par travail.", "", "metiers"),
         ("agents", "Agents", "%d agent%s." % (len(A), "s" * (len(A) > 1)) if A else "Aucun pour l'instant.", "", "agents"), ("moniteur", "Surveillance", "Ce que consomment ce PC et GUSTAVE.", "", "moniteur"), ("visuels", "Pages créées", "%d." % len(VI.liste()) if VI.liste() else "Aucune pour l'instant.", "", "visuels"), ("version", "Version et mise à jour", VE.resume(), "", "version"), ("avis", "Notifications", "%d à lire." % n if n else "Tout est lu.", "", "avis")]
 def liste():
     """[{id, nom, dit, vers, page}] : « vers » ouvre une page déjà faite de la fenêtre, « page » une page que la fenêtre dessine elle-même, à partir de /api/plus."""

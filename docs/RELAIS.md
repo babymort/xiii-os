@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 17 h 22, Claude (conversation GUSTAVE)
+
+Fait : la bulle de Visi passe par-dessus le texte et sa phase de recherche s'écrit au-dessus de sa tête (PR1, VI4) ; règles de mise en page des réponses ; conversations à renommer et épingler ; Projets par saisons, une IA par métier (PJ1 à PJ7) ; Grok et Copilot (GC9), Gemini réparé sous Linux ; PDF scannés et plans de feux (GU2) ; longues conversations rapides (OP14) ; comparatif avec T3 Code.
+Vérifié : essais locaux, page regardée en clair, en sombre et en étroit, les cinq programmes officiels installés sur trois systèmes par `grandes-ia.yml`.
+Pas essayé : un vrai compte Gemini, ChatGPT, Grok ou Copilot, un projet entier avec de vraies IA, un vrai plan de feux de Matthieu, ZZ.
+À savoir : Matthieu met OS XIII de côté. L'ordre est GUSTAVE, Gustav0, puis l'intégration dans l'OS.
+Ensuite : les idées de T3 Code qu'il aura cochées.
+
 ## 26/12/2026 à 16 h, Claude (conversation GUSTAVE)
 
 Fait : « Version et mise à jour » dans les réglages (MJ1), l'annonce par Visi, plus aucune installation sans accord ; « Demander à GUSTAVE » dans Notes, la Boîte, Fichiers, Organiser et Paramètres (I4) ; brouillon, résumé, étiquettes et messages sans réponse dans la Boîte (M6).

@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js"}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"
@@ -669,7 +669,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             if not invite and not cid:
                 from . import fils
-                try: fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
+                try:
+                    fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
+                    if isinstance(c.get("projet"), dict): from . import projet_ia; x = projet_ia.creer(f.id, c["projet"].get("nom"), c["projet"].get("dossier")); f.titre = x["nom"]; f.d.dossier = x["dossier"]
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             f.oral = c.get("oral") is True; f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})

@@ -69,7 +69,7 @@ F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(targe
 for k, (nom, _e, _c, prog) in RF.IA.items():
     t = time.time(); r = RF.installer(k); r or RF._reveiller(k); dire(not r and RF.programme(k), "%s : %s s'installe tout seul (%d s)" % (nom, prog, time.time() - t), r)
     if not RF.programme(k): continue
-    x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x)
+    x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x); print("   vu :", RF._demander([RF.programme(k), "whoami"], k), flush=True) if k == "grok" and x[1] != "Pas encore connecté" else None
     RF.Connexion._ouvrir = lambda s: None; c = RF.Connexion(k); t = time.time()
     while c.etat == "ouvre" and time.time() - t < 40: time.sleep(.3)
     time.sleep(1); dire(c.etat == "attend" and c.url.startswith("https://"), "%s : la page officielle est prête (%s%s)" % (nom, c.url.split("?")[0], ", code à confirmer" if c.montre else ", code à coller" if c.veut else ""), (c.etat, c.dit, c.texte[-600:]))

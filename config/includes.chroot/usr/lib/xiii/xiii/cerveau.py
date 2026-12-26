@@ -297,6 +297,10 @@ class Dialogue:
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
+        if any(o[0] == "retenir" for o in self.outils) and not self.force:
+            from . import projet_ia                                   # un projet : sa feuille de route, ses étapes, ses audits
+            r = projet_ia.mener(self, texte)
+            if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
             from . import causette, monde, version, voisinage
             r = causette.exact(self, texte)
@@ -310,7 +314,7 @@ class Dialogue:
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
         if getattr(self.ecran, "oral", False): from .boitier import VOIX; t = (t + "\n" + VOIX).strip()
-        if t: self.messages[-1]["ton"] = t
+        if t: self.messages[-1]["ton"] = "\n".join(x for x in (self.messages[-1].get("ton"), t) if x)
         if any(o[0] == "retenir" for o in self.outils):              # le GUSTAVE de la personne : son équipe d'IA et ses agents
             from . import agents, equipe, moniteur
             if personnalite.prevenir(texte): self.ecran.outil(personnalite.prevenir(texte))
@@ -463,6 +467,9 @@ class Dialogue:
         f = getattr(self.ecran, "rapides", None); a = next((g.attente for g in self.guides if getattr(g, "attente", None)), None)
         if not f: return
         L = (a or {}).get("choix") or []
+        if not L:
+            from . import projet_ia
+            if projet_ia.de(self): return f([["On enchaîne", "On enchaîne"]])
         if L: f([[str(i), os.path.basename(str(x[0] if isinstance(x, (list, tuple)) else x).rstrip("/"))[:60] or str(i)] for i, x in enumerate(L[:6], 1)])
         elif re.search(r"Réponds « oui »\.\s*$", self.messages[-1].get("content") or ""): f([["oui", "Oui"], ["non", "Non"]])
 

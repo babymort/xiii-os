@@ -501,6 +501,18 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Vision : `--mmproj` empêche d'enregistrer les consignes lues (`/slots … save` répond 501), donc pas d'image dans le modèle local tant que ça dure.
 - Essais : `tests/regard.py` (sans modèle), `tests/regard_modele.py` (vrai modèle, 7 sur 7 en mini et en leger le 25/12). Pas encore passé par ZZ.
 
+## Projets, mise en page, autres IA et PDF (PJ1 à PJ7, PR1, GC9, GU2, OP14, 26/12)
+
+- `projet_ia.py` mène un projet : questions, feuille de route, saisons, étapes partagées, audits. Son état vit à côté de la conversation (`creer`, `lire`, `garder`, `oublier`). `cerveau.py` l'appelle après l'effort, avant la causette.
+- `equipe_projet.py` tient les dix-huit métiers. `qui(metier)` donne l'IA et le modèle, `avis` dit ce qui est conseillé. Un compte à sa limite laisse la place au suivant, jusqu'au modèle local.
+- Un fichier remplacé par un projet est d'abord copié dans `.gustave/avant`. Rien n'est écrit hors du dossier du projet.
+- `emulateur.py` ouvre le projet dans un navigateur aux tailles d'un PC, d'une tablette ou d'un téléphone. L'émulateur de système (PJ8) n'existe pas encore.
+- `mise_en_page.py` et `methode/24-mise-en-page.md` : les règles vont à tous les modèles, le petit reçoit la version courte. La page met en forme sans jamais lire de HTML.
+- `renfort.py` : Grok et Copilot se connectent par un code (`APPAREIL`). `install.sh` de Google refuse toute option. Sous Windows, une commande courte passe par `_demander` (un fichier, pas un tuyau), sinon Grok reste muet 30 s.
+- `lire_pdf.py` : texte d'abord, puis photo des pages et lecture par l'outil présent (tesseract, Windows ou modèle qui voit). `inventaire` compte les projecteurs d'un plan de feux.
+- `page.js` n'affiche que la fin d'une longue conversation, le reste vient en remontant (`derouler`, `lot`, `enDeux`).
+- Essais : `mise_en_page`, `projets_ia`, `lire_pdf`, `fil`, `grandes_ia` (ce dernier avec `.github/workflows/grandes-ia.yml`, sans compte).
+
 ## Pont de GUSTAVE vers la Suite XIII (24/12)
 - `pont.py`, ouvert par `gustave.servir()` sur 127.0.0.1:8014 : la Suite, dans le navigateur de ce PC, pose une question à GUSTAVE. La parole seulement : ni outil, ni fichier, ni action. Ne jamais y brancher `registre.executer()` sans un accord affiché sur le PC.
 - Trois conditions : adresse dans `SITES` (exacte, jamais les aperçus `deploy-preview-…`), code à six chiffres affiché par le PC, jeton lié à l'adresse. Associations dans `~/.local/share/xiii/gustave/sites.json` (empreintes seules), à retirer dans Paramètres › GUSTAVE.
