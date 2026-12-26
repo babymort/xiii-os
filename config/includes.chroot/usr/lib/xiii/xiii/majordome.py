@@ -187,6 +187,12 @@ def contenu(p, maxi=7000):
     return t[:maxi]
 
 
+def sans_coupure(r):
+    """Retire la dernière phrase si elle s'arrête en plein milieu. Seule la dernière ligne est touchée : une liste dont les points n'ont pas de point final est entière."""
+    L = r.rstrip().split("\n"); d = L[-1]; point = r"\s*(?:[-*•|]|\d+[.)] )"
+    if re.match(point, d): return r if any(re.match(point, x) and not re.search(r"[.!?…]\s*$", x) for x in L[:-1]) else "\n".join(L[:-1]).rstrip() or r
+    if re.search(r"[.!?](?=\s)", d): return "\n".join(L[:-1] + [re.sub(r"([.!?])\s[^.!?]*$", r"\1", d)])
+    return "\n".join(L[:-1]).rstrip() or r
 class Majordome:
     def __init__(self, d):
         self.d = d; self.attente = None; self.dernier = {}; self.journal = []; self.recap = ""
@@ -790,6 +796,8 @@ class Majordome:
         else: texte_ = texte
         m = suite_ and re.search(r"\b(un|une|deux|trois|quatre|cinq|d')\s?autres?\b", p)
         if m: texte_ = "Voici ce que tu as proposé :\n<<<\n%s\n>>>\n\nPropose %s, du même genre mais vraiment différent%s. Donne seulement le nouveau, sans commentaire." % (suite_[:3000], "trois autres idées" if m.group(1) == "d'" else m.group(0).strip(), "" if m.group(1) in ("un", "une") else "s")
+        nue_ = r_ is None and not suite_ and R.comparer(texte)         # deux appareils précis, et aucune page à lire : de mémoire, il se trompe de capteur et de prix
+        if nue_: bloc, consigne, taille = "", "Dis en deux ou trois phrases ce qui distingue ces appareils pour cet usage, seulement ce dont tu es sûr. Aucun chiffre, aucune fiche technique, aucun tableau.", 180
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte_}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
@@ -809,7 +817,8 @@ class Majordome:
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); r = causette.tutoyer(self.d.soigner(texte, self.finir(self.honnete(texte, r))), texte); doute = R.fragile(texte)
-        x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
+        if nue_: vus_ = set(re.findall(r"\d+", texte)); r = " ".join(y for y in re.split(r"(?<=[.!?…])\s+|\n+", r) if y.strip() and "|" not in y and set(re.findall(r"\d+", y)) <= vus_); r = "Je n'ai pas réussi à lire de page là-dessus, donc sans chiffres. " + r if len(r.split()) > 5 else "Je n'ai pas réussi à lire de page là-dessus, et je préfère ne pas inventer une fiche technique. Repose-moi la question dans un moment."
+        x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if (doute or nue_) and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
         if x is not None: return x
         if doute:                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
             self.attente = {"geste": "web", "manque": "quoi", "args": {"defaut": texte.strip(" ?!.")}}; r += "\n\nJe me trompe souvent sur ce genre de fait. Dis « oui » et je cherche sur Internet."
@@ -938,7 +947,7 @@ class Majordome:
         prenom = MEM.prenom() or (GLib.get_real_name() or "").split(" ")[0]; prenom = prenom if prenom not in ("", "Unknown", "root") else ""
         r = re.sub(r"\[(?:ton |votre )?(?:pr[ée]nom|nom)\]|(?<=\n)Gustave(?=\W*$)", prenom or "[ton prénom]", r, flags=re.I)
         if "CHERCHER" in r: r = " ".join(x for x in re.split(r"(?<=[.!?…»])\s+", r) if "CHERCHER" not in x) or "Je ne suis pas sûr de moi. Dis « cherche » et je regarde sur Internet."
-        if len(r) > 200 and "```" not in r and not re.search(r"[.!?:»)\]*]\s*$|\n[^\n]{1,30}$", r): r = re.sub(r"(?s)([.!?])[^.!?]*$", r"\1", r)
+        if len(r) > 200 and "```" not in r and not re.search(r"[.!?:»)\]*]\s*$|\n[^\n]{1,30}$", r): r = sans_coupure(r)
         return r.strip()
 
     def demander_web(self, flux=True): return lambda c, t, n: self.modele(c, [{"role": "user", "content": t}], flux=flux, temperature=.1, max_tokens=n)

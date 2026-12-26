@@ -3,7 +3,7 @@ name: Mise en page de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['.github/workflows/mise-en-page.yml', 'config/includes.chroot/usr/lib/xiii/xiii/recherche.py', 'tests/forme.py', 'config/includes.chroot/usr/lib/xiii/xiii/mise_en_page.py', 'config/includes.chroot/usr/share/xiii/methode/24-mise-en-page.md']
+    paths: ['.github/workflows/mise-en-page.yml', 'config/includes.chroot/usr/lib/xiii/xiii/recherche.py', 'tests/forme.py', 'config/includes.chroot/usr/lib/xiii/xiii/majordome.py', 'config/includes.chroot/usr/lib/xiii/xiii/mise_en_page.py', 'config/includes.chroot/usr/share/xiii/methode/24-mise-en-page.md']
 permissions:
   contents: read
 jobs:
