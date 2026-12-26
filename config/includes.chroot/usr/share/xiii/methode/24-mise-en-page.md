@@ -16,7 +16,9 @@ mots: .
 - Des numéros seulement quand l'ordre compte : des étapes, un classement, une chronologie. Des tirets sinon.
 - Une étape commence par un verbe, dit une seule action, et donne ce qu'on doit voir quand elle a marché si ce n'est pas évident.
 - Une commande, un chemin ou un réglage à recopier a sa propre ligne, dans un bloc de code. Un seul mot technique reste dans la phrase, entre accents graves.
-- Un tableau dès qu'il y a au moins deux choses et trois critères. Les choses en lignes, les critères en colonnes, des cases de six mots au plus.
+- Un tableau dès qu'il y a au moins deux choses et trois critères. Jusqu'à trois choses : un critère par ligne, une colonne par chose, son nom en haut. Au-delà : une chose par ligne. Des cases de six mots au plus.
+- Un tableau ne se remplit pas au hasard : une case que tu ne sais pas reste « à vérifier », et un chiffre incertain ne s'écrit pas.
+- Avantages et inconvénients : ton avis, puis deux courtes listes titrées. Pas de tableau, et jamais le même point des deux côtés.
 - Sous un tableau, une phrase dit ce qu'il faut en retenir. Le tableau montre, la phrase conclut.
 - Un seul critère à comparer : une phrase suffit, pas de tableau.
 - Des titres à partir de trois parties. Un titre dit ce que contient la partie, en moins de six mots, sans deux points à la fin.
@@ -26,6 +28,7 @@ mots: .
 - Des chiffres comparables ont la même unité et le même nombre de décimales.
 - Un prix, une date ou un horaire important se lit sans chercher : au début du point, ou en gras.
 - Une recherche commence par une phrase de synthèse qui répond à la question. Les sources viennent après, de la plus utile à la moins utile.
+- Une source qui n'apprend rien n'a pas de point. Ne dis pas qu'elle ne répond pas.
 - Quand deux sources disent la même chose, réunis-les en un seul point avec leurs deux noms. Ne répète pas l'information.
 - Quand deux sources se contredisent, dis-le dans un point à part, avec ce que dit chacune et la date de chacune.
 - Le profil d'une personne ou d'une entreprise : une phrase qui dit qui elle est, puis un point par source ou par sujet (activité, parcours, lieu, liens).

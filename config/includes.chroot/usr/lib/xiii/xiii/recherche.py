@@ -33,10 +33,13 @@ def approfondie(o):
 
 _VERBE = r"(?:(?:re)?cherch\w*|trouv\w*|regard\w*|verifi\w*|va(?:s)?(?: voir| regarder| chercher| verifier)?|fai[st]\w*(?:[- ]moi)? (?:une |des |quelques )?recherches?|renseigne\w*(?:[- ]toi)?)(?:[- ]moi)?"
 _NET = r"(?:sur (?:internet|le web|le net)|dans internet)"
+AILLEURS = re.compile(r"\b(?:ce que|qu'est-ce que|que|comment) (?:en )?(?:disent|pensent|racontent|rapportent|en parlent)\s+(?:(?:plusieurs|differents?|differentes|les|des|divers|d'autres|quelques)\s+)?(?:sites?|sources?|medias?|journaux|articles?|critiques?|avis|tests?|testeurs|pages?|forums?)(?: web| internet| en ligne)?\s+(?:sur|de|du|des|a propos d[eu]s?|concernant)\s+(.{3,})$")          # « compare ce que disent plusieurs sites sur … » : sans pages lues, un modèle invente les sites
 def demandee(o):
     """La question à chercher si la phrase dit d'aller sur Internet ; None si elle ne le dit pas ; « » si elle le dit sans question."""
     p = plat(o); m = re.match(r"(?:%s) (?:internet |web )?(?:sur|a propos d[eu]s?|concernant) (?!internet|le web|le net|mon |ma |mes |ce pc|l'ordi|le disque|google|youtube|wikipedia|vimeo|github)(.+)$" % r"(?:fai[st]|lance|effectue)\w*(?:[- ]moi)? (?:une |des |quelques )?recherches?|renseigne\w*(?:[- ]toi)?", p)
     if m: return re.sub(r"(?i)\s*%s\W*$" % _NET, "", o[m.start(1):m.end(1)]).strip(" ?!.,:")
+    m = AILLEURS.search(p)
+    if m: return o[m.start(1):m.end(1)].strip(" ?!.,:")
     m = re.match(r"%s\s+%s\b" % (_VERBE, _NET), p) or re.search(r"[ ,.;:?]*\b(?:et )?%s\s+%s\W*$" % (_VERBE, _NET), p)
     if m: x = o[:m.start()] + o[m.end():]
     else:
@@ -55,12 +58,15 @@ JEU = re.compile(r"\b(?:(?:galere|bloque|coince)\w* (?:sur|a|au|contre|dans)|com
 def soluce(t):
     """Un jeu ou un boss précis : un petit modèle invente ses attaques, des joueurs les ont écrites."""
     return bool(JEU.search(plat(t)) and re.search(r"(?<!^)(?<![.!?] )\b[A-ZÀ-Ý]\w+", t.strip()) and not re.search(r"\b(?:pc|windows|premiere|resolve|word|excel|wifi|raspberry|arduino)\b", plat(t)))
+def comparer(t):
+    """Deux appareils précis à comparer : leurs chiffres se lisent, ils ne se devinent pas."""
+    p = plat(t); return bool(re.search(r"\b(?:compar\w+|differences?|mieux que|meilleure? que|versus|vs|plutot que|lequel|laquelle)\b", p) and re.search(r"\b[A-Z][A-Za-z]*[- ]?\d\w*", t) and len(re.findall(r"\b(?=\w*\d)[\w.]+", t)) > 1 and not re.search(r"\b(?:mon|ma|mes|notre|nos|fichiers?|dossiers?|version)\b", p))
 def fragile(t):
     """Un nom, une date, un record : un petit modèle se trompe souvent dessus."""
     return bool(FAIT.search(plat(t)) and re.search(r"\s[A-ZÀ-Ý]", t[1:]))
 def utile(t):
     """Vrai si la réponse change avec le temps ou ne tient pas dans un petit modèle, et que la question ne parle pas de la personne."""
-    p = plat(t); return mode() == "auto" and len(t) < 160 and (soluce(t) or not A_MOI.search(p)) and bool(FRAIS.search(p) or soluce(t) or FICHE.search(t) and not re.search(r"\b(?:video|photo|image|fichier|clip|rush\w*|elle|il)\b", p) or fragile(t) or LA.search(p) and (t.rstrip().endswith("?") or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|c'est quoi|y a|il y a)\b", p)) and not re.search(r"\b(?:tu|toi|t'as|t'es|on|nous)\b", p)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
+    p = plat(t); return mode() == "auto" and len(t) < 160 and (soluce(t) or comparer(t) or not A_MOI.search(p)) and bool(comparer(t) or FRAIS.search(p) or soluce(t) or FICHE.search(t) and not re.search(r"\b(?:video|photo|image|fichier|clip|rush\w*|elle|il)\b", p) or fragile(t) or LA.search(p) and (t.rstrip().endswith("?") or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|c'est quoi|y a|il y a)\b", p)) and not re.search(r"\b(?:tu|toi|t'as|t'es|on|nous)\b", p)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
 
 # --- le moteur de recherche
 def installer(dire=lambda t: None):
@@ -311,13 +317,14 @@ def large(q):
     return not FAIT.search(plat(q))
 def extraits(S): return "\n\n".join("[%d] %s (%s%s)\n%s" % (s["n"], s["titre"][:100], site(s["url"]), ", " + s["date"] if s.get("date") else "", "\n…\n".join(s["passages"])) for s in S)
 def _nombres(t): return {re.sub(r"[\s.,\u202f\xa0]", "", x) for x in re.findall(r"\d+(?:[\s\u202f\xa0.,]\d+)*", re.sub(r"\[\d+\]", " ", t))}
+VIDE = re.compile(r"\b(?:l'extrait|les extraits|cet extrait|ces extraits|cette source|l'article|la page|le site|les donnees)\b.{0,60}\b(?:ne|n')\s?\w+(?: \w+)? (?:pas|aucun\w*|rien|que)\b|\buniquement\b.{3,60}\bet non\b|\b(?:pas|aucun\w*) (?:de lien|de rapport|d'information|information|pertinent\w*)\b")          # une source qui n'apprend rien n'a pas de ligne à elle
 def verifier(r, S, q=""):
     """Retire les phrases dont un chiffre n'est écrit nulle part, les numéros de source inventés, et rattache les phrases sans source. Rend (texte, numéros cités)."""
     if re.match(r"\s*\[\d+\] ?\w", r): r = re.sub(r"\[(\d+)\] ?([^\[\n]+?)\s*([.!?…])(?=\s|$)", r"\2 [\1]\3", r)          # « [1] La FX3 pèse… » : le numéro passe à la fin
     r = re.sub(r"([.!?…]) ?((?:\[\d+\] ?)+)(?=\s|$)", lambda m: " " + m.group(2).strip() + m.group(1) + " ", r)
     T = {s["n"]: "\n".join([s["titre"], s.get("date", "")] + s["passages"]) for s in S}; la = _nombres("\n".join(T.values()) + " " + q); G = []; C = []
     for ph in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«\"-])|\n+", re.sub(r"\[(\d+)(?:\s*[,;]\s*(\d+))?\]", lambda m: "[%s]" % m.group(1) + ("[%s]" % m.group(2) if m.group(2) else ""), r.strip())):
-        if not ph.strip() or any(len(x) > 1 and x not in la and not any(x in y for y in la if len(x) > 3) for x in _nombres(ph)): continue
+        if not ph.strip() or VIDE.search(plat(ph)) or any(len(x) > 1 and x not in la and not any(x in y for y in la if len(x) > 3) for x in _nombres(ph)): continue
         n = [int(x) for x in re.findall(r"\[(\d+)\]", ph) if int(x) in T]; N = {x for x in _nombres(ph) if len(x) > 1 and x in la}; ou = lambda L: N <= _nombres("\n".join(T[k] for k in L) + " " + q)
         if n and not ou(n):                                          # le chiffre vient d'une autre source que celle qu'il cite : on donne la bonne
             k = next((k for k in T if ou([k])), None) or next((k for k in T if ou(n + [k])), None)

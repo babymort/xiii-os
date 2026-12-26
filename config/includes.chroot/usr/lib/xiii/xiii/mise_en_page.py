@@ -10,8 +10,10 @@ from .francais import plat
 # (nom, ce qui la reconnaît dans la question sans accents, consigne). La première qui convient l'emporte.
 FORMES = [(n, re.compile(r), c) for n, r, c in [
     ("rien", r"^\W*(?:salut|bonjour|bonsoir|coucou|hello|merci|ok|d'accord|oui|non|super|cool|bonne nuit)\b.{0,20}$|\b(?:blague|poeme|haiku|chanson|raconte|histoire drole)\b", ""),
-    ("comparer", r"\b(?:compar\w*|difference\w*|versus|vs|plutot que|avantages? et (?:les )?inconvenients?|pour et contre|lequel (?:est|choisir|prendre)|laquelle (?:est|choisir|prendre)|ou bien)\b|\b\w+ ou \w+ ?\?",
-     "Forme : ton choix en une phrase. Puis, s'il y a au moins trois critères, un tableau avec des « | » : une ligne par chose, une colonne par critère, des cases courtes. Termine par « Prends plutôt … si … »."),
+    ("pour_contre", r"\b(?:avantages?|points? forts?) (?:et|ou) (?:les |des |ses )?(?:inconvenients?|defauts?|points? faibles?)|\b(?:le )?pour et (?:le )?contre\b",
+     "Forme : ton avis en une phrase. Puis « **Avantages** » seul sur sa ligne et deux à quatre points avec « - ». Puis « **Inconvénients** » seul sur sa ligne et deux à quatre points. Pas de tableau. Un point n'est que d'un seul côté."),
+    ("comparer", r"\b(?:compar\w*|difference\w*|versus|vs|plutot que|lequel (?:est|choisir|prendre)|laquelle (?:est|choisir|prendre)|ou bien)\b|\b\w+ ou \w+ ?\?",
+     "Forme : ton choix en une phrase. Puis, s'il y a au moins trois critères, un tableau avec des « | » : la première colonne nomme le critère, puis une colonne par chose, avec son nom en haut, des cases courtes. Un chiffre dont tu n'es pas sûr ne s'écrit pas. Termine par « Prends plutôt … si … »."),
     ("etapes", r"\b(?:comment (?:on |je |tu |faire|installer|mettre|creer|changer|activer|brancher|configurer|regler|nettoyer|reparer|exporter|importer|utiliser|filmer|monter)|etapes?|pas a pas|tuto\w*|marche a suivre|mode d'emploi|procedure|recette)\b",
      "Forme : une phrase d'introduction au plus, puis des étapes numérotées « 1. », une action par ligne, qui commence par un verbe."),
     ("panne", r"\b(?:marche (?:pas|plus)|fonctionne (?:pas|plus)|bug\w*|plante\w*|erreur|bloque\w*|panne|ne (?:s'allume|demarre|repond|s'ouvre) (?:pas|plus))\b",
@@ -88,6 +90,7 @@ def _ligne(l, etapes):
     return R + [" ".join(b)]
 def embellir(r, texte=""):
     """Aère la réponse sans changer un mot. Un programme, un tableau, une liste ou un texte écrit pour quelqu'un d'autre restent tels quels."""
+    r = re.sub(r"^\s*\**(?:Forme|Choix|Réponse|Avis|Conclusion)\s?:\**\s*", "", r or "")                   # le nom de la consigne, recopié par un petit modèle
     if not r or len(r) < 200 or CONTRE.search(plat(texte)): return r
     e = forme(texte) in ("etapes", "panne"); R = []
     for i, b in enumerate(re.split(r"(```.*?(?:```|$))", r, flags=re.S)):

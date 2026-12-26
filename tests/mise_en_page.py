@@ -40,6 +40,14 @@ lettre = b; dire(M.embellir(lettre, "Écris un mail à mon producteur") == lettr
 dire("mise en page" in methode.__doc__.lower() if methode.__doc__ else True, "la Méthode se lit"); C = open(config.partage("methode/24-mise-en-page.md"), encoding="utf-8").read(); n = len(re.findall(r"(?m)^[-!] ", C)); dire(n >= 40, "la Méthode compte %d règles de mise en page" % n)
 P = conduite.CHARTE + conduite.PETITE; dire(not re.search(r"(?i)\bjamais de (?:liste|titre)|sans liste\b(?!.*voix)", P), "plus aucune règle n'interdit les listes")
 
+from xiii import recherche as RE_                                    # relu avec de vrais modèles le 26/12 : sans pages lues, ils inventaient les sites et les chiffres
+RE_.mode = lambda: "auto"
+dire(RE_.demandee("Compare ce que disent plusieurs sites sur la Sony FX3") == "la Sony FX3", "« ce que disent plusieurs sites » : il va lire les sites")
+dire(RE_.utile("Compare la Sony FX3 et la FX30 pour un tournage de nuit") and not RE_.utile("Compare mes deux fichiers V1 et V2") and not RE_.utile("Compare le train et l'avion"), "deux appareils précis : leurs chiffres se lisent, ils ne se devinent pas")
+S_ = [{"n": 1, "titre": "a", "url": "https://a.fr", "passages": ["Coucher à 16h54 à Paris"]}, {"n": 2, "titre": "b", "url": "https://b.fr", "passages": ["Boydton, Virginie"]}]
+x = RE_.verifier("Le soleil se couche à 16h54 à Paris [1].\nLes données concernent uniquement la ville de Boydton, et non la France [2].\nL'extrait ne fournit pas d'heures précises [2].", S_); dire(x == ("Le soleil se couche à 16h54 à Paris [1].", [1]), "une source qui n'apprend rien n'a pas de point", x)
+dire(M.forme("Quels sont les avantages et les inconvénients de la 4K ?") == "pour_contre" and "Pas de tableau" in M.consigne("les avantages et les inconvénients de la 4K"), "avantages et inconvénients : deux listes, pas un tableau")
+dire(M.embellir("**Forme :** La FX3 est mieux.") == "La FX3 est mieux.", "le nom de la consigne ne se voit jamais")
 try: from playwright.sync_api import sync_playwright
 except ImportError: print("SAUTÉ     Playwright n'est pas installé"); sys.exit(len(rates))
 from xiii import cerveau, gustave as G, page_locale as L, vitesse as V
