@@ -190,7 +190,7 @@ def brouillon(c, consigne="", moi="", suivre=None, arret=None):
 
 def pas_dit(t, c, consigne):
     """Les phrases du brouillon qui répondent à une question sans que la personne ait donné la réponse : « Le drone est confirmé. »"""
-    g = lambda x: {m[:5] for m in _mots(x) if len(m) > 3}
+    g = lambda x: {m[:5] for m in _mots(x) if len(m) > 3 and not m[0].isdigit()}
     dit = g(consigne); su = g(" ".join(m["texte"] for m in c["messages"] if m["de"] == "moi")); Q = g(" ".join(questions(c))) - dit - su
     if len(dit) < 1 or not Q or re.match(r"\W*(?:oui|non|desole|j'ai besoin)\b[^.]{0,60}(?:d'accord|possible|bientot)\W*$", _plat(consigne)): return ""
     P = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+|,? (?:et|mais|puis) |, ", t) if g(s) & Q and not g(s) & (dit | su) and "compléter" not in s and not s.strip().endswith("?")]
