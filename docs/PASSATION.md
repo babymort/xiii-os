@@ -369,6 +369,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Avant, l'application s'installait et redémarrait seule, même pendant une réponse. Maintenant elle demande. L'installation automatique existe au choix (`maj_seule`), et attend dix minutes sans activité.
 - OS XIII : `maj.verifier` toutes les 6 h ; l'installation ouvre Paramètres, page « maj ».
 - Piège vécu : `maj.py` n'existe pas dans l'application (`ECARTES`). Un `import maj` placé trop tôt empêchait le modèle de démarrer sous Windows ; trouvé par « Essai réel », jamais signé. Depuis, un guetteur en panne n'arrête plus `servir()`.
+- Les installateurs déjà téléchargés appellent `miseajour.une_fois()` : ce nom ne change plus (`essais.py` lit les installateurs et vérifie).
 - Essais : `tests/version.py`, et `gustave/outils/essais.py` du dépôt suite-xiii avec le vrai lanceur.
 
 ## « Demander à GUSTAVE » dans les applis (I4, M6, 26/12)
