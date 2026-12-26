@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        palier: ['qwen-0.8b', 'mini', 'leger', 'standard']
+        palier: ['micro', 'mini', 'leger', 'standard']
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgomp1 >/dev/null; lscpu | grep -i "model name\|^CPU(s)"; free -g | sed -n 2p; /usr/bin/python3 tests/avance.py --reel ${{ matrix.palier }}

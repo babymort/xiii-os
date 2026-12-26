@@ -8,7 +8,7 @@ HF = "https://huggingface.co/"
 PAIRES = [("unsloth/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q4_K_M.gguf", "unsloth/Qwen3.5-0.8B-MTP-GGUF"), ("unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", "unsloth/Qwen3.5-2B-MTP-GGUF"),
           ("unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", "unsloth/Qwen3.5-4B-MTP-GGUF"), ("unsloth/Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M.gguf", "unsloth/Qwen3.5-9B-MTP-GGUF"),
           ("unsloth/Qwen3.6-35B-A3B-GGUF", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"), ("unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-Q4_K_M.gguf", "unsloth/Qwen3.8-27B-MTP-GGUF")]
-CLES = {"unsloth/Qwen3.5-0.8B-GGUF": "qwen-0.8b", "unsloth/Qwen3.5-2B-GGUF": "mini", "unsloth/Qwen3.5-4B-GGUF": "leger", "unsloth/Qwen3.5-9B-GGUF": "standard", "unsloth/Qwen3.6-35B-A3B-GGUF": "puissant"}; R = {}
+CLES = {"unsloth/Qwen3.5-0.8B-GGUF": "micro", "unsloth/Qwen3.5-2B-GGUF": "mini", "unsloth/Qwen3.5-4B-GGUF": "leger", "unsloth/Qwen3.5-9B-GGUF": "standard", "unsloth/Qwen3.6-35B-A3B-GGUF": "puissant"}; R = {}
 def lire(u, a=None, b=None):
     q = urllib.request.Request(u, headers={"User-Agent": "OS-XIII", **({"Range": "bytes=%d-%d" % (a, b - 1)} if a is not None else {})})
     with urllib.request.urlopen(q, timeout=90) as r: return r.read()

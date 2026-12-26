@@ -18,7 +18,6 @@ ministral-8b|Ministral 3 8B|Mistral AI (France)|mistralai/Ministral-3-8B-Instruc
 ministral-14b|Ministral 3 14B|Mistral AI (France)|mistralai/Ministral-3-14B-Instruct-2512-GGUF|discuter ecrire reflechir voir|Le plus capable des Ministral.
 ministral-8b-r|Ministral 3 8B Raisonnement|Mistral AI (France)|mistralai/Ministral-3-8B-Reasoning-2512-GGUF|reflechir|Prend le temps de réfléchir avant de répondre.
 devstral-24b|Devstral Small 2|Mistral AI (France)|bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF|code|Fait pour travailler sur plusieurs fichiers à la fois.
-qwen-0.8b|Qwen 3.5 0,8B|Alibaba|unsloth/Qwen3.5-0.8B-GGUF|discuter|Le plus petit utile. Pour un très vieux PC.
 qwen-27b|Qwen 3.8 27B|Alibaba|unsloth/Qwen3.8-27B-GGUF|discuter reflechir code|Parmi les meilleurs en code sur une seule carte de 24 Go.
 coder-1.5b|Qwen 2.5 Coder 1,5B|Alibaba|Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF|code|Le code sur un PC ancien, comme un T420.
 coder-7b|Qwen 2.5 Coder 7B|Alibaba|bartowski/Qwen2.5-Coder-7B-Instruct-GGUF|code|Spécialiste du code qui tient dans 8 Go.

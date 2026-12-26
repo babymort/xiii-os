@@ -39,10 +39,23 @@ def ecrire_gguf(cles):
     for k, t, v in cles: b += s(k) + struct.pack("<I", t) + (s(v) if t == 8 else struct.pack("<I", v))
     open(gg, "wb").write(b)
 ml = G.modele_local; G.modele_local = lambda p: gg; ecrire_gguf([("general.architecture", 8, "qwen35"), ("qwen35.nextn_predict_layers", 4, 1)]); a = V.anticipe(g); ecrire_gguf([("general.architecture", 8, "qwen35")]); dire(a and not V.anticipe(g), "Lit dans le fichier du modèle s'il sait écrire à l'avance"); open(gg, "wb").write(b"GGUF\x03"); dire(not V.anticipe(g), "Un fichier abîmé ne fait rien tomber")
-G.ecrire_etat(actif="standard", nom="Équilibré", etape="pret"); V.moteurs = lambda: {"base": "/a/llama-server", "cuda": "/b/llama-server"}; V.anticipe = lambda p: True; V.nvidia = lambda: False; G.moteur_vulkan = lambda e: True; pc(vram=12.0, gpu="NVIDIA GeForce RTX 4070"); vus = []
+G.ecrire_etat(actif="standard", nom="Équilibré", etape="pret"); V.moteurs = lambda: {"base": "/a/llama-server", "cuda": "/b/llama-server"}; V.anticipe = lambda p, f="": True; V.nvidia = lambda: False; G.moteur_vulkan = lambda e: True; pc(vram=12.0, gpu="NVIDIA GeForce RTX 4070"); vus = []
 def faux(p, exe, x): vus.append((exe, dict(x))); return (90 + (40 if "/b/" in exe else 0) + x["lot"] / 20, 30 * (1.6 if x.get("devine") == 2 else 1.1 if x.get("devine") else 1) + (5 if "/b/" in exe else 0))
-def tour(): threading.Thread(target=lambda: (V.pause.wait(5), V.libre.set()), daemon=True).start(); return V.regler(faux)
+def tour(): threading.Thread(target=lambda: (V.pause.wait(5), V.libre.set()), daemon=True).start(); return V.regler(lambda *a: faux(*a))
 x = tour(); dire(x["moteur"] == "cuda" and x["lot"] == 2048 and x["devine"] == 2 and x["v"] > x["avant"][1], "L'essai garde le moteur, la lecture et l'écriture à l'avance les plus rapides", x); dire("au lieu de" in V.bilan(x) and V.moteur_de("standard") == "/b/llama-server" and "draft-mtp" in " ".join(V.options(g, "/b/x", aide)), "Le gain est dit en secondes, et servira au prochain démarrage", V.bilan(x))
+o = " ".join(V.options(g, "/b/x", aide + " ngram-map-k")); dire("--spec-type ngram-map-k,draft-mtp" in o and "ngram-map-k" not in " ".join(V.options(g, "/b/x", aide)), "Recopier un passage déjà lu : toujours permis, si le moteur sait le faire", o)
+# la tête d'anticipation : téléchargée et essayée seulement si le modèle tient dans la carte, gardée seulement si elle gagne
+from xiii import greffe as GR
+open(gg, "wb").write(b"ordinaire"); pris = []; V.anticipe = lambda p, f="": bool(f); GR.offre = lambda p: {"plages": [[0, 168000000]]}; GR.recevoir = lambda p, f, s: pris.append(1) or gg + ".tete"
+def greffer(ici, q, f, dest): open(q, "wb").write(b"t"); open(dest, "wb").write(b"avec sa tete"); return dest
+GR.greffer = greffer; x = tour(); dire(x["devine"] == 2 and "fichier" not in x and open(gg, "rb").read() == b"avec sa tete" and not [f for f in os.listdir(H) if f.startswith("m.gguf.")], "Écrire à l'avance va plus vite : la tête reste dans le modèle", (x, os.listdir(H)))
+open(gg, "wb").write(b"ordinaire"); f_, faux = faux, lambda p, e, x: (100, 30 - 5 * bool(x.get("devine"))); x = tour(); dire(not x["devine"] and open(gg, "rb").read() == b"ordinaire" and not [f for f in os.listdir(H) if f.startswith("m.gguf.")], "Elle ralentit : le modèle d'origine n'a pas bougé", x)
+pc(vram=0.0, gpu=""); pris.clear(); V.moteurs = lambda: {"base": "/a/llama-server"}; G.moteur_vulkan = lambda e: "puce" in (e or ""); x = tour(); dire(not pris and not x["devine"], "Sans carte graphique, elle n'est même pas téléchargée")
+# la puce graphique intégrée d'un portable
+poses = []; V.puce = lambda: "Intel(R) Iris(R) Xe Graphics"; G.installer_moteur = lambda d, vk: poses.append((os.path.basename(d), vk)); V.moteurs = lambda: {"base": "/a/llama-server", **({"puce": "/puce/llama-server"} if poses else {})}
+faux = lambda p, e, x: (400, 12) if "puce" in e else (90, 13); x = tour(); dire(x["moteur"] == "puce" and poses == [("moteur-puce", True)] and V.moteur_de("standard") == "/puce/llama-server", "Portable : la puce graphique lit quatre fois plus vite, elle est gardée", x); faux = lambda p, e, x: None if "puce" in e else (90, 13); x = tour(); dire(x["moteur"] == "base", "Une puce qui calcule faux, ou ne démarre pas, est écartée", x)
+V.puce = lambda: ""; V.moteurs = lambda: {"base": "/puce/llama-server"}; faux = lambda p, e, x: (90, 13) if x.get("puce") == 0 else (60, 8); x = tour(); dire(x.get("puce") == 0 and not V.sur_puce(g), "Sous OS XIII, le processeur seul est comparé à la puce", x)
+V.moteurs = lambda: {"base": "/a/llama-server", "cuda": "/b/llama-server"}; faux = f_; G.moteur_vulkan = lambda e: True; pc(vram=12.0, gpu="NVIDIA GeForce RTX 4070"); tour()
 pc(vram=8.0, gpu="Autre"); dire(V.profil("standard") == {}, "Autre carte graphique : l'essai d'avant ne compte plus"); pc(vram=12.0, gpu="NVIDIA GeForce RTX 4070")
 def lent(p, exe, x): V.interrompre(); return (1, 1)
 threading.Thread(target=lambda: (V.pause.wait(5), V.libre.set()), daemon=True).start(); dire("question" in refuse(V.regler, lent) and not V.pause.is_set() and not V.en_cours(), "Une question pendant l'essai : il s'arrête et rend la place")

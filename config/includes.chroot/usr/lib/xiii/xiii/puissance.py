@@ -67,7 +67,9 @@ def bases(): return [p for p in G.PALIERS if p[0] != "essai"]
 def ideal(m=None, x=None):
     """Le plus capable qui reste confortable ici. Sans mesure : le choix d'après la mémoire et la carte graphique."""
     m = m or G.materiel(); bon = [p for p in bases() if G.tient(p, m) and (v := prevoir(p, m, x)) and v[1] >= CONFORT[0] and v[0] >= CONFORT[1] and (p[4] < 5 or vitesse.attente(*v) <= 25)]          # sans ses guides, un grand modèle relit beaucoup de consignes
-    if (lue() if x is None else x): return (bon[-1] if bon else bases()[0])[0]
+    if (lue() if x is None else x):
+        k = (bon[-1] if bon else bases()[0])[0]; p = G.PAR_CLE["mini"]; v = k == "micro" and G.tient(p, m) and prevoir(p, m, x)
+        return "mini" if v and v[1] >= PATIENCE[0] and v[0] >= PATIENCE[1] else k          # le tout petit modèle comprend nettement moins bien : seulement si l'autre fait vraiment attendre
     return G.choisir(m)
 
 def dire(p, v):

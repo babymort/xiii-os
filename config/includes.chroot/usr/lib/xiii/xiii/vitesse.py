@@ -32,6 +32,14 @@ def cuda():
     m = re.search(r"CUDA[^\d|]*(\d+\.\d+)", t); return float(m.group(1)) if m else 0
 def nvidia(): return sys.platform == "win32" and bool(GPU_NVIDIA.search(G.materiel()["gpu"])) and cuda() >= 12
 
+PUCES = re.compile(r"\b(?:Iris.*Xe|Arc|UHD Graphics 7\d\d|Radeon.*\b(?:[678]\d0M|Graphics)|Adreno)\b", re.I)
+@functools.lru_cache(1)
+def puce():
+    """Le nom de la puce graphique intégrée au processeur, si elle est assez récente pour valoir un essai. Elle partage la mémoire du PC : elle lit plus vite, mais n'écrit pas toujours plus vite."""
+    if G.materiel()["vram"] >= 2 or sys.platform != "win32": return ""
+    import gustave_windows as W
+    return next((n for n, _v in W.cartes() if PUCES.search(n)), "")
+
 def entete_gguf(f):
     """Quelques lignes de la fiche d'un modèle, lues dans son fichier : {clé: nombre ou texte}. Les listes sont sautées."""
     T = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}; R = {}
@@ -53,9 +61,9 @@ def entete_gguf(f):
             v = valeur(t)
             if v is not None: R[k] = v
     return R
-def anticipe(p):
-    """Ce modèle sait deviner plusieurs mots d'avance (une tête « MTP » est dans son fichier) : il écrit alors bien plus vite."""
-    try: return any(k.endswith("nextn_predict_layers") and v for k, v in entete_gguf(G.modele_local(p)).items())
+def anticipe(p, fichier=""):
+    """Ce modèle sait deviner plusieurs mots d'avance (une tête « MTP » est dans son fichier). Elle s'ajoute à un modèle déjà là : greffe.py."""
+    try: return any(k.endswith("nextn_predict_layers") and v for k, v in entete_gguf(fichier or G.modele_local(p)).items())
     except (OSError, struct.error, KeyError, ValueError): return False
 
 # ---------------------------------------------------------------- les réglages du moteur
@@ -67,7 +75,7 @@ def profil(k):
 def moteurs():
     """{nom: programme} des moteurs présents."""
     R = {}
-    for n, d in (("base", None), ("cuda", os.path.join(G.DOSSIER, "moteur-cuda"))):
+    for n, d in (("base", None), ("cuda", os.path.join(G.DOSSIER, "moteur-cuda")), ("puce", os.path.join(G.DOSSIER, "moteur-puce"))):
         e = G.serveur_llama() if d is None else next(iter(glob.glob(d + "/**/llama-server" + (".exe" if G.WINDOWS else ""), recursive=True)), None)
         if e: R[n] = e
     return R
@@ -75,21 +83,32 @@ def moteur_de(k):
     """Le programme à lancer pour ce modèle : le plus rapide à l'essai, s'il est toujours là."""
     M = moteurs(); return M.get(profil(k).get("moteur") or ("cuda" if G.reglage().get("moteur") == "cuda" else "base")) or M.get("base")
 
+def sur_puce(p, x=None):
+    """Faux si l'essai a montré que la puce graphique intégrée ralentit ce modèle : tout reste sur le processeur."""
+    return (x if x is not None else profil(p[0])).get("puce", 1) != 0
+def _juste():
+    """Une question dont on connaît la réponse. Le pilote de certaines puces calcule vite, et faux."""
+    q = urllib.request.Request("http://127.0.0.1:%d/v1/chat/completions" % PORT, json.dumps({"messages": [{"role": "user", "content": "Quelle est la capitale de la France ? Un seul mot."}], "max_tokens": 12, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}}).encode(), G.entetes())
+    with urllib.request.urlopen(q, timeout=120) as r: return "paris" in (json.load(r)["choices"][0]["message"].get("content") or "").lower()
+
 def defaut(p, m=None):
     """Sans essai : des réglages prudents, justes sur la plupart des PC."""
     m = m or G.materiel(); carte = m["vram"] >= 2
-    return {"lot": 2048 if carte and experts(p) and not tout_en_carte(p, m) else 1024 if carte else 512, "fils": vifs(), "devine": 0}
+    return {"lot": 2048 if carte and experts(p) and not tout_en_carte(p, m) else 1024 if carte else 512, "fils": vifs(), "devine": 0, "redit": 1}
 
 def options(p, exe, aide, m=None, x=None):
     """x : le réglage à essayer. Sinon celui qui a gagné, sinon le réglage prudent."""
-    m = m or G.materiel(); d = dict(defaut(p, m), **(x if x is not None else {k: v for k, v in profil(p[0]).items() if k in ("lot", "fils", "devine")})); C = []; carte = G.moteur_vulkan(exe)
+    m = m or G.materiel(); d = dict(defaut(p, m), **(x if x is not None else {k: v for k, v in profil(p[0]).items() if k in ("lot", "fils", "devine", "sur", "redit", "puce")})); C = []; carte = G.moteur_vulkan(exe)
     C += ["--threads", str(max(1, d["fils"])), "--threads-batch", str(max(d["fils"], m["coeurs"] if not carte else d["fils"]))]
     if "--ubatch-size" in aide: C += ["-b", str(max(2048, d["lot"])), "-ub", str(d["lot"])]
     if carte and G.WINDOWS:                                          # sous Windows, le moteur garde sinon une seconde copie du modèle en mémoire vive, même quand la carte l'a déjà
         if "--load-mode" in aide: C += ["--load-mode", "none"]
         elif "--no-mmap" in aide: C += ["--no-mmap"]
     if not carte and re.search(r"low\s*\(-1\)", aide): C += ["--prio", "-1"]          # tout sur le processeur : le bureau, la souris et la vidéo passent avant
-    if d["devine"] and "draft-mtp" in aide and anticipe(p): C += ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(d["devine"])]
+    T = []                                                             # écrire plusieurs mots d'un coup : le modèle les vérifie ensemble, son texte ne change pas
+    if d["redit"] and "ngram-map-k" in aide: T.append("ngram-map-k"); C += ["--spec-ngram-map-k-size-n", "8", "--spec-ngram-map-k-size-m", "16"]          # il recopie un passage déjà lu : corriger un texte ou reprendre un programme va de 1,3 à 2 fois plus vite, même sans carte graphique ; ailleurs, rien ne change (mesuré le 26/12, quatre modèles)
+    if d["devine"] and "draft-mtp" in aide and anticipe(p, d.get("fichier", "")): T.append("draft-mtp"); C += ["--spec-draft-n-max", str(d["devine"])] + (["--spec-draft-p-min", "0.75"] if d.get("sur") else [])
+    if T: C += ["--spec-type", ",".join(T)]
     return C
 
 # ---------------------------------------------------------------- le moteur NVIDIA, à la demande
@@ -130,34 +149,49 @@ def _essayer(p, exe, x):
     try:
         while pr.poll() is None and time.time() < fin and not assez.is_set() and not _sante(): time.sleep(.2)
         if pr.poll() is not None or assez.is_set() or not _sante(): return None
+        if G.moteur_vulkan(exe) and G.materiel()["vram"] < 2 and x.get("puce", 1) and not _juste(): return None
         PU._passage(300, PORT, 24)                                     # le premier passage prépare la carte : il ne compte pas
         return None if assez.is_set() else PU._passage(300, PORT)
     except (OSError, ValueError, KeyError, TypeError): return None
     finally: G.arreter(pr)
 
-def etapes(p, m, M):
+def etapes(p, m, M, avance=""):
     """[(ce qu'on dit, [réglages à comparer au meilleur connu])] : une chose à la fois."""
     carte = any(G.moteur_vulkan(e) for e in M.values()); d = defaut(p, m); E = []
     if len(M) > 1: E.append(("le moteur", [{"moteur": n} for n in M]))
+    if m["vram"] < 2 and G.moteur_vulkan(M.get("base")): E.append(("le processeur seul", [{"puce": 0}]))          # OS XIII emploie la puce intégrée d'office quand elle parle Vulkan
     E.append(("la lecture", [{"lot": n} for n in ((512, 1024, 2048) if carte else (256, 512, 1024)) if n != d["lot"]]))
     if not carte or not tout_en_carte(p, m): E.append(("le processeur", [{"fils": n} for n in dict.fromkeys((max(1, vifs() - 1), m["coeurs"], max(1, (os.cpu_count() or 2) - 1))) if n != d["fils"]]))
-    if anticipe(p): E.append(("l'écriture à l'avance", [{"devine": 2}, {"devine": 4}]))
+    if carte and tout_en_carte(p, m) and (avance or anticipe(p)): E.append(("l'écriture à l'avance", [dict({"devine": n, "sur": s}, **({"fichier": avance} if avance else {})) for n, s in ((2, 0), (3, 0), (4, 0), (4, 1))]))          # sur un processeur, deviner coûte plus que ça ne rapporte : 14 mots par seconde au lieu de 18 (mesuré le 26/12 sur quatre modèles)
     return E
+def _avancer(p, m, M):
+    """Le même modèle avec sa tête en plus, à côté de l'autre, le temps de l'essai. Vide s'il n'y en a pas, ou si ce PC n'y gagnerait rien."""
+    from . import greffe
+    f = greffe.offre(p)
+    if not f or not tout_en_carte(p, m) or not any(G.moteur_vulkan(e) for e in M.values()): return ""
+    ici = G.modele_local(p); mo = sum(b - a for a, b in f["plages"]) / 1e6
+    try:
+        q = greffe.recevoir(p, f, lambda a, b: _e.update(dit="Téléchargement de ce qui permet à ce modèle d'écrire à l'avance, %d Mo." % mo)); _e.update(dit="GUSTAVE l'ajoute à ton modèle, sans toucher à l'original."); return greffe.greffer(ici, q, f, greffe._avec(ici))
+    except (OSError, ValueError, struct.error) as x: print("vitesse :", x, file=sys.stderr); return ""          # sans elle, on règle le reste
 
 def regler(essayer=None):
     """Essaie, garde le plus rapide. Rend le profil retenu. Lève ValueError avec une phrase à montrer."""
     if not _un.acquire(blocking=False): raise ValueError("L'essai est déjà en cours.")
-    p = None; essayer = essayer or _essayer; t0 = time.time(); assez.clear()
+    p = None; avance = ""; essayer = essayer or _essayer; t0 = time.time(); assez.clear()
     try:
         _e.update(etape="encours", dit="GUSTAVE se prépare à s'essayer.", part=0.0); e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")) or G.palier(); m = G.materiel()
         if not os.path.exists(G.modele_local(p)): raise ValueError("Le modèle n'est pas encore installé.")
         if nvidia() and "cuda" not in moteurs() and G.reglage().get("moteur") != "base":
             try: installer_cuda(lambda a, b: _e.update(dit="Téléchargement du moteur NVIDIA, %d %%." % (100 * a / max(1, b)), part=.3 * a / max(1, b)))
             except OSError as x: print("vitesse :", x, file=sys.stderr)          # sans lui, on compare ce qui est là
+        if puce() and "puce" not in moteurs():
+            _e.update(dit="Téléchargement du moteur pour ta puce graphique (%s)." % puce())
+            try: G.installer_moteur(os.path.join(G.DOSSIER, "moteur-puce"), True)
+            except (OSError, ValueError) as x: print("vitesse :", x, file=sys.stderr)
         if assez.is_set(): raise ValueError("Essai arrêté.")
         libre.clear(); pause.set()                                     # la carte doit être libre : le modèle de tous les jours se retire
         if not libre.wait(200): raise ValueError("GUSTAVE est occupé. Réessaie quand il a fini.")
-        M = moteurs(); E = etapes(p, m, M); n = 1 + sum(len(v) for _d, v in E); fait = 0
+        M = moteurs(); avance = _avancer(p, m, M); E = etapes(p, m, M, avance); n = 1 + sum(len(v) for _d, v in E); fait = 0
         def un(x, quoi):
             nonlocal fait
             if assez.is_set(): raise ValueError("Essai arrêté : tu avais une question.")
@@ -170,10 +204,16 @@ def regler(essayer=None):
                 x = dict(mieux, **v); y = un(x, quoi)
                 if y and (not r or attente(*y) < .97 * attente(*r)): mieux, r = x, y          # moins de 3 % : c'est du bruit, on garde le plus simple
         if not r: raise ValueError("Aucun réglage n'a marché : %s." % (G.pourquoi("essai.log") or "le moteur ne démarre pas"))
+        if mieux.pop("fichier", "") and mieux["devine"]: os.replace(avance, G.modele_local(p))          # la tête a gagné : elle reste
         x = dict(mieux, pc=signature(), l=round(r[0], 1), v=round(r[1], 1), avant=[round(a, 1) for a in r0] if r0 else None, t=time.time(), essais=fait)
         G.ecrire_etat(profils=dict(G.lire_etat().get("profils") or {}, **{p[0]: x})); _e.update(etape="fini", dit=bilan(x), part=1.0); return x
     except ValueError as x: _e.update(etape="rate", dit=str(x)); raise
-    finally: pause.clear(); _un.release()
+    finally:
+        if (profil(p[0]) if p else {}).get("moteur") != "puce" and _e["etape"] == "fini": import shutil; shutil.rmtree(os.path.join(G.DOSSIER, "moteur-puce"), ignore_errors=True)          # elle n'a pas gagné : inutile de garder son moteur
+        for f in (avance, p and G.modele_local(p) + ".tete"):
+            try: f and os.remove(f)
+            except OSError: pass
+        pause.clear(); _un.release()
 def bilan(x):
     if not x: return ""
     a = x.get("avant"); n = max(1, round(attente(x["l"], x["v"]))); v = max(1, round(attente(*a))) if a else n; t = "Une réponse ordinaire arrive en %d seconde%s environ" % (n, "s" * (n > 1))

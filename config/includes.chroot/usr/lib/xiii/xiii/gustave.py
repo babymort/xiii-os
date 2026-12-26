@@ -23,6 +23,7 @@ HF = "https://huggingface.co/%s/resolve/main/%s"
 # modèles du plus léger au plus puissant : (clé, nom, dépôt Hugging Face, fichier, taille en Go, mémoire du PC conseillée en Go, réglages de réponse)
 QWEN = {"temperature": 0.2, "top_k": 20, "top_p": 0.9, "presence_penalty": 0.2}          # peu de hasard : plus haut, un petit modèle choisit parfois un outil sans rapport
 PALIERS = [("essai", "Essai (0,6 B)", "unsloth/Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_K_M.gguf", 0.4, 2, QWEN),
+           ("micro", "Tout petit", "unsloth/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q4_K_M.gguf", 0.5, 2, QWEN),
            ("mini", "Rapide", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1.3, 3, QWEN),
            ("leger", "Équilibré", "unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", 2.7, 6, QWEN),
            ("standard", "Capable (code)", "unsloth/Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M.gguf", 5.7, 12, QWEN),
@@ -249,16 +250,16 @@ def versions_sans_api(depot, modele):
         if A: R.append({"assets": A}); break
     return R
 
-def installer_moteur(dest=None):
+def installer_moteur(dest=None, vk=None):
     """Dernière version de llama.cpp pour ce système (x64) : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
-    dest = dest or os.path.join(DOSSIER, "moteur")
+    seul = dest is not None and vk; dest = dest or os.path.join(DOSSIER, "moteur")          # vk : le moteur Vulkan à côté de l'autre, pour essayer une puce graphique intégrée (vitesse.py)
     # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
     sorte, modele = ("win", "llama-%s-bin-win-cpu-x64.zip") if WINDOWS else ("ubuntu", "llama-%s-bin-ubuntu-x64.tar.gz")
     try: rel = json.load(urllib.request.urlopen(q, timeout=30))
     except urllib.error.HTTPError: rel = versions_sans_api("ggml-org/llama.cpp", modele)
     autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
-    veut_vk = vulkan(); a = None
+    veut_vk = vulkan() if vk is None else vk; a = None
     for x in rel:                       # une version en cours de mise en ligne peut n'avoir que quelques archives : on passe à la suivante
         actifs = [y for y in x.get("assets", []) if re.search(r"\.(zip|tar\.gz)$", y["name"]) and re.search(r"\b%s\b" % sorte, y["name"])
                   and re.search(r"x64|x86_64|amd64", y["name"]) and not autres.search(y["name"])]
@@ -274,7 +275,8 @@ def installer_moteur(dest=None):
         with tarfile.open(z) as tf: tf.extractall(dest, filter="data")
     for f in glob.glob(dest + "/**/*", recursive=True):
         if os.path.isfile(f) and ("llama-" in os.path.basename(f) or f.endswith(".so")): os.chmod(f, 0o755)
-    os.remove(z); ecrire_etat(moteur=a["name"])
+    os.remove(z)
+    if not seul: ecrire_etat(moteur=a["name"])
 
 def moteur_vulkan(exe):
     """Ce moteur sait employer la carte graphique (Vulkan, ou CUDA pour NVIDIA)."""
@@ -335,13 +337,13 @@ def commande(p, exe, prudent=False, port=None, x=None):
     except Exception: pass
     places = 2 if guide(p[0]) and "--parallel" in aide else 1        # avec les guides : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
     ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 12288        # les consignes et les outils d'un grand modèle en prennent près de 6000
-    cmd = [exe, "-m", modele_local(p), "--host", "127.0.0.1", "--port", str(port or PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places)] + vitesse.options(p, exe, aide, m, x)
+    cmd = [exe, "-m", (x or {}).get("fichier") or modele_local(p), "--host", "127.0.0.1", "--port", str(port or PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places)] + vitesse.options(p, exe, aide, m, x)
     # de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
     for o, v in (("--parallel", str(places)), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
         if o in aide: cmd += [o, v]
     if "--api-key-file" in aide: cle(); cmd += ["--api-key-file", os.path.join(DOSSIER, "cle-api")]
     if moteur_vulkan(exe):                                           # tout sur la carte graphique si elle le tient ; sinon le moteur partage lui-même. Forcer « tout » sur une carte trop petite le faisait tomber
-        if prudent: cmd += ["-ngl", "0"]
+        if prudent or not vitesse.sur_puce(p, x): cmd += ["-ngl", "0"]
         elif "--fit" in aide and m["vram"]: pass                    # le moteur regarde la place vraiment libre sur la carte : un jeu ou un montage ouvert à côté ne le fait plus déborder, ce qui le rendait très lent
         elif m["vram"] >= p[4] + 1.5 or not m["vram"]: cmd += ["-ngl", "99"]
         else: cmd += ["-ngl", str(max(0, int(28 * (m["vram"] - 1.2) / p[4])))]

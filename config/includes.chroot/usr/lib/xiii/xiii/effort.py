@@ -15,7 +15,7 @@ NIVEAUX = {"auto": ("Auto", "GUSTAVE choisit selon la question."),
            "maximum": ("Maximum", "Prend tout son temps : plusieurs pistes, puis une relecture par un autre modèle.")}
 ORDRE = ("faible", "moyen", "fort", "maximum")
 SECONDES = {"faible": 0, "moyen": 6, "fort": 45, "maximum": 600}      # de réflexion avant de répondre, au plus. Jusqu'au 26/12 : 20 et 90, et chaque question un peu longue attendait vingt secondes sans un mot
-SANS = ("mini",)        # mesuré le 25/12, trois fois de suite : en réfléchissant, ce modèle trouve moins de bonnes réponses (0 contre 1, 2 contre 3, 4 contre 6), et met deux fois plus de temps
+SANS = ("micro", "mini")        # mesuré le 25/12, trois fois de suite : en réfléchissant, ce modèle trouve moins de bonnes réponses (0 contre 1, 2 contre 3, 4 contre 6), et met deux fois plus de temps
 PLAFOND = {"faible": 0, "moyen": 1500, "fort": 6000, "maximum": 24000}        # en mots-machine, même sur un PC très rapide
 TOURS = {"faible": 8, "moyen": 16, "fort": 30, "maximum": 60}         # allers-retours avec les outils
 EN_LIGNE = {"faible": "low", "moyen": "medium", "fort": "high", "maximum": "max"}        # Claude Code : --effort
