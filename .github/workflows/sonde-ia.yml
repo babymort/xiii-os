@@ -1,0 +1,45 @@
+# Ce que font vraiment les programmes officiels des autres IA sur une machine neuve : pose, connexion sans terminal, état du compte. Aucun compte n'est relié.
+name: Sonde des autres IA
+on:
+  push: { branches: [beta], paths: [".github/workflows/sonde-ia.yml"] }
+  workflow_dispatch:
+jobs:
+  sonde:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - shell: bash
+        run: |
+          export CODEX_NON_INTERACTIVE=1; L="agy=https://antigravity.google/cli/install grok=https://x.ai/cli/install"
+          for x in $L; do n=${x%%=*}; u=${x#*=}; echo "##### pose $n"
+            if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $u.ps1 | iex" </dev/null 2>&1 | tail -25
+            else curl -fsSL $u.sh -o /tmp/$n.sh; wc -l /tmp/$n.sh; grep -n "skip-\|while \[\|case\|exit 1\|error\|command -v\|musl\|glibc" /tmp/$n.sh | head -60; if [ $n = agy ]; then bash /tmp/$n.sh --skip-aliases --skip-path </dev/null; else bash /tmp/$n.sh </dev/null; fi 2>&1 | tail -25; echo "code ${PIPESTATUS[0]}"; fi; done
+          echo "##### pose copilot"; if [ "$RUNNER_OS" = Windows ]; then npm install -g @github/copilot 2>&1 | tail -5; else curl -fsSL https://gh.io/copilot-install -o /tmp/cop.sh; PREFIX=$HOME/.local bash /tmp/cop.sh </dev/null 2>&1 | tail -15; fi
+          ls -la ~/.local/bin ~/.grok/bin ~/AppData/Local/agy/bin 2>/dev/null; which agy grok copilot
+      - shell: bash
+        if: always()
+        run: |
+          export PATH="$HOME/.local/bin:$HOME/.grok/bin:$HOME/AppData/Local/agy/bin:$PATH"; unset GITHUB_TOKEN GH_TOKEN
+          cat > s.py <<'P'
+          import subprocess, sys, time, threading, os, signal, shutil
+          def va(cmd, s=25, env=None):
+              print("\n#####", " ".join(cmd), env or "", flush=True); p = shutil.which(cmd[0])
+              if not p: return print("absent")
+              q = subprocess.Popen([p] + cmd[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **(env or {}))); B = []
+              def lire():
+                  while True:
+                      b = os.read(q.stdout.fileno(), 4096)
+                      if not b: return
+                      B.append(b)
+              t = threading.Thread(target=lire, daemon=True); t.start(); d = time.time()
+              while q.poll() is None and time.time() - d < s: time.sleep(.3)
+              fini = q.poll(); 
+              if fini is None: q.kill()
+              t.join(2); print("code", fini, "en", round(time.time() - d, 1), "s"); print(repr(b"".join(B)[-3500:]))
+          va(["agy", "--version"]); va(["agy", "login", "--help"]); va(["agy", "login", "--status"]); va(["agy", "login"]); va(["agy", "login", "--no-browser"]); va(["agy", "models"]); va(["agy", "-p", "bonjour"])
+          va(["agy", "login"], 25, {"DISPLAY": ":0"}); va(["agy", "--help"])
+          va(["grok", "--version"]); va(["grok", "login", "--help"]); va(["grok", "login"]); va(["grok", "login", "--device-auth"]); va(["grok", "models"]); va(["grok", "--help"]); va(["grok", "-p", "bonjour"])
+          va(["copilot", "--version"]); va(["copilot", "login", "--help"]); va(["copilot", "login"]); va(["copilot", "-p", "bonjour", "-s"]); va(["copilot", "--help"], 25)
+          P
+          python s.py || python3 s.py
