@@ -53,6 +53,10 @@ def sans_reseau():
 
 CHAT = "<|im_start|>user\nExplique à un débutant comment éclairer une interview avec deux lampes, en huit phrases.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 CODE = "<|im_start|>user\nÉcris en Python une fonction qui renomme tous les fichiers .MXF d'un dossier d'après leur date, avec des commentaires.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+CORRIGE = "<|im_start|>user\nCorrige seulement les fautes de ce texte et rends-le en entier, sans rien changer d'autre :\n\nLe tournage commence mardi matin a Lyon, dans l'ancien atelier de la rue des Tanneurs. L'équipe arrive à sept heures trente et décharge le camion par la cour. La première scène demande deux caméras, une lumière douce venant de la verrière et un son direct très propre, car la rue est calme jusqu'à neuf heures. Le comédien principal est attendu a huit heures pour le maquillage. Après le déjeuner, on passe dans le bureau du premier étage : prévoir les rallonges, le pied court et les gélatines orange. Les rushes sont copié deux fois avant de quitter le lieu, sur le disque de production et sur le disque de secours. La journée finit à dix-neuf heures et le matériel reste sur place, l'atelier est fermé a clé et surveillé.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+REPETE = {"redire, ordinaire", "ngram-mod", "ngram-mod court", "ngram-simple", "ngram-simple 8/16", "ngram-simple 6/12", "ngram-map-k 8/16"}
+FACONS = [("ngram-mod", ["--spec-type", "ngram-mod"]), ("ngram-mod court", ["--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "12", "--spec-ngram-mod-n-min", "8", "--spec-ngram-mod-n-max", "24"]), ("ngram-simple", ["--spec-type", "ngram-simple"]),
+          ("ngram-simple 8/16", ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "8", "--spec-ngram-simple-size-m", "16"]), ("ngram-simple 6/12", ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "6", "--spec-ngram-simple-size-m", "12"]), ("ngram-map-k 8/16", ["--spec-type", "ngram-map-k", "--spec-ngram-map-k-size-n", "8", "--spec-ngram-map-k-size-m", "16"])]
 def reel(k):
     """Télécharge le vrai modèle et sa tête, puis compare. Pas de carte graphique ici : c'est le cas le moins favorable."""
     import subprocess, urllib.request
@@ -67,17 +71,17 @@ def reel(k):
         try:
             while pr.poll() is None and time.time() - t < 240 and not V._sante(): time.sleep(.3)
             if not V._sante(): print("  %-22s ne démarre pas : %s" % (nom, open("/tmp/essai.log", errors="replace").read()[-700:])); return None
-            for quoi, texte in (("parle", CHAT), ("code", CODE)):
-                corps = {"prompt": texte, "n_predict": 180, "cache_prompt": False, "temperature": 0}; r = json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/completion" % V.PORT, json.dumps(corps).encode(), G.entetes()), timeout=600)); x = r["timings"]; L.append((round(x["predicted_per_second"], 2), x.get("draft_n_accepted", 0), x.get("draft_n", 0), r["content"]))
+            for quoi, texte in (("parle", CHAT), ("corrige" if nom in REPETE else "code", CORRIGE if nom in REPETE else CODE)):
+                corps = {"prompt": texte, "n_predict": 260 if quoi == "corrige" else 180, "cache_prompt": False, "temperature": 0}; r = json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/completion" % V.PORT, json.dumps(corps).encode(), G.entetes()), timeout=600)); x = r["timings"]; L.append((round(x["predicted_per_second"], 2), x.get("draft_n_accepted", 0), x.get("draft_n", 0), r["content"]))
             rss = int(re.search(r"VmHWM:\s+(\d+)", open("/proc/%d/status" % pr.pid).read()).group(1)) / 1e6
             print("  %-22s parle %6.2f mots/s (%d/%d devinés)   code %6.2f mots/s (%d/%d)   mémoire %.2f Go" % (nom, *L[0][:3], *L[1][:3], rss), flush=True); return L
         finally: G.arreter(pr); G.modele_local = ici
     A = essai("ordinaire", ici(p), [])
     if not A: dire(False, "Le moteur démarre avec le modèle ordinaire"); return
     print("  >", A[0][3][:300].replace("\n", " ")); B = {}
-    for nom, plus in [("ngram-mod", ["--spec-type", "ngram-mod"])]: essai(nom, ici(p), plus)
+    for nom, plus in [("redire, ordinaire", [])] + FACONS: essai(nom, ici(p), plus)          # la seconde colonne : corriger un texte, donc le recopier presque entier
     essai("tête sans s'en servir", c, [])
-    for n in (1, 2, 3, 4, 6): B[n] = essai("devine %d" % n, c, ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(n)])
+    for n in (1, 2, 3): B[n] = essai("devine %d" % n, c, ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(n)])
     B[34] = essai("devine 3 si sûr", c, ["--spec-type", "draft-mtp", "--spec-draft-n-max", "3", "--spec-draft-p-min", "0.75"]); B[64] = essai("devine 6 si sûr", c, ["--spec-type", "draft-mtp", "--spec-draft-n-max", "6", "--spec-draft-p-min", "0.75"])
     dire(any(B.values()), "Le moteur accepte le modèle greffé"); M = [x for x in B.values() if x]
     if M: print("  >", M[0][0][3][:300].replace("\n", " ")); dire(any(x[0][2] and x[0][1] / x[0][2] > .3 for x in M), "La tête devine juste, assez souvent pour servir"); dire(M[0][0][3][:60] == A[0][3][:60], "Le texte commence comme celui du modèle ordinaire")
