@@ -10,9 +10,13 @@ APPAREILS = {"ordinateur": ("Ordinateur", 1440, 900, ""), "portable": ("Petit po
 class Pas(ValueError):
     """Une phrase à montrer."""
 
-def navigateur():
+def navigateurs():
     from . import page_locale
-    L = page_locale.navigateurs(); return L[0] if L else ""
+    return page_locale.navigateurs()
+def _coin(x):
+    """Où ce navigateur a le droit d'écrire. Celui d'Ubuntu (snap) ne voit pas /tmp, seulement son propre dossier."""
+    m = re.search(r"/snap/(?:bin/)?([\w-]+)", x + " " + os.path.realpath(x)); b = os.path.expanduser("~/snap/%s/common" % m.group(1)) if m else ""
+    return tempfile.mkdtemp(prefix="xiii-ecran-", dir=b if b and os.path.isdir(b) else None)
 def adresse(cible):
     """L'adresse à ouvrir. Lève Pas si elle n'a rien à faire là."""
     c = str(cible or "").strip()
@@ -23,9 +27,18 @@ def adresse(cible):
     return pathlib.Path(p).as_uri()
 def capturer(cible, appareil="ordinateur", sortie="", arret=lambda: False, attente=3500):
     """Une image de la page, à la taille de cet appareil. Le navigateur refuse les fenêtres de moins de 500 pixels : un petit écran est donc montré dans un cadre à sa vraie largeur."""
-    x = navigateur()
-    if not x: raise Pas("Il faut Edge, Chrome, Chromium ou Brave sur ce PC pour regarder la page.")
-    u = adresse(cible); _n, l, h, agent = APPAREILS.get(appareil) or APPAREILS["ordinateur"]; d = tempfile.mkdtemp(prefix="xiii-ecran-"); s = sortie or os.path.join(d, "vue.png")
+    X = navigateurs()
+    if not X: raise Pas("Il faut Edge, Chrome, Chromium ou Brave sur ce PC pour regarder la page.")
+    u = adresse(cible); fin = time.time() + 60
+    for x in X[:4]:                                                   # un navigateur installé mais qui refuse de partir laisse la place au suivant
+        g = _photo(x, u, APPAREILS.get(appareil) or APPAREILS["ordinateur"], arret, attente, max(8, fin - time.time()))
+        if g:
+            if sortie: shutil.move(g, sortie); return sortie
+            return g
+        if arret() or time.time() > fin: break
+    raise Pas("La page n'a pas pu être photographiée.")
+def _photo(x, u, a, arret, attente, temps):
+    _n, l, h, agent = a; d = _coin(x); s = os.path.join(d, "vue.png")
     try:
         if l < 520:                                                  # le cadre fait la largeur de l'écran voulu : la page se met en page comme sur l'appareil
             f = os.path.join(d, "cadre.html"); L = 520
@@ -34,11 +47,12 @@ def capturer(cible, appareil="ordinateur", sortie="", arret=lambda: False, atten
             u = pathlib.Path(f).as_uri()
         else: L = l
         c = [x, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--disable-extensions", "--disable-sync", "--user-data-dir=" + os.path.join(d, "profil"), "--window-size=%d,%d" % (L, h), "--virtual-time-budget=%d" % attente, "--screenshot=" + s] + (["--user-agent=" + agent] if agent else []) + (["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []) + [u]
-        p = subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); t = time.time()
-        while p.poll() is None and time.time() - t < 45 and not arret(): time.sleep(.1)
+        try: p = subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError: return ""
+        t = time.time()
+        while p.poll() is None and time.time() - t < min(45, temps) and not arret(): time.sleep(.1)
         if p.poll() is None: p.kill(); p.wait()
-        if not os.path.isfile(s) or os.path.getsize(s) < 500: raise Pas("La page n'a pas pu être photographiée.")
-        if sortie: return sortie
+        if not os.path.isfile(s) or os.path.getsize(s) < 500: return ""
         g = os.path.join(tempfile.gettempdir(), "xiii-vue-%d.png" % int(time.time() * 1000)); shutil.move(s, g); return g
     finally: shutil.rmtree(d, ignore_errors=True)
 

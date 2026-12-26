@@ -348,7 +348,7 @@ def auditer(d, p, R):
     s = courante(p); M = EM.mesurer(p["dossier"]); A = [a for a in R["domaines"]]; N = {}; un = threading.Lock(); ici = threading.Lock(); E = {a: "a_faire" for a in A}; V = []
     d.ecran.outil("Audit de la saison %d : %s" % (p["saison"] + 1, ", ".join(AUDITS[a][0].lower() for a in A)))
     if R["effort"] and getattr(d, "niveau_de", "") not in ("dit", "choisi"): d.niveau, d.niveau_de = "fort", "choisi"
-    if EM.accueil(p["dossier"]) and EM.navigateur():
+    if EM.accueil(p["dossier"]) and EM.navigateurs():
         for a in ("ordinateur", "telephone"):
             try: d.ecran.etat("Regarde la page, %s" % EM.APPAREILS[a][0].lower()); os.makedirs(os.path.join(p["dossier"], "captures"), exist_ok=True); V.append((a, EM.capturer(EM.accueil(p["dossier"]), a, os.path.join(p["dossier"], "captures", "audit-%d-%s.png" % (p["saison"] + 1, a)), d.arret.is_set))); d.montrer_image(V[-1][1])
             except (EM.Pas, OSError) as x: d.ecran.outil(str(x)[:160])
@@ -424,7 +424,7 @@ def fiche(p):
     t, e, q = ensuite(p); a, b = compte(p); return {"id": p["id"], "nom": p["nom"], "but": p["but"], "dossier": p["dossier"].replace(os.path.expanduser("~"), "~", 1), "saison": p["saison"], "fait": a, "total": b, "competences": [c["titre"] for c in p["competences"]], "ensuite": {"texte": t, "effort": EF.nom(e).lower(), "qui": q}, "audit": audit_du(p),
         "saisons": [{"nom": s["nom"], "but": s["but"], "audit": {"titre": verdict(s["audit"]["domaines"])[1], "dit": s["audit"].get("verdict", "")} if (s.get("audit") or {}).get("etat") == "fait" else None, "etapes": [dict({k: x[k] for k in ("id", "texte", "metier", "effort", "etat")}, par=EQ.NOMS[EP.qui(x["metier"])[0]]) for x in s["etapes"]]} for s in p["saisons"]]}
 def panneau():
-    return dict(EP.panneau(), reglage=reglage(), choix=CHOIX, audits={k: [v[0], v[2]] for k, v in AUDITS.items()}, efforts={k: EF.nom(k) for k in EF.ORDRE}, reliees=len(RF.actives()), navigateur=bool(EM.navigateur()))
+    return dict(EP.panneau(), reglage=reglage(), choix=CHOIX, audits={k: [v[0], v[2]] for k, v in AUDITS.items()}, efforts={k: EF.nom(k) for k in EF.ORDRE}, reliees=len(RF.actives()), navigateur=bool(EM.navigateurs()))
 def ordonner(c):
     f = c.get("faire"); i = str(c.get("id") or "")
     if f == "regler":

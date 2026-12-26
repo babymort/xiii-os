@@ -73,14 +73,15 @@ dire(d.renfort == "agent" and len(d.voix) == 3 and "La page est écrite" in r, "
 t, F = PI.ranger(p, "FICHIER : index.html\n```\nneuf\n```\n**FICHIER : sous/b.css**\n\n```css\na{}\n```"); G_ = os.path.join(ou, ".gustave", "avant"); dire(F == ["index.html", "sous/b.css"] and any("index.html" in f for _c, _d, f in os.walk(G_)), "un fichier remplacé garde sa version d'avant", (t, F)); open(os.path.join(ou, "index.html"), "w").write(PAGE1)
 for f in ("/etc/passwd", "a/../../b", ".git/config", "C:\\x.txt"): dire(PI.ranger(p, "FICHIER : %s\n```\nx\n```" % f)[1] in ([], ["etc/passwd"]) and not os.path.exists(os.path.join(ou, ".git")), "« %s » ne sort pas du projet" % f)
 C.Dialogue.tour = lambda s: {"role": "assistant", "content": "Une seule page."}; d.demander("Merci beaucoup"); d.demander("Le site a combien de pages ?"); dire("Cette conversation est un projet" in str(d.messages[-2].get("ton")) and len(PI.lire("proj1")["saisons"][0]["etapes"]) == 3, "une simple question n'ajoute pas d'étape, et GUSTAVE sait de quel projet on parle", d.messages[-2])
-if EM.navigateur():
-    a = EM.capturer(os.path.join(ou, "index.html"), "telephone"); from PIL import Image as I_; z = I_.open(a).size; dire(z == (520, 844), "l'émulateur photographie la page à la taille d'un téléphone", z)
+if EM.navigateurs():
+    a = EM.capturer(os.path.join(ou, "index.html"), "telephone"); z = tuple(int.from_bytes(open(a, "rb").read(24)[k:k + 4], "big") for k in (16, 20)); dire(z == (520, 844), "l'émulateur photographie la page à la taille d'un téléphone", z)
+    N_ = EM.navigateurs(); EM.navigateurs = lambda: [sys.executable] + N_; a = EM.capturer(os.path.join(ou, "index.html"), "portable"); dire(os.path.getsize(a) > 500, "un navigateur qui refuse de partir laisse la place au suivant"); EM.navigateurs = lambda: N_
     d.demander("la suite"); r = d.messages[-1]["content"]; dire(any(x[4] for x in appels[-2:]) and "**Téléphone**" in r and len(os.listdir(os.path.join(ou, "captures"))) >= 2, "l'étape « téléphone » montre la page à une IA qui voit", r[:300])
 else: print("SAUTÉ     pas de navigateur pour l'émulateur"); PI.ordonner({"faire": "cocher", "id": "proj1", "etape": PI.lire("proj1")["saisons"][0]["etapes"][2]["id"], "on": True})
 for m in ("file:///etc/passwd", "http://192.168.1.1/", "/etc/passwd", "javascript:alert(1)"):
     try: EM.adresse(m); dire(False, "adresse refusée : " + m)
     except EM.Pas: dire(True, "l'émulateur refuse « %s »" % m)
-p = PI.lire("proj1"); dire(PI.audit_du(p) and "L'audit de fin de saison" in d.messages[-1]["content"] or not EM.navigateur(), "la saison finie, l'audit s'annonce")
+p = PI.lire("proj1"); dire(PI.audit_du(p) and "L'audit de fin de saison" in d.messages[-1]["content"] or not EM.navigateurs(), "la saison finie, l'audit s'annonce")
 n = len(appels); d.demander("on enchaîne"); r = d.messages[-1]["content"]; p = PI.lire("proj1"); A = [a for a in appels[n:] if '"gravite"' in a[3]]
 dire(len(A) == 7 and "## Audit de la saison 1" in r and "**Le projet est viable.** Moyenne 8,0 sur 10, aucun point bloquant." in r and "| Accessibilité | 8/10 |" in r, "l'audit passe par ses sept domaines et rend un verdict", r[:900])
 dire("1 image sans texte de remplacement" in r and all("Mesures faites sur le projet" in a[3] and "<fichier nom=\"index.html\">" in a[3] for a in A), "il s'appuie sur des mesures et sur les vrais fichiers")
