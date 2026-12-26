@@ -153,14 +153,14 @@ def liste():
     d = _json(_fe(), {}); return d.get("L", []) if time.time() - d.get("t", 0) < FRAIS else []
 def rang(cle):
     """Sa place parmi les paliers ; un modèle du catalogue prend celle du palier de même poids."""
-    p = G.PAR_CLE.get(cle); return next((i for i, q in enumerate(G.PALIERS) if q[0] == cle), max(0, sum(p[4] >= q[4] * .9 for q in G.PALIERS) - 1) if p else 0)
+    E = [q for q in G.PALIERS if q[0] != "micro"]; p = G.PAR_CLE.get(cle); return next((i for i, q in enumerate(E) if q[0] == cle), max(0, sum(p[4] >= q[4] * .9 for q in E) - 1) if p else 0)          # « micro » ne compte pas : deux PC de versions différentes doivent parler des mêmes rangs
 def prendre():
     """Le PC à emprunter en ce moment, ou None. Ne va jamais sur le réseau : il lit ce que le service a relevé."""
     if G.reglage().get("emprunter", True) is False: return None
     e = G.lire_etat(); moi = rang(e.get("actif") or G.palier()[0]) if e.get("actif") and G.pret() else -1; n = time.time()
     P = [x for x in liste() if x.get("prete") and x.get("pret") and not x.get("arret") and not x.get("occupe") and (x.get("rang") or 0) > moi and _ecartes.get(x["id"], 0) < n]
     if not P: return None
-    x = max(P, key=lambda x: x["rang"]); o = next((o for o in sources() if o["id"] == x["id"]), None); return o and dict(o, nom=x["nom"], modele=x.get("modele") or "", ctx=x.get("ctx") or 8192, rang=min(int(x["rang"]), len(G.PALIERS) - 1))
+    x = max(P, key=lambda x: x["rang"]); o = next((o for o in sources() if o["id"] == x["id"]), None); return o and dict(o, nom=x["nom"], modele=x.get("modele") or "", ctx=x.get("ctx") or 8192, rang=min(int(x["rang"]), len(G.PALIERS) - 2))
 
 def capable():
     """Une question peut-elle être traitée tout de suite, ici ou chez un autre ?"""

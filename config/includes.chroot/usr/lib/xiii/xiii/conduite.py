@@ -95,6 +95,7 @@ def situation(texte, avant=()):
     p = plat(texte)
     if ECRIT.match(p): return "", "", 0
     for n, r, c, t in SITUATIONS:
+        if n == "idees" and re.search(r"\b(?:invente|imagine)\b.{0,12}\b(?:histoire|scene|poeme|dialogue|conte|personnage)\b", p): continue          # une histoire, pas cinq idées d'histoires
         if r.search(p) and (avant or n not in ("reproche", "insistance", "suite", "pourquoi", "toujours daccord", "tranche", "a toi")): return n, c, t
     return "", "", 0
 
