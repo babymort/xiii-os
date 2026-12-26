@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# OS XIII — essai de l'écriture à l'avance (OP9) : la tête ajoutée au modèle présent, sans rien changer d'autre à son fichier.
+# OS XIII — essai de l'écriture à l'avance (OP9, greffe.py) : la tête ajoutée au modèle présent, sans rien changer d'autre à son fichier.
 #   python3 tests/avance.py                 sur un petit fichier fabriqué ici, sans réseau
 #   python3 tests/avance.py --reel mini     avec le vrai modèle et le vrai moteur : le gain mesuré, réglage par réglage
 import json, os, re, struct, sys, tempfile, time, hashlib
