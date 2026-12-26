@@ -101,9 +101,16 @@ def ranger(L):
     from . import projet_ia as PI
     return [dict(x, projet=True) if PI.est(x["id"]) else x for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
 
+def dans_copie(i):
+    from . import copies
+    c = copies.de(i); return c["vers"].replace(os.path.expanduser("~"), "~", 1) if c else ""
+def dans_deroule(i):
+    from . import deroules
+    return any((x.get("cours") or {}).get("fil") == i for x in deroules.lire() if x["id"] in deroules._vifs)
 def effacer(f):
-    """La conversation, et le fil que Claude Code en gardait sur ce PC."""
-    from . import distance as D
+    """La conversation, et le fil que Claude Code en gardait sur ce PC. Et sa copie du projet, si elle en avait une."""
+    from . import copies, distance as D
+    if copies.de(f.id): copies.jeter(f.id, True)
     c = (f.d.claude or {}).get("fil", "")
     if re.fullmatch(r"[0-9a-f-]{36}", c):
         for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)

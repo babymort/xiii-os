@@ -8,7 +8,7 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
-PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage|version|projet_ia|changements|compteurs|apercu|reprise)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage|version|projet_ia|changements|compteurs|apercu|reprise|copies|deroules|fusion|secrets_projet|terminal)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
 def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
@@ -21,6 +21,7 @@ def _secret():
         with open(os.open(_f(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f: f.write(s)
     return s
 
+TERMINAL = ("/terminal.html", "/terminal.js", "/terminal.css", "/xterm.js", "/xterm-fit.js", "/xterm.css")
 class Porte(D.Porte):
     regles = D.Porte.regles.replace("frame-src 'self'", "frame-src 'self' http://*.localhost:*")          # la page d'un projet (apercu.py), sur son adresse à part
     def entree(self, ecrit=False):
@@ -35,6 +36,10 @@ class Porte(D.Porte):
 
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path); m = PLUS.fullmatch(u.path)
+        if u.path in TERMINAL:                                         # sa page à lui : son affichage a besoin de styles que la page de GUSTAVE s'interdit
+            if not self.entree() or not self.lie(): return
+            self.regles = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+            return self.rendre(200, open(os.path.join(D.PAGES, u.path[1:]), "rb").read(), {"html": "text/html", "js": "text/javascript", "css": "text/css"}[u.path.rsplit(".", 1)[1]] + "; charset=utf-8")
         if m:
             if not self.entree() or not self.lie(): return
             try: return self.rendre(200, _module(m.group(1)).panneau())

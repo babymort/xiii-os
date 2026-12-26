@@ -18,16 +18,16 @@ METIERS = {
     "animation": ("Animation", "Transitions, génériques et mouvements, faits en code.", "concevoir", True, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
     "redaction": ("Rédaction", "Textes, scénarios, mails, pages de présentation.", "creer", False, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
     "traduction": ("Traduction", "D'une langue à l'autre, en gardant le ton.", "creer", False, ("claude", "gemini", "chatgpt", "gustave", "grok"), ""),
-    "code": ("Code", "Écrit et corrige les fichiers dans le dossier du projet.", "creer", True, ("claude", "chatgpt", "gemini", "copilot", "gustave", "grok"), ""),
+    "code": ("Code", "Écrit et corrige les fichiers dans le dossier du projet.", "creer", True, ("claude", "chatgpt", "gemini", "copilot", "gustave", "grok", "opencode", "kiro"), ""),
     "artefact": ("Pages et artefacts", "Une page à regarder : maquette, tableau de bord, outil.", "creer", True, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
-    "donnees": ("Données", "Tables, formats, base de données, import et export.", "creer", True, ("claude", "chatgpt", "gemini", "copilot", "gustave", "grok"), ""),
+    "donnees": ("Données", "Tables, formats, base de données, import et export.", "creer", True, ("claude", "chatgpt", "gemini", "copilot", "gustave", "grok", "opencode", "kiro"), ""),
     "image": ("Images", "Illustrations, affiches, visuels.", "creer", False, ("chatgpt", "gemini", "gustave"), "Il ne crée pas d'image."),
     "video": ("Vidéos", "De courts plans, faits sur ce PC avec sa carte graphique.", "creer", False, ("gustave",), "Son abonnement ne donne pas accès aux vidéos depuis GUSTAVE."),
     "captures": ("Captures d'écran", "Photographie le projet et dit ce qu'il voit.", "regarder", False, ("claude", "chatgpt", "copilot"), "Il ne voit pas les images depuis GUSTAVE."),
     "web": ("Émulateur web", "Ouvre la page comme sur un ordinateur et une tablette, puis la critique.", "regarder", False, ("claude", "chatgpt", "copilot"), "Il ne voit pas les images depuis GUSTAVE."),
     "tel": ("Émulateur téléphone", "La même page aux tailles d'un téléphone.", "regarder", False, ("claude", "chatgpt", "copilot"), "Il ne voit pas les images depuis GUSTAVE."),
     "audit": ("Audit technique et performance", "Solidité, vitesse, poids, ce qui cassera plus tard.", "verifier", True, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
-    "essais": ("Essais automatiques", "Écrit les essais qui prouvent que le projet marche.", "verifier", True, ("claude", "chatgpt", "copilot", "gemini", "gustave", "grok"), ""),
+    "essais": ("Essais automatiques", "Écrit les essais qui prouvent que le projet marche.", "verifier", True, ("claude", "chatgpt", "copilot", "gemini", "gustave", "grok", "opencode", "kiro"), ""),
     "ergonomie": ("Audit ergonomie et design", "Clarté, fluidité, lisibilité, accessibilité.", "verifier", True, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
     "securite": ("Sécurité et vie privée", "Failles, données personnelles, clés oubliées dans un fichier.", "verifier", True, ("claude", "chatgpt", "gemini", "gustave", "grok"), ""),
     "relecture": ("Relecture", "Fautes, phrases floues, promesses non tenues.", "verifier", False, ("chatgpt", "claude", "gemini", "gustave", "grok"), ""),
@@ -38,7 +38,7 @@ METIERS = {
 ARBRE = (("penser", "gauche", (("recherche", "calcul"), ("skills",))), ("regarder", "gauche", (("captures", "web", "tel"),)), ("verifier", "gauche", (("audit", "essais", "securite"), ("ergonomie", "relecture", "partage"))),
          ("concevoir", "droite", (("identite", "design_web", "design_app"), ("animation",))), ("creer", "droite", (("code", "donnees", "artefact"), ("redaction", "traduction"), ("image", "video"))))
 FICHIERS = ("code", "identite", "design_web", "design_app", "animation", "donnees", "essais", "partage")          # ces travaux rendent des fichiers, rangés dans le dossier du projet
-FORCES = {"claude": "Le plus sûr sur les longs raisonnements, le code et les textes.", "chatgpt": "Polyvalent, bon en idées et en images.", "gemini": "Le plus à jour : il s'appuie sur la recherche de Google.", "grok": "Bon sur l'actualité et ce qui se dit sur X.", "copilot": "Pensé pour le code. Son abonnement gratuit s'épuise vite.", "gustave": "Rien ne sort de ce PC et rien ne se consomme."}
+FORCES = {"claude": "Le plus sûr sur les longs raisonnements, le code et les textes.", "chatgpt": "Polyvalent, bon en idées et en images.", "gemini": "Le plus à jour : il s'appuie sur la recherche de Google.", "grok": "Bon sur l'actualité et ce qui se dit sur X.", "copilot": "Pensé pour le code. Son abonnement gratuit s'épuise vite.", "opencode": "Des modèles gratuits, corrects pour du code simple.", "kiro": "Pensé pour le code, avec un compte Amazon gratuit.", "gustave": "Rien ne sort de ce PC et rien ne se consomme."}
 LEGER = re.compile(r"haiku|(?<![a-z])mini|nano|lite|flash|luna|micro|leger|fast|small", re.I); FIN = re.compile(r"opus|fable|\bpro\b|-pro|astra|\bsol\b|-sol|max|ultra|codex", re.I)
 
 def _force_ici(mod=""): return G.lire_etat().get("actif") if not mod else mod
@@ -62,7 +62,7 @@ def avis(m, ia, mod=""):
 def modele_auto(m, ia):
     """Le modèle proposé : le meilleur pour ce qui est difficile, un plus léger ailleurs."""
     if ia == "claude": return "opus" if METIERS[m][3] else "sonnet"
-    if ia in ("gustave", "copilot"): return ""
+    if ia in ("gustave", "copilot", "opencode", "kiro"): return ""
     L = [i for i, _n in EQ.modeles(ia) if i]
     return next((i for i in L if (FIN if METIERS[m][3] else LEGER).search(i)), "")
 

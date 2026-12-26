@@ -290,6 +290,7 @@ def o_abandonner():
     if not C: return "Aucun changement à abandonner."
     ok, t = git(ch.racine, "stash", "push", "-u", "-m", "GUSTAVE, " + time.strftime("%d/%m %H:%M")); return "%s mis de côté. « Reprends les changements » les remet." % F.pluriel(len(C), "fichier") if ok else "Erreur : " + t[-200:]
 def o_reprendre(): ch = _ici(); ok, t = git(ch.racine, "stash", "pop"); return "Les changements sont revenus." if ok else "Erreur : " + ("il n'y a rien de côté" if "No stash" in t else t[-200:])
+def o_cle(nom, pour): from . import secrets_projet; return secrets_projet.demander(nom, pour)
 def o_windows():
     """GUSTAVE pour Windows est fabriqué depuis OS XIII : le refaire, puis l'envoyer sur la version d'essai de la Suite, où il sera essayé et signé."""
     ch = _ici()
@@ -312,7 +313,8 @@ OUTILS = [
     ("projet_essayer", "Lance un essai du projet par son nom. Sans nom : contrôle que les fichiers changés se lisent, et donne la liste des essais.", _o({"essai": (S_, "nom de l'essai")}), True, o_essayer),
     ("projet_enregistrer", "Enregistre les changements et les envoie sur la branche d'essai. Jamais sur la branche publique. Remplis fait, verifie, pas_essaye et ensuite avec honnêteté : c'est le carnet que lira le prochain.", _o({"message": (S_, "ce qui change, en une phrase"), "fait": (S_, "ce qui est fait"), "verifie": (S_, "ce qui a été vérifié, et comment"), "pas_essaye": (S_, "ce qui ne l'a pas été"), "ensuite": (S_, "la prochaine étape")}, ["message", "fait"]), "chaque", o_enregistrer),
     ("projet_abandonner", "Met de côté tous les changements en cours.", _o({}), "chaque", o_abandonner),
-    ("projet_reprendre", "Remet les changements mis de côté.", _o({}), True, o_reprendre)]
+    ("projet_reprendre", "Remet les changements mis de côté.", _o({}), True, o_reprendre),
+    ("projet_cle", "Demande à la personne une clé secrète (API, mot de passe d'un service) dans une carte à part. Elle va dans le fichier .env du projet, sans passer par la conversation. Ne demande jamais une clé autrement.", _o({"nom": (S_, "nom de la variable, comme STRIPE_API_KEY"), "pour": (S_, "à quoi elle sert et où la trouver, en une phrase")}, ["nom", "pour"]), False, o_cle)]
 WINDOWS = ("projet_windows", "Prépare et envoie la version d'essai de GUSTAVE pour Windows, après l'envoi du projet GUSTAVE.", _o({}), "chaque", o_windows)
 LIBRES = ("projet_modifier", "projet_creer", "projet_reprendre")      # dans la copie de travail de GUSTAVE, git garde tout : l'accord se donne à l'envoi
 def outils(ch, base=()): return OUTILS + ([WINDOWS] if ch.depot == "babymort/xiii-os" else []) + [o for o in base if o[0] in ("chercher_web", "lire_page", "regarder_image", "ouvrir", "competence", "montrer_plan", "proposer_choix")]

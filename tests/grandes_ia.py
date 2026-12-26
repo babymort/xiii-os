@@ -69,6 +69,11 @@ F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(targe
 for k, (nom, _e, _c, prog) in RF.IA.items():
     t = time.time(); r = RF.installer(k); r or RF._reveiller(k); dire(not r and RF.programme(k), "%s : %s s'installe tout seul (%d s)" % (nom, prog, time.time() - t), r)
     if not RF.programme(k): continue
+    if k == "opencode":                                              # il marche sans compte : on lui parle vraiment, devant le faux serveur
+        x = RF.compte(k); dire(x[0] and len(RF.modeles(k)) > 1, "OpenCode : ses modèles gratuits sont là (%d)" % len(RF.modeles(k)), x); RF.ESSAI = True; RF.ESSAI_CONFIG = {"provider": {"faux": {"npm": "@ai-sdk/openai-compatible", "options": {"baseURL": base, "apiKey": "x"}, "models": {"m": {}}}}, "model": "faux/m", "small_model": "faux/m"}; L = []; vus.clear(); t = time.time()
+        try: r = RF.echanger(k, "Dis bonjour à l'équipe.", L.append)
+        except RF.Pas as e: r = "Pas : %s" % e
+        dire(r == "Bonjour Matthieu." and len(L) > 1, "OpenCode : la réponse est lue au fil de l'eau, par ACP (%.1f s)" % (time.time() - t), (r, L)); dire(vus and not {"bash", "edit", "write", "patch"} & {o for v in vus for o in v[1]}, "OpenCode : ni commande ni écriture", [v[1] for v in vus]); RF.ESSAI = False; continue
     x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x)
     if x[1] != "Pas encore connecté" or "--dire" in sys.argv:           # ce que ce programme sait répondre sur cette machine
         for a_ in (["--version"], ["--help"], ["models"]): print("   vu :", a_, RF._demander([RF.programme(k)] + a_, k, 12), flush=True)

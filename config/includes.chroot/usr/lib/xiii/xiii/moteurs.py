@@ -26,7 +26,7 @@ REGLAGES = {"dessiner": "images", "filmer": "videos"}                  # ces deu
 def studio(metier):
     from . import images, videos
     return {"dessiner": images, "filmer": videos}.get(metier)
-COMPTES = {"claude": "Claude", "gemini": "Gemini", "chatgpt": "ChatGPT", "grok": "Grok", "copilot": "Copilot"}
+COMPTES = {"claude": "Claude", "gemini": "Gemini", "chatgpt": "ChatGPT", "grok": "Grok", "copilot": "Copilot", "opencode": "OpenCode", "kiro": "Kiro"}
 class Pas(ValueError):
     """Une phrase à montrer."""
 

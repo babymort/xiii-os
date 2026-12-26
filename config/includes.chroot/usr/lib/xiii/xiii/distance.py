@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
 mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("text/javascript", ".js")          # la base de Windows ne les connaît pas toujours
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -146,6 +146,7 @@ def _montrer(messages):
             R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
             R += [{"t": "visuel", **x} for x in m.get("vues") or []]
             if isinstance(m.get("changements"), dict): R.append({"t": "changements", **m["changements"]})
+            if m.get("duel"): R.append({"t": "duel", "id": m["duel"]})
             if isinstance(m.get("coupe"), dict) and i == len(messages) - 1: R.append({"t": "coupe", "fait": m["coupe"].get("fait") or []})
         elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
     return R
@@ -368,7 +369,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/conversation":
             from . import fils
-            f.relire(); return self.rendre(200, {**({"mode": fils.etat(f), "titre": f.titre} if a.get("genre") != "invite" else {}), "id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
+            f.relire(); return self.rendre(200, {**({"mode": fils.etat(f), "titre": f.titre, "copie": fils.dans_copie(f.id), "deroule": fils.dans_deroule(f.id)} if a.get("genre") != "invite" else {}), "id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)

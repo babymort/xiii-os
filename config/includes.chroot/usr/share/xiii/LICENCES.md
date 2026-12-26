@@ -41,6 +41,7 @@ Le texte de chaque licence est dans l'archive, à côté du skill. Seuls les tex
 | Icônes et curseurs Fluent, WhiteSur (vinceliuice) | GPL 3 — thèmes « Façon Windows 11 » et « Façon macOS ». Aucun logo, fond d'écran ni icône d'Apple ou de Microsoft : fonds dessinés par OS XIII, bouton Démarrer = icône générique à quatre carreaux |
 | Icônes Lucide | ISC |
 | Logos des services d'IA (`gustave-web/ia`), repris tels quels de `@lobehub/icons-static-svg` pour désigner le compte relié | MIT pour les fichiers ; chaque logo reste la marque de son propriétaire |
+| xterm.js et son module de taille (`gustave-web/xterm*`), repris tels quels pour le terminal de la fenêtre | MIT, © The xterm.js authors, mention en tête de fichier |
 | jsQR (`gustave-web/jsqr.js`), repris tel quel pour lire le code de liaison avec la caméra du téléphone | Apache-2.0, © Cosmo Wolfe et contributeurs, mention en tête de fichier |
 | Papirus (paquet Debian) | GPL-3.0 |
 | Animations de démarrage adi1090x | GPL-3.0 |

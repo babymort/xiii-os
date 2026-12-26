@@ -10,9 +10,9 @@ import re, threading
 from . import aiguillage as AG, gustave as G, renfort as RF
 from .francais import plat
 
-NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot", "hybride": "Hybride"}
-CHEZ = {"claude": "Anthropic", "chatgpt": "OpenAI", "gemini": "Google", "grok": "xAI", "copilot": "GitHub"}
-FORT = {"gustave": "Agit sur ton PC, connaît tes fichiers. Rien ne sort.", "claude": "Longues analyses, textes, code. Se sert des outils de GUSTAVE.", "chatgpt": "Polyvalent, crée des images. Ne touche pas à ton PC.", "gemini": "Recherche et actualité, crée des images. Ne touche pas à ton PC.", "grok": "Actualité et ce qui se dit sur X. Ne touche pas à ton PC.", "copilot": "Code et questions courtes, avec un compte GitHub. Ne touche pas à ton PC.", "hybride": "Plusieurs IA pour une seule réponse."}
+NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot", "opencode": "OpenCode", "kiro": "Kiro", "hybride": "Hybride"}
+CHEZ = {"claude": "Anthropic", "chatgpt": "OpenAI", "gemini": "Google", "grok": "xAI", "copilot": "GitHub", "opencode": "l'éditeur du modèle choisi", "kiro": "Amazon"}
+FORT = {"gustave": "Agit sur ton PC, connaît tes fichiers. Rien ne sort.", "claude": "Longues analyses, textes, code. Se sert des outils de GUSTAVE.", "chatgpt": "Polyvalent, crée des images. Ne touche pas à ton PC.", "gemini": "Recherche et actualité, crée des images. Ne touche pas à ton PC.", "grok": "Actualité et ce qui se dit sur X. Ne touche pas à ton PC.", "copilot": "Code et questions courtes, avec un compte GitHub. Ne touche pas à ton PC.", "opencode": "Des modèles gratuits, sans compte. Ce qu'on leur envoie peut servir à les améliorer.", "kiro": "L'agent de code d'Amazon, avec un compte gratuit. Ne touche pas à ton PC.", "hybride": "Plusieurs IA pour une seule réponse."}
 PASSES = ("auto", "demander"); PERSO = {"demander": "Me demander avant", "ici": "Garder sur ce PC", "libre": "Comme les autres"}
 MODES = {"addition": ("Addition", "Toutes reçoivent la question entière. GUSTAVE réunit leurs réponses en une seule."), "sequence": ("Séquençage", "La question est découpée. Chaque IA traite la part qui lui va le mieux, puis tout est assemblé.")}
 

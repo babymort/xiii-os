@@ -51,7 +51,7 @@ class Pret(socketserver.ThreadingTCPServer):
                 if n == "voir_image": return voir(self.d, str(a.get("fichier") or ""))
                 r = self.d.agir({"name": n, "arguments": json.dumps(a, ensure_ascii=False)}, self.faits); mal = r.startswith(("Erreur", "Échec", "Outil inconnu"))
                 o = next((o for o in self.d.outils if o[0] == n), None)
-                if o and n not in ("montrer_plan", "proposer_choix"): self.journal.append("%s : %s" % (self.d.resume(n, a).split("\n")[0][:160], "ça n'a pas marché" if mal else "refusé" if r.startswith("L'utilisateur a refusé") else re.sub(r"\s+", " ", r)[:240 if J.modifie(o) else 80]))
+                if o and n not in ("montrer_plan", "proposer_choix", "projet_cle"): self.journal.append("%s : %s" % (self.d.resume(n, a).split("\n")[0][:160], "ça n'a pas marché" if mal else "refusé" if r.startswith("L'utilisateur a refusé") else re.sub(r"\s+", " ", r)[:240 if J.modifie(o) else 80]))
                 return dit(r[:60000], mal)
             except Exception as e: return dit("Erreur : %s" % e, True)
             finally: self.occupe -= 1
@@ -88,7 +88,7 @@ def raconter(M, place=60000):
     for m in reversed(M):
         c = m.get("content")
         if m["role"] not in ("user", "assistant") or not c: continue
-        t = "%s :\n%s" % ("La personne" if m["role"] == "user" else "Toi, Claude" if m.get("renfort") == "claude" else {"chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot"}.get(m.get("renfort"), "GUSTAVE"), c if len(c) < 8000 else c[:8000] + " […]"); place -= len(t)
+        t = "%s :\n%s" % ("La personne" if m["role"] == "user" else "Toi, Claude" if m.get("renfort") == "claude" else {"chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot", "opencode": "OpenCode", "kiro": "Kiro"}.get(m.get("renfort"), "GUSTAVE"), c if len(c) < 8000 else c[:8000] + " […]"); place -= len(t)
         if place < 0 and L: L.append("[Le début de la conversation est omis.]"); break
         if m.get("entame"): L.append("Toi, Claude, avant d'être coupé :\n" + "\n".join(m["entame"]))
         L.append(t)

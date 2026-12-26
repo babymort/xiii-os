@@ -10,8 +10,10 @@ from . import config, effort as EF, registre as J
 from .francais import plat
 
 IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex"),
-      "grok": ("Grok", "xAI", "grok", "Grok Build"), "copilot": ("Copilot", "GitHub", "copilot", "Copilot CLI")}
-APPAREIL = ("grok", "copilot")                                       # la connexion se fait avec un petit code à confirmer sur la page officielle, sans rien recopier dans GUSTAVE
+      "grok": ("Grok", "xAI", "grok", "Grok Build"), "copilot": ("Copilot", "GitHub", "copilot", "Copilot CLI"),
+      "opencode": ("OpenCode", "OpenCode", "opencode", "OpenCode"), "kiro": ("Kiro", "Amazon", "kiro-cli", "Kiro CLI")}
+ACP = {"opencode": ["acp"], "kiro": ["acp"]}                         # ceux qui parlent le protocole commun aux agents (acp.py)
+APPAREIL = ("grok", "copilot", "kiro")                                       # la connexion se fait avec un petit code à confirmer sur la page officielle, sans rien recopier dans GUSTAVE
 PAGES = {"perplexity": ("Perplexity", "https://www.perplexity.ai/search?q="), "chatgpt": ("ChatGPT", "https://chatgpt.com/?q=")}        # sans rien relier : la question s'ouvre sur le site, avec le compte du navigateur
 OU = "GUSTAVE › Réglages › Comptes d'IA"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
@@ -31,8 +33,8 @@ class Pas(Exception):
 def programme(k):
     n = IA[k][2]; L = [os.path.expanduser("~/.local/bin/" + n)]         # où l'éditeur le pose, même si le chemin des programmes ne le sait pas encore
     if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "OpenAI", "Codex", "bin", n + ".exe"),
-                                       os.path.expanduser("~/.grok/bin/" + n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", n, n + ".exe")]
-    else: L += [os.path.expanduser("~/.grok/bin/" + n), "/usr/local/bin/" + n, "/opt/homebrew/bin/" + n] + [os.path.expanduser("~/.claude/local/claude")] * (k == "claude")
+                                       os.path.expanduser("~/.grok/bin/" + n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Kiro-Cli", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", n, n + ".exe")]
+    else: L += [os.path.expanduser("~/.opencode/bin/" + n), os.path.expanduser("~/.grok/bin/" + n), "/usr/local/bin/" + n, "/opt/homebrew/bin/" + n] + [os.path.expanduser("~/.claude/local/claude")] * (k == "claude")
     return shutil.which(n) or next((p for p in L if os.path.isfile(p) and os.access(p, os.X_OK)), None)
 
 def reglage():
@@ -54,9 +56,11 @@ def _env(k):
     """Une clé payante posée sur ce PC pour autre chose ne doit pas passer devant le compte."""
     if k == "claude": return {n: v for n, v in os.environ.items() if n not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     if k == "copilot": return dict({n: v for n, v in os.environ.items() if n not in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN") and not (n.startswith("COPILOT_PROVIDER_") and not ESSAI)}, COPILOT_AUTO_UPDATE="false")
+    if k == "opencode": return dict({n: v for n, v in os.environ.items() if not n.endswith(("_API_KEY", "_AUTH_TOKEN")) or ESSAI}, OPENCODE_CONFIG_CONTENT=json.dumps(dict({"permission": {"edit": "deny", "bash": "deny", "external_directory": "deny"}, "autoupdate": False, "share": "disabled"}, **({"model": _env.modele} if getattr(_env, "modele", "") else {}), **(ESSAI_CONFIG if ESSAI else {}))))
     if k == "grok": return {n: v for n, v in os.environ.items() if n != "XAI_API_KEY" or ESSAI}
     if k == "gemini": return {n: v for n, v in os.environ.items() if n not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
     return {n: v for n, v in os.environ.items() if n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
+ESSAI_CONFIG = {}
 ESSAI = False                                                        # tests/grandes_ia.py : les vrais programmes face à un faux serveur
 
 def _demander(cmd, k, temps=30):
@@ -72,6 +76,11 @@ def compte(k):
     p = programme(k)
     if not p: return False, "Pas encore installé"
     if k == "copilot": return _compte_copilot()
+    if k == "opencode": return (True, "Modèles gratuits, ou les tiens") if modeles(k) else (False, "OpenCode ne trouve aucun modèle")          # il marche sans compte ; ses autres comptes se relient dans son terminal
+    if k == "kiro":
+        try: c, t = _demander([p, "whoami"], k)
+        except (OSError, subprocess.TimeoutExpired): return False, "Kiro CLI ne répond pas"
+        return (True, "Compte Kiro connecté") if c == 0 and not re.search(r"(?i)not logged in", t) else (False, "Pas encore connecté")
     if k == "grok":                                                  # « models » commence par dire si un compte est relié. « whoami » n'existe pas dans toutes les versions : il ouvrirait l'écran complet
         try: c, t = _demander([p, "models"], k)
         except (OSError, subprocess.TimeoutExpired): return False, "Grok Build ne répond pas"
@@ -99,14 +108,14 @@ def _compte_copilot():
     u = c.get("lastLoggedInUser") or c.get("last_logged_in_user") or next(iter(c.get("loggedInUsers") or c.get("logged_in_users") or []), None); n = u.get("login") if isinstance(u, dict) else u if isinstance(u, str) else ""
     return (True, "Compte GitHub connecté · %s" % n) if n else (False, "Pas encore connecté")
 
-POSES = {"claude": "https://claude.ai/install", "gemini": "https://antigravity.google/cli/install", "chatgpt": "https://chatgpt.com/codex/install", "grok": "https://x.ai/cli/install"}
+POSES = {"claude": "https://claude.ai/install", "gemini": "https://antigravity.google/cli/install", "chatgpt": "https://chatgpt.com/codex/install", "grok": "https://x.ai/cli/install", "opencode": "https://opencode.ai/install", "kiro": "https://cli.kiro.dev/install"}
 def _poser_sh(k):
     """Linux et Mac : le script officiel de l'éditeur, pour ce compte seulement, sans droits d'administrateur. (code, ce qu'il a dit).
     Aucune option ne lui est passée : elles changent d'une version à l'autre, et une option inconnue arrête tout (Gemini ne se posait plus, 26/12)."""
     import ssl, urllib.request
     d = tempfile.mkdtemp(prefix="xiii-")
     try:
-        u = "https://gh.io/copilot-install" if k == "copilot" else POSES[k] + ".sh"
+        u = "https://gh.io/copilot-install" if k == "copilot" else POSES[k] + ("" if k in ACP else ".sh")
         with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "curl/8.5"}), timeout=60, context=ssl.create_default_context()) as r:          # curl n'est pas sur tous les Linux
             if not r.geturl().startswith("https://"): return 1, "adresse refusée"
             t = r.read(2_000_000)
@@ -132,6 +141,20 @@ def _poser_copilot_win():
         os.makedirs(v, exist_ok=True); shutil.copytree(os.path.dirname(e), v, dirs_exist_ok=True); return "" if programme("copilot") else "L'installation de Copilot CLI n'a pas abouti."
     except (OSError, ValueError, zipfile.BadZipFile) as e: return "L'installation de Copilot CLI n'a pas abouti (%s). Vérifie la connexion Internet, puis réessaie." % str(getattr(e, "reason", e))[:120]
     finally: shutil.rmtree(d, ignore_errors=True)
+def _poser_opencode_win():
+    """L'archive de GitHub, vérifiée avec l'empreinte que GitHub en donne, posée pour ce compte. Rend « » ou la raison."""
+    import hashlib, platform, urllib.request, zipfile
+    n = "opencode-windows-%s.zip" % ("arm64" if "ARM" in platform.machine().upper() else "x64"); d = tempfile.mkdtemp(prefix="xiii-"); v = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "opencode"); q = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "GUSTAVE"}), timeout=60)
+    try:
+        with q("https://api.github.com/repos/anomalyco/opencode/releases/latest") as r: a = next(x for x in json.load(r)["assets"] if x["name"] == n)
+        h = hashlib.sha256(); f = os.path.join(d, n)
+        with q(a["browser_download_url"]) as r, open(f, "wb") as s:
+            while x := r.read(1 << 20): h.update(x); s.write(x)
+        if "sha256:" + h.hexdigest() != a.get("digest"): return "L'installation d'OpenCode n'a pas abouti : le fichier reçu n'est pas celui que GitHub annonce. Réessaie."
+        with zipfile.ZipFile(f) as z: e = next(x for x in z.namelist() if x.lower().endswith("opencode.exe")); os.makedirs(v, exist_ok=True); open(os.path.join(v, "opencode.exe"), "wb").write(z.read(e))
+        return "" if programme("opencode") else "L'installation d'OpenCode n'a pas abouti."
+    except (OSError, ValueError, KeyError, StopIteration, zipfile.BadZipFile) as e: return "L'installation d'OpenCode n'a pas abouti (%s). Vérifie la connexion Internet, puis réessaie." % str(getattr(e, "reason", e))[:120]
+    finally: shutil.rmtree(d, ignore_errors=True)
 def _reveiller(k):
     """Le tout premier lancement est long (Windows examine un fichier de 200 Mo) : il se fait pendant l'installation, pas pendant la première question."""
     try: subprocess.run([programme(k), "--version"], capture_output=True, stdin=subprocess.DEVNULL, timeout=240, env=_env(k))
@@ -146,6 +169,7 @@ def installer(k):
     dit = ""
     if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
         try:
+            if k == "opencode": return _poser_opencode_win()
             if k == "copilot": return _poser_copilot_win()           # winget réclame aussi PowerShell 7, et les droits d'administrateur avec
             c = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s.ps1 | iex" % POSES[k]]
             r = subprocess.run(c, capture_output=True, text=True, errors="replace", timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() not in ("PSMODULEPATH", "PATH")}, CODEX_NON_INTERACTIVE="1", PATH=os.pathsep.join([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), x) for x in ("System32", r"System32\WindowsPowerShell\v1.0")] + [os.environ.get("PATH", "")]))); dit = r.stdout + r.stderr; r = r.returncode
@@ -157,7 +181,7 @@ def installer(k):
     if r: print("renfort :", k, dit[-1500:], file=sys.stderr)
     return "" if programme(k) else "L'installation de %s n'a pas abouti.%s Vérifie la connexion Internet, puis réessaie." % (IA[k][3], _manque(dit))
 
-def _entrer(k): return {"claude": ["auth", "login", "--claudeai"], "grok": ["login", "--device-auth"], "copilot": ["login", "--device-code"]}.get(k, ["login"])
+def _entrer(k): return {"claude": ["auth", "login", "--claudeai"], "grok": ["login", "--device-auth"], "copilot": ["login", "--device-code"], "kiro": ["login", "--use-device-flow"]}.get(k, ["login"])
 def connecter(k):
     """Ouvre la connexion officielle : la page du service dans le navigateur, et une petite fenêtre au cas où elle donne un code à recopier."""
     cmd = '"$0" ' + " ".join(_entrer(k))
@@ -165,7 +189,7 @@ def connecter(k):
     return subprocess.Popen(["foot", "--app-id=fr.xiii.connexion", "--title=Connexion à " + IA[k][0], "sh", "-c", 'printf "%b" "$1"; ' + cmd + ' || { printf "\\nLa connexion n\'a pas abouti. Entrée pour fermer. "; read x; }', programme(k), dit], start_new_session=True)
 
 DEPOT_CLAUDE = "/etc/apt/sources.list.d/claude-code.list"
-PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|auth\.openai\.com|antigravity\.google|auth\.antigravity\.google|accounts\.x\.ai|auth\.x\.ai|github\.com(?=/login/))/[^\s\x1b\x07\"'<>]+")
+PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|auth\.openai\.com|antigravity\.google|auth\.antigravity\.google|accounts\.x\.ai|auth\.x\.ai|app\.kiro\.dev|view\.awsapps\.com|(?:[\w-]+\.)?device\.sso\.[\w-]+\.amazonaws\.com|github\.com(?=/login/))/[^\s\x1b\x07\"'<>]+")
 class Connexion:
     """La même connexion officielle, sans terminal : le programme du service ouvre sa page dans le navigateur. S'il demande un code affiché par cette page, la personne le recopie
     dans GUSTAVE, qui le lui passe tel quel sans le garder. etat : ouvre, attend, verifie, fini, rate."""
@@ -351,7 +375,7 @@ class _Prise:
 
 # --- un programme gardé ouvert entre deux questions (T1) : il démarre pendant que la personne lit la réponse, pas pendant qu'elle attend la suivante
 GARDE, OUVERTS = 600, 3                                              # secondes sans question avant de le fermer ; combien à la fois
-_gardes, _vg = {}, threading.Lock()
+_gardes, _vg, _va = {}, threading.Lock(), threading.Lock()
 class Garde:
     """Un programme officiel qui attend. cle : les réglages avec lesquels il a été lancé ; s'ils changent, il ne sert plus."""
     def __init__(self, cle, p, err, d, extra=None, fermer=None): self.cle, self.p, self.err, self.d, self.extra, self.fermer, self.vu = cle, p, err, d, extra, fermer, time.time()
@@ -412,6 +436,14 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
     d = tempfile.mkdtemp(prefix="xiii-renfort-"); vue = None
+    if k in ACP:
+        from . import acp
+        try:
+            with _va: _env.modele = modele if k == "opencode" else ""; e = _env(k); _env.modele = ""
+            return acp.echanger([prog, *ACP[k], *(["--model", modele] if modele and k == "kiro" else [])], CONSIGNES + (VOIX if voix else "") + "\n\n" + question, e, d, flux, arret, _Prise)
+        except acp.Rate as x: raise Pas("%s ne répond plus" % IA[k][0]) if str(x) == "silence" else _raison(k, str(x))
+        except OSError as x: raise Pas("%s ne se lance pas (%s)" % (IA[k][3], x.strerror))
+        finally: shutil.rmtree(d, ignore_errors=True)
     if image and k in ("chatgpt", "copilot"):                                     # il ne prend une image que dans un fichier : effacé avec le dossier
         vue = os.path.join(d, "vue.png")
         with open(vue, "wb") as f: f.write(image)
@@ -530,10 +562,12 @@ def modeles(k):
                 if re.fullmatch(r"[\w.:/-]{2,80}", i) and x.get("visibility") not in ("hide", "hidden", "none"): L.append((i, str(x.get("display_name") or i)[:60]))
         elif k == "copilot":                                         # les modèles changent avec l'abonnement : « auto » laisse GitHub choisir, et il n'y a pas de liste à lire
             L.append(("auto", "Auto, choisi par GitHub"))
-        elif k in ("gemini", "grok") and programme(k):
+        elif k in ("gemini", "grok", "opencode") and programme(k):
             for l in subprocess.run([programme(k), "models"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k)).stdout.splitlines():
                 l = re.sub(r"\x1b\[[0-9;]*m", "", l).strip(" *•-\t"); i = l.split()[0] if l.split() else ""
-                if re.fullmatch(r"[a-z][\w.:/-]*-[\w.:/-]*", i): L.append((i, i.replace("grok-", "Grok ") if k == "grok" else i))
+                if k == "opencode":
+                    if re.fullmatch(r"[\w.-]+/[\w.:/-]+", i): L.append((i, i.split("/", 1)[1] + (", par " + i.split("/")[0] if not i.startswith("opencode/") else "")))
+                elif re.fullmatch(r"[a-z][\w.:/-]*-[\w.:/-]*", i): L.append((i, i.replace("grok-", "Grok ") if k == "grok" else i))
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError): pass
     _modeles[k] = (time.time(), L[:30]); return L[:30]
 

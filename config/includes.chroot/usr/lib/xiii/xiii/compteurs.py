@@ -6,7 +6,7 @@ import datetime, json, os, re, subprocess, tempfile, threading, time
 from . import renfort as RF
 GARDE = 300                                                          # secondes avant de redemander
 SEMAINE, SESSION = 7 * 86400, 5 * 3600
-SITES = {"claude": "https://claude.ai/settings/usage", "chatgpt": "https://chatgpt.com/codex/settings/usage", "gemini": "https://one.google.com/ai", "grok": "https://grok.com", "copilot": "https://github.com/settings/copilot"}
+SITES = {"claude": "https://claude.ai/settings/usage", "chatgpt": "https://chatgpt.com/codex/settings/usage", "gemini": "https://one.google.com/ai", "grok": "https://grok.com", "copilot": "https://github.com/settings/copilot", "opencode": "https://opencode.ai", "kiro": "https://app.kiro.dev"}
 _vu, _verrou = {}, threading.Lock()                                  # {ia: {"t", "L", "dit"}}
 
 def _parler(k, cmd, envois, fini, temps=25):
@@ -63,7 +63,7 @@ def _grok(p):
     voir(x); return L[:4]
 
 LIRE = {"claude": _claude, "chatgpt": _chatgpt, "grok": _grok}
-SANS = {"gemini": "Google ne donne pas ce compteur aux programmes.", "copilot": "GitHub ne donne pas ce compteur aux programmes."}
+SANS = {"gemini": "Google ne donne pas ce compteur aux programmes.", "copilot": "GitHub ne donne pas ce compteur aux programmes.", "opencode": "Les modèles gratuits n'ont pas de compteur.", "kiro": "Amazon ne donne pas ce compteur aux programmes."}
 def relever(k, frais=False):
     """Le compteur d'un compte, gardé quelques minutes."""
     with _verrou: v = _vu.get(k)

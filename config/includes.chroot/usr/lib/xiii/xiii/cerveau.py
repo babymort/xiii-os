@@ -532,7 +532,7 @@ class Dialogue:
         if manque: return "Erreur : il manque " + ", ".join(manque)
         from .outils_gustave import ICI
         ICI.d = self
-        if f["name"] in ("montrer_plan", "proposer_choix"): return o[4](**args)          # la page les montre elle-même
+        if f["name"] in ("montrer_plan", "proposer_choix", "projet_cle"): return o[4](**args)          # la page les montre elle-même
         cle = f["name"] + json.dumps(args, sort_keys=True); faits[cle] = faits.get(cle, 0) + 1
         meme, self.precedente = self.precedente == cle, cle
         if meme and faits[cle] > 1: return "Déjà fait juste avant, avec le même résultat. Donne ta réponse."
