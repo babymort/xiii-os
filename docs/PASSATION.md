@@ -533,3 +533,20 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Règle réseau par compte : l'écrire en IPv4 et en IPv6 (`parental.filtrage`).
 - Programme écrit dans une chaîne (`python3 -c`) : le compiler dans `tests/audit.py`, rien d'autre ne le relit.
 - Accepté tel quel : mises à jour fiées au dépôt GitHub (HTTPS, sans signature) ; code d'Assistance à 8 chiffres, valable tant que la fenêtre est ouverte ; `/api/forcer` du tally sans clé (protocole ouvert pour boîtiers).
+
+## GUSTAVE : ce qui est repris de T3 Code, et le téléphone (26-27/12)
+| Sujet | Modules | À savoir |
+|---|---|---|
+| IA gardées ouvertes (T1) | `renfort.Garde`, `avec_claude.converser` | Claude Code en `--input-format stream-json`. La porte des outils (`Pret`) reste ouverte mais refuse tout entre deux questions (`tour`). Une clé (modèle, consignes, outils, dossier) dit si le programme peut resservir. |
+| Changements, retour (T2, T3) | `changements.py`, `changements.js` | L'état du dossier est noté avant chaque question, l'avant et l'après de ce qui change sont gardés 45 jours. Dans un dépôt : seulement ce qui diffère de Git. Rien au-dessus de 2 Mo par fichier, ni les fichiers de clés. |
+| Mes limites (T4) | `compteurs.py` | Claude : `control_request` / `get_usage`. ChatGPT : `codex app-server`, `account/rateLimits/read`. Aucun jeton n'est lu. |
+| Page du projet (T5) | `apercu.py`, `pointer.js` | Servie sous `xxxx.localhost`, une adresse tirée au sort : ses scripts n'ont pas accès à GUSTAVE. |
+| Ctrl + K, éveil, reprise (T6 à T8) | `palette.js`, `veillee.py`, `reprise.py` | Une fiche `en-cours/<fil>.json` vit le temps d'une réponse. |
+| Copies, duel (T9, T10) | `copies.py`, `copies.js` | `git worktree` dans un dépôt, copie simple ailleurs. `jeter` n'efface que sous Documents/GUSTAVE/Copies. |
+| Déroulés, GitHub, clé (T11, T12, T14) | `deroules.py`, `fusion.py`, `secrets_projet.py` | L'outil `projet_cle` ne rend jamais la clé. |
+| Agents ACP (T13) | `acp.py`, `renfort.ACP` | Un nouvel agent : une ligne dans `IA`, une dans `ACP`, son adresse dans `POSES`, ses phrases dans `equipe.py`. |
+| Terminal (T15) | `terminal.py`, `terminal.html` | Pseudo-terminal sous Linux, ConPTY sous Windows. xterm.js vit dans sa page : il a besoin de styles que la nôtre interdit. |
+| Téléphone (T16) | `tunnel.py`, `loin.js`, `telephone/` | Relais Supabase « gustave » en temps réel, chiffré de bout en bout (`sceau.py`). `tunnel.RUBRIQUES` et `MODULES` disent ce qu'un téléphone peut toucher. L'APK se construit sans Gradle (`gustave/outils/apk.py` de la Suite XIII), et sa clé se déduit de `GUSTAVE_CLE` : `certificat.pem` ne doit jamais changer. |
+
+Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
+Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.

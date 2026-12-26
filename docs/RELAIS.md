@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 27/12/2026, dans la nuit, Claude (conversation GUSTAVE)
+
+Fait : l'arbre de compétences des projets (PJ10), l'application Android et sa liaison par code, les quinze autres idées de T3 Code. Détail dans `docs/PASSATION.md`, dernière partie.
+Vérifié : un essai par nouveauté, sous Linux et Windows ; le vrai relais et un vrai Android dans un émulateur ; Claude Code, Codex et OpenCode officiels, sans compte ; pages regardées en clair, en sombre et en étroit.
+Pas essayé : un vrai téléphone, un iPhone, de vrais comptes, une vraie demande de fusion, Kiro avec un compte, ZZ pour ces nouveautés.
+À savoir : la boîte aux lettres Supabase et le site Netlify attendent Matthieu.
+Ensuite : ce qui accroche chez lui, puis les idées NV1 à NV8 qu'il garde.
+
 ## 26/12/2026 à 17 h 22, Claude (conversation GUSTAVE)
 
 Fait : la bulle de Visi passe par-dessus le texte et sa phase de recherche s'écrit au-dessus de sa tête (PR1, VI4) ; règles de mise en page des réponses ; conversations à renommer et épingler ; Projets par saisons, une IA par métier (PJ1 à PJ7) ; Grok et Copilot (GC9), Gemini réparé sous Linux ; PDF scannés et plans de feux (GU2) ; longues conversations rapides (OP14) ; comparatif avec T3 Code.
