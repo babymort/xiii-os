@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/__w/xiii-os/xiii-os/tests/avec_claude.py", line 80, in <module>
+    os.makedirs(R + "/tests"); sh("init", "-q", "-b", "beta"); open(R + "/CLAUDE.md", "w").write("Tout en français."); open(R + "/son.py", "w").write("volume = 3\n"); open(R + "/tests/son.py", "w").write("print('OK')\n"); sh("add", "-A"); sh("commit", "-qm", "debut")
+                               ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/__w/xiii-os/xiii-os/tests/avec_claude.py", line 79, in <lambda>
+    R = H + "/GUSTAVE/depot"; sh = lambda *c: subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *c], cwd=R, capture_output=True, text=True).stdout
+                                              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1972, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'git'

@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/__w/xiii-os/xiii-os/tests/trouver_competences.py", line 99, in <module>
+    K.oublier_retour(i, 0); dire(not K.retours(i) and "plus" in leve(K.oublier_retour, i, 0), "une correction s'efface")
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/__w/xiii-os/xiii-os/config/includes.chroot/usr/lib/xiii/xiii/competences.py", line 297, in oublier_retour
+    if not 0 <= n < len(L): raise ValueError("Cette correction n'existe plus")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Cette correction n'existe plus

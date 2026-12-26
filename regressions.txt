@@ -1,0 +1,268 @@
+Tests visuels — comparaison avec la vérification précédente
+46 capture(s) changée(s) au-delà de 1.5 %
+
+NOUVELLE  agrandir.png
+NOUVELLE  alttab-14-fenetres.png
+NOUVELLE  alttab-applis.png
+NOUVELLE  alttab-liste.png
+NOUVELLE  alttab-vignettes.png
+NOUVELLE  alttab.png
+NOUVELLE  android-premier-apk.png
+NOUVELLE  app-calendrier.png
+NOUVELLE  app-cle.png
+NOUVELLE  app-coffre.png
+NOUVELLE  app-diffuser.png
+NOUVELLE  app-enregistreur.png
+NOUVELLE  app-envoi.png
+NOUVELLE  app-icones.png
+NOUVELLE  app-lecteur.png
+NOUVELLE  app-memos.png
+NOUVELLE  app-moniteur.png
+NOUVELLE  app-notes.png
+NOUVELLE  app-outil-capture.png
+NOUVELLE  app-photos.png
+CHANGÉE   app-presse-telephone.png : 2.8 % de l'image
+CHANGÉE   app-regie.png : 1.6 % de l'image
+NOUVELLE  app-sauvegarde.png
+NOUVELLE  app-scanner.png
+NOUVELLE  app-soustitres.png
+NOUVELLE  app-studio.png
+CHANGÉE   app-tally.png : 3.7 % de l'image
+NOUVELLE  applis-mac.png
+NOUVELLE  apres-maj.png
+CHANGÉE   archives-zip.png : 2.6 % de l'image
+NOUVELLE  atelier-code.png
+NOUVELLE  atelier-gustave.png
+NOUVELLE  backupo-journal.png
+NOUVELLE  barre-auto-cachee.png
+NOUVELLE  barre-auto-montree.png
+NOUVELLE  barre-bas-flottante-menu.png
+NOUVELLE  barre-bas-flottante.png
+NOUVELLE  barre-droite-dock-menu.png
+NOUVELLE  barre-droite-dock.png
+NOUVELLE  barre-gauche-classique-menu.png
+NOUVELLE  barre-gauche-classique.png
+NOUVELLE  barre-haut-flottante-menu.png
+NOUVELLE  barre-haut-flottante.png
+NOUVELLE  barre-jeu.png
+NOUVELLE  barre-laterale.png
+CHANGÉE   barre-pastilles.png : 2.1 % de l'image
+NOUVELLE  barre-petite.png
+NOUVELLE  barre-pilule.png
+NOUVELLE  barre-timecode.png
+NOUVELLE  barre-tournage.png
+CHANGÉE   blackmagic-dans-lut.png : 1.7 % de l'image
+CHANGÉE   blackmagic-dans-mesure.png : 2.8 % de l'image
+CHANGÉE   blackmagic-dans-mires.png : 1.7 % de l'image
+CHANGÉE   blackmagic-dans-prompteur.png : 1.7 % de l'image
+CHANGÉE   blackmagic-dans-tally.png : 4.8 % de l'image
+CHANGÉE   boite-whatsapp.png : 3.1 % de l'image
+NOUVELLE  bureau-affiche.png
+CHANGÉE   bureau-fond-anime.png : 2.0 % de l'image
+CHANGÉE   bureau-fond.png : 3.3 % de l'image
+NOUVELLE  bureau-piles.png
+NOUVELLE  bureau-studio-menu.png
+NOUVELLE  bureau-studio.png
+CHANGÉE   bureau-widgets.png : 2.0 % de l'image
+NOUVELLE  bureaux-vue.png
+NOUVELLE  calculatrice.png
+NOUVELLE  concentration-barre.png
+NOUVELLE  concentration-centre.png
+NOUVELLE  connexion-modele-epure.png
+NOUVELLE  connexion-modele-macos.png
+NOUVELLE  connexion-modele-minimal.png
+NOUVELLE  connexion-modele-multi.png
+NOUVELLE  connexion-modele-onze.png
+NOUVELLE  connexion-modele-partage.png
+NOUVELLE  connexion-modele-regie.png
+NOUVELLE  connexion-modele-studio.png
+NOUVELLE  connexion-modele-xiii.png
+NOUVELLE  connexion-visage-repli.png
+NOUVELLE  connexion.png
+NOUVELLE  convertisseur-melange.png
+NOUVELLE  convertisseur-video.png
+NOUVELLE  dock-cache.png
+NOUVELLE  dock-grand.png
+NOUVELLE  dock-montre.png
+NOUVELLE  dossier-reception.png
+NOUVELLE  ecrans-barre-principale-seule.png
+NOUVELLE  ecrans-bureau2-ecran2.png
+NOUVELLE  ecrans-classique-backup.png
+NOUVELLE  ecrans-deux-barres.png
+NOUVELLE  ecrans-fiction-multicam.png
+NOUVELLE  ecrans-menu-principal-2.png
+NOUVELLE  ecrans-parametres.png
+NOUVELLE  ecrans-principal-2.png
+NOUVELLE  enregistrement-pastille.png
+NOUVELLE  espace-ailleurs.png
+NOUVELLE  espace-dans-xiii-blackmagic.png
+NOUVELLE  espace-dans-xiii-calendrier.png
+NOUVELLE  espace-dans-xiii-debit.png
+NOUVELLE  espace-dans-xiii-mesure-audio.png
+NOUVELLE  espace-dans-xiii-notes.png
+NOUVELLE  espace-dans-xiii-pack-mumble.png
+NOUVELLE  espace-dans-xiii-studio.png
+NOUVELLE  espace-dans-xiii-taches.png
+NOUVELLE  espace-dans-xiii-tally.png
+NOUVELLE  espace-dans-xiii-timecode.png
+NOUVELLE  espace-documents.png
+NOUVELLE  espace-echanges.png
+NOUVELLE  espace-entretien.png
+NOUVELLE  espace-image.png
+NOUVELLE  espace-jeux.png
+NOUVELLE  espace-organisation.png
+NOUVELLE  espace-suite.png
+NOUVELLE  espace-video.png
+NOUVELLE  etat-vide.png
+NOUVELLE  facturo.png
+CHANGÉE   fichiers-cloud-apercu.png : 1.8 % de l'image
+CHANGÉE   fichiers-corbeille.png : 1.8 % de l'image
+CHANGÉE   fichiers-galerie.png : 1.8 % de l'image
+CHANGÉE   fichiers-infos.png : 1.8 % de l'image
+NOUVELLE  flash-ecran.png
+NOUVELLE  fond-dynamique.png
+NOUVELLE  fonds-anneau-tourne.png
+NOUVELLE  fonds-anneau.png
+NOUVELLE  fondu-jour-nuit.png
+CHANGÉE   gustave-fenetre.png : 8.3 % de l'image
+CHANGÉE   gustave-image.png : 55.3 % de l'image
+CHANGÉE   gustave-programme.png : 7.9 % de l'image
+NOUVELLE  horloge-sonnerie.png
+CHANGÉE   ia-gustave.png : 8.1 % de l'image
+NOUVELLE  icones-barre-perso.png
+NOUVELLE  ile-haut-ouverte.png
+NOUVELLE  ile-minuteur-ouverte.png
+NOUVELLE  ile-minuteur.png
+NOUVELLE  ile-ouverte.png
+NOUVELLE  ile-refermee.png
+NOUVELLE  ile-repliee.png
+NOUVELLE  ile-tally-ouverte.png
+NOUVELLE  ile-tally.png
+NOUVELLE  imitation-retour.png
+NOUVELLE  lanceur-calcul.png
+NOUVELLE  lanceur-centre.png
+NOUVELLE  lanceur-commandes.png
+NOUVELLE  lanceur-spotlight.png
+NOUVELLE  lanceur-studio.png
+NOUVELLE  lanceur.png
+NOUVELLE  logiciels-accueil.png
+NOUVELLE  logiciels-maj.png
+NOUVELLE  logiciels-packs.png
+NOUVELLE  macos-clair-centre.png
+NOUVELLE  macos-clair-launchpad.png
+NOUVELLE  macos-clair-menu-edition.png
+NOUVELLE  macos-clair-parametres.png
+NOUVELLE  macos-clair-plein.png
+NOUVELLE  macos-clair-spotlight.png
+NOUVELLE  macos-clair.png
+NOUVELLE  macos-sombre-centre.png
+NOUVELLE  macos-sombre-launchpad.png
+NOUVELLE  macos-sombre-menu-edition.png
+NOUVELLE  macos-sombre-parametres.png
+NOUVELLE  macos-sombre-plein.png
+NOUVELLE  macos-sombre-spotlight.png
+NOUVELLE  macos-sombre.png
+NOUVELLE  menu-anglais.png
+CHANGÉE   menu-categorie.png : 2.6 % de l'image
+CHANGÉE   menu-grand.png : 2.1 % de l'image
+NOUVELLE  mica-barre.png
+NOUVELLE  mica-demarrer.png
+NOUVELLE  mode-affichage-etapes.png
+NOUVELLE  mode-affichage-moniteur.png
+NOUVELLE  mode-affichage-palette.png
+NOUVELLE  mode-backup-studio.png
+NOUVELLE  mode-creation-etapes.png
+NOUVELLE  mode-creation-fenetre.png
+NOUVELLE  mode-creation-studio.png
+NOUVELLE  mode-creation.png
+NOUVELLE  mode-fiction-applis.png
+NOUVELLE  mode-gaming-studio.png
+NOUVELLE  mode-import-0.png
+NOUVELLE  mode-import-facturo.png
+NOUVELLE  mode-import-shell.png
+NOUVELLE  mode-multicam-rail.png
+NOUVELLE  mode-multicam-studio.png
+NOUVELLE  mode-production-applis.png
+NOUVELLE  nouv-antenne.png
+NOUVELLE  nouv-archivage.png
+NOUVELLE  nouv-bilan.png
+NOUVELLE  nouv-journal.png
+NOUVELLE  nouv-versions.png
+NOUVELLE  onze-clair-demarrer.png
+NOUVELLE  onze-clair-notifications.png
+NOUVELLE  onze-clair-parametres.png
+NOUVELLE  onze-clair-plein.png
+NOUVELLE  onze-clair-reglages-rapides.png
+NOUVELLE  onze-clair.png
+NOUVELLE  onze-sombre-demarrer.png
+NOUVELLE  onze-sombre-notifications.png
+NOUVELLE  onze-sombre-parametres.png
+NOUVELLE  onze-sombre-plein.png
+NOUVELLE  onze-sombre-reglages-rapides.png
+NOUVELLE  onze-sombre.png
+NOUVELLE  pack-menu.png
+NOUVELLE  pack-premier-lancement.png
+CHANGÉE   page-evenements-rempli.png : 1.5 % de l'image
+NOUVELLE  page-heure-manuelle.png
+NOUVELLE  page-maj-verif.png
+CHANGÉE   page-perso.png : 2.4 % de l'image
+CHANGÉE   page-sauvegarde.png : 1.9 % de l'image
+NOUVELLE  panneau-performances.png
+NOUVELLE  parametres-anglais.png
+NOUVELLE  parametres-automatisations.png
+NOUVELLE  parametres-fond-dynamique.png
+NOUVELLE  parametres-styles.png
+NOUVELLE  parametres-volet-fenetres.png
+NOUVELLE  parametres-volet-theme.png
+NOUVELLE  pas-1.png
+NOUVELLE  pas-2.png
+NOUVELLE  photos-retouche.png
+NOUVELLE  photos-texte.png
+CHANGÉE   presse-papiers.png : 2.1 % de l'image
+NOUVELLE  rapport-dechargement-1.png
+NOUVELLE  rapport-journee-1.png
+NOUVELLE  renommer.png
+NOUVELLE  scanner-pdf.png
+NOUVELLE  site-epingle.png
+NOUVELLE  streamdeck-pages.png
+NOUVELLE  studio-mois.png
+NOUVELLE  studio-taches.png
+NOUVELLE  tablette-ecran.png
+CHANGÉE   theme-clair-menu.png : 2.4 % de l'image
+NOUVELLE  theme-colloid.png
+CHANGÉE   theme-cyber-menu.png : 2.4 % de l'image
+NOUVELLE  theme-encre.png
+CHANGÉE   theme-gb-menu.png : 2.7 % de l'image
+CHANGÉE   theme-mac9-menu.png : 2.4 % de l'image
+NOUVELLE  theme-papier.png
+CHANGÉE   theme-rainbow-menu.png : 2.7 % de l'image
+CHANGÉE   theme-regie-menu.png : 2.7 % de l'image
+CHANGÉE   theme-sepia-menu.png : 2.7 % de l'image
+CHANGÉE   theme-sobre-menu.png : 2.4 % de l'image
+CHANGÉE   theme-sobrec-menu.png : 2.4 % de l'image
+CHANGÉE   theme-soleil-menu.png : 2.7 % de l'image
+CHANGÉE   theme-sombre-menu.png : 2.4 % de l'image
+CHANGÉE   theme-studio-menu.png : 2.4 % de l'image
+CHANGÉE   theme-studionuit-menu.png : 2.4 % de l'image
+CHANGÉE   theme-term-menu.png : 7.7 % de l'image
+CHANGÉE   theme-verre-menu.png : 2.4 % de l'image
+CHANGÉE   theme-w2k-menu.png : 2.4 % de l'image
+CHANGÉE   theme-xp-menu.png : 2.4 % de l'image
+CHANGÉE   veille-flip.png : 2.0 % de l'image
+NOUVELLE  veille-video.png
+NOUVELLE  verrou-apres.png
+NOUVELLE  verrou-xiii.png
+NOUVELLE  vignette.png
+NOUVELLE  volume-android.png
+NOUVELLE  volume-ligne.png
+NOUVELLE  volume-pilule.png
+NOUVELLE  volume-rond.png
+NOUVELLE  wm-groupe.png
+NOUVELLE  wm-ouverture-animee.png
+NOUVELLE  wm-premier-plan.png
+NOUVELLE  wm-reduction-animee.png
+NOUVELLE  wm-scene-2.png
+NOUVELLE  wm-scene.png
+NOUVELLE  xiii-polices.png
+NOUVELLE  xiii-resolve.png
+NOUVELLE  xiii-vm.png

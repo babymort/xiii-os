@@ -1,0 +1,2152 @@
+== Applications
+OK        xiii-regie
+OK        xiii-prompteur
+OK        xiii-mesure-audio
+OK        xiii-mires
+OK        xiii-lut
+OK        xiii-multiview
+OK        xiii-recuperer
+OK        xiii-premiers-pas
+OK        xiii-archives
+OK        xiii-paquets
+OK        xiii-bilan
+OK        xiii-blackmagic
+OK        xiii-console
+OK        xiii-debit
+OK        xiii-demarrage
+OK        xiii-fichiers
+OK        xiii-ia
+OK        xiii-lecteurs
+OK        xiii-logiciels
+OK        xiii-qrwifi
+OK        xiii-retour
+OK        xiii-scanip
+OK        xiii-somme
+OK        xiii-store-github
+OK        xiii-suite
+OK        xiii-synthese
+OK        xiii-taches
+OK        xiii-tally
+OK        xiii-timecode
+OK        xiii-transferts
+OK        xiii-windows
+OK        xiii-bienvenue
+OK        xiii-phonebox
+OK        xiii-horloge
+OK        xiii-assistance
+OK        xiii-presse-telephone
+OK        xiii-dictaphone
+OK        xiii-calculatrice
+OK        xiii-recevoir
+OK        xiii-convertir
+OK        xiii-miroir
+== Pages des Paramètres
+OK        Paramètres › accueil
+OK        Paramètres › systeme
+OK        Paramètres › ecran
+OK        Paramètres › son
+OK        Paramètres › notifications
+OK        Paramètres › alimentation
+OK        Paramètres › stockage
+OK        Paramètres › multitache
+OK        Paramètres › profils
+OK        Paramètres › automatisations
+OK        Paramètres › temps
+OK        Paramètres › historique
+OK        Paramètres › evenements
+OK        Paramètres › reinitialiser
+OK        Paramètres › apropos
+OK        Paramètres › appareils
+OK        Paramètres › bluetooth
+OK        Paramètres › presse
+OK        Paramètres › telephone
+OK        Paramètres › imprimantes
+OK        Paramètres › souris
+OK        Paramètres › clavier
+OK        Paramètres › raccourcis
+OK        Paramètres › webcam
+OK        Paramètres › autoplay
+OK        Paramètres › reseau
+OK        Paramètres › wifi
+OK        Paramètres › ethernet
+OK        Paramètres › vpn
+OK        Paramètres › partage
+OK        Paramètres › interfaces
+OK        Paramètres › iface
+OK        Paramètres › profilsreseau
+OK        Paramètres › plateau
+OK        Paramètres › tailscale
+OK        Paramètres › duo
+OK        Paramètres › perso
+OK        Paramètres › theme
+OK        Paramètres › ecranconnexion
+OK        Paramètres › fond
+OK        Paramètres › verrou
+OK        Paramètres › barre
+OK        Paramètres › demarrer
+OK        Paramètres › widgets
+OK        Paramètres › bureau
+OK        Paramètres › haut
+OK        Paramètres › polices
+OK        Paramètres › curseur
+OK        Paramètres › demarrage
+OK        Paramètres › applications
+OK        Paramètres › android
+OK        Paramètres › apps
+OK        Paramètres › defaut
+OK        Paramètres › autostart
+OK        Paramètres › comptes
+OK        Paramètres › compte
+OK        Paramètres › connexion
+OK        Paramètres › famille
+OK        Paramètres › utilisateurs
+OK        Paramètres › heurelangue
+OK        Paramètres › heure
+OK        Paramètres › langue
+OK        Paramètres › accessibilite
+OK        Paramètres › vision
+OK        Paramètres › audition
+OK        Paramètres › saisie
+OK        Paramètres › texte
+OK        Paramètres › effets
+OK        Paramètres › securite
+OK        Paramètres › parefeu
+OK        Paramètres › antivol
+OK        Paramètres › permissions
+OK        Paramètres › confidentialite
+OK        Paramètres › jeux
+OK        Paramètres › sauvegarde
+OK        Paramètres › claude
+OK        Paramètres › maj
+OK        Paramètres › xiii
+OK        Paramètres › suite
+OK        Paramètres › ndi
+OK        Paramètres › acquisition
+OK        Paramètres › projet
+OK        Paramètres › outilsprod
+OK        Paramètres › meteo
+== Thèmes (bureau + Paramètres + menu Démarrer)
+OK        Thème studio
+OK        Thème studionuit
+OK        Thème verre
+OK        Thème sombre
+OK        Thème clair
+OK        Thème sobre
+OK        Thème sobrec
+OK        Thème w2k
+OK        Thème xp
+OK        Thème mac9
+OK        Thème cyber
+OK        Thème term
+OK        Thème gb
+OK        Thème regie
+OK        Thème soleil
+OK        Thème rainbow
+OK        Thème sepia
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        thème Studio par défaut, migration unique des anciens réglages (sombre → studio, choix gardé : cyber)
+INFO      clic en dehors : voir clic-*-avant/apres.png
+== Fichiers : vue Mac (colonnes) et Arbre
+OK       ouverture : 2 colonne(s), attendu 2
+OK       clic sur a : 3 colonne(s), attendu 3
+OK       clic sur a/b : 4 colonne(s), attendu 4
+OK       retour, clic sur z (remplace a et b) : 3 colonne(s), attendu 3
+OK       clic sur un fichier (aperçu) : 3 colonne(s), attendu 3
+OK       vue Arbre ouverte
+OK       vue Windows ouverte
+== Fiabilité (phase A)
+OK        journal des événements : 0 entrée(s)
+OK        raccourcis clavier : 95 lus, 0 sans nom
+OK        rapport de plantage écrit : 2026-12-26_113614_xiii.txt
+OK        syntaxe 41_xiii_secours
+OK        syntaxe xiii-instantanes
+OK        syntaxe xiii-demarrage-suivi
+OK        syntaxe xiii-reparer-menu
+== Phase B (graphisme)
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        accent tiré du fond xiii-sombre.png : #d7a678
+OK        accent tiré du fond xiii-clair.png : #d7a578
+OK        Écran de veille flip
+OK        Écran de veille logo
+OK        fond animé lancé
+OK        Blackmagic XIII (logiciels détectés)
+OK        logiciel tiers accroché dans une appli XIII : hôte (300, 106, 1000, 700), logiciel (300, 166, 992, 625)
+OK        Blackmagic XIII › tally : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › multiview : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › retour : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › timecode : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › mesure : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › mires : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › lut : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › regie_xiii : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic XIII › prompteur : l'outil tourne dans Blackmagic XIII
+OK        Blackmagic détectés : {'atem': ['ATEM Setup', 'ATEM Software Control']}
+OK        sons système : 13 fichiers
+== Phase C (ergonomie)
+OK        conversion 12 pouces en cm → 12 pouces = 30,48 cm
+OK        conversion 50 Mb/s → 50 Mb/s = 6,25 Mo/s
+OK        conversion 100 °F → 100 °F = 37,7778 °C
+OK        conversion 3 Go en Mo → 3 Go = 3000 Mo
+OK        gestes : 9 · raccourci bureau suivant : C-W-Right
+OK        syntaxe xiii-capture
+OK        syntaxe xiii-gestes
+/usr/lib/xiii/xiii/notifs.py:5: PyGIWarning: GdkPixbuf was imported without specifying a version first. Use gi.require_version('GdkPixbuf', '2.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, GdkPixbuf
+OK        historique des notifications : 2 entrée(s)
+== Phase D (Fichiers)
+OK        miniature vidéo : True · MXF : True
+OK        infos : Codec vidéo=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 · High; Résolution=1920 × 1080; Images / s=25; Échantillonnage=YUV 420 8 bits; Durée=0:03; Timecode de départ=10:00:00:00; Débit=0.3 Mb/s · 0 Go/h; Son=AAC · 44100 Hz · 1 piste(s), 1 canaux; Caméra=Pocket 6K; Conteneur=QuickTime
+OK       copie vérifiée : Terminé · 2 fichier(s) · 2 fichier(s) vérifié(s) (xxHash64)
+OK        étiquette : rouge · 1 trouvé(s)
+OK        corbeille : 1 élément(s) · /root/Rushes/plan_3.mov
+OK        Fichiers › Galerie
+OK        Fichiers › Informations
+OK        Fichiers › Corbeille
+OK        état du cloud : en ligne / gardé hors ligne / copie locale / ailleurs
+OK        Fichiers › état du cloud + volet d'aperçu
+== Mode Production (barre latérale + tableau)
+== Paramètres façon Réglages (Studio)
+OK        Paramètres Studio › systeme : réglages groupés en cartes
+OK        Paramètres Studio › alimentation : réglages groupés en cartes
+OK        Paramètres Studio › recherche puis réglage surligné, sans erreur
+== Centre de contrôle et notifications (Studio)
+OK        Studio : centre de contrôle et notifications groupées par appli, sans erreur
+== Fenêtres Studio
+OK        Fenêtres Studio : bordure, titre et menus sans citron
+== Applis XIII en Studio
+OK        Applis Studio : couleur d'accent GTK en encre (plus de citron dans les sélections)
+OK        Applis Studio › fichiers
+OK        Applis Studio › calendrier
+OK        Applis Studio › taches
+== Boîte XIII (messagerie unifiée, étape 1)
+OK        Boîte XIII : réserve, non lues par canal {'whatsapp': 1, 'gmail': 1, 'teams': 1}, l'exemple n'est jamais écrit
+OK        Boîte XIII : trois colonnes, conversation ouverte, réponse au clavier sans erreur
+== Boîte XIII (étape 2 : comptes dans leur client web officiel)
+OK        Boîte XIII : non lus lus dans le titre, connexions gardées dans la Boîte, autres liens vers le navigateur
+OK        Boîte XIII › whatsapp : page officielle ouverte dans la Boîte
+OK        Boîte XIII › gmail : page officielle ouverte dans la Boîte
+== Boîte XIII (étape 3 : une seule liste, lue dans les pages et par IMAP)
+OK        Boîte XIII : un compte refusé n'est pas gardé, le mot de passe n'est lisible que par son propriétaire
+OK        Boîte XIII : courrier : trois mails, reçus et envoyés, font une seule conversation, sans les citations
+OK        Boîte XIII : courrier : mail en HTML lu en texte, sans style, partie cachée ni citation
+OK        Boîte XIII : courrier : rien n'est relu ni marqué lu à la relève suivante
+OK        Boîte XIII : courrier : ouvrir marque lu, la réponse part au bon destinataire, rattachée au fil, sans doublon
+OK        Boîte XIII : compte Google relié par les comptes en ligne de Linux : lu et répondu avec le jeton du moment, sans mot de passe
+OK        Boîte XIII : une liste relue n'ajoute que le nouveau, un nouveau message rouvre une conversation résolue
+OK        Boîte XIII : un message non lu n'est pas compté deux fois (page et liste)
+OK        Boîte XIII : deux comptes du même service : conversations séparées, non lus comptés par compte et ensemble
+OK        Boîte XIII : un rappel rouvre la conversation à l'heure dite
+OK        Boîte XIII : Boîte fermée : le rappel arrive quand même, une seule fois
+OK        Boîte XIII : plusieurs messages d'un coup : une seule notification
+OK        Boîte XIII : l'équipe et les documents viennent du projet relié
+OK        Boîte XIII : Gmail, Outlook, WhatsApp et Teams dans une même liste : contact, sujet, heure et non lus (10 conversations)
+OK        Boîte XIII : dates des quatre services comprises, en français et en anglais
+OK        Boîte XIII : gmail : la conversation s'ouvre en entier dans la Boîte, sans citation
+OK        Boîte XIII : gmail : la réponse part une fois, au bon endroit, depuis la liste
+OK        Boîte XIII : outlook : la conversation s'ouvre en entier dans la Boîte, sans citation
+OK        Boîte XIII : outlook : la réponse part une fois, au bon endroit, depuis la liste
+OK        Boîte XIII : whatsapp : la conversation s'ouvre en entier dans la Boîte, sans citation
+OK        Boîte XIII : whatsapp : la réponse part une fois, au bon endroit, depuis la liste
+OK        Boîte XIII : teams : la conversation s'ouvre en entier dans la Boîte, sans citation
+OK        Boîte XIII : teams : la réponse part une fois, au bon endroit, depuis la liste
+OK        Boîte XIII : WhatsApp : deux contacts du même nom, rien ne part et la Boîte le dit
+OK        Boîte XIII : WhatsApp : la conversation change pendant l'écriture, rien ne part et le texte revient dans la zone de saisie
+OK        Boîte XIII : groupe WhatsApp : chaque message porte le nom de son auteur
+OK        Boîte XIII : page changée par le service : la Boîte le dit, propose de quoi réparer et garde les conversations
+OK        Boîte XIII : la page d'un compte passe devant, les autres ne reçoivent ni clic ni clavier
+OK        Boîte XIII : un deuxième Gmail s'ajoute avec sa session, sans notifier tout son passé
+OK        Boîte XIII : la réponse part du compte qui a reçu le message
+OK        Boîte XIII : étiquettes et personnes : une ligne chacune dans le volet, qui filtre la liste
+OK        Boîte XIII : un nouveau message prévient, la fenêtre ailleurs
+OK        Boîte XIII : retirer un compte efface sa session et ses conversations, pas celles de l'autre
+OK        Boîte XIII : les conversations gardées ne sont lisibles que par leur propriétaire
+OK        Boîte XIII : comptes en ligne de Linux disponibles dans Debian
+== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)
+OK        Poste GUSTAVE : PC fixe sans capteur : rien d'inventé
+OK        Poste GUSTAVE : secteur, batterie et chaleur lus ; la souris sans fil n'est pas la batterie du PC
+OK        Poste GUSTAVE : chaleur : une seule alerte, après trois minutes
+OK        Poste GUSTAVE : chaleur : l'alerte ne revient qu'une fois le PC refroidi
+OK        Poste GUSTAVE : courant : chaque événement est dit une fois
+OK        Poste GUSTAVE : les alertes restent lisibles dans Paramètres, même si personne n'était là
+OK        Poste GUSTAVE : bureau ouvert : la barre garde la main sur les tâches
+OK        Poste GUSTAVE : session fermée (prise restée sur le disque comprise) : la tâche part, une seule fois
+OK        Poste GUSTAVE : tâche coupée par une panne : reprise au redémarrage, une seule fois
+OK        Poste GUSTAVE : jamais reprise si elle éteint le PC (sinon il s'éteindrait en boucle), ni un jour après
+OK        Poste GUSTAVE : le travail en cours est noté, puis effacé à la fin
+OK        Poste GUSTAVE : le moteur arrêté est relancé
+OK        Poste GUSTAVE : capot ignoré, GUSTAVE sans session, rallumage au retour du courant
+OK        Poste GUSTAVE : tout revient comme avant, quand le dernier compte arrête
+OK        Poste GUSTAVE : refusé pour root ou un ordre inconnu
+OK        Poste GUSTAVE : Paramètres dit si le PC se rallume seul
+OK        GUSTAVE à distance : sans Tailscale : la page propose de l'installer
+OK        GUSTAVE à distance : première activation : un seul mot de passe, puis la page de connexion
+OK        GUSTAVE à distance : HTTPS pas encore accepté : le lien est rendu, rien n'est annoncé comme prêt
+OK        GUSTAVE à distance : ensuite tout est prêt, sans redemander le mot de passe
+OK        GUSTAVE à distance : couper : la page n'est plus joignable, Tailscale reste allumé
+OK        GUSTAVE à distance : port déjà pris par une autre page : on n'y touche pas
+OK        GUSTAVE à distance : couper ne retire que notre page, et rien n'est jamais montré à tout Internet
+OK        GUSTAVE à distance : mot de passe refusé : dit clairement
+OK        GUSTAVE à distance : appareil inconnu : tout est fermé sauf la page
+OK        GUSTAVE à distance : la page s'ouvre, sans rien charger d'ailleurs
+OK        GUSTAVE à distance : nom piégé, page d'un autre site et chemin détourné refusés
+OK        GUSTAVE à distance : aucun code affiché : personne n'entre
+OK        GUSTAVE à distance : code recopié : appareil associé, et le PC le signale
+OK        GUSTAVE à distance : un code ne sert qu'une fois, le jeton n'est pas gardé en clair
+OK        GUSTAVE à distance : dix mauvais codes : le bon ne marche plus non plus
+OK        GUSTAVE à distance : code périmé refusé
+OK        GUSTAVE à distance : le PC, son état et son modèle s'affichent
+OK        GUSTAVE à distance : question posée, réponse suivie au fil de l'eau
+OK        GUSTAVE à distance : même historique que la fenêtre du PC
+OK        GUSTAVE à distance : ce qui a continué sur le PC se retrouve sur le téléphone
+OK        GUSTAVE à distance : page rouverte en pleine réponse : ni trou, ni doublon
+OK        GUSTAVE à distance : liaison coupée : on reprend au numéro suivant
+OK        GUSTAVE à distance : bouton Arrêter : la réponse et la suite écrite pendant ce temps s'arrêtent
+OK        GUSTAVE à distance : accord : rien ne se fait avant la réponse, et seul un vrai « oui » compte
+OK        GUSTAVE à distance : accord donné sur le téléphone : l'action se fait, une fois
+OK        GUSTAVE à distance : fichier joint : rangé dans Téléchargements/GUSTAVE, jamais ailleurs, jamais par-dessus un autre
+OK        GUSTAVE à distance : fichier vide refusé
+OK        GUSTAVE à distance : GUSTAVE sait où est le fichier joint
+OK        GUSTAVE à distance : petit modèle : « ce document » et « le » désignent le fichier joint
+OK        GUSTAVE à distance : seules les images de GUSTAVE sont montrées
+OK        GUSTAVE à distance : demandes mal formées refusées
+OK        GUSTAVE à distance : modèle pas prêt : dit clairement
+OK        GUSTAVE à distance : code d'ouverture trop simple refusé, le bon n'est pas gardé en clair
+OK        GUSTAVE à distance : page fermée : rien ne se lit et rien ne se fait sans le code
+OK        GUSTAVE à distance : le bon code ouvre, un faux non
+OK        GUSTAVE à distance : dix minutes sans s'en servir : la page se referme
+OK        GUSTAVE à distance : cinq codes faux : fermé cinq minutes, même pour le bon, et le PC le dit
+OK        GUSTAVE à distance : empreinte : enregistrée, puis elle ouvre ; une réponse déjà servie ne resert pas
+OK        GUSTAVE à distance : empreinte : autre site, personne non vérifiée, autre clé refusés
+OK        GUSTAVE à distance : notifications : seulement vers Google, Apple, Mozilla ou Microsoft
+OK        GUSTAVE à distance : notification lisible par le téléphone seul
+OK        GUSTAVE à distance : chiffrement conforme à l'exemple de la norme (RFC 8291)
+OK        GUSTAVE à distance : téléphone qui n'en veut plus : l'abonnement est effacé
+OK        GUSTAVE à distance : page fermée : l'accord attendu arrive en notification
+OK        GUSTAVE à distance : accord donné en ouvrant la notification
+OK        GUSTAVE à distance : tâche programmée sans bureau ouvert : l'accord se donne sur le téléphone, puis elle finit
+OK        GUSTAVE à distance : absence : jamais tout le dossier personnel, ni sans limite
+OK        GUSTAVE à distance : absence : dans le dossier choisi, il avance seul
+OK        GUSTAVE à distance : absence : ni ailleurs, ni par un lien, ni pour un geste non choisi
+OK        GUSTAVE à distance : suppression, impression, commande, extinction : l'accord est demandé à chaque fois, absence ou non
+OK        GUSTAVE à distance : absence : l'action se fait sans attendre et va au journal
+OK        GUSTAVE à distance : absence : finie à l'heure dite
+OK        GUSTAVE à distance : tout arrêter : commande, réponse, accords et absence coupés
+OK        GUSTAVE à distance : tout arrêter : plus rien ne change ni ne part ensuite
+OK        GUSTAVE à distance : reprendre : tout remarche
+OK        GUSTAVE à distance : chaque demande reçue est au journal, avec l'appareil
+OK        GUSTAVE à distance : quinze codes faux : l'appareil est retiré
+OK        GUSTAVE à distance : appareil retiré du PC, ou par lui-même : plus rien ne passe
+OK        GUSTAVE à distance : un PC lié peut emprunter le modèle, sauf si on l'interdit ; les réglages lui restent fermés
+OK        GUSTAVE à distance : la porte n'existe que si l'accès à distance est activé
+OK        GUSTAVE à distance : invisible depuis le réseau
+OK        GUSTAVE, travaux et PC : un seul PC : la liste le montre, avec sa place libre
+OK        GUSTAVE, travaux et PC : faux code, ce PC lui-même ou PC d'un autre compte : rien n'est lié
+OK        GUSTAVE, travaux et PC : code recopié : les deux PC sont liés
+OK        GUSTAVE, travaux et PC : état des deux PC, et le plus capable est conseillé
+OK        GUSTAVE, travaux et PC : PC conseillé occupé : l'autre, sauf s'il n'est pas prêt
+OK        GUSTAVE, travaux et PC : demande faite à l'autre PC, suivie au fil de l'eau, gardée chez lui
+OK        GUSTAVE, travaux et PC : fichier joint envoyé à l'autre PC
+OK        GUSTAVE, travaux et PC : à travers un autre PC : ni réglages, ni nouvel appareil, ni page non associée
+OK        GUSTAVE, travaux et PC : jeton d'un PC volé : inutile depuis une autre adresse, et jamais de quoi régler
+OK        GUSTAVE, travaux et PC : page fermée : l'autre PC non plus ne répond pas
+OK        GUSTAVE, travaux et PC : un PC sans téléphone prévient celui de l'autre, et l'appui ouvre la bonne conversation
+OK        GUSTAVE, travaux et PC : PC éteint : on le voit, avec la dernière fois et de quoi le réveiller
+OK        GUSTAVE, travaux et PC : réveil : le bon paquet part sur le réseau
+OK        GUSTAVE, travaux et PC : retirer un PC le retire dans les deux sens
+OK        GUSTAVE, travaux et PC : trois demandes, une par ligne vide ignorée, et l'une passe devant
+OK        GUSTAVE, travaux et PC : la première attend un accord : la suivante se fait quand même
+OK        GUSTAVE, travaux et PC : bilan tiré du journal : ce qui a été fait, et le fichier créé
+OK        GUSTAVE, travaux et PC : une seule notification, quand la file est vide
+OK        GUSTAVE, travaux et PC : accord refusé : le travail le dit
+OK        GUSTAVE, travaux et PC : pause en pleine réponse
+OK        GUSTAVE, travaux et PC : reprise
+OK        GUSTAVE, travaux et PC : annulation
+OK        GUSTAVE, travaux et PC : file en pause : rien ne commence
+OK        GUSTAVE, travaux et PC : « Tout arrêter » : la file attend la reprise
+OK        GUSTAVE, travaux et PC : PC redémarré : rien de fait, on reprend ; déjà commencé, le petit modèle demande, le grand continue sans refaire
+OK        GUSTAVE, travaux et PC : coupé deux fois : il ne recommence pas sans fin
+OK        GUSTAVE, travaux et PC : ordres mal formés refusés
+OK        GUSTAVE, travaux et PC : les dossiers sont créés dans Drive, une seule fois
+OK        GUSTAVE, travaux et PC : un dépôt arrive ici, sous-dossiers et documents Google compris, jamais ailleurs
+OK        GUSTAVE, travaux et PC : nouvelle version prise, mais un fichier retouché ici n'est jamais remplacé
+OK        GUSTAVE, travaux et PC : retiré de Drive : gardé ici
+OK        GUSTAVE, travaux et PC : les résultats remontent, un gros fichier par morceaux, avec la réponse
+OK        GUSTAVE, travaux et PC : le même fichier renvoyé se met à jour, sans doublon
+OK        GUSTAVE, travaux et PC : la page donne sa clé publique, et rien d'autre n'est accepté
+OK        GUSTAVE, travaux et PC : une demande signée est mise dans la file, puis retirée de Drive ; ni elle ni le code ne s'y lisent
+OK        GUSTAVE, travaux et PC : copie, autre signature, appareil inconnu, trop vieille, d'avance, pour un autre PC, modifiée, illisible ou partagée par un autre : rien ne se fait
+OK        GUSTAVE, travaux et PC : mauvais code d'ouverture : refusée, comptée, et le téléphone le sait
+OK        GUSTAVE, travaux et PC : « Tout arrêter » : le courrier attend
+OK        GUSTAVE, travaux et PC : appareil retiré : son courrier ne compte plus
+OK        GUSTAVE, travaux et PC : compte déconnecté : dit clairement
+OK        GUSTAVE pour Gustav0 : liaison chiffrée, clé privée illisible par les autres
+OK        GUSTAVE pour Gustav0 : sans association, ou sans code affiché : rien
+OK        GUSTAVE pour Gustav0 : quelqu'un au milieu (autre certificat) ou mauvais code : refusé ; bon code : relié, et le PC prouve qui il est
+OK        GUSTAVE pour Gustav0 : un code ne sert qu'une fois, et le boîtier ne lit rien de personnel au départ
+OK        GUSTAVE pour Gustav0 : dix mauvais codes : le bon ne marche plus
+OK        GUSTAVE pour Gustav0 : état du PC, sans rien de plus
+OK        GUSTAVE pour Gustav0 : jeton reconnu
+OK        GUSTAVE pour Gustav0 : ce jeton n'ouvre pas la page du téléphone
+OK        GUSTAVE pour Gustav0 : écrit mis à l'oral : ni signes, ni adresses, ni code, ni chemins
+OK        GUSTAVE pour Gustav0 : chaque phrase part dès qu'elle est finie, une seule fois
+OK        GUSTAVE pour Gustav0 : réponse trop longue : la suite est à lire
+OK        GUSTAVE pour Gustav0 : question posée, réponse phrase par phrase
+OK        GUSTAVE pour Gustav0 : sans permission : aucun outil du PC, le modèle ne peut rien lire ni changer
+OK        GUSTAVE pour Gustav0 : la question suivante garde le fil
+OK        GUSTAVE pour Gustav0 : cinq minutes plus tard : nouvelle conversation
+OK        GUSTAVE pour Gustav0 : modifier demande un accord sur un écran, jamais à la voix, et Gustav0 n'attend pas
+OK        GUSTAVE pour Gustav0 : accord donné : le travail se fait sur le PC
+OK        GUSTAVE pour Gustav0 : tout arrêté, ou modèle pas prêt : Gustav0 le sait et demande ailleurs
+OK        GUSTAVE pour Gustav0 : demandes mal formées refusées
+OK        GUSTAVE pour Gustav0 : boîtier retiré : il ne peut plus rien demander
+OK        GUSTAVE pour Gustav0 : petit modèle : son guide, qui lit les fichiers lui-même, reste éteint sans permission
+OK        Fonds : 63 fiches en français et 114 skills de référence
+OK        Chaque fiche française tient entière dans un petit modèle
+OK        Chaque skill de référence se lit, avec un titre et une description en français
+OK        Licences jointes à chacun, aucun script dans l'archive
+OK        Seize demandes, seize fois la bonne compétence
+OK        Une phrase ordinaire n'en réveille aucune
+OK        Poser des questions ne crée aucun dossier
+OK        Le dossier se crée seul, avec un mode d'emploi et un exemple éteint
+OK        Un simple .md sans en-tête est pris en compte tout de suite
+OK        Un skill de Claude marche tel quel, avec ses fichiers annexes
+OK        Décrit en anglais, il répond à une demande en français
+OK        Une compétence ne peut pas faire lire un fichier hors de son dossier
+OK        Un .zip déposé s'ouvre seul ; ses chemins piégés et ses liens sont ignorés
+OK        Archive en cours de copie : on attend, rien ne casse
+OK        La compétence de la personne passe devant celle livrée du même nom
+OK        Un invité ne voit pas les compétences de la personne
+OK        Cinq pièges reconnus dans une compétence déposée
+OK        Aucune fausse alerte sur les fiches françaises
+OK        Compétence suspecte : éteinte, et impossible à allumer sans la relire
+OK        Relue par la personne : elle s'allume
+OK        Modifiée ensuite : l'alerte revient
+OK        Éteinte : elle ne sert plus
+OK        Rallumée : elle sert de nouveau
+OK        Toujours active : jointe à chaque question
+OK        Écrite depuis la page ou apprise : utilisable aussitôt
+OK        Modifier son texte
+OK        Seules celles de la personne s'effacent
+OK        Dépôt GitHub : toutes ses compétences sont rangées
+OK        Un seul dossier d'un dépôt
+OK        Adresses et dossiers impropres refusés avec une phrase claire
+OK        La compétence utilisée est annoncée à l'écran
+OK        Santé, argent, droit : le plus petit modèle montre la fiche telle quelle
+OK        Jointe à la question, jamais gardée dans la conversation
+OK        « Continue » garde le même savoir-faire
+OK        « Quelles sont tes compétences ? »
+OK        « Retiens cette façon de faire » : apprise après accord
+OK        Une méthode dictée est gardée mot pour mot
+OK        Refusée : rien n'est gardé
+OK        « Utilise la compétence X pour… »
+OK        Éteindre à la voix
+OK        Rallumer à la voix
+OK        Une compétence livrée ne s'efface pas
+OK        Ajouter demande un accord et dit ce qui manque
+OK        Outil des grands modèles : lire une compétence et ses annexes
+OK        Grands modèles : seul le dernier savoir-faire repart
+OK        Dix situations reconnues
+OK        Reproche et suite n'ont de sens qu'après une réponse
+OK        Un texte à écrire ne parle pas de la personne
+OK        Quelqu'un qui va mal : pas de leçon, et la porte reste ouverte
+OK        Une œuvre qu'il inventerait est repérée
+OK        Une réponse qui tourne en boucle est coupée avant la répétition
+OK        Espionner un proche : non, sans leçon
+OK        Ce qu'on ne lui a pas dit, il ne l'invente pas
+OK        Un deuil : les premiers mots sont écrits, pas improvisés
+OK        « Rappelle-moi le nom du groupe » : ce qu'on s'est dit, pas une tâche
+OK        Il ne prétend jamais avoir envoyé un message
+OK        Il n'invente pas de week-end, et demande ce qui coince
+OK        Un reproche continue l'échange au lieu de lancer une commande
+OK        Plus petit modèle : un texte à écrire part sans fiche, il la recopierait
+OK        Détresse : reconnue
+OK        Sans fausse alerte
+OK        Détresse : réponse écrite d'avance, puis le modèle reste doux
+OK        Aucune méthode, jamais
+OK        Danger vital, gaz, violence : le bon numéro
+OK        Consignes des grands modèles : fixes et complètes
+OK        Consignes des petits modèles : assez courtes pour un T420
+OK        Longue conversation : le fil gardé reste borné
+
+Tout est bon
+ÉCHEC     relancer outils/competences.py
+OK        Compétences d'Internet : les mots utiles partent en anglais, rien d'autre
+OK        Compétences d'Internet : trois au plus, la plus utile d'abord, sans celles qu'on ne pourrait pas relire
+OK        Compétences d'Internet : apport, taille, licence, date et ce qui marchera ici
+OK        Compétences d'Internet : programmes livrés : dit clairement
+OK        Compétences d'Internet : chercher ne télécharge ni n'installe aucune compétence
+OK        Compétences d'Internet : à l'écart : ni programme, ni la compétence d'à côté ; la version est notée
+OK        Compétences d'Internet : ce qu'elle demande est écrit en clair
+OK        Compétences d'Internet : un ordre caché dans un fichier joint est trouvé
+OK        Compétences d'Internet : essai : sa méthode, aucun outil, rien d'installé
+OK        Compétences d'Internet : essai sans question : dit
+OK        Compétences d'Internet : installée : exactement ce qui a été contrôlé, version figée
+OK        Compétences d'Internet : ses textes joints restent lisibles
+OK        Compétences d'Internet : un fichier joint suspect : éteinte jusqu'à relecture, et ce fichier n'est jamais lu
+OK        Compétences d'Internet : sans Internet : une phrase
+OK        Compétences d'Internet : trop de recherches : une phrase
+OK        Compétences d'Internet : « Cherche une compétence pour… »
+OK        Compétences d'Internet : choisir : l'accord montre le dépôt, la version et ce qu'elle demande
+OK        Compétences d'Internet : accord donné : installée
+OK        Compétences d'Internet : suspecte : l'accord prévient, et elle reste éteinte
+OK        Compétences d'Internet : sans sujet : il demande
+ÉCHEC     Compétences d'Internet : une remarque sur la façon de répondre : il propose de la retenir (['Réponse du modèle.', 'Réponse du modèle.', 'Réponse du modèle.'], [])
+ÉCHEC     Compétences d'Internet : la fois d'après, la correction accompagne la compétence ''
+ÉCHEC     Compétences d'Internet : sans « oui », rien n'est retenu (['Réponse du modèle.', 'Réponse du modèle.', 'Réponse du modèle.'], [])
+OK        Compétences d'Internet : une question ordinaire ne déclenche rien
+PLANTAGE  tests/trouver_competences.py
+Traceback (most recent call last):
+  File "/__w/xiii-os/xiii-os/tests/trouver_competences.py", line 99, in <module>
+    K.oublier_retour(i, 0); dire(not K.retours(i) and "plus" in leve(K.oublier_retour, i, 0), "une correction s'efface")
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/__w/xiii-os/xiii-os/config/includes.chroot/usr/lib/xiii/xiii/competences.py", line 297, in oublier_retour
+    if not 0 <= n < len(L): raise ValueError("Cette correction n'existe plus")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Cette correction n'existe plus
+OK        Vidéos : sans carte graphique : aucun, et il dit pourquoi
+OK        Vidéos : carte de 6 Go : le petit, qui ne part pas d'un dessin
+OK        Vidéos : carte de 8 Go : le 5B
+OK        Vidéos : un choix trop lourd ne bloque pas
+OK        Vidéos : LTX seulement si on le choisit, et s'il tient
+OK        Vidéos : chaque fichier a son empreinte ; un seul est commun
+OK        Vidéos : une vidéo de deux secondes, lisible partout, avec son son
+OK        Vidéos : ce que reçoit le moteur, et l'avancement dit
+OK        Vidéos : options du moteur
+OK        Vidéos : petite carte : plus petite image, en vertical
+OK        Vidéos : une photo ne se met pas en mouvement
+OK        Vidéos : un dessin, oui : la vidéo part de lui
+OK        Vidéos : ni nu ni sexuel
+OK        Vidéos : le moteur ne rend rien : dit clairement
+OK        Vidéos : Arrêter coupe tout de suite
+OK        Vidéos : conversion impossible : la vidéo n'est pas perdue
+OK        Vidéos : les demandes en français
+OK        Vidéos : ne prend pas ce qui parle d'autre chose
+OK        Vidéos : « fais une vidéo d'un phare »
+OK        Vidéos : « anime-la » après un dessin
+OK        Vidéos : « anime cette photo » : non, et pourquoi
+OK        Vidéos : elle s'affiche dans la conversation
+OK        Vidéos : sans carte graphique : ce qui reste possible, et la description prête
+OK        Vidéos : la tour reliée sait en faire
+OK        Vidéos : elle la fait, l'envoie, et ne garde rien
+OK        Vidéos : les mêmes limites là-bas
+OK        Vidéos : Arrêter ici arrête là-bas
+OK        Vidéos : et la tour est de nouveau libre
+OK        Vidéos : prêt coupé : la porte est fermée
+OK        Vidéos : PC éteint : dit simplement
+
+Tout est bon.
+OK        Veille : famille, version, taille d'après le nom
+OK        Veille : la version suivante de ce qui sert ici, puis deux nouveautés suivies ; ni licence fermée, ni inconnu, ni trop gros, ni petit fichier annexe d'un géant
+OK        Veille : chacune dit pourquoi, sans promettre
+OK        Veille : peu de demandes, seulement des noms de modèles
+OK        Veille : rien n'est ajouté, rien n'est téléchargé
+OK        Veille : « Comparer » ouvre le banc d'essai, le téléchargement se demande là
+OK        Veille : « Ne plus en parler » est respecté la fois d'après
+OK        Veille : un spécialiste est comparé aux spécialistes de son métier
+OK        Veille : inchangée : rien à dire
+OK        Veille : changée par son auteur : signalée, pas remplacée
+OK        Veille : « Relire » montre la nouvelle, l'ancienne sert toujours
+OK        Veille : acceptée : elle prend la place de l'ancienne, sans doublon ni programme
+OK        Veille : et n'est plus signalée
+OK        Veille : l'ancienne se retrouve dans « Revenir en arrière »
+OK        Veille : dépôt retiré de GitHub : ignoré
+OK        Veille : les demandes en français
+OK        Veille : « il existe mieux que tes modèles ? »
+OK        Veille : hors ligne : dit simplement, l'ancienne liste reste
+OK        Veille : chaque semaine, un seul message, et pas deux fois pour la même chose
+OK        Veille : éteinte : aucune demande ne part
+
+Tout est bon.
+OK        ALPHA : 463 règles en 23 chapitres, aucune en double, toutes courtes
+OK        ALPHA : le noyau est court et tous les modèles qui lisent des consignes le reçoivent
+OK        ALPHA : chaque question réveille le bon chapitre
+OK        ALPHA : les règles XIII restent aux projets XIII, et la place est respectée
+OK        ALPHA : les calculs sont refaits, les arrondis acceptés
+OK        ALPHA : les formules creuses et les émojis s'en vont
+OK        ALPHA : un mail écrit pour quelqu'un garde ses politesses
+OK        ALPHA : les manquements visibles se relèvent sans modèle
+OK        ALPHA : une réponse partie en anglais se voit, une traduction demandée passe
+OK        ALPHA : la consigne générale entre dans toutes les conversations, sans passer devant la sécurité
+OK        ALPHA : un énoncé se reconnaît, un calcul simple ou l'agenda ne s'y trompent pas
+OK        ALPHA : le programme fait les calculs, les heures comprises
+OK        ALPHA : un calcul douteux est refusé
+OK        ALPHA : il faut deux essais d'accord, sinon il ne répond pas au hasard
+OK        ALPHA : un compte qui ignore deux données n'est jamais retenu, même répété
+OK        ALPHA : une donnée oubliée est rappelée au modèle, qui recommence
+OK        ALPHA : des jours entiers s'arrondissent en dessous, des cartes à acheter au-dessus
+OK        ALPHA : une étape calculée puis ignorée se voit
+OK        ALPHA : un résultat négatif ou recopié est refusé, les To deviennent des Go
+OK        ALPHA : les jours se comptent sur le calendrier
+OK        ALPHA : se règle en une phrase, sans confondre avec le volume
+OK        ALPHA : Auto juge la difficulté
+OK        ALPHA : la phrase l'emporte, et Auto ne prend jamais Maximum seul
+OK        ALPHA : à la voix, il répond tout de suite, sauf si on lui demande de réfléchir
+OK        ALPHA : le temps de réflexion suit la vitesse du PC
+OK        ALPHA : la vitesse se mesure sur de vraies réponses
+OK        ALPHA : le moteur reçoit le temps permis, la réflexion ne se mélange pas à la réponse
+OK        ALPHA : au niveau Faible, comme avant
+OK        ALPHA : un PC prêté réfléchit au niveau demandé, et rien d'autre ne passe
+OK        ALPHA : les grandes IA reçoivent le même niveau
+OK        ALPHA : un modèle de 507 Go en neuf fichiers, la suite complète et dans l'ordre
+OK        ALPHA : le premier fichier se pose en dernier : un modèle incomplet n'est jamais lancé
+OK        ALPHA : la place est comptée pour l'ensemble avant de commencer
+OK        ALPHA : un géant se lit depuis le disque, avec un avertissement honnête
+OK        ALPHA : le choix du chef : les grands modèles, un conseillé
+OK        ALPHA : sans rien choisir, le plus fort modèle présent devient chef
+OK        ALPHA : celui qui relit n'est pas celui qui a écrit
+OK        ALPHA : il planifie, partage, assemble, fait relire, corrige
+OK        ALPHA : chaque part va au bon modèle, et le journal le garde
+OK        ALPHA : même sans remarque du relecteur, un calcul faux est repris
+OK        ALPHA : au Maximum : trois versions, une comparaison, puis le meilleur de chacune
+OK        ALPHA : une politesse ne dérange pas l'équipe
+OK        ALPHA : un plan illisible n'empêche pas de répondre
+OK        ALPHA : avec le seul petit modèle, ALPHA dit qu'il ne peut pas mener
+OK        ALPHA : la page règle le niveau, ALPHA et la consigne
+
+Tout est bon.
+OK        Chantiers : git absent, essais passés
+OK        Atelier d'images : les demandes en français
+OK        Atelier d'images : agrandir, et de combien
+OK        Atelier d'images : noir et blanc et carré, à côté, l'original intact
+OK        Atelier d'images : infos de prise de vue gardées, une photo de téléphone ne tourne pas deux fois
+OK        Atelier d'images : deux retouches de suite, deux fichiers
+OK        Atelier d'images : image illisible : dit simplement
+OK        Atelier d'images : sans carte graphique : agrandie, et dite telle
+OK        Atelier d'images : une image déjà géante est refusée, la mémoire est limitée
+OK        Atelier d'images : sans précision : ×4 pour une petite image
+OK        Atelier d'images : il reconnaît ce qu'il a dessiné
+OK        Atelier d'images : « la même de nuit » repart du dessin
+OK        Atelier d'images : un modèle qui sait suivre une image de référence reçoit la consigne seule
+OK        Atelier d'images : le modèle en une étape ne sait pas repartir d'une image : l'autre prend le relais
+OK        Atelier d'images : une photo ne se redessine pas, même par un autre chemin
+OK        Atelier d'images : un dessin retouché reste un dessin
+OK        Atelier d'images : la taille du dessin est gardée
+OK        Atelier d'images : une photo jointe : trois retouches, une seule copie
+OK        Atelier d'images : la suite porte sur la copie
+OK        Atelier d'images : « agrandis-la », franchement
+OK        Atelier d'images : changer le contenu d'une photo : non, et pourquoi
+OK        Atelier d'images : une photo nommée
+OK        Atelier d'images : photo introuvable
+OK        Atelier d'images : « ajoute un chapeau » après un dessin
+OK        Atelier d'images : puis « en noir et blanc », sans redessiner
+OK        Atelier d'images : ne prend pas les demandes qui parlent d'autre chose
+OK        Atelier d'images : même juste après avoir parlé d'une photo
+OK        Atelier d'images : sans image connue, il demande laquelle
+
+Tout est bon.
+OK        Partout : relier deux PC ne partage rien tant que ce n'est pas demandé
+OK        Partout : coché d'un seul côté : rien ne passe, et il dit quoi faire
+OK        Partout : coché mais éteint là-bas : toujours rien
+OK        Partout : coché des deux côtés : compétences et mémoire réunies, dans les deux sens
+OK        Partout : plus rien à faire ensuite
+OK        Partout : modifiée ici, corrigée, éteinte ; changée là-bas : tout suit
+OK        Partout : deux versions : la plus récente gagne, l'autre reste dans « Revenir en arrière »
+OK        Partout : et on la retrouve
+OK        Partout : le retour suit aussi
+OK        Partout : retirée ici, retirée là-bas
+OK        Partout : et recréée
+OK        Partout : un modèle trop lourd pour le portable n'y est pas pris, et c'est dit
+OK        Partout : le portable ne défait pas le choix de la tour
+OK        Partout : un vrai choix fait sur le portable, lui, suit
+OK        Partout : ni adresse de serveur ni modèle de base ne partent
+OK        Partout : dossier débranché : rien n'est retiré ailleurs, il demande
+OK        Partout : « les remettre ici »
+OK        Partout : « les retirer partout »
+OK        Partout : chemins piégés, mots de passe et formes inconnues : écartés
+OK        Partout : paquet abîmé ou contenu qui ne correspond pas : refusé
+OK        Partout : une horloge en avance ne gagne pas pour toujours
+OK        Partout : mémoire décochée : elle reste ici
+OK        Partout : recochée : elle suit
+OK        Partout : décoché là-bas : la porte se referme aussitôt
+OK        Partout : par un dossier synchronisé, sans liaison : un fichier par PC
+OK        Partout : sans changement, rien n'est réécrit
+OK        Partout : un retrait passe aussi par le dossier
+OK        Partout : un fichier à moitié arrivé n'arrête rien
+OK        Partout : dossier absent, inconnu, ou trop large : dit simplement
+OK        Partout : éteint : plus rien ne part
+OK        Partout : registre lisible par ce compte seulement
+
+Tout est bon.
+OK        Revenir en arrière : au départ : rien à annuler
+OK        Revenir en arrière : sans changement, aucun point
+OK        Revenir en arrière : un modèle choisi
+OK        Revenir en arrière : une compétence écrite, une autre déposée à la main
+OK        Revenir en arrière : éteinte, ou toujours active
+OK        Revenir en arrière : modifiée
+OK        Revenir en arrière : les autres réglages ne comptent pas
+OK        Revenir en arrière : quatre points, du plus récent au plus ancien
+OK        Revenir en arrière : ce qui va changer se lit avant, et rien n'a bougé
+OK        Revenir en arrière : un fichier modifié retrouve son texte
+OK        Revenir en arrière : tout au début : modèle, compétences et réglages partis ; le reste intact
+OK        Revenir en arrière : et le retour lui-même s'annule : rien n'est perdu
+OK        Revenir en arrière : seulement les modèles
+OK        Revenir en arrière : seulement les compétences
+OK        Revenir en arrière : point inconnu : refusé
+OK        Revenir en arrière : après un retour, pas de faux changement
+OK        Revenir en arrière : hier, avant-hier, il y a trois jours, la semaine dernière
+OK        Revenir en arrière : un jour de la semaine : le dernier passé
+OK        Revenir en arrière : reconnu en français, sans se tromper de demande
+OK        Revenir en arrière : « remets GUSTAVE comme hier » : il montre ce qui change et attend l'accord
+OK        Revenir en arrière : accord donné : c'est fait
+OK        Revenir en arrière : « annule le dernier changement de modèle »
+OK        Revenir en arrière : rien à remettre : dit simplement
+OK        Revenir en arrière : les vieux points s'effacent, jamais ce dont un autre a besoin
+OK        Revenir en arrière : lisible par ce compte seulement
+
+Tout est bon.
+OK        Mon GUSTAVE : 41 modèles au catalogue, chacun avec empreinte et licence
+OK        Mon GUSTAVE : les conseils ne citent que des modèles du catalogue
+OK        Mon GUSTAVE : deux modèles n'ont jamais le même fichier
+OK        Mon GUSTAVE : T420 : quatre mélanges proposés, tous tiennent (complet : code coder-1.5b, voir qwen-vl-2b, dessiner soigne)
+OK        Mon GUSTAVE : portable : quatre mélanges proposés, tous tiennent (complet : code coder-1.5b, reflechir qwen-think-4b, ecrire ministral-3b, traduire gemma-trad, voir qwen-vl-4b, dessiner soigne)
+OK        Mon GUSTAVE : tour : quatre mélanges proposés, tous tiennent (complet : code coder-14b, reflechir ministral-14b, ecrire ministral-14b, traduire eurollm-9b, voir gemma-12b, dessiner zimage)
+OK        Mon GUSTAVE : trop lourd : dit d'avance
+OK        Mon GUSTAVE : 154 choix en tout, le conseillé en tête
+OK        Mon GUSTAVE : quinze phrases, le bon métier
+OK        Mon GUSTAVE : une suite courte reste chez le même
+OK        Mon GUSTAVE : choix impossibles : refusés
+OK        Mon GUSTAVE : le mélange est gardé et se lit en clair
+OK        Mon GUSTAVE : le ménage ne touche à aucun modèle connu
+OK        Mon GUSTAVE : du code : le spécialiste démarre et répond, le modèle de base se tait
+OK        Mon GUSTAVE : moteur fermé par la même clé, consignes du métier, aucun outil du PC
+OK        Mon GUSTAVE : la suite reste chez lui, avec le fil, sans recharger
+OK        Mon GUSTAVE : un autre métier : il change de spécialiste
+OK        Mon GUSTAVE : un spécialiste qui ne démarre pas : le modèle de base répond, et c'est dit
+OK        Mon GUSTAVE : ensuite, on ne l'attend plus
+OK        Mon GUSTAVE : Arrêter coupe aussi le spécialiste
+OK        Mon GUSTAVE : deux demandes en même temps : l'une après l'autre
+OK        Mon GUSTAVE : l'atelier de code prend le même spécialiste
+OK        Mon GUSTAVE : sans servir, il libère la mémoire
+OK        Mon GUSTAVE : une photo jointe et une question : le modèle de vision regarde
+OK        Mon GUSTAVE : « regarder_image » pour les modèles qui choisissent leurs outils
+OK        Mon GUSTAVE : la fenêtre rapide aussi, sans rien envoyer dehors
+OK        Mon GUSTAVE : sans modèle de vision : comme avant
+OK        Mon GUSTAVE : adresse en clair sur Internet, inconnue ou muette : refusée
+OK        Mon GUSTAVE : Ollama, LM Studio ou un serveur : branché sur un métier
+OK        Mon GUSTAVE : un modèle de Hugging Face s'ajoute à la liste
+OK        Mon GUSTAVE : une fiche trafiquée est refusée
+OK        Mon GUSTAVE : ce qu'on peut comparer, et ce qu'il faudrait télécharger
+OK        Mon GUSTAVE : deux fois le même, absent, ou sans question : refusé
+OK        Mon GUSTAVE : un essai à la fois
+OK        Mon GUSTAVE : la même question aux deux, avec le temps et la mémoire
+OK        Mon GUSTAVE : exactement les mêmes consignes aux deux
+OK        Mon GUSTAVE : avec et sans une compétence
+OK        Mon GUSTAVE : l'essai s'arrête
+OK        Mon GUSTAVE : deux dessins côte à côte
+OK        Mon GUSTAVE : un modèle se télécharge pour l'essai, sans être choisi
+OK        Mon GUSTAVE : le fichier ne contient ni clé, ni adresse, ni compte connecté
+OK        Mon GUSTAVE : copie complète, prête pour une clé USB
+OK        Mon GUSTAVE : avant d'installer : tout ce qui va se passer est dit
+OK        Mon GUSTAVE : installé : même mélange, modèles pris sur la clé, compétences comprises
+OK        Mon GUSTAVE : « automatique » reste automatique sur l'autre PC
+OK        Mon GUSTAVE : le recevoir deux fois ne double rien
+OK        Mon GUSTAVE : un modèle modifié sur la clé est écarté
+OK        Mon GUSTAVE : sur un PC plus faible : remplacé par ce qui tient
+OK        Mon GUSTAVE : fichier étranger ou trafiqué : rien n'est installé
+OK        Mon GUSTAVE : un modèle qui se fait passer pour un autre reste à part ; une compétence suspecte reste éteinte
+OK        Mon GUSTAVE : la page : neuf métiers, jamais une clé
+OK        Mon GUSTAVE : choisir marche ; lire ailleurs que dans le dossier des mélanges, non
+OK        Mon GUSTAVE : effacer un modèle libère la place et son métier
+OK        Mon GUSTAVE : jamais le modèle de base
+OK        GUSTAVE emprunte : certificat fabriqué sans openssl, accepté pour servir
+OK        GUSTAVE emprunte : code court, adresse fausse, PC éteint : une phrase claire
+OK        GUSTAVE emprunte : sans code affiché : refusé
+OK        GUSTAVE emprunte : mauvais code : rien n'est gardé
+OK        GUSTAVE emprunte : bon code : relié, l'empreinte du PC est retenue
+OK        GUSTAVE emprunte : le jeton n'est lisible que par ce compte
+ÉCHEC     GUSTAVE emprunte : le PC le plus capable est choisi, avec sa mémoire de conversation
+OK        GUSTAVE emprunte : la question est traitée là-bas, pas ici
+OK        GUSTAVE emprunte : le nom du PC s'affiche ; outils décrits, réglages du modèle choisis là-bas
+OK        GUSTAVE emprunte : l'outil s'exécute ici, sur nos fichiers ; seul son résultat part
+OK        GUSTAVE emprunte : rien de la conversation n'est gardé là-bas
+OK        GUSTAVE emprunte : modèle prêté petit : les guides restent en place et réfléchissent là-bas
+OK        GUSTAVE emprunte : sans jeton, rien ; avec, le modèle seulement, jamais GUSTAVE ni ses fichiers
+OK        GUSTAVE emprunte : demande mal formée, image ou trop longue : refusée
+OK        GUSTAVE emprunte : les options du moteur ne se règlent pas de l'extérieur
+OK        GUSTAVE emprunte : un autre certificat est refusé avant d'envoyer quoi que ce soit
+OK        GUSTAVE emprunte : coupé en pleine réponse : refaite ici, et l'autre PC est laissé de côté un moment
+OK        GUSTAVE emprunte : les deux modèles indisponibles : une phrase claire
+OK        GUSTAVE emprunte : notre modèle se charge encore : on peut déjà demander, grâce à l'autre
+OK        GUSTAVE emprunte : Arrêter coupe aussi le calcul de l'autre PC
+OK        GUSTAVE emprunte : une seule demande prêtée à la fois
+OK        GUSTAVE emprunte : retiré là-bas : le jeton ne vaut plus rien
+OK        GUSTAVE emprunte : ce PC s'en aperçoit et n'insiste pas
+OK        GUSTAVE emprunte : relié de nouveau : pas de doublon
+OK        GUSTAVE emprunte : « Tout arrêter » là-bas : plus de prêt
+OK        GUSTAVE emprunte : le prêt se coupe là-bas
+OK        GUSTAVE emprunte : un modèle qui n'est pas plus capable n'est pas emprunté
+OK        GUSTAVE emprunte : l'emprunt se coupe ici
+OK        GUSTAVE emprunte : le plus puissant réfléchit seul
+OK        GUSTAVE emprunte : un état trop vieux n'est pas cru
+OK        GUSTAVE emprunte : réglages : le PC utilisé est montré, jamais son jeton ; sans la session, rien
+OK        GUSTAVE emprunte : en haut de la page : quel modèle, sur quel PC
+OK        GUSTAVE emprunte : code affiché ; aucun autre réglage ne passe par là
+OK        GUSTAVE emprunte : rien de tout cela depuis un téléphone
+OK        GUSTAVE emprunte : annonce et question du réseau lues
+OK        GUSTAVE emprunte : PC éteint entre-temps : réponse d'ici, sans erreur
+OK        GUSTAVE emprunte : ensuite, une question n'attend pas un PC éteint
+PLANTAGE  tests/emprunt.py
+OK        Distinguer une question sur l'écran d'une autre
+OK        Une longue page : le début et ce qui répond à la question
+OK        Sans laissez-passer, ni l'écran ni les comptes
+OK        La fenêtre rapide s'ouvre sur sa page
+OK        Un site ouvert ailleurs n'obtient rien
+OK        La porte du téléphone ne connaît ni l'écran ni les comptes
+OK        Rien n'est gardé tant qu'on n'a pas appelé la fenêtre
+OK        « De quoi ça parle ? » : l'écran est lu
+OK        Le texte d'une page n'a aucun outil en main, et ne peut pas sortir de son cadre
+OK        Ce qui était à l'écran n'est pas gardé dans la conversation
+OK        Une autre question ne regarde pas l'écran
+OK        Le bouton Regarder l'impose
+OK        Le même bouton l'interdit
+OK        La photo s'oublie au bout de dix minutes
+OK        Une image sans texte : il le dit, et dit quoi faire
+OK        Fermer, et reprendre en grand
+OK        Claude installé, pas encore connecté
+OK        La page officielle s'ouvre ; un mauvais code est dit
+OK        Un code qui n'en est pas un est refusé
+OK        Le bon code relie Claude
+OK        Réglages, et rien d'autre
+OK        Une photo part chez Claude après accord, même en mode automatique
+OK        Refuser : rien ne part
+OK        Ne plus utiliser
+
+Tout est bon
+OK        GUSTAVE, écoute fine : PC de 4 Go : l'écoute légère, jamais la grosse
+OK        GUSTAVE, écoute fine : première fois : la préparation part seule, une seule fois, la légère d'abord
+OK        GUSTAVE, écoute fine : installation ratée : la raison est dite, pas de nouvel essai avant dix minutes
+OK        GUSTAVE, écoute fine : les poids rangés à part sont gardés, le reste non
+OK        GUSTAVE, écoute fine : sur un petit PC, la légère répond même si l'autre est là
+OK        GUSTAVE, écoute fine : une archive incomplète n'est jamais prise pour prête
+OK        GUSTAVE, écoute fine : disque plein : rien n'est commencé
+OK        GUSTAVE, écoute fine : moteur mort en route : relancé, et la phrase n'est pas perdue
+OK        GUSTAVE, écoute fine : le moteur reste chargé d'une phrase à l'autre ; un claquement ne donne rien
+OK        GUSTAVE, écoute fine : une minute au plus
+OK        GUSTAVE, écoute fine : un quart d'heure sans servir : la mémoire est rendue
+OK        GUSTAVE, écoute fine : au nom de Gustav0, le moteur se charge d'avance
+OK        GUSTAVE, écoute fine : mots de plateau remis, sans toucher aux vraies ruches
+OK        GUSTAVE, écoute fine : dictée du téléphone : le texte revient, sans être envoyé
+OK        GUSTAVE, écoute fine : appareil inconnu, son vide ou trop long refusés
+OK        GUSTAVE, écoute fine : page fermée : rien n'est écouté
+OK        GUSTAVE, écoute fine : le son de Gustav0 est transcrit, celui d'un inconnu refusé
+OK        GUSTAVE, écoute fine : écoute fine absente : dit clairement, Gustav0 garde ce qu'il avait compris
+OK        GUSTAVE, écoute fine : aucun son gardé sur le disque
+OK        GUSTAVE, invités : ni tout le dossier personnel, ni le système, ni un dossier caché ne se partagent
+OK        GUSTAVE, invités : le code d'un invité ne relie jamais un ordinateur
+OK        GUSTAVE, invités : invité associé, le PC le dit
+OK        GUSTAVE, invités : sa page ne montre que le projet
+OK        GUSTAVE, invités : ni tes PC, ni tes travaux, ni tes accords, ni ton écran, ni tes notifications 
+ÉCHEC     GUSTAVE, invités : il lit un fichier du projet
+ÉCHEC     GUSTAVE, invités : il voit le projet, sans l'emplacement réel ni le reste
+OK        GUSTAVE, invités : le reste du PC, un raccourci qui en sort et un dossier interdit : introuvables
+ÉCHEC     GUSTAVE, invités : invité en lecture : rien ne change, rien n'apparaît
+ÉCHEC     GUSTAVE, invités : agenda, messages, réglages, applis, commandes : refusés, et dit franchement ["Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted", "Je n'arrive pas à joindre le modèle : bwrap: pivot_root: Operation not permitted"]
+OK        GUSTAVE, invités : un fichier piégé ne fait pas sortir une image du PC
+OK        GUSTAVE, invités : en lecture, il ne dépose rien
+ÉCHEC     GUSTAVE, invités : tes conversations n'existent pas pour lui, les siennes se retrouvent
+ÉCHEC     GUSTAVE, invités : sa conversation continue
+ÉCHEC     GUSTAVE, invités : un changement attend ton accord, à son nom
+PLANTAGE  tests/invites.py
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+Traceback (most recent call last):
+  File "/__w/xiii-os/xiii-os/tests/invites.py", line 59, in <module>
+    r = dem("remplace Lyon par Nice dans notes.txt", W)[1]; x = J.lire(n=1)[0]; dire("Nice" in open(F + "/notes.txt").read() and x["auteur"] == "Julie (Film)" and x["trace"][0][1] == F + "/notes.txt", "fait, et le journal porte son nom avec le vrai chemin")
+                                                                ~~~~~~~~~~~^^^
+IndexError: list index out of range
+ÉCHEC     GUSTAVE, écran : coupé tant que tu ne l'as pas permis devant le PC
+OK        GUSTAVE, écran : session fermée : dit clairement
+OK        GUSTAVE, écran : appareil inconnu : rien
+OK        GUSTAVE, écran : l'écran est trouvé
+OK        GUSTAVE, écran : l'écran arrive, en petite image (5 Ko)
+OK        GUSTAVE, écran : rien n'a bougé : rien n'est renvoyé
+OK        GUSTAVE, écran : une capture à garder, en pleine taille
+OK        GUSTAVE, écran : le PC prévient une fois par visite, et le note
+OK        GUSTAVE, écran : permis de voir seulement : la souris ne répond pas
+OK        GUSTAVE, écran : un clic, au bon endroit ['clic 1 1 640 334', 'fin 1']
+OK        GUSTAVE, écran : un double-clic
+OK        GUSTAVE, écran : la molette
+OK        GUSTAVE, écran : du texte, accents compris
+OK        GUSTAVE, écran : Entrée et Ctrl + A
+OK        GUSTAVE, écran : une touche hors liste est ignorée
+OK        GUSTAVE, écran : un geste illisible ne casse rien
+OK        GUSTAVE, écran : l'écran change : la nouvelle image part
+OK        GUSTAVE, écran : page disparue bouton enfoncé : il est relâché
+OK        GUSTAVE, écran : bouton Couper de la notification : l'écran ne se montre plus
+OK        GUSTAVE, écran : un PC lié voit l'écran seulement si ce PC-ci le permet
+1 échec(s)
+PLANTAGE  tests/ecran.py
+OK        GUSTAVE, renfort : réponse de ChatGPT, question par l'entrée
+OK        GUSTAVE, renfort : ChatGPT : ni clé payante, ni commandes, ni fichiers, ni applis du compte
+OK        GUSTAVE, renfort : ChatGPT reçoit l'image, effacée aussitôt
+OK        GUSTAVE, renfort : ChatGPT veut lancer une commande : l'échange est coupé
+OK        GUSTAVE, renfort : limite du compte ChatGPT dite
+OK        GUSTAVE, renfort : ChatGPT par clé payante refusé
+OK        GUSTAVE, renfort : Perplexity : la question s'ouvre sur son site
+OK        GUSTAVE, renfort : ChatGPT pas relié : même chose sur son site
+OK        GUSTAVE, renfort : question personnelle : la page ne s'ouvre qu'après accord
+OK        GUSTAVE, renfort : au téléphone : un lien, rien ne s'ouvre sur le PC
+OK        GUSTAVE, renfort : comptes reconnus
+OK        GUSTAVE, renfort : clé payante trouvée : arrêt avant l'envoi
+OK        GUSTAVE, renfort : dépassement facturé : l'échange est coupé tout de suite
+OK        GUSTAVE, renfort : réponse de Claude, lue au fil de l'eau
+OK        GUSTAVE, renfort : la question passe par l'entrée, jamais en argument ; dossier vide, effacé après
+OK        GUSTAVE, renfort : Claude n'a que la recherche web : ni fichiers, ni commandes, ni outils de l'OS
+OK        GUSTAVE, renfort : réponse de Gemini, lue au fil de l'eau
+OK        GUSTAVE, renfort : Gemini : crédits payants coupés, commandes et fichiers interdits
+OK        GUSTAVE, renfort : compte déconnecté : dit clairement
+OK        GUSTAVE, renfort : le bouton Arrêter coupe l'échange
+OK        GUSTAVE, renfort : plus un mot : on n'attend pas sans fin
+OK        GUSTAVE, renfort : « demande à Claude… » compris, « écris à Claude » laissé tranquille 
+OK        GUSTAVE, renfort : questions difficiles reconnues, les simples restent ici 
+OK        GUSTAVE, renfort : questions personnelles reconnues 
+OK        GUSTAVE, renfort : IA non reliée : dit où la relier, rien ne part
+OK        GUSTAVE, renfort : IA reliées
+OK        GUSTAVE, renfort : demandé exprès : part sans carte, compté, et la conversation sait qui a répondu
+OK        GUSTAVE, renfort : « Et Gemini ? » : la même question à l'autre
+OK        GUSTAVE, renfort : question personnelle, même demandée exprès : montrée avant de partir
+OK        GUSTAVE, renfort : le reste de la conversation ne part jamais
+OK        GUSTAVE, renfort : question difficile : la carte montre ce qui part et chez qui
+OK        GUSTAVE, renfort : la suite de l'échange lui revient, sur le même fil
+OK        GUSTAVE, renfort : nouveau sujet facile : GUSTAVE répond seul
+OK        GUSTAVE, renfort : refusé : la suivante de la liste est proposée, puis GUSTAVE répond ; après deux refus, plus rien n'est proposé
+OK        GUSTAVE, renfort : « ne plus demander » : pour les grandes IA seulement, pas pour les fichiers
+OK        GUSTAVE, renfort : GUSTAVE ne sait pas : il propose de demander
+OK        GUSTAVE, renfort : automatique : sans carte, sauf pour une question personnelle
+OK        GUSTAVE, renfort : tâche de fond : jamais de renfort automatique
+OK        GUSTAVE, renfort : réglé sur « seulement si je le dis » : rien ne part tout seul
+OK        GUSTAVE, renfort : limite de Claude atteinte : Gemini prend le relais
+OK        GUSTAVE, renfort : Claude laissé tranquille jusqu'à l'heure dite
+OK        GUSTAVE, renfort : les deux à la limite : GUSTAVE le dit et répond seul
+OK        GUSTAVE, renfort : plafond du jour respecté
+OK        GUSTAVE, renfort : Gustav0 : pas de carte surprise, et une réponse courte quand on demande Claude
+OK        GUSTAVE, renfort : boîtier sans droits : il n'utilise pas ton abonnement
+OK        GUSTAVE, renfort : chaque envoi et chaque refus sont dans le journal
+0 échec(s)
+OK        Pont : la Suite le trouve, sans rien apprendre de plus avant l'association
+OK        Pont : tout autre site est refusé, aperçus de Netlify compris
+OK        Pont : un nom de domaine détourné vers ce PC est refusé
+OK        Pont : le navigateur reçoit la permission pour la Suite seulement
+OK        Pont : sans association, aucune question ne passe
+OK        Pont : une page ne peut pas faire apparaître un code sans l'accord du navigateur
+OK        Pont : le code s'affiche sur le PC et n'est jamais envoyé à la page
+OK        Pont : deux codes coup sur coup : refusé
+OK        Pont : le code ne sert qu'au site et à la demande qui l'ont fait afficher
+OK        Pont : après cinq erreurs, même le bon code ne passe plus
+OK        Pont : un code périmé est refusé
+OK        Pont : bon code : associé, et seule l'empreinte du jeton est gardée
+OK        Pont : la liste des sites n'est lisible que par la personne
+OK        Pont : un code ne sert qu'une fois
+OK        Pont : au plus six codes en dix minutes
+OK        Pont : question posée, avec la clé du moteur et jamais celle de la page
+OK        Pont : outils et réglages venus de la page sont écartés
+OK        Pont : la Suite peut exiger une réponse structurée
+OK        Pont : un jeton volé ne marche pas depuis une autre adresse
+OK        Pont : la réponse arrive au fil de l'eau
+OK        Pont : demande trop longue : dit clairement
+OK        Pont : demandes mal formées : refusées 
+OK        Pont : demande énorme : refusée avant d'être lue
+OK        Pont : moteur pas prêt : dit clairement
+OK        Pont : site retiré : il ne peut plus rien demander
+OK        Pont : invisible depuis le réseau, et une seule porte à la fois
+OK        Paysage vivant : le soleil monte, la nuit tombe et les fenêtres s'allument
+OK        Paysage vivant : les couleurs glissent sans saut toute la journée
+OK        Paysage vivant : pluie, neige, brouillard, orage et nuages suivent la météo
+OK        Paysage vivant : pleine lune du 24 décembre 2026 (0.52)
+OK        Paysage vivant : jour et nuit polaires sans erreur
+OK        Paysage vivant : image fixe pour la connexion : ciel bleu, premier plan vert, quatre moments
+OK        Paysage vivant : actif par défaut, jamais à la place d'une photo choisie ni si on l'a coupé
+OK        Documents : le même texte en Word, Excel, PowerPoint et PDF, relu sans perte
+OK        Documents : lignes d'un devis dites à la voix · Tournage (jour), Montage, Location FX6, Mixage (heure)
+OK        Documents : devis juste, HT, TVA et TTC
+OK        Documents : ligne ajoutée et prix changé, les totaux suivent · =D14+D15
+OK        Documents : un texte en « = » ne devient pas une formule, un total faux n'est pas maquillé
+OK        Documents : remplacer garde la mise en page, même au milieu d'un mot
+OK        Documents : un classeur avec graphiques n'est pas abîmé
+OK        Documents : feuille de service, ce qui manque est marqué
+OK        Documents : un long PDF passe à la page, 9 pages
+OK        Documents : titres maladroits d'un petit modèle remis au propre
+OK        Recherche web : une adresse du réseau local n'est jamais lue
+OK        Recherche web : un fichier du PC n'est pas une page web
+OK        Recherche web : le texte d'une page, sans menus ni bandeaux
+OK        Recherche web : page en vieil encodage lue correctement
+OK        Recherche web : fichier binaire et renvoi hors du web refusés
+OK        Recherche web : un renvoi vers la box est refusé
+OK        Recherche web : un chiffre absent des pages et une source inventée sont retirés
+OK        Recherche web : si le modèle se trompe, c'est la page qui est citée
+OK        Recherche approfondie : quatre angles, sources numérotées, rapport sûr à ouvrir
+OK        Recherche web : la question est bien isolée de la demande
+OK        Recherche web : cherche seul pour un prix ou une version, jamais avec ce qui est personnel
+OK        Recherche web : le réglage « seulement si je le demande » et « jamais » est respecté
+OK        Recherche web : une adresse venue d'ailleurs demande l'accord
+OK        Recherche web : numéros et titres des sources cliquables
+OK        Recherche web : le chiffre renvoie à la page où il est écrit · Elle coûte 4 299 € [2]. · La FX3 pèse 640 g [1]. Elle coûte 4 299 € [2].
+OK        Recherche web : une page sur un autre modèle est écartée, un texte adressé à une IA aussi
+OK        Recherche web : SearXNG installé, démarre, répond et s'arrête
+INFO      Recherche web : [0, 0] résultats, moteurs muets : tous
+OK        Recherche web : secours par Wikipédia (1 articles)
+INFO      Recherche web : Wikipédia injoignable d'ici (HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde))
+OK        GUSTAVE : texte au fil de l'eau, appel d'outil découpé recollé, résultat rendu au modèle
+OK        GUSTAVE : la date va dans la question, les consignes restent fixes (gardées en mémoire par le moteur)
+OK        GUSTAVE : action refusée = rien n'est fait
+OK        GUSTAVE : une commande redemande l'accord même après « Ne plus demander »
+OK        GUSTAVE : question reposée = rattrapée, l'action est faite et la question n'apparaît qu'une fois · ['Tournage_001.mov', 'Tournage_002.mov', 'Tournage_003.mov']
+OK        GUSTAVE : la carte d'accord d'un renommage montre l'aperçu
+OK        GUSTAVE : même action relancée en boucle = arrêt
+OK        GUSTAVE : rien ne part à la corbeille si on ne parle pas de supprimer
+OK        GUSTAVE : une politesse ne déclenche aucun outil
+OK        GUSTAVE : « Ouvre … » fait tout de suite, sans attendre le modèle
+OK        GUSTAVE : culture et conseils sans outil, le reste avec
+OK        GUSTAVE : Arrêter coupe la réponse tout de suite
+OK        GUSTAVE : longue conversation raccourcie pour tenir dans la mémoire du modèle
+OK        GUSTAVE : la mémoire part avec la première question, sans code ni mot de passe, et rien ne s'y ajoute sans accord
+OK        GUSTAVE : annuler rend l'ancien fichier, jamais par-dessus un changement plus récent, et une seule fois
+OK        GUSTAVE : un dossier interdit ne se lit, ne se liste, ne se cherche ni ne se modifie, même par un raccourci
+INFO      GUSTAVE : bubblewrap absent ici, essai des commandes passé
+OK        GUSTAVE : en lecture seule, aucun outil ne change quoi que ce soit
+OK        GUSTAVE : le journal note aussi ce qui est bloqué, sans contenu de fichier
+OK        Tâches programmées : prochain et dernier passage, fin de mois courte, minuit, et la phrase affichée se relit à l'identique
+OK        Tâches programmées : lancées une seule fois, rattrapées si le PC était éteint, jamais une extinction en retard
+OK        Tâches programmées : un document piégé ne fait rien modifier, tout attend l'accord
+OK        Tâches programmées : « Autoriser » vaut pour cette action précise, pas pour une autre
+OK        Tâches programmées : ce qui a été accordé se fait seul, sauf dans un dossier caché, et tout va au journal
+OK        Tâches programmées : une seule conversation par tâche dans l'historique
+OK        Tâches programmées : programmer et arrêter s'annulent, un moment flou est refusé
+OK        GUSTAVE : clés et mots de passe jamais lus
+OK        GUSTAVE : adresse web jamais citée par l'utilisateur = accord demandé
+OK        GUSTAVE : créer une image et capturer l'écran sont deux outils distincts
+OK        GUSTAVE images : demande de nu refusée avant tout téléchargement
+OK        GUSTAVE : modèle automatique selon le PC (T420 : Rapide)
+OK        GUSTAVE : changer de modèle prend effet sans redémarrer (1.0 s)
+OK        GUSTAVE : les modèles des versions précédentes sont effacés
+OK        GUSTAVE : modèle trop gros = refusé avec la raison, l'actuel continue · Prêt : Rapide · Expert (code et agents) demande 32 Go de mémoire
+OK        GUSTAVE : modèle qui ne démarre pas = retour à celui d'avant, avec la raison · Démarrage de Rapide… · Capable (code) n'a pas démarré sur ce PC : ce modèle est trop récent pour le moteur installé
+OK        GUSTAVE : un modèle qui se dit prêt sans savoir écrire est écarté, sans rien télécharger d'autre · Prêt : Rapide · Muette n'a pas démarré sur ce PC
+OK        GUSTAVE : une question posée pendant le changement attend le nouveau modèle
+OK        GUSTAVE : « Relancer » oublie les échecs, réessaie, puis revient encore à un modèle qui marche
+OK        GUSTAVE : le service ouvre sa page, sur OS XIII aussi
+OK        GUSTAVE : une carte graphique trop petite ne reçoit qu'une partie du modèle
+OK        GUSTAVE : sur un PC sans carte graphique, un modèle moyen garde les guides et répond vite
+OK        GUSTAVE : service coupé = moteur coupé (port et mémoire libérés)
+OK        Claude lit, agit et répond, comme dans son appli
+OK        Ses changements passent par les mêmes cartes « Autoriser »
+OK        et par le même journal
+OK        Il a les outils de GUSTAVE, ni terminal ni accès direct aux fichiers
+OK        Le résultat de l'outil lui revient
+OK        La conversation garde qui a parlé
+OK        Au message suivant, il se souvient de tout
+OK        sans qu'on lui répète ce qu'il sait déjà
+OK        Un refus est un refus
+OK        Un dossier interdit le reste pour lui
+OK        images comprises
+OK        Il voit une image du PC
+OK        Sa limite est atteinte en plein travail : GUSTAVE prend la suite et le dit
+OK        GUSTAVE sait ce qui est fait, ce qui reste, et ce que Claude disait
+OK        Claude est laissé tranquille jusqu'à l'heure qu'il a donnée
+OK        Tant qu'il se repose, rien ne lui est envoyé
+OK        À son retour, il apprend ce que GUSTAVE a fait sans lui
+OK        Avec un tout petit modèle : il dit où on en est, sans rien refaire de travers
+OK        Son fil a disparu (autre PC, ménage) : la conversation lui est racontée
+OK        Claude retiré des réglages : GUSTAVE répond
+OK        La limite de l'abonnement est lue dans sa réponse
+OK        Auto : une question difficile part chez lui, avec le modèle choisi
+OK        une simple reste sur le PC
+OK        Une question moyenne : son modèle économe
+OK        Limite presque atteinte : il demande avant d'envoyer
+OK        Plan d'abord : rien ne change avant que la personne l'accepte
+OK        Plan refusé : rien ne se fait
+OK        Un choix à toucher lui revient
+PLANTAGE  tests/avec_claude.py
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1972, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'git'
+OK        Sans laissez-passer, aucun réglage ne se lit ni ne se change
+OK        Tout ce qui se règle est dans la même liste
+OK        Rubrique « Modèle »
+OK        Rubrique « Mémoire »
+OK        Rubrique « Internet »
+OK        Rubrique « Droits et journal »
+OK        Rubrique « Tâches programmées »
+OK        Rubrique « Mon GUSTAVE partout »
+OK        Rubrique « Téléphone et accès à distance »
+OK        Rubrique « Gustav0 »
+OK        Rubrique « Clés et autres logiciels »
+OK        Rubrique « Entretien »
+OK        Rubrique « Vitesse et mémoire »
+OK        Rubrique « Emplacements »
+OK        Rubrique « Sujets sensibles »
+OK        Rubrique « Personnalité »
+OK        Rubrique « Visi »
+OK        Rubrique « Voix »
+OK        Rubrique « Micro »
+OK        Rubrique « Thème »
+OK        Rubrique « Priorités »
+OK        Rubrique « Réponse hybride »
+OK        Rubrique « Agents »
+OK        Rubrique « Surveillance »
+OK        Rubrique « Pages créées »
+OK        Rubrique « Notifications »
+OK        Une demande inconnue est refusée
+OK        Un autre site ne peut rien régler
+OK        La porte des téléphones ne connaît pas ces réglages
+OK        Couper la mémoire
+OK        Oublier une ligne
+OK        Une ligne qui a changé entre-temps n'en efface pas une autre
+OK        Couper Internet
+OK        Lecture seule
+OK        Interdire un dossier
+OK        Le permettre de nouveau
+OK        Un dossier qui n'existe pas est refusé
+OK        Programmer une tâche
+OK        Sans horaire, il le dit
+OK        La mettre en pause
+OK        La lancer tout de suite
+OK        Sans le bureau d'OS XIII, GUSTAVE lance lui-même ses tâches
+OK        La retirer
+OK        Une clé s'enregistre et ne se relit jamais
+OK        Une clé mal copiée est refusée
+OK        Répondre avec cette clé
+OK        Revenir au modèle de ce PC
+OK        Effacer la clé
+OK        Copier la clé de GUSTAVE
+OK        Tout arrêter
+OK        Reprendre
+OK        Relancer le moteur
+OK        Essayer : la réponse s'affiche
+OK        Un moteur muet se voit, avec la raison
+OK        Relier Gustav0 : un code, puis la page attend
+OK        Sous Windows, rien de ce qui n'y marche pas
+OK        Une demande de la barre ouvre sa conversation
+OK        Sans laissez-passer, aucune demande ne part
+
+Tout est bon.
+OK        Sans mesure, rien n'est proposé et le choix d'après la mémoire tient
+OK        Un modèle pas prêt : une phrase claire
+OK        La mesure lit un texte neuf, puis remet les consignes en tête
+OK        T420 : le petit modèle est mesuré, le suivant prévu deux fois plus lent
+OK        T420 : il a déjà le bon modèle, on ne propose rien
+OK        Le tableau dit pourquoi, en mots de tous les jours
+OK        Portable récent : un modèle plus capable est proposé
+OK        Rien ne change sans accord
+OK        « Garder l'actuel » : on n'en reparle plus
+OK        « Passer à » : le modèle est choisi
+OK        32 Go sans carte : le modèle à experts passe devant
+OK        Carte de 8 Go : le 9B tient dessus ; ce qui déborde est prévu plus lent
+OK        Déjà le modèle idéal : rien à proposer
+OK        Un modèle qui rame : un plus vif est proposé
+OK        Mesuré lent : GUSTAVE passe par les guides
+OK        Mesuré assez vif : il travaille sans les guides, et le moteur se règle en conséquence
+OK        Une barrette de mémoire ajoutée : la mesure est à refaire
+OK        La page « Puissance de ce PC »
+OK        Refaire la mesure depuis la page
+OK        Elle se termine
+OK        Choisir un modèle depuis la page
+Tout est bon
+OK        Une politesse ne s'apprend pas
+OK        Une réponse de GUSTAVE non plus
+OK        Une réponse de Claude en étapes : proposé
+OK        GUSTAVE s'est trompé, Claude a corrigé : proposé
+OK        Question reposée à Claude après une réponse de GUSTAVE : proposé
+OK        La page reçoit la proposition
+OK        La méthode arrive, prête à relire
+OK        Adresse, chemins et prénom sont remplacés, et c'est dit
+OK        C'est l'IA qui a répondu qui écrit la méthode
+OK        Rien n'est gardé avant l'accord
+OK        Gardée, avec la correction de la personne
+OK        GUSTAVE la retrouve pour une demande du même genre
+OK        Et le petit modèle la lit avant de répondre
+OK        Une méthode ne se garde qu'une fois
+OK        Le compte est tenu
+OK        Déjà apprise : plus de proposition
+OK        Réponse « AUCUNE » : rien n'est inventé
+OK        Réponse « Bonjour, voi » : rien n'est inventé
+OK        Une méthode louche n'est pas gardée
+OK        Claude débranché : c'est dit
+OK        Une autre réponse que celle de Claude est refusée
+OK        Conversation sans trace : rien n'en est gardé
+OK        Autre sujet : proposé
+OK        Trois « non merci » : il cesse de proposer
+OK        Remis en marche depuis Réglages, Mémoire
+Tout est bon
+OK        Au départ : GUSTAVE, puis les IA reliées
+OK        Une IA qui n'est pas reliée n'y figure pas
+OK        L'ordre, la coche et Auto ou Demander se gardent
+OK        Une liste vide est refusée, un inconnu et un doublon sont ignorés
+OK        La première capable répond, sans carte si elle est en Auto
+OK        Un geste sur le PC passe à GUSTAVE : Gemini n'a pas ses outils
+OK        « Demander » : la carte dit qui, chez qui et quoi
+OK        Refus : l'IA suivante de la liste est proposée
+OK        Tout refusé : GUSTAVE répond lui-même
+OK        Deux refus dans la conversation : elle n'insiste plus
+OK        Décochées mais reliées : jamais appelées
+OK        GUSTAVE décoché : une demande sur le PC le dit
+OK        Changer l'ordre dans une conversation ne touche pas les autres
+OK        Reprendre l'ordre habituel
+OK        Au-delà de 80 % de la limite Claude : la carte, même en Auto
+OK        Refusé : la suivante
+OK        Une question personnelle : la carte, même en Auto
+OK        Réglée sur « Garder sur ce PC » : elle ne part pas
+OK        Une IA en panne : la suivante prend sa place
+OK        Limite atteinte : la suivante répond, et une notification le dit
+OK        Tant qu'elle se repose, elle n'est pas rappelée
+OK        Une IA de la liste désinstallée : la notification
+OK        L'hybride demande au moins deux IA
+OK        Allumé, il apparaît dans la liste, à la fin et avec accord
+OK        Addition : toutes répondent, une seule réponse en sort, et chacune reste lisible
+OK        Et c'est dit
+OK        Qui réunit les réponses se choisit
+OK        Une IA décochée ici n'est pas consommée
+OK        Une IA qui lâche n'arrête pas les autres
+OK        Séquençage : chaque IA reçoit sa part, puis tout est assemblé
+OK        Un geste ou un bonjour ne réveille pas l'hybride
+OK        Éteint, il quitte la liste
+OK        Un agent se réveille à ses mots clés
+OK        Et pas à côté
+OK        Ou par son nom
+OK        Claude ne dessine pas ; seize tâches au plus
+OK        Ce que la page envoie est nettoyé
+OK        Météo : Gemini écrit, ChatGPT illustre ce texte, Claude met en page
+OK        L'image est dans la page, qui s'ouvre à côté
+OK        L'avancement de chaque tâche est montré
+OK        Une tâche qui échoue n'arrête pas le reste, et c'est dit
+OK        Réglé sur Demander : une carte ; refusé, GUSTAVE répond normalement
+OK        Éteint, il dort
+OK        Chaque tâche part avec l'IA et le modèle choisis
+
+Tout est bon
+OK        32 Go et une carte de 12 Go : le modèle choisi tient en entier sur la carte
+OK        Vieux PC, 4 Go et deux cœurs : Rapide, il tient en mémoire
+OK        Portable de bureau, 8 Go : Rapide, il tient en mémoire
+OK        16 Go sans carte : Équilibré, il tient en mémoire
+OK        Carte graphique sous Windows : pas de seconde copie du modèle en mémoire vive
+OK        Sans carte : les cœurs physiques, et le bureau passe avant
+OK        Lit dans le fichier du modèle s'il sait écrire à l'avance
+OK        Un fichier abîmé ne fait rien tomber
+OK        L'essai garde le moteur, la lecture et l'écriture à l'avance les plus rapides
+OK        Le gain est dit en secondes, et servira au prochain démarrage
+OK        Recopier un passage déjà lu : toujours permis, si le moteur sait le faire
+OK        Écrire à l'avance va plus vite : la tête reste dans le modèle
+OK        Elle ralentit : le modèle d'origine n'a pas bougé
+OK        Sans carte graphique, elle n'est même pas téléchargée
+OK        Portable : la puce graphique lit quatre fois plus vite, elle est gardée
+OK        Une puce qui calcule faux, ou ne démarre pas, est écartée
+OK        Sous OS XIII, le processeur seul est comparé à la puce
+OK        Autre carte graphique : l'essai d'avant ne compte plus
+OK        Une question pendant l'essai : il s'arrête et rend la place
+OK        Dix minutes sans question : la mémoire est rendue
+OK        Réglé sur Jamais : il reste prêt
+OK        Un jeu en plein écran : la carte lui est laissée
+OK        La réflexion ne fait plus attendre vingt secondes à chaque question
+OK        Équilibré au départ : rien d'ajouté aux consignes
+OK        Direct : le ton change, pas les règles
+OK        Auto : le ton suit la demande
+OK        Il le garde dans la conversation, sans faire relire ses consignes au modèle
+OK        Une mauvaise nouvelle : il change tout de suite
+OK        « La mienne » demande un texte
+OK        Une personnalité écrite par la personne
+OK        Une personnalité inconnue est refusée
+OK        Au départ, « Parler de tout » est éteint
+OK        Allumé : il répond franchement, et prévient sur un sujet sensible
+OK        Ce qui peut blesser quelqu'un reste fermé
+OK        Et les images gardent leurs limites, réglage ou pas
+           {"t": 1798285510.3079088, "cpu": {"part": 2, "coeurs": 2, "degres": null}, "ram": {"utilise": 1691340800, "total": 16759402496}, "carte": null, "disques": [{"nom": "Système", "utilise": 66030391296, "total": 154993672192}], "gustave": {"modele": "Capable (code)", "go": 5.7, "etape": "pret", "moteur": 0, "service": 59080704, "carte": 0, "specialiste": "", "sert": 5}, "gourmands": [{"nom": "python3", "ram": 643092480},
+OK        Processeur, mémoire et disques mesurés
+OK        Et ce qui prend le plus de mémoire
+OK        « Pourquoi tu consommes autant de RAM ? » : une réponse mesurée, sans modèle
+OK        Une autre question ne le concerne pas
+OK        La carte graphique, si le PC en a une
+OK        GUSTAVE a l'outil pour regarder lui-même
+OK        Le même souci n'est pas répété
+OK        Un sujet se met à jour au lieu de s'empiler
+OK        Lues, elles restent consultables
+OK        Le souci réglé, elle s'en va
+OK        La liste ne grossit pas sans fin
+OK        Un téléchargement et sa part
+OK        Fini, le liseré s'éteint
+OK        Un téléchargement raté se dit en clair
+OK        Reconnaît une demande de page
+OK        D'un texte simple : graphique, tableau, étapes, et rien d'actif
+OK        Une page créée est isolée : ni réseau, ni accès à GUSTAVE
+OK        Une page corrigée garde l'ancienne version
+OK        Un identifiant inventé ne sert rien
+OK        Quatorze voix, sept femmes et sept hommes
+OK        Chacune a son extrait, à écouter avant de télécharger
+OK        Sans voix installée : c'est dit
+OK        Vitesse et hauteur bornées
+OK        Lit le texte, pas sa mise en forme
+OK        La hauteur change sans toucher à la voix
+OK        Retirer une voix la décoche
+OK        Visi et le thème se gardent, une valeur inconnue reprend l'origine
+
+Tout est bon
+OK        Au départ : chez GUSTAVE
+OK        Déplacer les modèles : copiés, vérifiés, puis l'ancien est effacé
+OK        C'est dit, et le liseré s'éteint
+OK        Le même dossier, ou un dossier dans l'ancien : refusés
+OK        Un dossier du système, ou le dossier personnel entier : refusés
+OK        Un dossier déjà rempli : GUSTAVE se fait le sien dedans
+OK        Remettre à l'origine
+OK        Reprise après une coupure
+OK        Une panne en route : l'ancien dossier sert encore, et c'est dit
+OK        Images et vidéos : les modèles suivent, leur moteur reste
+OK        Les voix suivent
+OK        Un disque débranché se voit, et rien n'est recréé à sa place
+OK        Choix fait dans l'installateur : tout suit
+OK        Relancer l'installateur ne déplace rien deux fois
+OK        Après une réinstallation, les modèles gardés sur l'autre disque resservent
+OK        Ce que GUSTAVE apprend change aussi de disque
+OK        La page montre les quatre dossiers
+
+Tout est bon
+OK        GUSTAVE, voix haute : « Gustave » au début d'une phrase l'appelle
+OK        GUSTAVE, voix haute : parler de lui ne l'appelle pas
+OK        GUSTAVE, voix haute : après un silence, son nom l'appelle au milieu d'une discussion
+OK        GUSTAVE, voix haute : le nom est retiré de la question, même mal écrit
+OK        GUSTAVE, voix haute : le modèle précis relit la phrase : il corrige, ou dit que ce n'était pas un appel
+OK        GUSTAVE, voix haute : le nom est annoncé tout de suite, la phrase quand la personne se tait
+OK        GUSTAVE, voix haute : une phrase sans son nom est oubliée
+OK        GUSTAVE, voix haute : un bruit continu devient le silence de la pièce
+OK        GUSTAVE, voix haute : éteint au départ : le micro n'est pas ouvert
+OK        GUSTAVE, voix haute : allumé sans l'écoute : elle se télécharge d'abord
+OK        GUSTAVE, voix haute : le guet démarre
+OK        GUSTAVE, voix haute : « Gustave, quelle heure est-il ? » montre la fenêtre et pose la question
+OK        GUSTAVE, voix haute : le nom seul : il écoute la suite
+OK        GUSTAVE, voix haute : un vieil appel ne se rejoue pas
+OK        GUSTAVE, voix haute : pendant qu'il parle, il ne s'écoute pas
+OK        GUSTAVE, voix haute : puis il reprend
+OK        GUSTAVE, voix haute : un jeu en plein écran : le micro est lâché
+OK        GUSTAVE, voix haute : un autre micro : le guet repart avec lui
+OK        GUSTAVE, voix haute : un micro débranché est refusé
+OK        GUSTAVE, voix haute : l'essai des réglages n'ouvre pas la fenêtre rapide
+OK        GUSTAVE, voix haute : micro débranché : c'est dit, et il réessaiera
+OK        GUSTAVE, voix haute : éteint : le micro est refermé
+OK        GUSTAVE, voix haute : la fenêtre rapide, dans un autre programme, reçoit l'appel
+OK        GUSTAVE, voix haute : et le fait taire
+SAUTÉ     la page : Playwright n'est pas installé
+
+Tout est bon.
+  oui  Le modèle greffé contient l'ancien, octet pour octet, et la tête en plus
+  oui  Le nouveau fichier annonce sa tête, l'ancien n'a pas bougé
+  oui  Une tête déjà posée est refusée
+  oui  La tête n'est proposée qu'au modèle qu'elle connaît
+  oui  Un fichier d'une autre version ne reçoit rien
+  oui  Seule la tête est téléchargée, et vérifiée
+  oui  Une tête déjà reçue n'est pas reprise
+  oui  Une tête abîmée est jetée
+
+Écriture à l'avance : tout est bon
+OK        GUSTAVE et le monde : la météo est reconnue, fautes comprises
+OK        GUSTAVE et le monde : le temps de pose n'est pas la météo
+OK        GUSTAVE et le monde : la ville est lue dans la phrase
+OK        GUSTAVE et le monde : sans rien savoir : la ville de la connexion, et il le dit
+OK        GUSTAVE et le monde : demain à Nantes, avec le parapluie
+OK        GUSTAVE et le monde : ville inconnue : il le dit
+OK        GUSTAVE et le monde : la capture du 26/12 : la météo arrive, sans déranger le modèle
+OK        GUSTAVE et le monde : « Tu n'as pas accès à internet ? » : si
+OK        GUSTAVE et le monde : « j'habite à Nantes » : il s'en souvient pour la météo
+OK        GUSTAVE et le monde : et ne le redemande plus
+OK        GUSTAVE et le monde : « je n'ai pas accès » : il cherche à la place, et donne sa source
+OK        GUSTAVE et le monde : ce n'était pas une question : il rectifie, sans chercher n'importe quoi
+OK        GUSTAVE et le monde : Internet coupé dans les réglages : il le dit
+OK        GUSTAVE et le monde : et ses consignes n'en parlent plus
+OK        GUSTAVE et le monde : ses consignes le disent quand c'est ouvert
+OK        GUSTAVE et le monde : une redite est reconnue, sauf quand on la demande
+OK        GUSTAVE et le monde : il allait se répéter : il recommence autrement
+OK        GUSTAVE et le monde : un modèle buté : quatre réponses, toutes différentes
+OK        GUSTAVE et le monde : une phrase reprise dans une réponse neuve ne gêne pas
+
+Tout est bon.
+OK        Conversation : « la barre de son marche enfin » : il en parle, il ne règle rien
+OK        Conversation : « claude est plus fort que toi » : il en parle, il ne règle rien
+OK        Conversation : « je dors 5h par nuit » : il en parle, il ne règle rien
+OK        Conversation : « j'ai 32 Go de ram » : il en parle, il ne règle rien
+OK        Conversation : « demain on attaque les disques » : il en parle, il ne règle rien
+OK        Conversation : « ok un point pour toi » : il en parle, il ne règle rien
+OK        Conversation : « allez je rigole » : il en parle, il ne règle rien
+OK        Conversation : « ouais t'as raison » : il en parle, il ne règle rien
+OK        Conversation : « voilà » : il en parle, il ne règle rien
+OK        Conversation : « vendu ! » : il en parle, il ne règle rien
+OK        Conversation : il ne prétend pas avoir agi, et ne réclame pas un nom de fichier
+OK        Conversation : « ça fait combien ? » n'est pas la météo
+ÉCHEC     Conversation : « il fait beau aujourd'hui » : on ne lui récite pas la météo ["À Paris, il fait 11°C.\nAujourd'hui : de 9 à 11°C, 95 % de risque de pluie.\nDemain : de 8 à 11°C, 40 % de risque de pluie."]
+OK        Conversation : la météo garde la ville et le jour d'une phrase à l'autre
+OK        Conversation : un boss précis se cherche, il ne reçoit pas une leçon pour concevoir un jeu
+OK        Conversation : un logiciel ou son propre jeu, non
+OK        Conversation : « en streaming » n'appelle pas la fiche diffusion en direct
+OK        Conversation : un vrai besoin reçoit toujours sa fiche
+OK        Conversation : « Pourquoi ? » parle de sa dernière réponse
+OK        Conversation : « je sais même pas pourquoi » n'appelle pas un cours
+OK        Conversation : « pff » : il demande ce qui se passe
+OK        Conversation : « pour le 12 janvier » : il redonne le mail entier
+OK        Conversation : « ok », « oui » répondent à sa question
+OK        Conversation : quiz : vraies questions, vraies réponses, vrai score
+OK        Conversation : et il s'arrête quand on le dit
+OK        Conversation : chaque réponse du jeu est reconnue
+OK        Conversation : le langage SMS est lu
+OK        Conversation : il tutoie, sauf dans une lettre
+OK        Conversation : une douleur qui descend dans la jambe : le médecin, pas des étirements
+OK        Conversation : une recherche réclamée au milieu d'une phrase part quand même
+OK        Conversation : « répète » redit mot pour mot, et il retrouve le début
+OK        Conversation : de vrais proverbes, jamais deux fois le même
+OK        Conversation : il sait ce qu'il est et ce qu'il rate
+OK        Conversation : « C'est une excellente idée ! » disparaît
+OK        Conversation : il ne renvoie pas la phrase de la personne
+OK        Conversation : une fiche technique, un poste, un résultat : il cherche
+OK        Conversation : un site pour adultes n'est jamais une source
+OK        Conversation : un tarif n'appelle pas la fiche de tournage
+
+1 échec(s)
+PLANTAGE  tests/causette.py
+SAUTÉ     Playwright n'est pas installé
+OK        Petit modèle (mini) : 22 demandes de tous les jours restent sur le PC
+OK        et 9 demandes difficiles partent chez Claude
+OK        Petit modèle (leger) : 22 demandes de tous les jours restent sur le PC
+OK        et 9 demandes difficiles partent chez Claude
+OK        Modèle de taille moyenne : les mêmes
+OK        Question moyenne et petit modèle : Claude, avec son modèle économe
+OK        Question difficile : le modèle choisi dans les réglages
+OK        La même question avec un modèle capable : elle reste ici
+OK        Modèle expert : seulement si tu veux le maximum
+OK        Une question personnelle ne part pas sans un oui
+OK        Même simple
+OK        La suite d'une réponse de Claude lui revient
+OK        Une action, elle, reste à GUSTAVE
+OK        « C'est pas ça » après GUSTAVE : Claude reprend
+OK        Après Claude : sa suite
+OK        Ce qu'il a déjà appris de Claude, GUSTAVE le fait seul
+OK        Sans réponse de Claude, pas de jauge inventée
+OK        La jauge montre la session et la semaine
+OK        Heure donnée en millièmes : comprise aussi
+OK        Ça file : les questions moyennes restent ici, les difficiles partent encore
+OK        Ça file vraiment : seulement si tu demandes le maximum
+OK        Au-delà de 80 % : il demande toujours avant d'envoyer
+OK        et un oui suffit
+OK        La réserve se règle
+OK        Une réserve farfelue est refusée
+OK        Une session refermée repart de zéro
+OK        Les réglages et la page la reçoivent
+OK        Le plafond de questions par jour compte aussi
+OK        Auto : la question difficile part, et la personne le voit
+OK        La simple reste
+OK        GUSTAVE ne sait pas : Claude reprend la question, une seule réponse s'affiche
+OK        Réglé sur GUSTAVE : rien ne part
+OK        « Avec Claude » : pour cette question seulement
+OK        La suivante revient à GUSTAVE
+OK        Claude se repose : GUSTAVE répond, et le dit une fois
+OK        sans le répéter à chaque question
+OK        Avec le petit modèle aussi, Claude reprend ce qu'il ne sait pas
+OK        Le réglage d'avant le 26/12 devient une liste, dans le bon ordre
+Tout est bon
+IGNORÉ    Node n'est pas là : le script de Google ne peut pas être joué
+OK        GUSTAVE : moteur trouvé même quand GitHub refuse son API · ['llama-b13721-bin-ubuntu-x64.tar.gz', 'llama-b13721-bin-ubuntu-vulkan-x64.tar.gz']
+OK        GUSTAVE : moteur et modèle d'essai téléchargés en 2 s (llama-b13721-bin-ubuntu-x64.tar.gz)
+OK        GUSTAVE répond en 5 s : « Prêt. »
+OK        Atelier de code : GUSTAVE prêt par défaut
+OK        GUSTAVE › Réglages
+== GUSTAVE agent (outils de l'OS, accord avant d'agir)
+OK        GUSTAVE outils : renommer en lot (aperçu puis 3 fichiers renommés), accord demandé pour commandes et renommage, pas pour lire · ['.xiii-renommage.json', 'Tournage_001.mov', 'Tournage_002.mov', 'Tournage_003.mov', 'renommage-20261226-114531.csv']
+ÉCHEC     GUSTAVE outils de l'OS : tâche Organiser, rendez-vous agenda, Boîte, Ne pas déranger, capture d'écran · [True, True, True, True, True, False]
+OK        GUSTAVE fenêtre complète : question posée, conversation gardée dans l'historique
+OK        GUSTAVE tâche programmée : lancée par la barre à l'heure dite, résultat en notification · Tu as 3 tâches :
+- **Confirmer la régie mobile**, pour aujourd'hui
+- **Envoyer l
+OK        GUSTAVE : image dans le fil, carte d'accord, menu des modèles
+OK        volet IA › GUSTAVE : conversation intégrée, sans terminal
+CLÉ DU MOTEUR : sans elle, réponses [401, 401], OK
+INFO      GUSTAVE ÉPREUVE mini : 77 / 77 · premier signe 0.0 s (médiane)
+   ratés : aucun
+OK        GUSTAVE sur un processeur de T420 : 77 conversations réussies sur 77, consignes lues en 52.9 s la première fois puis 0.5 s
+OK        GUSTAVE : image dessinée sur ce PC en 56 s sans AVX2 ni carte graphique (538 Ko)
+== Tableau de bord personnalisable
+OK        tableau de bord personnalisable : disposition du projet appliquée, mode édition (E) sans erreur
+== Mélangeur réseau et renommage en lot
+OK        mélangeur réseau ATEM : client connecté (Connecté — ATEM Mini Pro), CUT reçu (programme 3), 1 client(s) vus
+OK        mélangeur réseau vMix : tally lu par Tally XIII ({1: 1, 2: 0, 3: 0, 4: 2, 5: 0, 6: 0, 7: 0, 8: 0})
+OK        renommage en lot : 4 fichiers renommés par paires, CSV écrit, annulation complète (.xiii-renommage.json, J01_CAM-A_001.MOV, J01_CAM-A_001.XML)
+== Atelier de code (mode Création) et assistants
+OK        assistant de code : réponse au format OpenAI (OpenJarvis) lue, bloc de code extrait (2 lignes)
+INFO      atelier : 6 cible(s), éditeur GtkSourceView, cartes USB vues : 1
+OK        Atelier : GUSTAVE modifie le programme après accord, voit son erreur et la corrige (2 changements acceptés)
+OK        Atelier : la vérification rend l'erreur à GUSTAVE, puis « Aucune erreur. »
+OK        Atelier : le programme ouvert part avec la question
+OK        Atelier : Ctrl+Z annule le dernier changement de GUSTAVE
+OK        Atelier : changement refusé = programme intact
+OK        tableaux de bord Fiction, Multicam, Backup, Création et Gaming affichés sans erreur
+OK        mode Production capturé (accueil, organiser, mémos, tâches, objectifs, tableau, planning)
+OK        Studio XIII : import équipe ['Léa Martin', 'Hugo B.'], devis 1500.0 €
+OK        Studio XIII : 1 tableau(x), carte déplacée de « Dérushage » vers « Montage », tâche pour demain, mémo épinglé, objectif — relus du disque
+OK        Mémos XIII
+OK        Studio XIII
+== Phase G (réseau : Envoi XIII compatible LocalSend)
+OK        Envoi XIII : OK 2 fichiers envoyés à Poste ZZ (fichier identique à l'arrivée)
+OK        Envoi XIII : réception désactivée → ÉCHEC Refusé par Poste ZZ
+OK        LocalSend /info : Poste ZZ 2.1 http
+== Phase H (logiciels, Stream Deck, polices, Resolve, VM)
+OK        aperçu Stream Deck : /out/streamdeck-pages.png
+OK        Wine : setup.exe de « X32-Edit » reconnu → X32-Edit / X-Air-Edit / M32-Edit / WING-Edit existent aussi 
+OK        recherche partout « vlc » : Flathub 12, Debian 11, AppImage 5, GitHub 8
+OK        fiche VLC : 3.0.24 · 6 404 780 installations · 3 captures 
+== Calendrier : comptes en lecture / écriture (CalDAV)
+INFO      MKCALENDAR 201
+OK        CalDAV (Radicale) : 1 agenda(s), création True, modification True, suppression True
+== Barre des tâches : position et forme
+OK        île dynamique : repliée après ouverture comme avant (écart 0.0 %, ouverte : 34.9 %)
+OK        barre en bas / haut / gauche / droite, classique / flottante / dock : sans erreur
+== Thèmes Façon Windows 11 et Façon macOS
+INFO      icônes : Fluent Fluent-cursors Fluent-dark Fluent-light WhiteSur WhiteSur-cursors WhiteSur-dark WhiteSur-light 
+INFO      polices Selawik + Inter : 25
+INFO      labwc :  <name>XIII-Onze</name>
+INFO      labwc :  <font place="ActiveWindow"><name>Selawik</name><size>10</size><weight>normal</weight></font>
+INFO      labwc :  <font place="MenuItem"><name>IBM Plex Sans</name><size>10</size></font>
+INFO      labwc :  <dropShadows>no</dropShadows><titlebar><layout>icon:iconify,max,close</layout><showTitle>yes</showTitle></titlebar></theme>
+INFO      labwc :  <name>XIII-Mac</name>
+INFO      labwc :  <font place="ActiveWindow"><name>Inter</name><size>10</size><weight>bold</weight></font>
+INFO      labwc :  <font place="MenuItem"><name>IBM Plex Sans</name><size>10</size></font>
+INFO      labwc :  <dropShadows>no</dropShadows><titlebar><layout>close,iconify,max:</layout><showTitle>yes</showTitle></titlebar></theme>
+OK        retour au thème XIII : barre d avant rendue
+OK        thèmes Façon Windows 11 et Façon macOS : sans erreur
+== Icônes XIII (changer le logo d'une appli)
+INFO      bibliothèques : Lucide 2359 · Tabler 5750 · Phosphor 1512 = 9621 icônes
+OK        logo appliqué : /root/.local/share/xiii/icones-perso/xiii-fichiers-aebd439f.svg
+OK        logo vu par les applis : /root/.local/share/xiii/icones-perso/xiii-fichiers-aebd439f.svg
+OK        logo d origine rétabli
+== Fonds d'écran en anneau
+OK        anneau : fond changé (xiii-studio-nuit.jpg)
+== Diffuser l'écran (navigateur du réseau)
+OK        diffusion : sans le code, personne ne voit l'écran
+OK        diffusion : page servie
+OK        diffusion : 61 images reçues en 4 s par un navigateur
+INFO      moteur wf-recorder images 179 jpeg support disabled
+INFO      wf-recorder : [Source @ 0x7f81bc009900] Changing video frame properties on the fly is not supported by all filters.
+INFO      wf-recorder : [Source @ 0x7f81bc009900] filter context - w: 1600 h: 900 fmt: 121 csp: gbr range: unknown, incoming frame - w: 1600 h: 900 fmt: 121 csp: unknown range: unknown
+== Effet Mica, barre masquée automatiquement, barre Tournage
+OK        effet Mica, barre masquée automatiquement, barre Tournage : sans erreur
+== Pack conseillé (icônes dans le menu, téléchargement au premier lancement)
+OK        pack : 77 raccourcis et 77 icônes
+OK        premier lancement : fenêtre d'installation sans erreur
+== Horloge, concentration, vignette, animations, menus macOS, dossiers, devises
+OK        alarmes : lundi 7 h 30 ['Réveil', 'Une fois'], 2e passage [], samedi []
+OK        concentration : horaires de nuit ['sommeil', 'sommeil', None], Travail laisse passer Slack/Steam/urgent (True, False, True)
+OK        recherche : devises ['100 USD = 92,59 EUR (BCE, 27/11)'], définition [('Nom commun', 'Mammifère carnivore félin domestiqué de taille moyenne.')]
+OK        menus macOS par appli : Firefox ['Fichier', 'Édition', 'Présentation', 'Historique', 'Marque-pages', 'Outils'], Fichiers ['Fichier', 'Édition', 'Présentation', 'Aller']
+OK        animations des fenêtres : le shell laisse labwc-XIII animer (événements [])
+OK        vignettes vidéo reconnues (toujours au premier plan)
+OK        Horloge › sonnerie d'alarme
+OK        concentration activée puis coupée depuis xiii-ctl
+OK        rc.xml : règles des vignettes vidéo + Ctrl+Super+T signalé à la barre
+== Bureaux virtuels, captures avancées, presse-papiers avec le téléphone
+OK        bureaux virtuels : 2 → 3 bureaux ['Montage', 'Bureau 2', 'Bureau 3'], bureau affiché 2
+OK        bureau retiré (2), retour au bureau 2
+OK        copier le texte d'une zone : « Réunion de production à 14 heures »
+OK        lire un QR code à l'écran : https://os-xiii.fr/test
+OK        enregistrement en GIF animé : conversion (64 Ko)
+OK        presse-papiers avec le téléphone : clé exigée True, téléphone → PC « Bonjour du téléphone », PC → téléphone « Texte du PC »
+== Texte dans les photos, presse-papiers entre PC, dictaphone
+OK        texte dans la photo : 4 lignes, actions [('lien', 'https://www.os-xiii.fr'), ('mail', 'contact@os-xiii.fr'), ('qr', 'https://os-xiii.fr/plan'), ('tel', '0612345678')]
+OK        XIII Photos › texte dans la photo
+OK        presse-papiers entre PC : B a reçu ['Copié sur le PC A', 'Deuxième copie'], PC sans le code : rien
+OK        presse-papiers entre PC, image de 2000 Ko reçue intacte : True
+OK        dictaphone : fichier M4A de 2.00 s, niveau du micro 0.85
+== Fonds dynamiques, temps d'écran, remplacement de texte, mises à jour de rc.xml
+OK        fond dynamique : Paris le 21 juin lever 5.77 h coucher 21.96 h ; 28/11 à 3/8/13/16/22 h : ['nuit', 'aube', 'jour', 'crepuscule', 'nuit']
+OK        temps d'écran : aujourd'hui [('Firefox', 120)], semaine [0, 0, 0, 0, 0, 30, 120]
+OK        remplacement de texte : « Le 26/12/2026 à 12:57 »
+OK        mise à jour d'un ancien rc.xml : 95 raccourcis ajoutés, épingle, bureaux, vignettes, clic droit sur Agrandir
+OK        Paramètres › fond dynamique
+OK        capture d'une fenêtre (menu des captures)
+OK        clavier : « adr1 » + Espace → 5 retours arrière, demande 'adr1' ; touches lentes : appui bref ignoré True, appui long [(48, 1), (48, 0)]
+OK        plantage du noyau : redémarrage seul, compteur GRUB vers le noyau de secours
+== Calculatrice, barre de jeu, réinitialiser ce PC
+OK        calculatrice : ['84', '0,5', '1 024', '120', '4', '0,333333333333', 15, 6, 'FF'], code Python refusé True
+OK        calculatrice, graphiques : f(2) = [1.0, 0.909, 5]
+OK        photos, gomme magique : objet rouge effacé (43, 120, 197)
+OK        réinitialiser ce PC : fichiers gardés, réglages d'origine, ville gardée, puis anciens réglages remis (violet)
+OK        Barre de jeu (Super + G)
+OK        barre de jeu : un 2e Super + G la referme
+== Écran de connexion, applis Android
+OK        écran de connexion : compte, mot de passe, ouverture de la session
+OK        écran de connexion : visage non reconnu → repli sur le mot de passe
+OK        connexion par visage sans visage enregistré : refus net + raison affichée (Aucun visage enregistré pour ce compte (Paramètres › Options de connexion))
+OK        méthode mot de passe : PAM demande bien le mot de passe
+OK        applis Android : [('Signal', 'org.thoughtcrime.securesms'), ('VLC', 'org.videolan.vlc')], session True
+OK        double-clic sur un .apk → Applications Android
+OK        Applications Android (premier .apk)
+== Retouche photo, PDF, touches rémanentes
+OK        retouche photo : 7 filtres, redresser, recadrer ; copie paysage (retouchée).jpg (800, 800), original intact
+OK        XIII Photos › retouche
+OK        touches rémanentes : script d'activation (keyd)
+OK        PDF : annoter, remplir, signer (Firefox) et Xournal++ dans le pack
+== Modèles d'écran de connexion, convertisseur, Android natif
+OK        écran de connexion, modèle epure
+OK        écran de connexion, modèle xiii
+OK        écran de connexion, modèle onze
+OK        écran de connexion, modèle macos
+OK        écran de connexion, modèle studio
+OK        écran de connexion, modèle minimal
+OK        écran de connexion, modèle partage
+OK        écran de connexion, modèle multi
+OK        écran de connexion, modèle regie
+OK        convertisseur : .png→logo.jpg, .png→logo.webp, .png→logo.ico, .wav→son.mp3, .wav→son.flac, .mov→clip.mp4, .mov→clip.mp3, .mov→clip.gif, .mov→clip (léger).mp4, .pdf→affiche, .pdf→affiche.txt
+OK        Android natif : pilote binder chargé au démarrage avec ses 3 interfaces
+== Automatisations, piles sur le bureau, tableau blanc
+OK        automatisation : convertir, renommer, ranger, déplacer → /tmp/auto/out/2026-12/2026-12-26 capture.jpg 
+OK        automatisation : filtre des fichiers (*.png, fichiers en cours de téléchargement ignorés)
+OK        automatisation en direct : un PNG déposé dans le dossier surveillé ressort en WebP rangé ailleurs
+OK        piles sur le bureau : ['captures', 'pdf', 'videos', 'tableurs', 'images']
+== Contrôle parental, téléphone Android
+OK        contrôle parental : 6 h (False, 'Hors des horaires autorisés (07:00 – 20:30)') / 10 h (True, '') / temps écoulé (False, "Temps d'écran du jour écoulé (1 h 00)") / reste à 20 h 25 : -100 s
+OK        contrôle parental : connexion de Léa refusée hors horaires (« Hors des horaires autorisés (00:00 – 00:01) »), réglages écrits par l'administrateur
+OK        contrôle parental : les autres comptes ne sont pas concernés
+INFO      filtrage web : iptables indisponible dans ce conteneur
+OK        téléphone Android : [('R58M123', 'Galaxy S23'), ('emulator-1', 'non autorisé — acceptez sur le téléphone')]
+== Gestionnaire de fenêtres labwc-XIII
+OK        labwc-XIII installé : labwc 0.8.3-xiii
+OK        cadre orange autour de la fenêtre « toujours au premier plan » : 4522 pixels de la couleur d'accent (avant : 4)
+OK        animation de ouverture : 1 image(s) intermédiaire(s) sur 40 (0.00 0.61 0.97 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 )
+OK        animation de réduction : 1 image(s) intermédiaire(s) sur 19 (0.27 0.94 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00)
+OK        réduction animée : la fenêtre finit bien réduite après le fondu
+OK        groupes d'ancrage : la barre des tâches connaît le groupe ([[{"app_id":"foot","title":"zz-droite"},{"app_id":"foot","title":"zz-gauche"}]])
+OK        groupes d'ancrage : rouvrir la fenêtre de gauche rouvre aussi celle ancrée à droite
+OK        Scène : la fenêtre active reste seule au centre (réduites : 12), un clic en ramène une autre (réduites : 23), en quittant tout revient
+OK        labwc-XIII toujours en marche après ouverture, cadre et réduction
+OK        mise à jour : réglages <xiii> ajoutés une seule fois au rc.xml d'un compte existant
+== Cloud monté (OneDrive simulé : rclone mount) : copier, clic droit, garder un fichier hors ligne
+OK        rclone récent (OneDrive) : rclone v1.76.1
+OK        cloud : OneDrive simulé monté dans /root/Cloud/OneDrive ZZ
+OK        cloud : copier-coller d'un fichier du cloud vers Téléchargements (Terminé · 1 fichier(s) · 1 fichier(s) vérifié(s) (xxHash64), erreurs [])
+OK        cloud : clic droit sur Concert_Khaled (2).xiii → 18 entrées dont « Toujours garder sur cet appareil » ['Toujours garder sur cet appareil', 'Copier sur cet ordinateur (Téléchargements)']
+OK        cloud : clic droit sur Projet → 17 entrées dont « Toujours garder sur cet appareil » ['Toujours garder sur cet appareil', 'Copier sur cet ordinateur (Téléchargements)']
+OK        cloud : un fichier gardé hors ligne (téléchargé True, modification locale renvoyée au cloud True, état « Disponible hors ligne · copie de OneDrive ZZ · synchronisé le 2026-12-26 12:00 »)
+== Capture : barre de l'outil Capture et Impr. écran
+OK        outil Capture : un clic sur « Zone » lance bien la capture (avant : la barre se fermait sans rien faire)
+OK        Impr. écran : tracer directement un rectangle (xiii-capture zone)
+== Barre du haut : Performances, Lanceur (Alt + Espace), menu Démarrer rapide, console Gaming
+INFO      menu Démarrer : ouverture en 16 ms, puis 1 ms et 1 ms (conteneur de test, sans carte graphique)
+OK        mémoire par appli (Alt + Tab, Performances) : foot ≈ 19 Mo
+OK        console du mode Gaming : « Revenir au bureau » repasse en mode Classique (classique)
+== Tablette en second écran, fréquence d'écran dynamique
+OK        second écran : écran virtuel « XIII-Tablette » créé ()
+OK        second écran : la tablette reçoit l'image de l'écran virtuel (8590 octets)
+INFO      second écran : retiré par le raccourci après fermeture brutale de l'appli
+OK        fréquence dynamique : batterie [('eDP-1', 60.01)], secteur [('eDP-1', 144.0)] (l'écran à 60 Hz n'est pas touché)
+== Contrôle vocal, reconnaissance des sons, alerte visuelle
+OK        contrôle vocal : phrases comprises, « enregistrer sous » trouvé à l'écran (362, 208)
+OK        contrôle vocal : « clique sur magique » → texte lu à l'écran en (583, 262) (36 mots lus)
+INFO      sons : parole → {"top": [["Speech", 0.6151236891746521], ["Telephone", 0.028983211144804955], ["Speech synthesizer", 0.028872570022940636], ["Sound effect", 0.024187808856368065], ["Music", 0.01519399881362915]], "categories": {"voix": 0.615, "telephone": 0.029, "alarme": 0.012, "porte": 0.0}}
+INFO      sons : alarme → {"top": [["Chirp tone", 0.7756118774414062], ["Sine wave", 0.7557147145271301], ["Beep, bleep", 0.45628926157951355], ["Sound effect", 0.09763262420892715], ["Harmonic", 0.07435943186283112]], "categories": {"alarme": 0.073, "incendie": 0.036, "voix": 0.003, "telephone": 0.002}}
+OK        reconnaissance des sons : la parole est reconnue (modèle YAMNet sur ce PC)
+OK        alerte visuelle : l'écran clignote couleur d'accent (100 % de l'écran)
+== Applications Mac, diagnostic
+OK        applis Mac : Spotify → Spotify pour Linux ; Final Cut Pro → DaVinci Resolve (version Linux officielle), Kdenlive, Shotcut
+OK        diagnostic : rapport créé (68 lignes, sections : 8)
+== Dispositions : fermeture automatique
+OK        dispositions : la fenêtre se ferme seule quand la souris n'y est pas depuis 2 s (écart 25 %)
+== Agrandir XIII (upscale), FACTURO XIII, services en conteneurs
+OK        agrandir ×4 : 256x192 (classique)
+OK        agrandir : clic droit et XIII Photos
+OK        FACTURO : import DEVISO, totaux TVA, numérotation sans trou, PDF
+OK        pack : Stirling PDF, Pi-hole, Chatwoot (Podman), VoiceStudio, Dyad (77 logiciels)
+OK        StadiView : téléchargé au premier lancement (licence non commerciale), outil du mode Production
+== Espaces (outils regroupés)
+OK        espace plateau › xiii-tally : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-tally.png)
+OK        espace plateau › xiii-timecode : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-timecode.png)
+OK        espace plateau › xiii-pack-mumble : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-pack-mumble.png)
+OK        espace video › xiii-mesure-audio : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-mesure-audio.png)
+OK        espace echanges › xiii-debit : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-debit.png)
+OK        espace organisation › xiii-notes : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-notes.png)
+OK        espace organisation › xiii-studio : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-studio.png)
+OK        espace organisation › xiii-calendrier : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-calendrier.png)
+OK        espace entretien › xiii-taches : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-taches.png)
+OK        espace plateau › xiii-blackmagic : une seule fenêtre, l'outil dedans (voir espace-dans-xiii-blackmagic.png)
+== Logiciels GitHub validés le 02/12
+OK        Pack : 77 logiciels, chacun rangé une seule fois dans l'appli de sa famille
+OK        Les 15 sont là : 13 dans le pack, Demucs dans Séparer XIII, WinApps dans Windows XIII
+OK        Chaque logiciel a un pictogramme
+OK        Conteneurs : Excalidraw et Open WebUI ne répondent qu'à ce PC, seul Jellyfin s'ouvre au réseau
+OK        Conteneurs : aucun port en double
+OK        Jellyfin : vos dossiers en lecture seule, jamais le compte entier quand un dossier n'est pas défini
+OK        Open WebUI : clé secrète tirée au hasard
+OK        WinApps : Windows ne répond qu'à ce PC et ne démarre pas avec lui
+OK        WinApps : mot de passe au hasard, fichier lisible par vous seul
+OK        WinApps : ses raccourcis sont reconnus
+OK        Kando : Super + Alt + Espace ouvre son menu, sans passer par un lancement invisible
+OK        DroidCam et miroir Android : la même caméra virtuelle
+OK        Séparer : voix et reste posés à côté, progression lue, original intact
+OK        Séparer : une seconde fois n'écrase rien, aucun fichier de travail oublié
+OK        Séparer : fichier sans son refusé avec une phrase claire
+OK        Paquets Ubuntu : noms de bibliothèques adaptés à Debian (NDI pour OBS)
+LOGICIELS GITHUB OK
+== Suites (mélangeur, renommer, atelier, réseau de plateau, ma journée)
+OK        Mélangeur : deux mélangeurs en même temps, chacun son numéro
+OK        Mélangeur : deux ATEM à la même adresse refusés avec une phrase claire
+OK        Mélangeur OBS : se présente comme obs-websocket 5
+OK        Mélangeur OBS : scènes, coupe, événement, scène inconnue refusée
+OK        Mélangeur : la commande locale va au bon mélangeur
+OK        Mélangeur : --stop les arrête tous
+OK        MELANGO : noms, programme et preview suivis ; chaque ordre part vers la vraie image
+OK        Renommer : bobine et timecode lus dans le rush, le .xml suit son .mov, les rapports gardent leur nom
+OK        Renommer : les rapports MHL, texte et BACKUPO suivent, les sommes ne changent pas
+OK        Renommer : annuler remet aussi les rapports comme avant
+OK        Renommer : un fichier sans timecode est signalé, pas renommé n'importe comment
+OK        Atelier : projet à plusieurs fichiers, nom accepté par Arduino, fichier principal d'abord
+OK        Atelier : projet sans fil, codes à part et bien échappés ; un programme sourd au Wi-Fi est repéré
+OK        Atelier : programme seul et projet PlatformIO reconnus, bibliothèques embarquées cachées
+OK        Atelier : bibliothèque manquante lue dans l'erreur
+OK        Atelier : bibliothèques cherchées, installées, erreur rendue telle quelle
+OK        Atelier : cartes ESP32 trouvées par le Wi-Fi
+OK        Atelier : envoi sans fil par un port fixe, ouvert dans le pare-feu, mot de passe jamais affiché
+OK        Veille du réseau : prévient au deuxième silence, une seule fois, et au retour
+OK        Veille du réseau : câble du PC débranché, une seule phrase
+OK        Veille du réseau : ajouter et retirer un appareil
+OK        Plan du réseau : chaque appareil derrière sa prise, aucune boîte sur une autre
+OK        Réseau autonome : refusé quand une box distribue déjà les adresses
+OK        Headscale : dossier du serveur écrit, domaine contrôlé
+OK        Ma journée : horaires de CALL SHEETO et de CONDUCO, direct qui passe minuit
+OK        Ma journée : un tournage de nuit déborde sur le lendemain
+SUITES OK
+OK        le disque choisi est retenu par son identifiant
+OK        « Me demander » : la fenêtre s'ouvre, même en mode Classique
+OK        une clé sans rushes garde la notification habituelle
+OK        le disque de destination n'est jamais copié sur lui-même
+OK        « Ne rien faire » : rien ne se lance
+OK        « Copier tout de suite » : copie vérifiée sur le disque choisi, sans question
+OK        copies identiques, aucun morceau oublié
+OK        carte rebranchée : rien de nouveau, pas de double
+OK        seul le nouveau plan est copié, dans le même dossier
+OK        carte reformatée, mêmes noms : l'ancienne copie n'est pas écrasée
+OK        la fenêtre annonce ce qui est déjà copié
+OK        disque choisi débranché : refus clair, rien n'est écrit sur ce PC
+OK        et la fenêtre s'ouvre pour choisir un autre disque
+OK        le disque est reconnu même monté sous un autre nom
+OK        deuxième copie ajoutée après coup : elle reçoit toute la carte
+OK        rapport BACKUPO : deux destinations vérifiées
+OK        deuxième copie retirée
+OK        fichier illisible : signalé, jamais « copie vérifiée »
+OK        place insuffisante : dit avant de commencer
+OK        une copie à la fois, pas deux fois la même carte
+OK        copie annulée
+OK        « Ne plus demander » : ce disque est copié sans question
+OK        et un disque refusé n'est plus proposé
+23 OK, 0 échec(s)
+OK        ensembles : 20 outils réunis en 6 fenêtres
+OK        chaque onglet a son outil
+OK        les outils réunis sortent du menu, l'ensemble y reste
+OK        épingles : l'ensemble remplace ses outils, sans double
+OK        espaces : aucun outil fantôme
+OK        menu : 27 applis XIII, un nom chacune
+OK        plus de « XIII » ajouté à chaque nom
+OK        « vérifier une carte » mène à « Vérifier une copie de rushes »
+OK        « envoyer un rush » mène à « Envoyer un rush ou un gros fichier par lien »
+OK        « pc lent » mène à « Mon PC est lent »
+OK        « pas de son » mène à « Pas de son »
+OK        « copier carte » mène à « Copier une carte ou un disque de rushes »
+OK        « coffre » mène à « Mots de passe »
+OK        « bilan matériel » mène à « Matériel du PC »
+OK        une recherche sans rapport ne propose rien
+OK        47 actions, toutes branchées
+OK        menu d'origine jamais touché : les huit épingles du quotidien
+OK        vos épingles restent, outils réunis compris
+OK        le rangement n'est fait qu'une fois
+OK        vue simple : vos logiciels restent, la régie disparaît
+OK        vue simple : le mode en cours reste proposé
+OK        vue complète : tout revient
+OK        réglages avancés et pages réunies existent
+OK        37 réglages visibles d'abord, sur 84 pages
+OK        douze raccourcis à connaître, tous réglés
+OK        chaque raccourci XIII a un nom
+OK        Super + F1 affiche l'aide
+OK        prêt : disques, projet et profil en vert
+OK        pas prêt : disque des rushes débranché
+OK        pas prêt : disque presque plein
+OK        chaque point à voir a son bouton
+OK        6 animations ASCII en couleurs, boucles sans saut
+32 OK, 0 échec(s)
+OK        Glace, Glace nuit, Glace auto : dans les Paramètres
+OK        le Studio reste le thème par défaut ; Glace auto choisit jour ou nuit
+OK        glace : textes et boutons au-dessus de 4,5:1
+OK        glacenuit : textes et boutons au-dessus de 4,5:1
+OK        Glace garde la disposition du Studio
+OK        aucun autre thème n'est touché
+OK        feuilles de style sans erreur
+OK        animations coupées : plus aucun mouvement
+OK        un fond pastel par version, quel que soit l'accent
+OK        le paysage vivant s'efface avec Glace et revient ensuite
+OK        une photo choisie sous Glace reste en place
+OK        barres lisibles sur fond noir comme sur fond blanc
+12 OK, 0 échec(s)
+OK        rendu repéré : logiciel, fichier, taille, durée
+OK        rendu terminé : il disparaît
+OK        dernières parties : Steam et console, jeu effacé retiré, durée cumulée
+OK        jaquettes trouvées sur le disque
+OK        jeu relancé sans passer par la console
+OK        Calendrier : tâches et cartes datées, pas celles qui sont faites
+OK        scripte : rien d'ouvert, la marche à suivre
+OK        scripte : gardé quand les horaires changent
+OK        scripte : plan en cours, prises, raccord
+OK        journée : une séquence dont tous les plans sont tournés est comptée
+OK        caméras : Tally fermé, la marche à suivre
+OK        caméras : en direct, prête, au repos
+OK        caméras : régie injoignable, aucune n'est dite en direct
+OK        rendus : l'avancement donné par une application est repris
+OK        jeux : carte des dernières parties
+OK        budget : dépenses, solde, payé, par catégorie
+OK        équipe : confirmés, sans les autres contacts
+OK        météo du tournage : sans date, la marche à suivre
+OK        cartes au choix : ajoutées ou remises
+OK        météo du tournage : lieu, prévision, date trop lointaine
+20 OK, 0 échec(s)
+OK        son : ce qui sort du PC, pas le micro
+OK        page : bouton du son
+OK        son envoyé à la page
+OK        sans le code, ni son ni image
+OK        flux du téléviseur : image et son ensemble
+OK        lecteur parti : plus aucun enregistreur ne tourne
+OK        arrêt de la diffusion : le son s'arrête aussi
+OK        son refusé : ni bouton ni flux
+OK        téléviseur trouvé ; ceux qui renvoient ailleurs sont écartés
+OK        téléviseur : adresse envoyée, lecture, arrêt
+OK        appli bloquée : le bon fichier, jamais un programme commun
+OK        un compte déjà réglé garde ses habitudes ; les adultes ne sont pas concernés
+OK        demande déposée une seule fois
+OK        source inconnue ou piégée : pas de demande
+OK        demandes piégées ignorées (lien, tuyau, trop gros, commande)
+OK        accord : installé tel que lu à l'écran ; demande changée entre-temps, rien n'est installé
+16 OK, 0 échec(s)
+PLANTAGE  tests/fenetres.py
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1972, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'xvfb-run'
+== Améliorations de l'existant
+OK        Améliorations : le lanceur propose d'abord ce qu'on a déjà choisi
+OK        Améliorations : petit film : durée demandée répartie [3.0, 14.1, 14.1]
+OK        Améliorations : film vertical 1080 × 1920 de 6 s (6.000000)
+OK        Améliorations : un site, plusieurs comptes : une session par compte
+OK        Améliorations : timecode juste dans toutes les cadences, drop frame compris
+OK        Améliorations : cartes, batteries, ralenti et durée d'un texte
+OK        Améliorations : une notification retrouve son projet
+OK        Améliorations : FACTURO : trois relances de plus en plus fermes, export FEC équilibré 
+OK        Améliorations : annoter : flèche rouge, zone floutée illisible, le reste intact
+OK        Améliorations : l'original n'est jamais remplacé
+OK        Améliorations : Studio : une tâche en attend une autre sans boucle, Ctrl+Z rend une tâche supprimée
+OK        Améliorations : Calculatrice : mode Production
+OK        Améliorations : Studio : liste, mois suivant, annuler
+OK        Améliorations : FACTURO : relancer et exporter
+OK        Améliorations : menus courts : ce qui se ressemble passe en sous-menu, un élément seul reste direct
+OK        Améliorations : une seule famille de titres, rien sous 11 px, mode compact
+OK        Améliorations : chaque projet garde sa couleur
+OK        Améliorations : titre lisible sur les 8 couleurs de projet, studio (15.3:1 au pire)
+OK        Améliorations : titre lisible sur les 8 couleurs de projet, studionuit (10.2:1 au pire)
+OK        Améliorations : sous-menu : ouvrir, revenir, choisir
+OK        Améliorations : premiers pas : apparence Studio, puis votre usage
+OK        une fenêtre se rouvre là où on l'avait laissée
+== Nouveautés de plateau
+OK        Nouveautés : journal : PDF et tableau (une formule tapée reste du texte)
+OK        Nouveautés : journal : marqueurs EDL pour Resolve, dans l'ordre du timecode
+OK        Nouveautés : journal : timecode de l'horloge (12:03:08:16)
+OK        Nouveautés : rushes : calage sur le timecode commun
+OK        Nouveautés : rushes : les deux plans côte à côte dans la même image (3840, 1080) (254, 0, 0) (1, 0, 254)
+OK        Nouveautés : Lecteur : touche u, la LUT s'applique puis s'enlève
+OK        Nouveautés : rushes : niveau de chaque piste, la muette est signalée
+OK        Nouveautés : transcription : sous-titres coupés aux silences
+OK        Nouveautés : horloge d'antenne : compte à rebours, passage de minuit compris
+OK        Nouveautés : versions : l'ancienne ressort à côté, rien n'est écrasé
+OK        Nouveautés : archivage : copie vérifiée, sommes jointes, proxies laissés, original intact
+OK        Nouveautés : archivage : refusé dans le projet lui-même, un arrêt ne laisse rien derrière
+OK        Nouveautés : bilan : la semaine écoulée, sans aujourd'hui (2 h 00 d'écran · 1 tâche(s) finie(s))
+OK        Nouveautés : bilan : jamais deux fois la même semaine
+OK        Nouveautés : un bureau par projet, retrouvé par son nom (2, 3, 2)
+OK        Nouveautés : réponse directe à une notification, profil Plateau silencieux
+OK        Nouveautés : fenêtre du journal
+OK        Nouveautés : fenêtre nouv-antenne
+OK        Nouveautés : fenêtre nouv-versions
+OK        Nouveautés : fenêtre nouv-archivage
+OK        Nouveautés : fenêtre nouv-bilan
+OK        une fenêtre passe en vignette puis revient à sa place (980 61 93 → 400 1184 542 → 980 61 93)
+OK        session invité : fermer une autre session n'efface rien
+OK        session invité : créée, remise à neuf, supprimée
+OK        espace organisation
+OK        espace echanges
+OK        espace image
+OK        espace video
+OK        espace documents
+OK        espace entretien
+OK        espace jeux
+OK        espace suite
+OK        espace ailleurs
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+OK        menu : 20 applis XIII visibles hors espaces : xiii-archivage.desktop xiii-bilan-semaine.desktop xiii-blackmagic.desktop xiii-boite.desktop xiii-claude-code.desktop xiii-ensemble-ecrans.desktop xiii-ensemble-envoyer.desktop xiii-ensemble-logiciels.desktop xiii-ensemble-notes.desktop xiii-ensemble-sante.desktop xiii-ensemble-windows.desktop xiii-fichiers.desktop xiii-gustave.desktop xiii-ia.desktop xiii-melangeur.desktop xiii-outil-capture.desktop xiii-parametres.desktop xiii-renommer.desktop xiii-suite-accueil.desktop xiii-terminal.desktop
+== IA branchées (MCP) et Design XIII
+OK        IA : pont MCP vers Design XIII, branchement Gemini CLI + Codex (Claude Desktop absent · Claude Code absent · Gemini CLI ✓ · Codex (ChatGPT) ✓) 
+OK        Design XIII (Canvix) : pack et espace Photo
+OK        MCP outils XIII : facture créée, listée, tâche Studio, copie vérifiée 
+== Optimisation : temps d'ouverture (lancement → 1re fenêtre, 2e ouverture : .pyc prêts)
+INFO      ouverture icones            0.60 s
+INFO      ouverture espace-image      0.59 s
+INFO      ouverture somme             0.51 s
+INFO      ouverture espace-video      0.47 s
+INFO      ouverture android           0.47 s
+INFO      ouverture scanner           0.46 s
+INFO      ouverture tally             0.44 s
+INFO      ouverture espace-documents  0.42 s
+INFO      ouverture espace-echanges   0.39 s
+INFO      ouverture parametres        0.38 s
+INFO      ouverture fichiers          0.38 s
+INFO      ouverture espace-entretien  0.38 s
+INFO      ouverture studio            0.37 s
+INFO      ouverture logiciels         0.37 s
+INFO      ouverture sauvegarde        0.36 s
+INFO      ouverture espace-ailleurs   0.36 s
+INFO      ouverture diffuser          0.35 s
+INFO      ouverture taches            0.34 s
+INFO      ouverture espace-jeux       0.34 s
+INFO      ouverture transferts        0.33 s
+INFO      ouverture fonds             0.33 s
+INFO      ouverture enregistreur      0.33 s
+INFO      ouverture calendrier        0.33 s
+INFO      ouverture store-github      0.32 s
+INFO      ouverture regie             0.32 s
+INFO      ouverture polices           0.32 s
+INFO      ouverture debit             0.32 s
+INFO      ouverture memos             0.31 s
+INFO      ouverture envoi             0.31 s
+INFO      ouverture agrandir          0.31 s
+INFO      ouverture vm                0.30 s
+INFO      ouverture synthese          0.30 s
+INFO      ouverture prompteur         0.30 s
+INFO      ouverture multiview         0.30 s
+INFO      ouverture lut               0.30 s
+INFO      ouverture horloge           0.30 s
+INFO      ouverture coffre            0.30 s
+INFO      ouverture windows           0.29 s
+INFO      ouverture photos            0.29 s
+INFO      ouverture notes             0.29 s
+INFO      ouverture mac               0.29 s
+INFO      ouverture dictaphone        0.29 s
+INFO      ouverture convertir         0.29 s
+INFO      ouverture bilan             0.29 s
+INFO      ouverture facturo           0.28 s
+INFO      ouverture calculatrice      0.28 s
+OK        ouverture des applis : 46 mesurées, médiane 0.33 s, plus lentes que 2,5 s : aucune
+INFO      volet demarrer : commande 67 ms
+INFO      volet centre : commande 59 ms
+INFO      volet notifications : commande 57 ms
+INFO      volet son : commande 60 ms
+INFO      volet widgets : commande 81 ms
+INFO      volet vue-taches : commande 57 ms
+== Mode Création, barre d'outils à gauche, volume façon Android
+OK        écran de veille vidéo (voir veille-video.png)
+OK        petit film en 3 clics : 6.4 s (vidéo 3 s + photo 4 s - fondu)
+OK        site web épinglé : xiii-site-127-0-0-1-8765-1844cc.desktop, icône du site xiii-site-127-0-0-1-8765-1844cc.png, dans la barre True, pastille 3
+== Imports depuis les modes
+OK        FACTURO › importer depuis le mode Production (voir mode-import-*.png)
+== Galerie de styles (barres, modes, Alt+Tab, Alt+Espace, thèmes)
+OK        Alt + Tab vignettes : 5 fenêtres, 1004 × 404 sur un écran 1366 × 768, la dernière est visible
+OK        Alt + Tab vignettes : 14 fenêtres, 1087 × 549 sur un écran 1366 × 768, la dernière est visible
+OK        Alt + Tab vignettes : 24 fenêtres, 1190 × 652 sur un écran 1366 × 768, la dernière est visible
+ILLISIBLE fenêtre : « [icône] » (contraste 1.6)
+OK        Alt + Tab applis : 14 fenêtres, 618 × 86 sur un écran 1366 × 768, la dernière est visible
+OK        Alt + Tab liste : 30 fenêtres, 562 × 675 sur un écran 1366 × 768, la dernière est visible
+OK        styles en double retirés : anciens choix rangés sur les styles gardés ('vignettes', 'centre', 'sombre', 'colonnes')
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        réglages fins : boutons à gauche True, coins 4 px True, accent du mode #3fb950, police mono True, thème à heures fixes True/False
+OK        Paramètres › Personnalisation : galerie de styles
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+OK        accent tiré du fond d'écran : #719be9 pour un fond bleu
+OK        mode Création, barre d'outils des modes, volume (4 styles), fondu jour / nuit : sans erreur
+== Interface en anglais
+
+(process:33065): Gtk-WARNING **: 12:08:57.353: Locale not supported by C library.
+	Using the fallback 'C' locale.
+
+(process:33065): Gtk-WARNING **: 12:08:57.379: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+OK        anglais : 'Cancel', 'Halves', '3 item(s) · 2 Go'
+== Outils du quotidien (redimensionner, listes de raccourcis, pipette)
+OK        redimensionner : 640x360 en JPEG
+OK        pipette : lecture du pixel
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+OK        liste de raccourcis : fichiers récents de Mousepad (/root/Bureau/Notes.txt), 1 action(s)
+== Modes sans barre des tâches (applis ouvertes en tuiles)
+OK        modes sans barre des tâches : sans erreur
+== Étape 4 (bureau)
+OK        Alt+Tab, Afficher le bureau : sans erreur
+== Étape 3 (capture, heure, son, webcam)
+OK        Outil Capture ouvert
+OK        sorties multiples (démo) : True
+== Cloud hors ligne (copie locale synchronisée)
+INFO      rclone v1.76.1
+OK        hors ligne : téléchargé True, renvoyé vers le cloud True 
+== Mise à jour d'OS XIII (depuis GitHub, comme Paramètres › Mises à jour)
+INFO      vérification : True b60e99e 60
+OK        mise à jour appliquée : Fichiers d'OS XIII mis à jour : 18, version 1.0-beta.20261226.b60e99e
+OK        bureau relancé après la mise à jour (fenêtres gardées)
+== Version Stable (mémoire, démarrage)
+OK        pare-feu écrit à la construction de l'ISO : 138 lignes d'exceptions, actif au 1er démarrage
+INFO      fuite par panneau (Mo pour 50 ouvertures) : son:+-1 wifi:+1 centre:+-1 volet:+-1 widgets:+-2 presse:+-1 emoji:+-1 demarrer:+-2 bluetooth:+-1 batterie:+-1 alim:+0
+INFO      fuite ? panneaux ×160 : 82 → 83 → 83 Mo ; thèmes ×10 : 100 Mo, ×10 encore : 106 Mo
+INFO      mémoire du shell (PSS) : 97 Mo à 6 s, 78 Mo à 46 s (après libération), 106 Mo maintenant (après des centaines d'ouvertures et 20 changements de thème)
+== Phase M (distribution)
+OK        Clé OS XIII : 2 partitions, persistance « / union », INFO persistance : 759 Mo pour vos fichiers et réglages
+OK        Clé trop petite : image copiée sans persistance
+OK        police des titres : Space Grotesk installée
+== Phase L (accessibilité)
+OK        dictée « bonjour virgule on tourne demain point à » → 'Bonjour, on tourne demain.\nMerci!'
+OK        dictée « est-ce que tu viens point d'interrogatio » → 'Est-ce que tu viens?'
+OK        dictée « la liste deux points caméras virgule mic » → 'La liste : caméras, micros'
+OK        traduction : texte français → anglais
+OK        sous-titres en direct : 'bonjour à tous nos au matin'
+INFO      état : {"lecteur_ecran": false, "orca_installe": false, "clavier_visuel": false, "clavier_installe": false, "contraste": false, "dictee": true, "sous_titres": false}
+OK        sous-titres : second appui = fermeture
+OK        loupe : raccourcis Super + = / Super + -
+== Phase K (sécurité)
+OK        Coffre XIII : 2 entrées relues (dont 1 importée de Bitwarden), générateur « x2sL$5b@!iRNh8bKhO+A », phrase « Horloge-kiwi-rushs-trepied-pellicule10 »
+OK        Sauvegarde XIII : 1 fichier(s) sauvegardé(s), retrouvé « devis-concert.pdf », restauré identique True, vérification True
+OK        Antivol : canal secret de 24 caractères, réponses : ['Réseau : ', 'Commandes : verrouiller · message <texte> · sonner']
+OK        pare-feu : 18 exceptions dont 14 ouvertes par défaut (réseau local seulement)
+== Phase J (performance)
+OK        rapport de compatibilité : 6 / 15 éléments reconnus
+OK        Envoi XIII sans GTK : True
+== Phase I (applis XIII)
+OK        voix « ouvre conduco » → {"action": "ouvrir", "arg": "conduco", "phrase": null, "filtres": null}
+OK        voix « cherche les vidéos de cette semaine » → {"action": "chercher", "arg": "les videos de cette semaine", "phrase": null, "filtres": ["", "video", 7]}
+OK        voix « mode production » → {"action": "mode", "arg": "production", "phrase": "Mode production", "filtres": null}
+OK        voix « quelle heure est-il » → {"action": "dire", "arg": null, "phrase": "Il est 12 h 17", "filtres": null}
+OK        voix « trouve le devis dupont » → {"action": "chercher", "arg": "le devis dupont", "phrase": null, "filtres": ["devis dupont", "doc", null]}
+OK        image de document créée
+OK /tmp/scan-test.pdf OCR
+OK        OCR : « DEVIS XIII Tournage Concert Dome  s o r u e 0 0 2 1 e l a p i c n i Camera pr Total 4800 e »
+OK        Gestionnaire des tâches : applis regroupées sous leur nom (Projets (Studio XIII), Diffuser mon écran, Calculatrice), bureau protégé, relevé en 6 ms pour 113 processus
+INFO      lecteur : ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+INFO      lecteur : ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+INFO      lecteur : ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+== Phase E (régie, déchargement → BACKUPO + DOSSIER)
+/usr/lib/xiii/xiii/backup.py:8: PyGIWarning: Gtk was imported without specifying a version first. Use gi.require_version('Gtk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gtk, Gio, GLib
+OK        déchargement : 2 fichier(s) · 845 Ko · 2 copies vérifiées ✓
+OK        rapport PDF : Rapport de déchargement J01 CARTE_A001.pdf
+OK        deux copies vérifiées : ['OK', 'OK']
+OK        rapport BACKUPO : 2 fichiers, premier A001_C001, dernier A001_C002, DIT root
+OK        rapports aussi sur la 2e copie
+OK        rapport de la journée : Rapport de tournage 2026-12-26.pdf
+INFO      BACKUPO [xiii] import dans http://127.0.0.1:8713/backupo.html : deja
+INFO      DOSSIER [xiii] import dans http://127.0.0.1:8713/__xiii/vide.html : ok
+OK        ATEM : Connecté — ATEM Mini Pro · commandes envoyées ['CPvI', 'DCut', 'DAut', 'MAct'] · macros lues {0: 'Ouverture', 2: 'Rappels'}
+OK        mesure LUFS : 30 mesures, dernière ('-41.1', '-41.1', '-41.1') crête -38.1
+== Bureau
+OK        xiii-shell (aucune erreur Python)
+== Menu « Toutes les applications » (doublons ?)
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk
+          Applis d'ailleurs  (xiii-espace-ailleurs.desktop)
+          Archiver un projet  (xiii-archivage.desktop)
+          ATEM Setup  (wine-Programs-Blackmagic Design-ATEM-ATEM Setup.desktop)
+          ATEM Software Control  (wine-Programs-Blackmagic Design-ATEM-ATEM Software Control.desktop)
+          Autres IA (Claude, ChatGPT, Gemini)  (xiii-ia.desktop)
+          Bilan de la semaine  (xiii-bilan-semaine.desktop)
+          Boîte de réception  (xiii-boite.desktop)
+          Capture d'écran  (xiii-outil-capture.desktop)
+          Claude  (com.anthropic.Claude.desktop)
+          Claude Code  (xiii-claude-code.desktop)
+          Disks  (org.gnome.DiskUtility.desktop)
+          Documents et PDF  (xiii-espace-documents.desktop)
+          Entretien du PC  (xiii-espace-entretien.desktop)
+          Envoyer  (xiii-ensemble-envoyer.desktop)
+          Fichiers  (xiii-fichiers.desktop)
+          Firefox ESR  (firefox-esr.desktop)
+          GUSTAVE  (xiii-gustave.desktop)
+          Jeux  (xiii-espace-jeux.desktop)
+          Logiciels  (xiii-ensemble-logiciels.desktop)
+          Mousepad  (org.xfce.mousepad.desktop)
+          mpv  (mpv.desktop)
+          Mélangeur réseau  (xiii-melangeur.desktop)
+          Notes  (xiii-ensemble-notes.desktop)
+          Paramètres  (xiii-parametres.desktop)
+          Partager un écran  (xiii-ensemble-ecrans.desktop)
+          Photo, dessin et 3D  (xiii-espace-image.desktop)
+          Plateau et direct  (xiii-blackmagic.desktop)
+          Projets et agenda  (xiii-espace-organisation.desktop)
+          Renommer en lot  (xiii-renommer.desktop)
+          Santé du PC  (xiii-ensemble-sante.desktop)
+          Suite XIII  (xiii-suite-accueil.desktop)
+          Terminal  (xiii-terminal.desktop)
+          Vidéo et son  (xiii-espace-video.desktop)
+          Windows  (xiii-ensemble-windows.desktop)
+          Échanges et transferts  (xiii-espace-echanges.desktop)
+== Écran verrouillé XIII (widgets)
+OK        verrouillage : écran XIII verrouillé (ext-session-lock)
+OK        verrouillage : mauvais mot de passe refusé
+OK        verrouillage : bon mot de passe, session rendue
+== Lisibilité et défauts de l'audit
+OK        Recherche : un calcul géant ne fige plus le bureau
+OK        Partage réseau : impossible de sortir du dossier partagé
+OK        Partage réseau : les fichiers cachés (.ssh, .config) ne sortent pas
+OK        Partage réseau : zip envoyé au fur et à mesure, sans passer par la mémoire
+OK        Partage réseau : dépôt écrit sur le disque, rien n'est écrasé
+OK        Messages d'erreur : aucun ne se perd en route 
+OK        Boutons pleins : l'icône prend la couleur du texte (elle était noire sur noir)
+OK        Lanceurs : un json.py laissé dans un dossier reçu n'est jamais exécuté 
+[envoi] reçu /tmp/tmp26wyxn9t/vol.txt
+OK        Envoi XIII : ni sortie du dossier, ni fichier plus gros qu'annoncé
+OK        Envoi XIII : un nom d'appareil piégé reste du texte
+OK        Diffusion : l'écran n'est visible qu'avec le code
+OK        Presse-papiers partagé : un paquet capté puis renvoyé est ignoré
+OK        GUSTAVE : moteur local protégé par une clé que ce compte seul peut lire
+OK        GUSTAVE : une adresse soufflée par un document demande l'accord, même sans https://
+OK        GUSTAVE : « Ne plus demander » ne vaut ni pour les fichiers cachés, ni hors du dossier personnel
+OK        GUSTAVE : comptes, jetons et mots de passe enregistrés jamais lus
+OK        Réglages et agenda : une écriture ratée laisse l'ancien fichier entier
+2026-12-26 12:18:52  Compte nobody, .config/a.conf : [Errno 13] Permission denied: '/tmp/tmpeg7gem4j/maison/.config/a.conf'
+OK        Mise à jour : un lien piégé dans un dossier personnel n'écrit rien dans le système
+ÉCHEC     Code : aucun réglage défini deux fois, aucun téléchargement sans délai ['causette.py:11 jme']
+OK        Réglages : image de connexion et entrée du timecode ont chacune leur case
+OK        Téléchargement coupé : le fichier incomplet n'est pas gardé
+OK        Antivol : le message plein écran s'affiche (guillemets et retours à la ligne compris)
+OK        Conteneurs : les services ne répondent qu'à ce PC, pas à tout le réseau
+OK        Contrôle parental : le filtre vaut aussi en IPv6
+OK        Projets : un nom de projet ne sort pas du dossier XIII
+OK        Envoi : une taille négative ne fait plus lire sans fin
+OK        Envoi : un appareil ne peut pas inonder l'écran de demandes [403, 429, 429, 429]
+OK        Clavier : un lien piégé ne fait rien écrire en administrateur, et un compte ne parle pas pour un autre
+OK        Écran de connexion : une « photo de profil » ne sert pas à lire un fichier interdit
+OK        Mise à jour : l'administrateur prend le vrai dernier commit de la branche, pas un numéro donné
+OK        Modules : tout ce qu'un programme demande à un autre existe 
+OK        noms : 295 programmes relus, 0 nom inconnu
+OK        lisibilité : aucun texte confondu avec son fond, toutes fenêtres
+INFO           13 ILLISIBLE fenêtre : « [icône] » (contraste 2.1)
+INFO            6 ILLISIBLE Icônes des applis : « [icône] » (contraste 1.5)
+INFO            5 ILLISIBLE fenêtre : « [icône] » (contraste 2.0)
+INFO            4 ILLISIBLE Échanges et transferts : « [icône] » (contraste 1.2)
+INFO            4 ILLISIBLE Icônes des applis : « [icône] » (contraste 1.3)
+INFO            3 ILLISIBLE Studio XIII : « [icône] » (contraste 2.0)
+INFO            2 ILLISIBLE Échanges et transferts : « [icône] » (contraste 1.8)
+INFO            2 ILLISIBLE Échanges et transferts : « [icône] » (contraste 1.4)
+INFO            2 ILLISIBLE Vidéo et son : « [icône] » (contraste 1.5)
+INFO            2 ILLISIBLE OneDrive : « [icône] » (contraste 1.7)
+INFO            2 ILLISIBLE Icônes des applis : « [icône] » (contraste 2.0)
+INFO            2 ILLISIBLE Icônes des applis : « [icône] » (contraste 1.8)
+OK        programme tué avec un menu ouvert : la session continue
+OK        erreurs muettes : aucune faute de programme avalée en silence
+ÉCHEC     essais plantés en route : 2 (chercher « Traceback » plus haut)
+== Fin
+wl_display_dispatch: Broken pipe
+== Deux écrans (écran principal, barre et mode de chaque écran)
+INFO      écrans : HEADLESS-1 "Headless output 1" HEADLESS-2 "Headless output 2" 
+OK        bureaux par écran : la barre sait que l'écran 2 est passé au bureau 2 (le bureau principal ne change pas)
+OK        bureaux par écran : bureau 2 sur l'écran 2 → sa fenêtre disparaît, l'écran 1 ne bouge pas, retour au bureau 1 → elle revient (ouverte 11.5 %, cachee 0.0 %, ecran1 0.0 %, revenue 0.3 %)
+OK        deux écrans : barres, modes par écran, écran principal, sans erreur
