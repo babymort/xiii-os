@@ -46,8 +46,8 @@ def _inscrire(m):
     G.notifier("Téléphone relié : " + nom, "Il peut parler à GUSTAVE de n'importe où. Ce n'est pas toi ? Retire-le dans Réglages, Appareils, Téléphone."); A.noter(nom, "Téléphone relié", "")
 
 # ---------------------------------------------------------------- la porte qui rejoue ses demandes
-RUBRIQUES = {"personnalite", "visi", "voix", "theme", "equipe", "hybride", "agents", "projets", "metiers", "effort", "comps", "memoire", "internet", "visuels", "programmes", "moniteur", "limites", "deroules"}          # le reste touche au PC, aux comptes ou aux droits : devant lui seulement
-MODULES = {"projet_ia", "agents", "personnalite", "apparence", "parole", "equipe", "visuels", "avis", "moniteur", "limites", "deroules", "changements", "palette"}
+RUBRIQUES = {"personnalite", "visi", "voix", "theme", "equipe", "hybride", "agents", "projets", "metiers", "effort", "comps", "memoire", "internet", "visuels", "programmes", "moniteur", "compteurs", "deroules"}          # le reste touche au PC, aux comptes ou aux droits : devant lui seulement
+MODULES = {"projet_ia", "agents", "personnalite", "apparence", "parole", "equipe", "visuels", "avis", "moniteur", "compteurs", "deroules", "changements", "reprise"}
 class Porte(L.Porte):
     def entree(self, ecrit=False):
         self.close_connection = True; ok = self.headers.get("Host") == "127.0.0.1:%d" % self.server.server_port and self.headers.get("X-Laissez", "") == _laissez

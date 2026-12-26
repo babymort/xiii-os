@@ -1,163 +1,112 @@
-# OS XIII — Aperçu rapide (comme « Coup d'œil » sur Mac / « Peek » sous Windows) : Espace sur un fichier dans
-# Fichiers, ou bouton œil dans les résultats de recherche. Image, vidéo, son, PDF, texte, fichiers .xiii.json de la suite.
-# Échap ou Espace pour fermer, Entrée pour ouvrir avec l'application par défaut, ← / → pour les fichiers voisins.
-# Application développée par Matthieu Lamotte.
-import os, sys, json, subprocess, tempfile, mimetypes
-import gi
-gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, GLib, Gio
-from . import config, theme, systeme as S
-from .ui import *
+# OS XIII — la page du projet à côté de la conversation (T5) : on la voit changer pendant que l'IA travaille, et on montre un élément du doigt pour en parler.
+# Deux sources : les fichiers du dossier de la conversation, ou un serveur d'essai déjà lancé sur ce PC (http://localhost:3000). Jamais un site d'Internet : lui s'ouvre dans le navigateur.
+# La page est servie sur ce PC seulement, sous une adresse à part tirée au sort (xxxx.localhost) : ses scripts ne peuvent ni lire ni commander GUSTAVE, dont ils n'ont ni l'adresse ni le laissez-passer.
+#   panneau() / ordonner({faire: "ouvrir", fil, adresse}) → {url, nom, pages}          pour la fenêtre, devant ce PC. Application développée par Matthieu Lamotte.
+import http.client, http.server, mimetypes, os, re, secrets, socketserver, threading, time, urllib.parse
+from . import changements as X, emulateur as EM
+from .config import partage
+LOCAL = re.compile(r"(?:https?://)?(localhost|127\.0\.0\.1)(?::(\d{1,5}))?(/[^\s]*)?$", re.I)
+_srv, _vues, _verrou = [None], {}, threading.Lock()                   # {jeton: {"ou": dossier} ou {"port": n}, "t": …}
+INJECTE = b'<script src="/__gustave/pointer.js"></script>'
 
-TEXTE = (".txt", ".md", ".csv", ".tsv", ".log", ".json", ".xml", ".srt", ".vtt", ".edl", ".fcpxml", ".ale", ".py", ".sh", ".ini", ".conf", ".yml", ".yaml", ".html", ".css", ".js", ".mhl")
+class Pas(ValueError):
+    """Impossible, avec la raison."""
 
-def nature(f):
-    m = mimetypes.guess_type(f)[0] or ""
-    b = f.lower()
-    if b.endswith(".xiii.json"): return "xiii"
-    if m.startswith("image/"): return "image"
-    if m.startswith("video/") or b.endswith((".mxf", ".mts", ".braw", ".r3d")): return "video"
-    if m.startswith("audio/"): return "audio"
-    if b.endswith(".pdf"): return "pdf"
-    if b.endswith(TEXTE) or m.startswith("text/"): return "texte"
-    return "autre"
+def injecter(b):
+    m = re.search(rb"<head[^>]*>|<html[^>]*>|<!doctype[^>]*>", b[:4000], re.I); i = m.end() if m else 0; return b[:i] + INJECTE + b[i:]
 
-class Apercu(Gtk.Application):
-    def __init__(self):
-        super().__init__(application_id="fr.xiii.apercu", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.win = None; self.fichiers = []; self.i = 0; self.media = None
-
-    def do_command_line(self, cl):
-        a = [x for x in cl.get_arguments()[1:] if x]
-        if not a: return 1
-        f = Gio.File.new_for_commandline_arg(a[0]).get_path()
-        if self.win and self.win.is_visible() and self.fichiers and self.fichiers[self.i] == f:
-            self.win.close(); return 0                       # Espace une 2ᵉ fois : on referme
-        d = os.path.dirname(f)
-        try: self.fichiers = sorted([os.path.join(d, x) for x in os.listdir(d) if not x.startswith(".") and os.path.isfile(os.path.join(d, x))], key=str.lower)
-        except OSError: self.fichiers = [f]
-        if f not in self.fichiers: self.fichiers.insert(0, f)
-        self.i = self.fichiers.index(f)
-        self.construire(); self.montrer(); self.win.present()
-        return 0
-
-    def construire(self):
-        if self.win: return
-        cfg = config.charger(); couleurs(cfg)
-        css = Gtk.CssProvider(); css.load_from_string(theme.css_parametres(cfg) + """
-            .apercu-fond { background: alpha(#000, .92); }
-            .apercu-texte { font-family: "IBM Plex Mono", monospace; font-size: 10.5pt; }""")
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self.win = Gtk.ApplicationWindow(application=self, title="Aperçu"); self.win.set_default_size(1000, 700)
-        v = boite(True, 0)
-        h = boite(False, 10, "entete", margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
-        self.ic = Gtk.Image(); self.ic.set_pixel_size(20); h.append(self.ic)
-        col = boite(True, 0, hexpand=True); self.titre = label("", "gras", ellipsize=True); self.info = label("", "petit", "attenue", ellipsize=True)
-        col.append(self.titre); col.append(self.info); h.append(col)
-        h.append(bouton(None, "chevron-left", "plat", tip="Fichier précédent (←)", rappel=lambda: self.aller(-1)))
-        h.append(bouton(None, "chevron-right", "plat", tip="Fichier suivant (→)", rappel=lambda: self.aller(1)))
-        h.append(bouton("Ouvrir", "external-link", "plein", tip="Ouvrir avec l'application par défaut (Entrée)", rappel=self.ouvrir))
-        h.append(bouton(None, "x", "plat", tip="Fermer (Échap)", rappel=lambda: self.win.close()))
-        v.append(h)
-        self.zone = Gtk.Box(vexpand=True, hexpand=True); self.zone.add_css_class("apercu-fond"); v.append(self.zone)
-        self.win.set_child(v)
-        k = Gtk.EventControllerKey(); k.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        def touche(c, kv, code, st):
-            if kv in (Gdk.KEY_Escape, Gdk.KEY_space): self.win.close(); return True
-            if kv == Gdk.KEY_Return: self.ouvrir(); return True
-            if kv in (Gdk.KEY_Left, Gdk.KEY_Up): self.aller(-1); return True
-            if kv in (Gdk.KEY_Right, Gdk.KEY_Down): self.aller(1); return True
-            return False
-        k.connect("key-pressed", touche); self.win.add_controller(k)
-        self.win.connect("close-request", lambda *_: (self.stop_media(), self.win.set_visible(False), self.quit(), True)[3])
-
-    def stop_media(self):
-        if self.media:
-            try: self.media.set_playing(False)
-            except Exception: pass
-            self.media = None
-
-    def aller(self, d):
-        if not self.fichiers: return
-        self.i = (self.i + d) % len(self.fichiers); self.montrer()
-
-    def ouvrir(self):
-        S.detacher(["xdg-open", self.fichiers[self.i]]); self.win.close()
-
-    def montrer(self):
-        self.stop_media(); vider(self.zone)
-        f = self.fichiers[self.i]; n = nature(f)
-        try: taille = S.humain(os.path.getsize(f))
-        except OSError: taille = "?"
-        self.titre.set_text(os.path.basename(f)); self.info.set_text("%s · %s · %d / %d" % (taille, os.path.dirname(f), self.i + 1, len(self.fichiers)))
-        try: self.ic.set_from_gicon(Gio.content_type_get_icon(Gio.content_type_guess(f, None)[0]))
-        except Exception: pass
-        w = getattr(self, "v_" + n)(f)
-        w.set_hexpand(True); w.set_vexpand(True); self.zone.append(w)
-
-    def v_image(self, f):
-        p = Gtk.Picture.new_for_filename(f); p.set_content_fit(Gtk.ContentFit.CONTAIN); return p
-
-    def v_video(self, f):
-        m = Gtk.MediaFile.new_for_filename(f); m.set_loop(True); self.media = m
-        vid = Gtk.Video.new(); vid.set_media_stream(m); vid.set_autoplay(True); return vid
-
-    def v_audio(self, f):
-        v = boite(True, 16, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-        v.append(ico("music", 96, "c")); m = Gtk.MediaFile.new_for_filename(f); self.media = m
-        c = Gtk.MediaControls.new(m); c.set_size_request(480, -1); v.append(c); m.play(); return v
-
-    def v_pdf(self, f):
-        sw = Gtk.ScrolledWindow(); v = boite(True, 16, halign=Gtk.Align.CENTER, margin_top=16, margin_bottom=16); sw.set_child(v)
-        d = tempfile.mkdtemp(prefix="xiii-apercu-")
-        def rendre():
-            subprocess.run(["pdftoppm", "-png", "-r", "70", "-l", "8", f, os.path.join(d, "p")], capture_output=True)
-            GLib.idle_add(fin)
-        def fin():
-            pages = sorted(x for x in os.listdir(d) if x.endswith(".png"))
-            if not pages: v.append(label("Impossible d'afficher ce PDF.", "attenue"))
-            for x in pages:
-                p = Gtk.Picture.new_for_filename(os.path.join(d, x)); p.set_can_shrink(False); v.append(p)
-            if len(pages) == 8: v.append(label("Aperçu des 8 premières pages — Entrée pour ouvrir le document complet.", "attenue", "petit"))
-            return False
-        import threading; threading.Thread(target=rendre, daemon=True).start()
-        return sw
-
-    def v_texte(self, f):
-        sw = Gtk.ScrolledWindow(); tv = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=16, top_margin=12, right_margin=16)
-        tv.add_css_class("apercu-texte")
-        try:
-            with open(f, "rb") as fh: t = fh.read(400_000).decode("utf-8", "replace")
-            if f.lower().endswith(".json"):
-                try: t = json.dumps(json.loads(t), ensure_ascii=False, indent=2)
-                except Exception: pass
-        except OSError as e:
-            t = str(e)
-        tv.get_buffer().set_text(t); sw.set_child(tv); return sw
-
-    def v_xiii(self, f):
-        try: o = json.load(open(f))
-        except Exception: return self.v_texte(f)
-        v = boite(True, 12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=40, margin_end=40)
-        v.append(label("SUITE XIII", "titre-astoria", "accent", xalign=0.5))
-        kind = o.get("kind") or o.get("format") or "fichier"
-        v.append(label("Fichier « %s »%s" % (kind, " — exporté par " + o["source"] if o.get("source") else ""), "page-titre", xalign=0.5, wrap=True))
-        data = o.get("data") if isinstance(o.get("data"), dict) else o
-        for k, val in list(data.items())[:12]:
-            if isinstance(val, (str, int, float)) and str(val).strip():
-                r = boite(False, 10); r.append(label(str(k), "attenue", "petit")); r.append(label(str(val)[:120], "petit", wrap=True)); v.append(r)
-            elif isinstance(val, list):
-                r = boite(False, 10); r.append(label(str(k), "attenue", "petit")); r.append(label("%d élément(s)" % len(val), "petit")); v.append(r)
-        v.append(label("Entrée : ouvrir dans l'outil de la suite", "attenue", "petit", xalign=0.5))
+class Porte(http.server.BaseHTTPRequestHandler):
+    server_version, sys_version, timeout = "GUSTAVE", "", 60
+    def log_message(self, *_a): pass
+    def rendre(self, code, b=b"", genre="text/plain; charset=utf-8", plus=()):
+        self.send_response(code); self.send_header("Content-Type", genre); self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in plus: self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD": self.wfile.write(b)
+    def vue(self):
+        self.close_connection = True; m = re.fullmatch(r"([a-z0-9]{20})\.localhost:%d" % self.server.server_port, self.headers.get("Host", "")); v = _vues.get(m.group(1)) if m else None
+        if not v: self.rendre(403, "Cette page ne s'ouvre que dans la fenêtre de GUSTAVE.".encode())
+        else: v["t"] = time.time()
         return v
+    def do_GET(self):
+        v = self.vue(); u = urllib.parse.urlsplit(self.path)
+        if not v: return
+        if u.path == "/__gustave/pointer.js": return self.rendre(200, open(os.path.join(partage("gustave-web"), "pointer.js"), "rb").read(), "text/javascript; charset=utf-8")
+        if u.path == "/__gustave/etat": return self.rendre(200, etat(v).encode())
+        if "port" in v: return self.passer(v)
+        base = v["ou"]; p = os.path.realpath(os.path.join(base, *[x for x in urllib.parse.unquote(u.path).replace("\\", "/").split("/") if x]))
+        if p != base and not p.startswith(base + os.sep) or X._secret(os.path.relpath(p, base).replace(os.sep, "/")) or any(x in (".git", ".gustave") for x in os.path.relpath(p, base).split(os.sep)): return self.rendre(404, b"Absent")
+        if os.path.isdir(p):
+            if not u.path.endswith("/"): return self.rendre(302, plus=[("Location", urllib.parse.quote(u.path) + "/")])
+            p = os.path.join(p, "index.html")
+        if not os.path.isfile(p): return self.rendre(404, "<!doctype html><meta charset=utf-8><title>Absent</title><p style='font:16px system-ui;padding:24px'>Cette page n'existe pas dans le projet.</p>".encode(), "text/html; charset=utf-8")
+        g = mimetypes.guess_type(p)[0] or "application/octet-stream"; n = os.path.getsize(p); r = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        if g == "text/html": return self.rendre(200, injecter(open(p, "rb").read(20 << 20)), "text/html; charset=utf-8")
+        d, f = (int(r.group(1)), min(int(r.group(2) or n - 1), n - 1)) if r and int(r.group(1)) < n else (0, n - 1)
+        self.send_response(206 if r else 200); self.send_header("Content-Type", g + ("; charset=utf-8" if g.startswith("text/") or g.endswith(("javascript", "json")) else "")); self.send_header("Content-Length", str(max(0, f - d + 1))); self.send_header("Accept-Ranges", "bytes"); self.send_header("Cache-Control", "no-store")
+        if r: self.send_header("Content-Range", "bytes %d-%d/%d" % (d, f, n))
+        self.end_headers()
+        if self.command == "HEAD": return
+        with open(p, "rb") as o:
+            o.seek(d); reste = f - d + 1
+            while reste > 0 and (b := o.read(min(reste, 1 << 18))): self.wfile.write(b); reste -= len(b)
+    do_HEAD = do_GET
+    def passer(self, v):
+        """Le serveur d'essai du projet, tel quel, avec notre petit script dans ses pages."""
+        n = int(self.headers.get("Content-Length") or 0); corps = self.rfile.read(n) if 0 < n < 50 << 20 else None; H = {k: x for k, x in self.headers.items() if k.lower() not in ("host", "connection", "accept-encoding", "origin", "referer", "if-none-match", "if-modified-since")}; H["Host"] = "localhost:%d" % v["port"]
+        try: c = http.client.HTTPConnection("127.0.0.1", v["port"], timeout=30); c.request(self.command, self.path, corps, H); r = c.getresponse()
+        except (OSError, http.client.HTTPException): return self.rendre(502, "<!doctype html><meta charset=utf-8><title>Arrêté</title><p style='font:16px system-ui;padding:24px'>Le serveur d'essai ne répond pas sur le port {}. Lance-le, puis recharge.</p>".format(v["port"]).encode(), "text/html; charset=utf-8")
+        g = r.getheader("Content-Type") or ""; html = g.startswith("text/html"); self.send_response(r.status)
+        for k, x in r.getheaders():
+            if k.lower() in ("transfer-encoding", "connection", "content-length", "x-frame-options", "content-security-policy", "strict-transport-security"): continue
+            if k.lower() == "location": x = re.sub(r"^https?://(?:localhost|127\.0\.0\.1):%d" % v["port"], "", x)
+            self.send_header(k, x)
+        if html: b = injecter(r.read(20 << 20)); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.command != "HEAD" and self.wfile.write(b)
+        else:
+            if r.getheader("Content-Length"): self.send_header("Content-Length", r.getheader("Content-Length"))
+            self.end_headers()
+            while b := r.read1(1 << 16): self.wfile.write(b); self.wfile.flush()
+        c.close()
+    def autre(self):
+        v = self.vue()
+        if v: self.passer(v) if "port" in v else self.rendre(405, "Une page simple ne reçoit rien.".encode())
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = autre
 
-    def v_autre(self, f):
-        v = boite(True, 12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-        im = Gtk.Image(); im.set_pixel_size(128)
-        try: im.set_from_gicon(Gio.content_type_get_icon(Gio.content_type_guess(f, None)[0]))
-        except Exception: im.set_from_icon_name("text-x-generic")
-        v.append(im); v.append(label("Pas d'aperçu pour ce type de fichier.", "attenue")); v.append(label("Entrée pour l'ouvrir.", "attenue", "petit"))
-        return v
+class Serveur(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    def handle_error(self, *_a): pass
 
-def main():
-    sys.exit(Apercu().run(sys.argv))
+def etat(v):
+    """Ce qui change quand un fichier du projet change : la page se recharge toute seule."""
+    if "port" in v: return "0"
+    if time.time() - v.get("lu", 0) > 1: v["lu"] = time.time(); v["etat"] = str(max([os.path.getmtime(os.path.join(v["ou"], *f.split("/"))) for f, _o in EM.fichiers(v["ou"], 3000) if os.path.exists(os.path.join(v["ou"], *f.split("/")))] or [0]))
+    return v["etat"]
+
+def pages(ou): L = [f for f, _o in EM.fichiers(ou, 3000) if f.lower().endswith((".html", ".htm"))]; return sorted(L, key=lambda f: (f.count("/"), os.path.basename(f).lower() != "index.html", f))[:40]
+def _nos_ports():
+    from . import gustave as G, page_locale as PL
+    return {G.PORT, PL._ici[0].server_port if PL._ici[0] else 0, _srv[0].server_port if _srv[0] else 0}
+def ouvrir(fil, adresse=""):
+    """Une adresse pour la page de ce dossier, ou pour le serveur d'essai demandé."""
+    from . import distance as D
+    f = D.fil(fil) if re.fullmatch(r"[\w-]{1,40}", fil) else None; ou, _g = X.dossier(f) if f else ("", False); m = LOCAL.match(adresse.strip()) if adresse else None
+    if adresse and not m and re.match(r"(?i)https?://|[\w-]+\.[a-z]{2,}(?:/|$)", adresse) and not adresse.lower().endswith((".html", ".htm")): raise Pas("Ici, seulement une page du projet ou un serveur de ce PC. Un site d'Internet s'ouvre dans ton navigateur.")
+    if m:
+        n = int(m.group(2) or 80)
+        if n in _nos_ports() or not 0 < n < 65536: raise Pas("Ce port est celui de GUSTAVE")
+        cible, chemin, L = {"port": n}, m.group(3) or "/", []
+    else:
+        if not ou: raise Pas("Choisis d'abord un dossier de travail pour cette conversation")
+        L = pages(ou); p = adresse.strip().lstrip("/") or (L[0] if L else "")
+        if not p: raise Pas("Aucune page dans ce dossier pour l'instant. Tu peux aussi donner l'adresse d'un serveur d'essai, comme localhost:3000.")
+        cible, chemin = {"ou": ou}, "/" + urllib.parse.quote(p)
+    with _verrou:
+        if not _srv[0]: _srv[0] = Serveur(("127.0.0.1", 0), Porte); threading.Thread(target=_srv[0].serve_forever, daemon=True).start()
+        j = next((k for k, v in _vues.items() if all(v.get(c) == x for c, x in cible.items())), None) or "".join(secrets.choice("abcdefghijkmnpqrstuvwxyz23456789") for _ in range(20)); _vues.setdefault(j, dict(cible)); _vues[j]["t"] = time.time()
+        while len(_vues) > 12: del _vues[min(_vues, key=lambda k: _vues[k]["t"])]
+    return {"url": "http://%s.localhost:%d%s" % (j, _srv[0].server_port, chemin), "origine": "http://%s.localhost:%d" % (j, _srv[0].server_port), "nom": "localhost:%d%s" % (cible["port"], chemin) if m else p, "pages": L}
+
+def panneau(): return {}
+def ordonner(c):
+    if c.get("faire") == "ouvrir": return ouvrir(str(c.get("fil") or ""), str(c.get("adresse") or "")[:400])
+    raise Pas("Demande inconnue")

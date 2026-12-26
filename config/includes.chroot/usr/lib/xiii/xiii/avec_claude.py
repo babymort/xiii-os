@@ -5,7 +5,7 @@
 # Il n'a ni terminal ni Git. Dans un projet, il lit et change les fichiers de ce projet seulement ; les essais et l'envoi passent par GUSTAVE.
 # Le fil est gardé par Claude Code (--resume) : rien n'est renvoyé deux fois, et ce que GUSTAVE a répondu entre-temps lui est raconté.
 # Application développée par Matthieu Lamotte.
-import base64, json, os, re, secrets, socketserver, sys, tempfile, threading, uuid
+import base64, json, os, re, secrets, shutil, socketserver, sys, tempfile, threading, uuid
 from . import francais as F, gustave as G, methode as ME, registre as J, renfort as RF
 
 MODELES = {"opus": ("Opus", "Le plus capable, celui de l'appli Claude."), "sonnet": ("Sonnet", "Presque aussi bon, et ta limite dure plus longtemps."), "haiku": ("Haiku", "Le plus rapide et le plus économe.")}
@@ -35,7 +35,7 @@ PLAN = "\nLa personne veut voir ton plan avant toute action : montre-le avec mon
 class Pret(socketserver.ThreadingTCPServer):
     """Une porte sur ce PC seulement, avec un mot de passe neuf à chaque réponse. Une action à la fois."""
     daemon_threads = True; allow_reuse_address = False
-    def __init__(self, d, journal): self.d, self.journal, self.jeton, self.un, self.occupe, self.faits = d, journal, secrets.token_urlsafe(24), threading.Lock(), 0, {}; super().__init__(("127.0.0.1", 0), Demande); threading.Thread(target=self.serve_forever, daemon=True).start()
+    def __init__(self, d, journal): self.d, self.journal, self.jeton, self.un, self.occupe, self.faits = d, journal, secrets.token_urlsafe(24), threading.Lock(), 0, {}; self.tour = True; super().__init__(("127.0.0.1", 0), Demande); threading.Thread(target=self.serve_forever, daemon=True).start()
     def liste(self):
         L = [{"name": n, "description": t, "inputSchema": p} for n, t, p, _c, _f in self.d.outils if n not in ("grande_ia", "chercher_web", "regarder_image")]          # il cherche et regarde lui-même
         return {"tools": L + [{"name": "voir_image", "description": "Te montre une image de ce PC, telle quelle.", "inputSchema": {"type": "object", "properties": {"fichier": {"type": "string"}}, "required": ["fichier"]}}]}
@@ -44,6 +44,7 @@ class Pret(socketserver.ThreadingTCPServer):
         with self.un:
             self.occupe += 1
             try:
+                if not self.tour: return dit("GUSTAVE n'attend rien pour le moment.", True)          # entre deux questions, Claude reste ouvert mais ne peut rien faire
                 if self.d.arret.is_set(): return dit("La personne a arrêté.", True)
                 from . import souvenirs
                 F.travail(self.d.dossier or None); souvenirs.sans_trace(self.d.prive)
@@ -108,26 +109,35 @@ def _question(d, texte, ch, suite):
     return "\n\n".join(x for x in P + ([("La suite, à laquelle tu réponds :\n" if r else "") + texte]) if x)
 def _carnet(ch): from . import chantier as CH; return os.path.relpath(CH._carnet(ch), ch.racine).replace("\\", "/")
 
+def _ouvrir(d, journal, consignes):
+    """La porte des outils de GUSTAVE, et le dossier où Claude lit ses consignes."""
+    from . import relais_claude
+    pret = Pret(d, journal); t = tempfile.mkdtemp(prefix="xiii-claude-"); py = sys.executable if sys.platform == "win32" else "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
+    _ecrire(t, "outils.json", json.dumps({"mcpServers": {"gustave": {"command": py, "args": ["-I", os.path.abspath(relais_claude.__file__)], "env": {"GUSTAVE_RELAIS": "%d:%s" % (pret.server_address[1], pret.jeton)}}}})); _ecrire(t, "consignes.txt", consignes); return pret, t
+
 def converser(d, texte, ch=None):
     """Un tour de Claude. ch : le projet où il travaille. En cas de coupure, d.relais garde ce qu'il faisait."""
     os.makedirs(BASE, mode=0o700, exist_ok=True); ou = ch.racine if ch else BASE; s = getattr(d, "claude", None) or {}; n = len(d.messages) - 2; journal, dits, enroute = [], [], []; d.relais = ""; d.renfort = "claude"
     suite = s if s.get("fil") and s.get("ou") == ou and s.get("vu", 0) <= n and not getattr(d, "prive", False) else None; avant = set(ch.changes()) if ch else set()
-    pret = Pret(d, journal); t = tempfile.mkdtemp(prefix="xiii-claude-")
+    pret = t = None; fermer = lambda p, x: (p.shutdown(), p.server_close(), shutil.rmtree(x, ignore_errors=True)); peut = not getattr(d, "prive", False) and RF.assez()
     try:
-        from . import relais_claude
-        py = sys.executable if sys.platform == "win32" else "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
-        _ecrire(t, "outils.json", json.dumps({"mcpServers": {"gustave": {"command": py, "args": ["-I", os.path.abspath(relais_claude.__file__)], "env": {"GUSTAVE_RELAIS": "%d:%s" % (pret.server_address[1], pret.jeton)}}}}))
-        systeme = os.path.join(t, "consignes.txt")
         for essai in range(3):
-            plan = d.plan_dabord and not d.plan_ok; fil = suite["fil"] if suite else str(uuid.uuid4()); _ecrire(t, "consignes.txt", ROLE % ("Windows" if sys.platform == "win32" else "OS XIII, sous Linux", F.MAISON) + (PROJET if ch else "") + (PLAN if plan else "") + "\n" + ME.dite())
-            avec = {"outils": os.path.join(t, "outils.json"), "consignes": systeme, "fil": fil, "reprise": bool(suite), "sans_trace": getattr(d, "prive", False), "modele": getattr(d, "modele_claude", "") or modele(), "projet": bool(ch), "lecture": plan, "web": G.reglage().get("web") != "non", "ou": ou, "occupe": lambda: pret.occupe, "journal": journal, "dits": dits, "attente": [], "outil": d.ecran.outil, "etat": d.ecran.etat, "dit": lambda x: (enroute.append(x), (getattr(d.ecran, "enroute", None) or d.ecran.reponse)(x))}
+            plan = d.plan_dabord and not d.plan_ok; fil = suite["fil"] if suite else str(uuid.uuid4()); consignes = (ROLE % ("Windows" if sys.platform == "win32" else "OS XIII, sous Linux", F.MAISON) + (PROJET if ch else "") + (PLAN if plan else "") + "\n" + ME.dite()); niveau = d.niveau if d.niveau_de in ("dit", "choisi") else ""; mod = getattr(d, "modele_claude", "") or modele(); web = G.reglage().get("web") != "non"
+            if pret: fermer(pret, t); pret = None
+            cle = json.dumps([mod, niveau, ou, bool(ch), plan, web, consignes, sorted(o[0] for o in d.outils)]); garde = RF.reprendre(fil, cle) if suite and peut else None
+            if garde: pret, t = garde.extra; pret.d, pret.journal = d, journal; pret.faits.clear(); pret.tour = True
+            else: pret, t = _ouvrir(d, journal, consignes)
+            systeme = os.path.join(t, "consignes.txt"); x = (pret, t)
+            avec = {"garde": garde, "garder": (lambda p, e, o, c=cle, f=fil, x=x: (setattr(x[0], "tour", False), RF.garder(f, RF.Garde(c, p, e, o, x, lambda: fermer(*x))))) if peut else None, "outils": os.path.join(t, "outils.json"), "consignes": systeme, "fil": fil, "reprise": bool(suite), "sans_trace": getattr(d, "prive", False), "modele": mod, "projet": bool(ch), "lecture": plan, "web": web, "ou": ou, "occupe": lambda: pret.occupe, "journal": journal, "dits": dits, "attente": [], "outil": d.ecran.outil, "etat": d.ecran.etat, "dit": lambda x: (enroute.append(x), (getattr(d.ecran, "enroute", None) or d.ecran.reponse)(x))}
             q = _question(d, texte, ch, suite) if essai == 0 or not getattr(d, "_plan_dit", False) else "La personne a accepté ton plan. Fais-le maintenant, en le tenant à jour."; d._plan_dit = False
-            try: RF._noter("claude"); r = RF.echanger("claude", q, d.ecran.flux, d.arret, niveau=d.niveau if d.niveau_de in ("dit", "choisi") else "", projet=ou if ch else "", avec=avec)
+            try: RF._noter("claude"); r = RF.echanger("claude", q, d.ecran.flux, d.arret, niveau=niveau, projet=ou if ch else "", avec=avec)
             except RF.Pas as e:
+                if garde and not dits and not e.repos: continue             # celui qui attendait s'était endormi : un neuf reprend le même fil
                 if suite and re.search(r"no conversation found|session", str(e), re.I): suite = None; continue        # le fil n'est plus là (rangé, autre PC) : on raconte tout
                 if e.repos: RF._noter("claude", e.repos)
                 if not getattr(d, "prive", False): d.claude = {"fil": fil, "ou": ou, "vu": n + 1}          # il reprendra ce fil-là, avec ce qu'il y avait commencé
                 d.relais = _relais(d, ch, journal, dits, avant); d.entame = [x for x in journal if not re.search(r" : (?:refusé|ça n'a pas marché)$", x)]; d.renfort = ""; d.messages[-1].update({"entame": enroute} if enroute else {}); return None, str(e)          # ce qu'il avait dit reste sous la question
+            if avec.get("tenu"): pret = None                             # gardé ouvert : il se fermera tout seul, plus tard
             if d.arret.is_set(): return "", ""
             if plan and d.plan_ok and ch: suite = {"fil": fil, "vu": n, "ou": ou}; d._plan_dit = True; continue        # le plan est accepté : il reprend son fil, avec cette fois le droit de changer les fichiers du projet
             break
@@ -136,9 +146,7 @@ def converser(d, texte, ch=None):
         if ch: d.chantier_fait = r[:1500]
         return r + ("\n\nChangements prêts : %s. Dis « envoie » pour les mettre sur « %s »." % (F.liste(C[:5]) + (" et %d autres" % (len(C) - 5) if len(C) > 5 else ""), ch.branche) if C else ""), ""
     finally:
-        pret.shutdown(); pret.server_close()
-        import shutil
-        shutil.rmtree(t, ignore_errors=True)
+        if pret: fermer(pret, t)
 
 def _ecrire(d, n, t):
     with open(os.open(os.path.join(d, n), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f: f.write(t)

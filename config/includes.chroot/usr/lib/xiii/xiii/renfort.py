@@ -5,7 +5,7 @@
 # On leur confie une question entière et on lit la réponse. Ils ne pilotent jamais les outils de GUSTAVE et ne voient ni fichier, ni message, ni agenda.
 # Jamais de crédits : une clé payante ou un dépassement facturé fait arrêter l'échange, et GUSTAVE répond seul.
 # Application développée par Matthieu Lamotte.
-import base64, os, re, sys, json, time, shutil, signal, tempfile, threading, subprocess
+import atexit, base64, os, re, sys, json, time, shutil, signal, tempfile, threading, subprocess
 from . import config, effort as EF, registre as J
 from .francais import plat
 
@@ -301,17 +301,17 @@ INTERDIT = ("command_execution", "file_change", "mcp_tool_call", "collab_tool_ca
 def _commande(k, p, voix, image=None, niveau="", projet="", avec=None, modele="", dessin=False):
     c = CONSIGNES + (VOIX if voix else "")
     if avec:                                                         # « Claude répond » (avec_claude.py) : toute la conversation, avec les outils de GUSTAVE et rien d'autre de ce PC
-        a = avec; natifs = (["Read", "Grep", "Glob"] + ([] if a["lecture"] else ["Edit", "Write"]) if a["projet"] else []) + (["WebSearch"] if a["web"] else [])
-        return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", a["modele"], "--append-system-prompt-file" if a["projet"] else "--system-prompt-file", a["consignes"], "--mcp-config", a["outils"], "--strict-mcp-config",
+        a = avec; msg = lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": q}}, ensure_ascii=False) + "\n"; natifs = (["Read", "Grep", "Glob"] + ([] if a["lecture"] else ["Edit", "Write"]) if a["projet"] else []) + (["WebSearch"] if a["web"] else [])
+        return [p, "-p", *(["--input-format", "stream-json"] if a.get("garder") else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", a["modele"], "--append-system-prompt-file" if a["projet"] else "--system-prompt-file", a["consignes"], "--mcp-config", a["outils"], "--strict-mcp-config",
                 "--tools", ",".join(natifs), "--allowedTools", ",".join(["mcp__gustave"] + [x for x in natifs if x not in ("Edit", "Write")]), "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)", "--permission-mode", "acceptEdits" if a["projet"] else "dontAsk", "--setting-sources", "", "--disable-slash-commands",
-                *(["--no-session-persistence"] if a["sans_trace"] else ["--resume", a["fil"]] if a["reprise"] else ["--session-id", a["fil"]]), *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], lambda q: q
+                *(["--no-session-persistence"] if a["sans_trace"] else ["--resume", a["fil"]] if a["reprise"] else ["--session-id", a["fil"]]), *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], msg if a.get("garder") else lambda q: q
     if k == "claude" and projet:                                     # un chantier : il lit et change les fichiers de ce dossier, sans commande, sans Git, sans réglage venu du projet
         return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--append-system-prompt", "Réponds en français, en tutoyant, sans te présenter.", "--tools", "Read,Grep,Glob,Edit,Write", "--allowedTools", "Read,Grep,Glob", "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)",
                 "--permission-mode", "acceptEdits", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], lambda q: q
     if k == "claude":
-        return [p, "-p", *(["--input-format", "stream-json"] if image else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", modele or "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
+        return [p, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", modele or "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
                 "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], \
-            lambda q: q if not image else json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(image).decode()}}, {"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
+            lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": ([{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(image).decode()}}] if image else []) + [{"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
     if k == "chatgpt":                                               # sans commandes, ni fichiers, ni applis reliées au compte : il ne lui reste que la recherche web
         return [p, "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--no-read-memories", "--no-subagents", "-s", "read-only", "--web-search", "live"] \
             + (["-m", modele] if modele else []) + (["-c", 'model_reasoning_effort="%s"' % EF.CODEX[niveau]] if niveau else []) + [x for f in SANS if not (dessin and f == "image_generation") for x in ("--disable", f)] + (["--enable", "image_generation"] if dessin else []) + (["--image", image] if image else []) + ["-"], lambda q: q if dessin else c + "\n\n" + q
@@ -349,9 +349,66 @@ class _Prise:
         try: os.killpg(self.p.pid, signal.SIGTERM)
         except OSError: pass
 
-def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau="", projet="", avec=None, modele="", dessin=None):
+# --- un programme gardé ouvert entre deux questions (T1) : il démarre pendant que la personne lit la réponse, pas pendant qu'elle attend la suivante
+GARDE, OUVERTS = 600, 3                                              # secondes sans question avant de le fermer ; combien à la fois
+_gardes, _vg = {}, threading.Lock()
+class Garde:
+    """Un programme officiel qui attend. cle : les réglages avec lesquels il a été lancé ; s'ils changent, il ne sert plus."""
+    def __init__(self, cle, p, err, d, extra=None, fermer=None): self.cle, self.p, self.err, self.d, self.extra, self.fermer, self.vu = cle, p, err, d, extra, fermer, time.time()
+    def lacher(self):
+        _Prise(self.p).shutdown()
+        try: self.p.wait(5)
+        except subprocess.TimeoutExpired: self.p.kill(); self.p.wait()
+        for f in (self.p.stdin, self.p.stdout, self.err):
+            try: f.close()
+            except OSError: pass
+        shutil.rmtree(self.d, ignore_errors=True); self.fermer and self.fermer()
+
+def assez():
+    """Un programme qui attend prend 200 à 400 Mo : pas sur un petit PC, où GUSTAVE en a plus besoin."""
+    from . import gustave as G
+    return (G.materiel().get("ram") or 0) >= 7
+
+def garder(nom, g):
+    with _vg:
+        L = [_gardes.pop(nom, None)]; _gardes[nom] = g
+        while len(_gardes) > OUVERTS: L.append(_gardes.pop(min(_gardes, key=lambda n: _gardes[n].vu)))
+        if len(_gardes) == 1: t = threading.Timer(30, _menage); t.daemon = True; t.start()
+    [x.lacher() for x in L if x]
+
+def reprendre(nom, cle):
+    """Le programme gardé sous ce nom s'il vit encore et si rien n'a changé. Sinon il est fermé."""
+    with _vg: g = _gardes.pop(nom, None)
+    if g and g.cle == cle and g.p.poll() is None: return g
+    if g: g.lacher()
+
+def _menage():
+    with _vg:
+        L = [_gardes.pop(n) for n, g in list(_gardes.items()) if time.time() - g.vu > GARDE or g.p.poll() is not None]
+        if _gardes: t = threading.Timer(30, _menage); t.daemon = True; t.start()
+    [x.lacher() for x in L]
+
+def tout_lacher():
+    with _vg: L = list(_gardes.values()); _gardes.clear()
+    [x.lacher() for x in L]
+atexit.register(tout_lacher)
+
+def _lancer(k, cmd, ou, extra=None):
+    err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
+    try: return subprocess.Popen(cmd, cwd=ou, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=dict(_env(k), **(extra or {}))), err
+    except OSError as e: err.close(); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
+
+def _prevoir(k, cmd):
+    """Un programme neuf, prêt pour la prochaine question à cette IA. Rien ne lui est envoyé : il n'entame pas la limite de l'abonnement."""
+    d = tempfile.mkdtemp(prefix="xiii-renfort-")
+    try: p, err = _lancer(k, cmd, d)
+    except Pas: return shutil.rmtree(d, ignore_errors=True)
+    garder("neuf:" + k, Garde(cmd, p, err, d))
+
+def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau="", projet="", avec=None, modele="", dessin=None, suite=False):
     """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas. image : un PNG montré avec la question (Claude et ChatGPT).
-    modele : l'un de ceux que propose son programme. dessin : une liste, où l'on range le numéro de l'échange pour retrouver l'image qu'il crée."""
+    modele : l'un de ceux que propose son programme. dessin : une liste, où l'on range le numéro de l'échange pour retrouver l'image qu'il crée.
+    suite : d'autres questions vont sans doute venir ; Claude et Gemini attendent alors la prochaine, déjà ouverts."""
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
     d = tempfile.mkdtemp(prefix="xiii-renfort-"); vue = None
@@ -362,9 +419,11 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
         qf = os.path.join(d, "question.txt")
         with open(qf, "w", encoding="utf-8") as f: f.write(question)
     cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, qf if k == "grok" else projet, avec, modele, dessin is not None)        # dossier vide : rien à lire autour, aucune consigne de projet
-    err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
-    try: p = subprocess.Popen(cmd, cwd=projet or (avec["ou"] if avec else d), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=dict(_env(k), **(AVEC_ENV if avec else {})))
-    except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
+    neuf = suite and k in ("claude", "gemini") and not (projet or avec or dessin is not None); g = avec.get("garde") if avec else reprendre("neuf:" + k, cmd) if neuf else None; tenir = bool(avec and avec.get("garder"))
+    if g: shutil.rmtree(d, ignore_errors=True); p, err, d = g.p, g.err, g.d; err.seek(0); err.truncate()
+    else:
+        try: p, err = _lancer(k, cmd, projet or (avec["ou"] if avec else d), AVEC_ENV if avec else None)
+        except Pas: shutil.rmtree(d, ignore_errors=True); raise
     prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
     def veiller():
         while not fini.wait(2):
@@ -376,7 +435,9 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
         if arret.is_set(): prise.shutdown()
     texte, fin, stop = "", None, None
     try:
-        try: p.stdin.write(forme(question)); p.stdin.close()         # par l'entrée, pas en argument : les arguments se lisent dans la liste des processus
+        try:
+            p.stdin.write(forme(question)); p.stdin.flush()
+            if not tenir: p.stdin.close()                             # par l'entrée, pas en argument : les arguments se lisent dans la liste des processus
         except OSError: pass
         for l in p.stdout:
             vu[0] = time.time()
@@ -401,6 +462,7 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
                     elif avec and (e.get("delta") or {}).get("type") == "thinking_delta": avec["etat"]("Claude réfléchit")
                 elif avec and t == "assistant" and not m.get("parent_tool_use_id"): _suivre_claude(m, avec); texte = "" if any(b.get("type") == "tool_use" for b in (m.get("message") or {}).get("content") or []) else texte
                 elif t == "result": fin = m
+                if fin and tenir and not stop: break                 # il a répondu et attend la suite
             elif k == "grok":
                 if t == "stream_event":
                     e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
@@ -423,14 +485,18 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
                 if t == "step_update" and x.get("step_type") == "agent_response" and x.get("text_delta"): texte += x["text_delta"]; flux and flux(texte)
                 elif t == "result": fin = m.get("result") if isinstance(m.get("result"), dict) else m
             if stop: prise.shutdown(); raise stop
-        p.wait(10)
+        if not tenir: p.wait(10)
     except subprocess.TimeoutExpired: prise.shutdown()
     finally:
-        fini.set()
-        if p.poll() is None: prise.shutdown()
-        try: p.wait(5)
-        except subprocess.TimeoutExpired: p.kill(); p.wait()
-        p.stdout.close(); err.seek(0); e = err.read()[-600:]; err.close(); shutil.rmtree(d, ignore_errors=True)
+        fini.set(); tenir = tenir and bool(fin) and not fin.get("is_error") and not muet and not (arret is not None and arret.is_set()) and p.poll() is None
+        if tenir: avec["garder"](p, err, d); avec["tenu"] = True
+        e = ""
+        if not tenir:
+            if p.poll() is None: prise.shutdown()
+            try: p.wait(5)
+            except subprocess.TimeoutExpired: p.kill(); p.wait()
+            p.stdout.close(); err.seek(0); e = err.read()[-600:]; err.close(); shutil.rmtree(d, ignore_errors=True)
+    if neuf and fin and not (muet or arret is not None and arret.is_set()) and assez(): threading.Thread(target=_prevoir, args=(k, cmd), daemon=True).start()
     if arret is not None and arret.is_set(): return ""
     if muet: raise Pas("%s ne répond plus" % IA[k][0])
     if k == "claude":
@@ -539,7 +605,7 @@ def _nue(texte):
 
 def _outil(d, voix, image=None):
     n = d.niveau if getattr(d, "niveau_de", "") in ("dit", "choisi") else ""        # en Auto, chaque IA garde son propre réglage
-    def f(question, ia): return echanger(ia, question, d.ecran.flux, d.arret, voix, **({"image": image} if image else {}), **({"niveau": n} if n else {}))
+    def f(question, ia): return echanger(ia, question, d.ecran.flux, d.arret, voix, suite=True, **({"image": image} if image else {}), **({"niveau": n} if n else {}))
     return ("grande_ia", "Confie une question à une grande IA.", {"properties": {}, "required": []}, False, f)
 
 def confier(d, question, ordre, carte, pourquoi="", image=None):

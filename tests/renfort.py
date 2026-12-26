@@ -17,7 +17,7 @@ if a[:2] == ["auth", "status"]:
     d(loggedIn=mode != "dehors", authMethod="api_key" if mode == "cle" else "claude.ai" if mode != "dehors" else "none", subscriptionType="pro", email="m@exemple.fr"); sys.exit(mode == "dehors")
 d(type="system", subtype="init", apiKeySource="ANTHROPIC_API_KEY" if mode == "cle" else "none")
 if mode == "cle": time.sleep(2)
-q = sys.stdin.read(); open(M + "/claude.vu", "w").write(json.dumps([a, q, os.getcwd(), os.listdir(".")]))
+q = json.loads(sys.stdin.readline())["message"]["content"][-1]["text"] if "--input-format" in a else sys.stdin.read(); open(M + "/claude.vu", "w").write(json.dumps([a, q, os.getcwd(), os.listdir(".")]))
 if mode == "credits": d(type="rate_limit_event", rate_limit_info={"status": "allowed", "isUsingOverage": True, "resetsAt": time.time() + 7200}); time.sleep(20)
 if mode == "limite": d(type="result", subtype="success", is_error=True, result="You've hit your session limit"); sys.exit(1)
 if mode == "dehors": d(type="result", subtype="success", is_error=True, result="Not logged in · Please run /login"); sys.exit(1)
@@ -79,6 +79,7 @@ F = []; r = RF.echanger("gemini", "Une question", F.append); a, q, ou, reste = v
 dire(r == "Réponse de Gemini." and F == ["Réponse de ", "Réponse de Gemini."] and json.loads(q)["message"]["content"].endswith("Une question"), "réponse de Gemini, lue au fil de l'eau")
 dire(s["useG1Credits"] is False and "command(*)" in s["permissions"]["deny"] and "write_file(*)" in s["permissions"]["deny"] and not any("skip-permissions" in x for x in a), "Gemini : crédits payants coupés, commandes et fichiers interdits")
 mode("claude", "dehors"); e, _ = pas(RF.echanger, "claude", "Question"); dire("reconnecter" in e and not RF.compte("claude")[0], "compte déconnecté : dit clairement")
+RF.assez = lambda: True; mode("claude", "ok"); RF.echanger("claude", "Une", suite=True); [time.sleep(.1) for _ in range(50) if not RF._gardes]; p0 = RF._gardes["neuf:claude"].p.pid; r = RF.echanger("claude", "Deux", suite=True); dire(r == "Réponse de Claude." and vu("claude")[1] == "Deux", "le programme suivant est déjà ouvert quand la question arrive", r); time.sleep(.5); dire(RF._gardes["neuf:claude"].p.pid != p0, "un neuf pour chaque question : rien d'une question à l'autre"); RF.tout_lacher(); RF.assez = lambda: False
 mode("claude", "long"); st = C.Arret(); threading.Timer(.7, st.arreter).start(); t0 = time.time(); r = RF.echanger("claude", "Question", None, st); dire(r == "" and time.time() - t0 < 4, "le bouton Arrêter coupe l'échange"); mode("claude", "ok")
 RF.SILENCE = 1; mode("claude", "long"); t0 = time.time(); e, _ = pas(RF.echanger, "claude", "Question"); dire("ne répond plus" in e and time.time() - t0 < 8, "plus un mot : on n'attend pas sans fin"); RF.SILENCE = 180; mode("claude", "ok")
 

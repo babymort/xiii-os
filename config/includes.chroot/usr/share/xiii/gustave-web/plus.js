@@ -22,7 +22,7 @@ const tete = (nom, dit) => H("div", { className: "tete" }, H("h3", { textContent
 let vuAvis = -1, avisSuite = 0, tele = [];
 function avertir(a) {
   if (typeof RAPIDE !== "undefined" && RAPIDE) return; const mal = a.genre === "erreur", visage = parBulle() && !document.querySelector("dialog[open]"), oter = () => { clearTimeout(t); m.classList.add("part"); setTimeout(() => visage ? m.isConnected && oterBulle(m) : m.remove(), 180); };
-  const m = H("div", { className: "message m-" + (a.genre || "info"), role: mal ? "alert" : "status" }, H("div", {}, H("b", { textContent: a.titre }), a.texte ? H("p", { textContent: a.texte }) : null, a.vers && local ? H("button", { type: "button", className: "lien", textContent: mal ? "Régler ça" : "Voir", onclick: () => { oter(); ouvrirHub(a.vers); } }) : null), H("button", { type: "button", className: "rond", ariaLabel: "Fermer ce message", onclick: oter }, S("svg", { viewBox: "0 0 24 24" }, S("path", { d: "M18 6 6 18M6 6l12 12" }))));
+  const m = H("div", { className: "message m-" + (a.genre || "info"), role: mal ? "alert" : "status" }, H("div", {}, H("b", { textContent: a.titre }), a.texte ? H("p", { textContent: a.texte }) : null, a.vers && local ? H("button", { type: "button", className: "lien", textContent: mal ? "Régler ça" : "Voir", onclick: () => { oter(); ouvrirHub(a.vers); } }) : null, a.faire ? H("button", { type: "button", className: "lien", textContent: a.bouton, onclick: () => { oter(); a.faire(); } }) : null), H("button", { type: "button", className: "rond", ariaLabel: "Fermer ce message", onclick: oter }, S("svg", { viewBox: "0 0 24 24" }, S("path", { d: "M18 6 6 18M6 6l12 12" }))));
   let t = 0; const partir_ = () => { if (visage && mal) return; t = setTimeout(oter, mal ? 14000 : 7000); }; m.onpointerenter = m.onfocusin = () => clearTimeout(t); m.onpointerleave = m.onfocusout = partir_; partir_();
   if (visage) { bulle(m); if (visiNom === "veille" || visiNom === "dodo") reveillerVisi(); return gesteVisi(mal ? "surprise" : a.genre === "bien" ? "oui" : "penche", !mal, mal ? "erreur" : a.genre === "bien" ? "fini" : ""); }
   const boite = document.querySelector("dialog[open]") || document.body; if ($("messages").parentNode !== boite) boite.append($("messages")); $("messages").append(m); while ($("messages").childElementCount > 3) $("messages").firstChild.remove();
@@ -114,10 +114,10 @@ let vueActuelle = "";
 function visuelVu(e) { poser(H("button", { className: "carte-page", onclick: () => ouvrirVisuel(e.id, e.titre) }, ic("page"), H("span", {}, H("b", { textContent: e.titre }), H("small", { textContent: "Page à regarder" })))); if (e.i !== undefined && !RAPIDE) ouvrirVisuel(e.id, e.titre); }
 function ouvrirVisuel(id, t) { fermerFeuille();
   if (RAPIDE) return open(voie("/api/visuel?id=" + id)); vueActuelle = id; $("vititre").textContent = t; const u = voie(`/api/visuel?id=${id}`), f = charger(H("iframe", { title: t }), u + "&t=" + Date.now()); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.referrerPolicy = "no-referrer"; $("vicadre").replaceChildren(f);
-  $("viplein").href = u; $("vigarder").href = u + "&garder"; $("viversion").hidden = true; $("visuel").hidden = false; document.body.classList.add("avec-visuel");
+  $("viplein").hidden = $("vigarder").hidden = false; chgVu = ""; finApercu(); $("viplein").href = u; $("vigarder").href = u + "&garder"; $("viversion").hidden = true; $("visuel").hidden = false; document.body.classList.add("avec-visuel");
   if (local) plusApi("visuels").then(r => { const n = r.L.find(x => x.id === id)?.versions || 1; if (n < 2 || vueActuelle !== id) return; $("viversion").replaceChildren(...Array.from({ length: n }, (_, k) => H("option", { value: k, textContent: "Version " + (k + 1) }))); $("viversion").value = n - 1; $("viversion").hidden = false; }, () => {});
 }
-function fermerVisuel() { if ($("visuel").hidden) return; $("visuel").hidden = true; $("vicadre").replaceChildren(); vueActuelle = ""; document.body.classList.remove("avec-visuel"); }
+function fermerVisuel() { if ($("visuel").hidden) return; $("visuel").hidden = true; $("vicadre").replaceChildren(); vueActuelle = chgVu = ""; finApercu(); document.body.classList.remove("avec-visuel"); }
 
 /* --- la voix --- */
 let voixR = null, lecture = null, aLire = false;
@@ -338,7 +338,7 @@ function dessinerFiche(arbre, page, ou, x) {
 
 /* --- au démarrage --- */
 function brancherPlus() {
-  themeGarde(); $("cloche").onclick = $("lisere").onclick = ouvrirNouvelles; $("vifermer").onclick = fermerVisuel; $("viversion").onchange = () => { charger($("vicadre").firstChild, voie(`/api/visuel?id=${vueActuelle}&v=${$("viversion").value}`)); };
+  themeGarde(); brancherPalette(); $("cloche").onclick = $("lisere").onclick = ouvrirNouvelles; $("vifermer").onclick = fermerVisuel; $("viversion").onchange = () => { charger($("vicadre").firstChild, voie(`/api/visuel?id=${vueActuelle}&v=${$("viversion").value}`)); };
   $("moremettre").onclick = () => changerEquipe(null); $("mohabituel").onclick = async () => { try { await plusApi("equipe", { faire: "liste", liste: mode.equipe.liste.map(({ id, on, passe }) => ({ id, on, passe })) }); await changerEquipe(null); $("moportee").textContent = "C'est maintenant ton ordre habituel."; } catch (x) { $("moerreur").textContent = x.message; } }; $("moreglages").onclick = () => ouvrirHub("equipe");
   $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); clearTimeout(PAGES.micro.t); clearTimeout(PAGES.disques.t); clearTimeout(PAGES.reseau.t); clearTimeout(PAGES.version.t); PAGES.micro.essai = 0; lecture?.fin(); document.body.append($("messages")); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof local !== "undefined" && local) suivreAvis(); });

@@ -8,7 +8,7 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
-PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage|version|projet_ia)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage|version|projet_ia|changements|compteurs|apercu|reprise)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
 def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
@@ -22,6 +22,7 @@ def _secret():
     return s
 
 class Porte(D.Porte):
+    regles = D.Porte.regles.replace("frame-src 'self'", "frame-src 'self' http://*.localhost:*")          # la page d'un projet (apercu.py), sur son adresse à part
     def entree(self, ecrit=False):
         self.close_connection = True; h = self.headers.get("Host", ""); ok = h == "127.0.0.1:%d" % self.server.server_port and (not ecrit or self.headers.get("Origin") == "http://" + h)
         if not ok: self.rendre(403, {"erreur": "Refusé"})

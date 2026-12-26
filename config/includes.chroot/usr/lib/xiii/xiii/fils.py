@@ -109,5 +109,5 @@ def effacer(f):
         for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)
     if os.path.exists(f.fichier): os.remove(f.fichier)
     if f.id in epinglees(): epingler(f.id, False)
-    from . import projet_ia; projet_ia.oublier(f.id)
+    from . import changements, projet_ia; projet_ia.oublier(f.id); changements.oublier(f.id)
     with D._verrou: D._fils.pop(f.id, None)

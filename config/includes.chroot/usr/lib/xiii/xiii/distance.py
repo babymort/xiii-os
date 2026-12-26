@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
 mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("text/javascript", ".js")          # la base de Windows ne les connaît pas toujours
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -145,6 +145,8 @@ def _montrer(messages):
             R += [{"t": genre_de(p), "n": i, "k": k} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
             R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
             R += [{"t": "visuel", **x} for x in m.get("vues") or []]
+            if isinstance(m.get("changements"), dict): R.append({"t": "changements", **m["changements"]})
+            if isinstance(m.get("coupe"), dict) and i == len(messages) - 1: R.append({"t": "coupe", "fait": m["coupe"].get("fait") or []})
         elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
     return R
 
@@ -160,7 +162,8 @@ class Fil:
         from . import cerveau as C
         return os.path.join(C.HISTO, cid + ".json")
 
-    def penser(self, texte): self.d.demander(texte)
+    def penser(self, texte):
+        c, self.contexte = getattr(self, "contexte", ""), ""; self.d.demander(texte, *([c] if c else []))          # un travail repris : ce qui était déjà fait (reprise.py)
 
     def travailler(self, d):
         """Le dossier où cette conversation travaille. Vide : tout l'ordinateur."""
@@ -189,7 +192,9 @@ class Fil:
     def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}), **({"voix": self.d.voix} if self.d.voix else {}))
     def visuel(self, i, titre): self.dire("visuel", id=i, titre=titre)
     def enroute(self, t): self.dire("reponse", texte=t, enroute=True, **({"par": self.d.renfort} if self.d.renfort else {}))        # dit en plein travail, avant la réponse
-    def outil(self, t): self.dire("outil", texte=t.split("\n")[0])
+    def outil(self, t):
+        from . import reprise
+        self.dire("outil", texte=t.split("\n")[0]); reprise.trace(self, t.split("\n")[0])
     def etat(self, t): self.dire("etat", texte=t)
     def plan(self, L): self.dire("plan", etapes=[dict(x) for x in L])
     def rapides(self, L): self.dire("rapides", options=L)
@@ -223,14 +228,15 @@ class Fil:
         """« travail » : la file (travaux.py) préviendra elle-même."""
         t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.moi(texte)
         def travail():
-            from . import fils
+            from . import changements, fils, reprise, veillee
             q = texte
             while True:
-                b = len(self.d.messages)
-                try: self.penser(q)
+                b = len(self.d.messages); fichiers = changements.avant(self); reprise.noter(self, q, fichiers)
+                try:
+                    with veillee.pendant(): self.penser(q)
                 except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
-                fils.raccrocher(self, b)
-                try: self.garder()
+                changements.apres(self, fichiers, b); fils.raccrocher(self, b)
+                try: self.garder(); reprise.fini(self)
                 except OSError as e: print("distance :", e, file=sys.stderr)
                 with self.c:                                         # ce qu'elle a écrit pendant la réponse passe à la suite, dans la même conversation
                     q = self.file.pop(0) if self.file and not self.d.arret.is_set() else None
