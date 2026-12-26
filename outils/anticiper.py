@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+# OS XIII — relevé des modèles qui écrivent plusieurs mots d'avance (OP9) : pour chaque palier de GUSTAVE, la version du même modèle qui contient cette tête, et ce qui change entre les deux fichiers.
+# Lecture seule : seuls les en-têtes et quelques morceaux sont lus. Joué par « Relevé des modèles », les machines de GitHub voient Hugging Face.
+# Application développée par Matthieu Lamotte.
+import hashlib, json, struct, sys, urllib.error, urllib.request
+HF = "https://huggingface.co/"
+PAIRES = [("unsloth/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q4_K_M.gguf", "unsloth/Qwen3.5-0.8B-MTP-GGUF"), ("unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", "unsloth/Qwen3.5-2B-MTP-GGUF"),
+          ("unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", "unsloth/Qwen3.5-4B-MTP-GGUF"), ("unsloth/Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M.gguf", "unsloth/Qwen3.5-9B-MTP-GGUF"),
+          ("unsloth/Qwen3.6-35B-A3B-GGUF", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"), ("unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-UD-Q4_K_M.gguf", "unsloth/Qwen3.8-27B-MTP-GGUF")]
+def lire(u, a=None, b=None):
+    q = urllib.request.Request(u, headers={"User-Agent": "OS-XIII", **({"Range": "bytes=%d-%d" % (a, b - 1)} if a is not None else {})})
+    with urllib.request.urlopen(q, timeout=90) as r: return r.read()
+def arbre(d): return {x["path"]: ((x.get("lfs") or {}).get("size") or x.get("size"), (x.get("lfs") or {}).get("oid")) for x in json.loads(lire(HF + "api/models/%s/tree/main?recursive=1" % d)) if x["type"] == "file"}
+T = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}
+def entete(u):
+    b = lire(u, 0, 40 << 20); p = [4]
+    def n(c): v = struct.unpack_from("<" + c, b, p[0])[0]; p[0] += struct.calcsize("<" + c); return v
+    def txt(): k = n("Q"); v = b[p[0]:p[0] + k]; p[0] += k; return v.decode("utf-8", "replace")
+    def val(t):
+        if t == 8: return txt()
+        if t != 9: return n(T[t])
+        e, k = n("I"), n("Q")
+        if e in (8, 9): return ["%s…" % len([val(e) for _ in range(k)])]
+        p[0] += k * struct.calcsize("<" + T[e]); return ["%d x" % k]
+    n("I"); nt, nk = n("Q"), n("Q"); K = {}
+    for _ in range(nk): k = txt(); K[k] = val(n("I"))
+    t = {}
+    for _ in range(nt): m = txt(); d = [n("Q") for _ in range(n("I"))]; t[m] = (d, n("I"), n("Q"))
+    al = K.get("general.alignment", 32); return K, t, (p[0] + al - 1) // al * al
+for d, f, m in PAIRES:
+    print("\n##", d, "|", m)
+    try: A, M = arbre(d), arbre(m)
+    except urllib.error.HTTPError as e: print("   absent :", e); continue
+    print("   base", f, A.get(f)); [print("  ", k, v) for k, v in sorted(M.items()) if "Q4_K" in k or "mtp" in k.lower() or "Q8" in k]
+    g = f if f in M else next((k for k in sorted(M) if k.endswith("Q4_K_M.gguf")), next((k for k in sorted(M) if "Q4_K" in k and k.endswith(".gguf")), ""))
+    if not g or f not in A: continue
+    ub, um = HF + d + "/resolve/main/" + f, HF + m + "/resolve/main/" + g; Kb, Tb, db = entete(ub); Km, Tm, dm = entete(um)
+    print("   avec", g, "| clés changées :", {k: (Kb.get(k), v) for k, v in Km.items() if Kb.get(k) != v and not isinstance(v, list)})
+    neufs = [k for k in Tm if k not in Tb]; autres = [k for k in Tm if k in Tb and Tb[k][:2] != Tm[k][:2]]
+    O = sorted(Tm, key=lambda k: Tm[k][2]); fin = {k: (Tm[O[i + 1]][2] if i + 1 < len(O) else M[g][0] - dm) for i, k in enumerate(O)}
+    print("   tenseurs", len(Tb), len(Tm), "| neufs", len(neufs), "%.0f Mo" % (sum(fin[k] - Tm[k][2] for k in neufs) / 1e6), neufs[:30], "| types changés", len(autres), autres[:6]); pareils = 0; essais = [k for k in O if k in Tb and k not in autres][::max(1, len(O) // 8)][:8]
+    for k in essais: s = min(65536, fin[k] - Tm[k][2]); pareils += lire(ub, db + Tb[k][2], db + Tb[k][2] + s) == lire(um, dm + Tm[k][2], dm + Tm[k][2] + s)
+    print("   morceaux identiques : %d sur %d" % (pareils, len(essais)))

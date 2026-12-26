@@ -3,7 +3,7 @@ name: Relevé des modèles
 on:
   push:
     branches: [beta]
-    paths: ['outils/geants.py', 'outils/modeles.py', '.github/workflows/releve.yml']
+    paths: ['outils/geants.py', 'outils/anticiper.py', 'outils/modeles.py', '.github/workflows/releve.yml']
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 outils/modeles.py > /tmp/journal.txt 2>&1; tail -40 /tmp/journal.txt; echo "CATALOGUE $(gzip -c config/includes.chroot/usr/share/xiii/modeles/catalogue.json | base64 -w0)"
+  anticiper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 outils/anticiper.py
