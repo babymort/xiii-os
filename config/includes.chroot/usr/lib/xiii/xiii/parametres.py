@@ -45,7 +45,7 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
         self.carte_compte.connect("clicked", lambda *_: self.aller("compte")); nav.append(self.carte_compte)
         self.cherche = Gtk.SearchEntry(placeholder_text="Rechercher un paramètre", margin_start=16, margin_end=16, margin_bottom=8)
         self.cherche.connect("search-changed", self.rechercher); nav.append(self.cherche)
-        self.cherche.connect("activate", lambda e: self.resultats and (setattr(self, "trouve", sans_accents(e.get_text().strip().lower())), self.aller(self.resultats[0][0])))
+        self.cherche.connect("activate", lambda e: self.demander_gustave(e.get_text().strip()) if e.get_text().strip() and not self.resultats else self.resultats and (setattr(self, "trouve", sans_accents(e.get_text().strip().lower())), self.aller(self.resultats[0][0])))
         self.nav_liste = boite(True, 2, margin_start=12, margin_end=12)
         nav.append(defilant(self.nav_liste)); self.nav_liste.set_vexpand(True)
         nav.append(label("Application développée par Matthieu Lamotte", "credit", xalign=0.5, margin_bottom=12, margin_top=8))
@@ -184,7 +184,24 @@ class Parametres(PagesSysteme, PagesAppareils, PagesReseau, PagesPerso, PagesCom
         if not res: c.append(etat_vide("search-x", "Aucun réglage trouvé", "Essayez un mot plus simple : « son », « écran », « Wi-Fi »."))
         for cle, t, ic, ch, _ in res:
             c.append(reglage(ic, t, ch, clic=lambda c=cle, q=q: (setattr(self, "trouve", q), self.aller(c))))
+        if not res or " " in q: c.append(reglage("message-circle-question", "Demander à GUSTAVE", "Il cherche la bonne page d'après « %s »" % e.get_text().strip(), clic=lambda t=e.get_text().strip(): self.demander_gustave(t)))
         regrouper(c, self.cfg); self.page = "recherche"; self.surligner(); self.defil.set_child(c)
+
+    def demander_gustave(self, q):
+        """« Tout est écrit trop petit » : GUSTAVE trouve la page. Il n'y change rien."""
+        from . import aide
+        from .demande import logo
+        def montrer(titre, L):
+            vider(self.fil); self.fil.append(label("GUSTAVE propose", "page-titre")); c = boite(True, 4, margin_start=40, margin_end=40, margin_bottom=40)
+            h = boite(False, 10, margin_bottom=8); h.append(logo(20)); h.append(label(titre, "attenue", wrap=True)); c.append(h)
+            for k in L: p = next(x for x in INDEX if x[0] == k); c.append(reglage(p[2], p[1], p[3], clic=lambda k=k: self.aller(k)))
+            regrouper(c, self.cfg); self.page = "recherche"; self.defil.set_child(c)
+        montrer("Il cherche…", []); self.question = q
+        def fini(r):
+            if self.question != q or self.page != "recherche" or self.cherche.get_text().strip() != q: return          # la personne est passée à autre chose
+            self.resultats = [] if isinstance(r, Exception) else [x for x in INDEX if x[0] in r[:1]]
+            montrer((str(r) if isinstance(r, aide.Pas) else "GUSTAVE ne répond pas.") if isinstance(r, Exception) else "Pour « %s »" % q if r else "Aucune page ne règle « %s »." % q, [] if isinstance(r, Exception) else r)
+        S.en_fond(lambda: aide.pages(q, INDEX), fini)
 
     # ------------------------------------------------------------------ page catégorie générique
     def p_categorie(self, c, cle):

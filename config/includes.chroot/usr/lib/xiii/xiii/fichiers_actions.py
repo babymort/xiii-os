@@ -94,8 +94,27 @@ class Actions:
                   ("info", "Propriétés", lambda: S.detacher(["dbus-send", "--session", "--dest=org.xfce.FileManager", "--type=method_call", "/org/xfce/FileManager",
                                                             "org.xfce.FileManager.DisplayFileProperties", "string:" + uri, "string:", "string:"]))]
         if len(L) == 1 and L[0].lower().endswith((".pdf", ".docx", ".odt", ".pptx", ".odp", ".txt", ".md", ".srt")):
+            items.append(("message-circle-question", "Demander à GUSTAVE", lambda: self.demander_gustave(L[0])))
             items.append(("sparkles", "Résumer avec l'IA", lambda: S.detacher(["xiii-voix", "--resumer", L[0]])))
         return items
+
+    # =================================================================== GUSTAVE : une question sur un document
+    def demander_gustave(self, p):
+        """Résumer, relever ce qui reste à faire, poser une question. Le document n'est jamais modifié : la réponse se copie ou devient une note à côté."""
+        from . import aide
+        from .demande import Demande, fenetre
+        lu = []                                                      # lu une seule fois, hors de l'écran
+        def travail(q, mode, suivre, arret):
+            if not lu: lu.append(aide.lire_fichier(p))
+            return aide.demander("Fichiers", q, lu[0], "Document : « %s »." % os.path.basename(p), suivre=suivre, arret=arret)
+        def garder(t, _m):
+            n = aide.a_cote(p)
+            try: open(n, "x", encoding="utf-8").write("# %s\n\n%s\n" % (os.path.basename(p), t))
+            except OSError as ex: self.etat.set_text(str(ex)); return
+            self.recharger(); self.etat.set_text("Gardé dans « %s »" % os.path.basename(n))
+        v = boite(True, 12, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); v.append(label(os.path.basename(p), "page-titre", ellipsize=True))
+        d = Demande(travail, garder, aide.FICHIER, source=lambda: lu[0] if lu else "", invite="Par exemple : quel est le montant total ?", mode="lire", second={"lire": ("Garder à côté du document", "garder")}, hauteur=320); v.append(d)
+        w = fenetre(self.win, "Demander à GUSTAVE", v, 640, 480); d.e.grab_focus(); return w
 
     # =================================================================== redimensionner des images (comme PowerToys)
     def redimensionner(self, L):
@@ -301,7 +320,7 @@ class Actions:
         v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         v.append(label("Renommer %d éléments" % len(L), "page-titre"))
         g = Gtk.Grid(column_spacing=10, row_spacing=8); v.append(g)
-        mode = Gtk.DropDown(model=Gtk.StringList.new(["Nouveau nom numéroté", "Remplacer du texte", "Ajouter au début / à la fin", "Majuscules / minuscules"]))
+        mode = Gtk.DropDown(model=Gtk.StringList.new(["Nouveau nom numéroté", "Remplacer du texte", "Ajouter au début / à la fin", "Majuscules / minuscules", "Demander à GUSTAVE"]))
         g.attach(label("Méthode", xalign=1), 0, 0, 1, 1); g.attach(mode, 1, 0, 3, 1)
         e1 = Gtk.Entry(hexpand=True); e2 = Gtk.Entry(hexpand=True); l1 = label("", xalign=1); l2 = label("", xalign=1)
         num = Gtk.SpinButton.new_with_range(0, 99999, 1); num.set_value(1); chiffres = Gtk.SpinButton.new_with_range(1, 6, 1); chiffres.set_value(3)
@@ -311,10 +330,22 @@ class Actions:
         ln = label("Commencer à", xalign=1); lc = label("Chiffres", xalign=1)
         g.attach(ln, 0, 3, 1, 1); g.attach(num, 1, 3, 1, 1); g.attach(lc, 2, 3, 1, 1); g.attach(chiffres, 3, 3, 1, 1)
         g.attach(cas, 1, 4, 3, 1); g.attach(date, 1, 5, 3, 1)
+        ia = {"noms": None, "n": 0}; b_ia = bouton("Proposer", None, "fantome", rappel=lambda: proposer()); g.attach(b_ia, 1, 6, 1, 1)
         ap = boite(True, 2); v.append(label("Aperçu", "section")); v.append(defilant(ap, 260))
         msg = label("", "attenue", "petit"); v.append(msg)
+        def proposer():
+            from . import aide
+            q = e1.get_text().strip()
+            if not q: e1.grab_focus(); return
+            ia["n"] += 1; n = ia["n"]; b_ia.set_sensitive(False); msg.set_text("GUSTAVE cherche des noms…")
+            def fini(r):
+                if n != ia["n"]: return
+                b_ia.set_sensitive(True); ia["noms"] = None if isinstance(r, Exception) else [x for _p, x in r]; maj()
+                if isinstance(r, Exception): msg.set_text(str(r) if isinstance(r, aide.Pas) else "GUSTAVE ne répond pas.")
+            S.en_fond(lambda: aide.noms(L, q), fini)
         def nouveaux():
             m = mode.get_selected(); out = []
+            if m == 4: return list(ia["noms"] or [os.path.basename(p.rstrip("/")) for p in L])
             for i, p in enumerate(L):
                 b = os.path.basename(p.rstrip("/")); n, x = os.path.splitext(b) if os.path.isfile(p) else (b, "")
                 if m == 0: n = (e1.get_text() or "Fichier") + "_" + str(int(num.get_value()) + i).zfill(int(chiffres.get_value()))
@@ -328,12 +359,12 @@ class Actions:
             return out
         def maj(*_):
             m = mode.get_selected()
-            l1.set_text(["Nom", "Chercher", "Au début", ""][m]); l2.set_text(["", "Remplacer par", "À la fin", ""][m])
+            l1.set_text(["Nom", "Chercher", "Au début", "", "Demande"][m]); l2.set_text(["", "Remplacer par", "À la fin", "", ""][m]); e1.set_placeholder_text("Par exemple : date, puis lieu, sans majuscules" if m == 4 else ""); b_ia.set_visible(m == 4); date.set_visible(m != 4)
             for w, vis in ((l1, m != 3), (e1, m != 3), (l2, m in (1, 2)), (e2, m in (1, 2)), (ln, m == 0), (num, m == 0), (lc, m == 0), (chiffres, m == 0), (cas, m == 3)): w.set_visible(vis)
             vider(ap); N = nouveaux(); doublons = len(set(N)) != len(N)
             for p, n in list(zip(L, N))[:200]:
                 r = boite(False, 8); r.append(label(os.path.basename(p), "attenue", ellipsize=True, hexpand=True)); r.append(ico("arrow-right", 12, "d")); r.append(label(n, "gras", ellipsize=True, hexpand=True)); ap.append(r)
-            msg.set_text("Deux fichiers auraient le même nom : modifiez le modèle." if doublons else ""); ok_b.set_sensitive(not doublons)
+            msg.set_text("Deux fichiers auraient le même nom : modifiez le modèle." if doublons else ""); ok_b.set_sensitive(not doublons and (m != 4 or bool(ia["noms"])))
         def appliquer():
             N = nouveaux(); fait = 0; tmp = []
             for p in L:                                  # deux temps : évite les collisions (a→b, b→a)
@@ -346,6 +377,7 @@ class Actions:
             d.close(); self.recharger(); self.etat.set_text("%d élément(s) renommé(s)" % fait)
         for w in (e1, e2): w.connect("changed", maj)
         for w in (num, chiffres): w.connect("value-changed", maj)
+        mode.connect("notify::selected", lambda *_: e1.set_text("") if mode.get_selected() == 4 else None)
         for w in (mode, cas): w.connect("notify::selected", maj)
         date.connect("toggled", maj)
         r = boite(False, 8, halign=Gtk.Align.END); r.append(bouton("Annuler", None, "fantome", rappel=d.close)); ok_b = bouton("Renommer", None, "pilule", rappel=appliquer); r.append(ok_b); v.append(r)

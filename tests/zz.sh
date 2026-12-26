@@ -278,6 +278,7 @@ done
 rm -f /root/.config/xiii/boite-comptes.json
 echo "== Boîte XIII (étape 3 : une seule liste, lue dans les pages et par IMAP)" >> $R
 timeout 280 dbus-run-session -- python3 "${GITHUB_WORKSPACE:-.}/tests/boite.py" >> $R 2>/out/boite-tests.log || { echo "PLANTAGE  tests/boite.py"; tail -8 /out/boite-tests.log; } >> $R
+timeout 280 dbus-run-session -- python3 "${GITHUB_WORKSPACE:-.}/tests/aide.py" >> $R 2>/out/aide.log || { echo "PLANTAGE  tests/aide.py"; tail -8 /out/aide.log; } >> $R
 apt-cache show gnome-online-accounts-gtk > /dev/null 2>&1 && echo "OK        Boîte XIII : comptes en ligne de Linux disponibles dans Debian" >> $R || echo "ÉCHEC     Boîte XIII : gnome-online-accounts-gtk introuvable dans Debian" >> $R
 echo "== GUSTAVE (IA locale : moteur llama.cpp + modèle, téléchargés tout seuls)" >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/poste.py" >> $R 2>/out/poste.log || { echo "PLANTAGE  tests/poste.py"; tail -8 /out/poste.log; } >> $R

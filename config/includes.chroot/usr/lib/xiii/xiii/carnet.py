@@ -9,6 +9,8 @@ from gi.repository import Gtk, Gdk, GLib, Gio, Pango
 from . import config, systeme as S
 from .ui import *
 from .appli import preparer
+from . import aide
+from .demande import Demande, panneau, ouvrir, bouton_gustave
 
 COULEURS = ["#eee9e3", "#f0b378", "#ef6b6b", "#5fd39a", "#6aa8ff"]
 
@@ -98,6 +100,8 @@ class Notes(Gtk.Application):
         sc2 = Gtk.ScrolledWindow(); sc2.set_child(self.tv); self.pile.add_named(sc2, "texte")
         self.pile.add_named(label("Choisissez une note ou créez-en une.", "attenue"), "vide")
         self.zone_croquis = boite(True, 0); self.pile.add_named(self.zone_croquis, "croquis")
+        self.aide = panneau(d, Demande(self.travail, self.accepter, aide.NOTES, source=self.passage, invite="Par exemple : traduis en anglais, plus chaleureux", second={"remplacer": ("Ajouter à la fin", "ajouter")}, fermer=lambda: (ouvrir(self.aide, False), self.tv.grab_focus())))
+        self.aide.set_margin_start(16); self.aide.set_margin_end(16); self.aide.set_margin_bottom(12)
         self.lister(); self.win.present()
         L = self.fichiers()
         if L: self.ouvrir(L[0])
@@ -134,17 +138,33 @@ class Notes(Gtk.Application):
         self.lister(); self.ouvrir(p)
 
     def ouvrir(self, p):
-        self.enregistrer(); self.courant = p
+        self.enregistrer(); self.courant = p; self.aide.get_child().vide(); ouvrir(self.aide, False)
         vider(self.outils)
         if p.endswith(".png"): return self.ouvrir_croquis(p)
         for ic, tip, f in (("heading", "Titre", lambda: self.prefixe("# ")), ("list-checks" if os.path.exists("/usr/share/xiii/lucide/list-checks.svg") else "check-square", "Case à cocher", lambda: self.prefixe("- [ ] ")),
                            ("list", "Liste", lambda: self.prefixe("- ")), ("bold", "Gras", lambda: self.entourer("**")), ("italic", "Italique", lambda: self.entourer("*"))):
             self.outils.append(bouton(None, ic, "plat", tip=tip, rappel=f))
         self.outils.append(boite(False, 0, hexpand=True))
+        self.outils.append(bouton_gustave(lambda: ouvrir(self.aide, not self.aide.get_reveal_child()), tip="Demander à GUSTAVE, sur la sélection ou sur toute la note"))
         self.outils.append(bouton("Envoyer à DOSSIER", "folder-input", "fantome", rappel=lambda: S.detacher(["xiii-suite", "--dossier", self.courant])))
         self.outils.append(bouton(None, "trash-2", "plat", tip="Mettre à la corbeille", rappel=self.supprimer))
         self.charge = True; self.buf.set_text(open(p, encoding="utf-8", errors="ignore").read()); self.charge = False
         self.styler(); self.pile.set_visible_child_name("texte"); self.tv.grab_focus()
+
+    # ------------------------------------------------------------ GUSTAVE
+    def passage(self):
+        """La sélection, sinon toute la note ; sa place est retenue, la réponse y reviendra."""
+        b = self.buf; a, z = b.get_selection_bounds() if b.get_has_selection() else (b.get_start_iter(), b.get_end_iter())
+        for n, i, g in (("ia-a", a, True), ("ia-z", z, False)): m = b.get_mark(n); b.move_mark(m, i) if m else b.create_mark(n, i, g)
+        self.matiere = b.get_text(a, z, True); return self.matiere
+    def travail(self, consigne, mode, suivre, arret): return aide.demander("Notes", consigne, self.matiere, mode=mode, suivre=suivre, arret=arret)
+    def accepter(self, t, mode):
+        b = self.buf; b.begin_user_action()                          # un seul Ctrl + Z annule tout
+        if mode == "remplacer":
+            a, z = (b.get_iter_at_mark(b.get_mark(n)) for n in ("ia-a", "ia-z")); fin = "\n" if b.get_text(a, z, True).endswith("\n") else ""; b.delete(a, z); b.insert(b.get_iter_at_mark(b.get_mark("ia-a")), t + fin)
+        else:
+            z = b.get_end_iter(); d = b.get_text(b.get_start_iter(), z, True); b.insert(z, ("" if not d.strip() else "\n" if d.endswith("\n") else "\n\n") + t + "\n")
+        b.end_user_action()
 
     def change(self, *_):
         if self.charge: return

@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 16 h, Claude (conversation GUSTAVE)
+
+Fait : « Version et mise à jour » dans les réglages (MJ1), l'annonce par Visi, plus aucune installation sans accord ; « Demander à GUSTAVE » dans Notes, la Boîte, Fichiers, Organiser et Paramètres (I4) ; brouillon, résumé, étiquettes et messages sans réponse dans la Boîte (M6).
+Touché hors de mes fichiers : `carnet.py`, `boite.py`, `fichiers_actions.py`, `studio.py`, `parametres.py`, par petits ajouts.
+Vérifié : une mise à jour complète avec la vraie application et la vraie page (annonce, clic, redémarrage), le panneau dans les vraies fenêtres, les essais de la Boîte.
+Pas essayé : la mise à jour depuis la page sur le PC de Matthieu, la Boîte avec de vrais comptes, l'image complète d'OS XIII, ZZ.
+Ensuite : GU8 dans l'Atelier, GU3 et GU4, ou GU2 (PDF scannés).
+
 ## 26/12/2026 à 13 h, Claude (conversation GUSTAVE)
 
 Fait : Visi à gauche, qui parle et réagit ; quatre tours d'audit (50 conversations, trois tailles de modèle) et leurs corrections ; les nouvelles avec de vrais titres ; les disques à la manière de Steam ; les appareils de la maison. Détail dans `docs/PASSATION.md`.

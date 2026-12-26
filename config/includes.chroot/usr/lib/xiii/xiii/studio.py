@@ -549,6 +549,13 @@ class Studio:
                 rr.append(bouton(None, "x", "plat", tip="Retirer", taille=12, role="d", rappel=lambda x=x: (k["checklist"].remove(x), remplir_lc()))); lc.append(rr)
             e = entree(ph="+ Ajouter un élément"); e.connect("activate", lambda e: (k["checklist"].append({"t": e.get_text().strip(), "ok": False}), remplir_lc()) if e.get_text().strip() else None); lc.append(e)
         remplir_lc()
+        from . import aide
+        from .demande import Demande, panneau, ouvrir as ouvrir_panneau, bouton_gustave
+        contexte = lambda: "\n".join(x for x in ("Carte : " + e_t.get_text(), "Description : " + tv.get_buffer().get_text(tv.get_buffer().get_start_iter(), tv.get_buffer().get_end_iter(), False), "Étapes qui existent : " + ", ".join(x["t"] for x in k["checklist"])) if x.split(" : ")[1].strip())
+        def ajouter_etapes(t, _m): k["checklist"] += [{"t": x, "ok": False} for x in aide.etapes(t) if x not in [y["t"] for y in k["checklist"]]]; remplir_lc()
+        dem = Demande(lambda q, mode, suivre, arret: aide.demander("Organiser", q + (" Rends une étape par ligne, qui commence par « - »." if q != aide.CARTE[0][2] else ""), dem.depart, suivre=suivre, arret=arret), ajouter_etapes, aide.CARTE, source=contexte,
+                      invite="Par exemple : les étapes pour un tournage en extérieur", libelles={"ajouter": "Ajouter à la liste"}, mode="ajouter", fermer=lambda: ouvrir_panneau(rv, False), hauteur=180)
+        b_g = bouton_gustave(lambda: ouvrir_panneau(rv, not rv.get_reveal_child()), "Proposer les étapes", "Proposer les étapes avec GUSTAVE"); b_g.set_halign(Gtk.Align.START); v.append(b_g); rv = panneau(v, dem)
         # commentaires
         v.append(label("Commentaires", "gras")); cm = boite(True, 4); v.append(cm)
         for x in k.get("commentaires", []): cm.append(label("%s — %s" % (x["date"], x["texte"]), "petit", wrap=True))

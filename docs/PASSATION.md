@@ -28,7 +28,7 @@
 - CSS GTK : pas de `80%, 100%` dans les keyframes ; pas de `transform: scale` sur du texte (flou).
 
 ## Partage du travail (24/12)
-- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, `conduite.py`, `competences.py`, `page_locale.py`, `usr/share/xiii/competences/`, `usr/share/xiii/gustave-web/`, et `tests/epreuve_gustave.py`.
+- Conversation GUSTAVE : feuille de route GU, GA, GD, I3, I4, I6, I7, M6. Fichiers : `majordome.py`, `cerveau.py`, `outils_gustave.py`, `recherche.py`, `documents.py`, `programmes.py`, `registre.py`, `souvenirs.py`, `gustave.py`, `agent.py`, `codeur.py`, `pont.py`, `images.py`, `poste.py`, `liaison.py`, `distance.py`, `accords.py`, `pousser.py`, `ordis.py`, `travaux.py`, `drive.py`, `boitier.py`, `ecoute.py`, `renfort.py`, `invites.py`, `ecran.py`, `conduite.py`, `competences.py`, `page_locale.py`, `aide.py`, `demande.py`, `version.py`, `usr/share/xiii/competences/`, `usr/share/xiii/gustave-web/`, et `tests/epreuve_gustave.py`.
 - **Feuille de route de GUSTAVE : `docs/feuille-de-route-gustave.html`** (depuis le 25/12). `docs/feuille-de-route.html` est celle de l'OS ; ses phases GU, GD, GC, GS, GA, AG et GL ne sont plus tenues à jour.
 - Conversation OS : tout le reste (bureau, Paramètres, Boîte M4 et M5, modes, Régie, Backup, réseau, listes du 02/12, audit Z).
 - Fichiers communs (`pages_suite.py`, `pages_index.py`, `tests/zz.sh`, `docs/`) : petites modifications, `git pull --rebase` juste avant.
@@ -369,6 +369,14 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Avant, l'application s'installait et redémarrait seule, même pendant une réponse. Maintenant elle demande. L'installation automatique existe au choix (`maj_seule`), et attend dix minutes sans activité.
 - OS XIII : `maj.verifier` toutes les 6 h ; l'installation ouvre Paramètres, page « maj ».
 - Essais : `tests/version.py`, et `gustave/outils/essais.py` du dépôt suite-xiii avec le vrai lanceur.
+
+## « Demander à GUSTAVE » dans les applis (I4, M6, 26/12)
+- `aide.py` (sans interface) : les demandes toutes prêtes de chaque appli, l'appel au modèle, le nettoyage de la réponse, `a_verifier` (chiffres, heures et liens absents de la source, ou perdus dans une réécriture). Toujours le modèle de ce PC, même si une autre IA est choisie ailleurs : ce sont des mails et des notes.
+- `demande.py` : le panneau, le même partout. `Demande(travail, accepter, actions, …)` ; `panneau()` et `ouvrir()` pour le replier. Rien ne change avant l'accord, la réponse se corrige sur place, Échap arrête, Ctrl + Entrée accepte.
+- Branché dans Notes (sélection ou note entière, un seul Ctrl + Z), la Boîte (brouillon, résumé, étiquettes, onglet « Sans réponse »), Fichiers (question sur un document, noms en lot), Organiser (étapes d'une carte), Paramètres (trouver la page). L'Atelier de code garde sa conversation, qui montre déjà ses changements avant de les poser.
+- Boîte : aucun envoi, jamais. Une notification par jour au plus pour les messages sans réponse (`sans-reponse.json`), à couper dans « Comptes ».
+- Pour une nouvelle appli : une liste d'actions dans `aide.py`, un `panneau` dans la fenêtre, un cas dans `tests/aide.py` et un dans `tests/aide_modele.py`.
+- Essais : `tests/aide.py` (faux modèle, vraies fenêtres) ; `tests/aide_modele.py` avec quatre tailles de modèle, dans le workflow « GUSTAVE dans les applis ».
 
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).

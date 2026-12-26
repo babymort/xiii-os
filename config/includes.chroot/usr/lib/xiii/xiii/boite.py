@@ -7,13 +7,15 @@
 # reliés par « Comptes en ligne » ou par mot de passe d'application passent par courrier.py. La réponse part du même endroit.
 # Étape 4 : plusieurs comptes par service, chacun avec sa session (« gmail », « gmail-2 »…) et son nom.
 # Étape 5 : étiquettes, attribution à quelqu'un de l'équipe, rappels, conversation reliée à un projet, une seule notification pour plusieurs messages.
+# Étape 6 (M6) : GUSTAVE propose une réponse, résume un fil, propose des étiquettes, et rappelle une fois par jour les messages laissés sans réponse. Il n'envoie jamais rien.
 # Application développée par Matthieu Lamotte.
 import os, re, sys, json, copy, time, fcntl, shutil, datetime, urllib.parse
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GLib, Gio
-from . import appli, courrier, systeme as S
+from . import aide, appli, courrier, systeme as S
 from .ui import *
+from .demande import Demande, panneau, ouvrir as ouvrir_panneau, bouton_gustave, logo
 
 DOSSIER = os.path.expanduser("~/.local/share/xiii/boite")
 RESERVE = DOSSIER + "/conversations.json"; COMPTEURS = DOSSIER + "/compteurs.json"; COMPTES = os.path.expanduser("~/.config/xiii/boite-comptes.json"); NOMS = os.path.expanduser("~/.config/xiii/boite-noms.json")
@@ -25,6 +27,7 @@ CHEZ_SOI = ("google.com", "gstatic.com", "googleusercontent.com", "microsoftonli
 UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"     # navigateur pris en charge par les quatre services
 CANAUX = {"gmail": ("Gmail", "mail"), "outlook": ("Outlook", "mail-open"), "whatsapp": ("WhatsApp", "message-circle"), "teams": ("Teams", "users"), "mail": ("Mail", "at-sign")}
 STATUTS = [("ouverte", "Ouverte"), ("attente", "En attente"), ("resolue", "Résolue")]
+REPONSES = [("repondre", "Répondre", "", "reponse"), ("oui", "Dire oui", "je suis d'accord", "reponse"), ("non", "Dire non", "je refuse, poliment, sans inventer de raison", "reponse"), ("delai", "Demander un délai", "je réponds plus tard, je demande un peu de temps", "reponse")]
 TYPES = ["Bien reçu, je reviens vers vous dans la journée.", "Je vous envoie la feuille de service ce soir.",
          "Les rushes sont copiés et vérifiés, je vous partage le lien.", "Pouvez-vous me rappeler quand vous êtes disponible ?"]
 
@@ -110,16 +113,28 @@ def rappels_dus(L, n=None):
 def notifier(titre, texte): S.detacher(["notify-send", "-a", "Boîte de réception", "-i", "xiii-boite", titre, texte])
 def dire_rappels(R):
     if R: notifier("Rappel : " + R[0]["contact"] if len(R) == 1 else "%d conversations à reprendre" % len(R), (R[0].get("sujet") or (R[0]["messages"][-1]["texte"] if R[0]["messages"] else ""))[:120] if len(R) == 1 else ", ".join(c["contact"] for c in R[:5]))
+OUBLIS = DOSSIER + "/sans-reponse.json"
+def dire_oublis(L, n=None):
+    """Une fois par jour, à partir de 9 h : les conversations où quelqu'un attend depuis deux jours. Chacune n'est rappelée qu'une fois."""
+    n = n or datetime.datetime.now(); d = lire_json(OUBLIS, {})
+    if n.hour < 9 or d.get("jour") == n.date().isoformat() or d.get("non"): return []
+    R = aide.sans_reponse(L, n); vus = d.get("dits") or []; N = [c for c in R if c["id"] + c["messages"][-1]["quand"] not in vus]
+    ecrire_json(OUBLIS, dict(d, jour=n.date().isoformat(), dits=[c["id"] + c["messages"][-1]["quand"] for c in R]))
+    if N: notifier("%s attend une réponse" % N[0]["contact"] if len(N) == 1 else "%d personnes attendent une réponse" % len(N), ", ".join(c["contact"] for c in N[:5]))
+    return N
+def oublis_a_dire():
+    n = datetime.datetime.now(); d = lire_json(OUBLIS, {}); return n.hour >= 9 and not d.get("non") and d.get("jour") != n.date().isoformat()
 def veiller():
     """Appelé chaque minute par la barre : les rappels arrivent même quand la Boîte est fermée."""
     try:
-        if '"rappel"' not in open(RESERVE).read(): return
+        if '"rappel"' not in open(RESERVE).read() and not oublis_a_dire(): return
     except OSError: return
     with open(DOSSIER + "/.ouverte", "w") as v:
         try: fcntl.flock(v, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError: return                                        # la fenêtre est ouverte : elle s'en charge
         L = charger(); R = rappels_dus(L)
         if R: enregistrer(L); dire_rappels(R)
+        dire_oublis(L)
 def resume_nouveaux(N):
     """Une notification pour plusieurs messages : [(contact, texte)] → (titre, texte)."""
     if len(N) == 1: return N[0][0], re.sub(r"\s+", " ", N[0][1])[:140]
@@ -223,7 +238,7 @@ class Boite(Gtk.Application):
         except OSError: pass
         self.w = Gtk.ApplicationWindow(application=self, title="Boîte de réception", default_width=1180, default_height=760); self.w.add_css_class("parametres")
         V = self.volet = appli.Volet("Boîte de réception", "Mails, WhatsApp et Teams au même endroit")
-        for cle, ic, nom, sec in (("toutes", "inbox", "Toutes", None), ("non_lues", "mail-warning", "Non lues", None), ("attente", "clock", "En attente", None),
+        for cle, ic, nom, sec in (("toutes", "inbox", "Toutes", None), ("non_lues", "mail-warning", "Non lues", None), ("oubliees", "message-circle-question", "Sans réponse", None), ("attente", "clock", "En attente", None),
                                   ("resolue", "circle-check", "Résolues", None)): V.ajouter(cle, ic, nom, rappel=lambda c=cle: self.filtrer(c), section=sec)
         self.b_plus = boite(True, 2); V.liste.append(self.b_plus); V.rappels["comptes"] = self.page_comptes
         V.pied.prepend(bouton("Gérer les comptes", "plus", "fantome", rappel=lambda: V.aller("comptes")))
@@ -242,7 +257,7 @@ class Boite(Gtk.Application):
         p = Gtk.Paned(position=360, shrink_start_child=False, shrink_end_child=False, resize_start_child=False)
         g = boite(True, 8, margin_top=14, margin_start=12, margin_end=8, margin_bottom=8)
         self.e_cherche = Gtk.SearchEntry(placeholder_text="Rechercher un contact, un sujet…"); self.e_cherche.connect("search-changed", lambda e: (setattr(self, "cherche", e.get_text().lower()), self.remplir()))
-        g.append(self.e_cherche); self.alertes = boite(True, 6); g.append(self.alertes)
+        self.e_cherche.set_hexpand(True); h = boite(False, 6); h.append(self.e_cherche); h.append(bouton_gustave(self.trier, "", "Proposer des étiquettes avec GUSTAVE")); g.append(h); self.alertes = boite(True, 6); g.append(self.alertes)
         self.liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.liste.add_css_class("bt-liste"); self.liste.connect("row-selected", self.ouvrir)
         sc = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER); sc.set_child(self.liste); g.append(sc)
         p.set_start_child(g)
@@ -283,6 +298,8 @@ class Boite(Gtk.Application):
                 b = bouton("Retirer", "x", "plat"); b.connect("clicked", lambda b, k=k, w=web: self.retirer(k, w) if getattr(b, "sur", False) else (setattr(b, "sur", True), b.set_label("Retirer et effacer d'ici ?"))); h.append(b)
             c.append(h); c.append(Gtk.Separator())
         if not c.get_first_child(): c.append(label("Aucun compte pour l'instant.", "attenue"))
+        h = boite(False, 12, margin_top=12); x = boite(True, 0, hexpand=True); x.append(label("Messages sans réponse", "gras")); x.append(label("Une notification par jour au plus, quand quelqu'un attend depuis deux jours.", "petit", "attenue", wrap=True)); h.append(x)
+        h.append(interrupteur(not lire_json(OUBLIS, {}).get("non"), lambda oui: ecrire_json(OUBLIS, dict(lire_json(OUBLIS, {}), non=not oui)))); v.append(h)
         v.append(label("Ajouter", "section", margin_top=12)); f = boite(False, 8); v.append(f)
         for k, (nom, ic) in CANAUX.items(): f.append(bouton("Autre adresse" if k == "mail" else nom, ic, "fantome", rappel=lambda k=k: self.accueillir(k)))
         V.pile.add_named(sc, "comptes")
@@ -502,11 +519,12 @@ class Boite(Gtk.Application):
     def rappeler(self):
         R = rappels_dus(self.L)
         if R: enregistrer(self.L); dire_rappels(R); self.remplir()
+        if oublis_a_dire(): dire_oublis(self.L)
 
 
     def visibles(self):
-        f, q = self.filtre, self.cherche
-        L = [c for c in self.L if (f == "toutes" and c["statut"] != "resolue") or (f == "non_lues" and c.get("non_lu")) or c["statut"] == f or source(c) == f or f == "p:" + (c.get("pour") or " ") and c["statut"] != "resolue" or f[:2] == "e:" and f[2:] in (c.get("etiquettes") or [])]
+        f, q = self.filtre, self.cherche; O = aide.sans_reponse(self.L) if f == "oubliees" else []
+        L = [c for c in self.L if (f == "toutes" and c["statut"] != "resolue") or (f == "non_lues" and c.get("non_lu")) or c["statut"] == f or any(c is o for o in O) or source(c) == f or f == "p:" + (c.get("pour") or " ") and c["statut"] != "resolue" or f[:2] == "e:" and f[2:] in (c.get("etiquettes") or [])]
         if q: L = [c for c in L if q in (c["contact"] + " " + c.get("sujet", "") + " " + c["adresse"] + " " + " ".join([c.get("pour") or "", c.get("projet") or ""] + (c.get("etiquettes") or [])) + " " + " ".join(m["texte"] for m in c["messages"])).lower()]
         return sorted(L, key=lambda c: c["messages"][-1]["quand"] if c["messages"] else "", reverse=True)
 
@@ -636,7 +654,11 @@ class Boite(Gtk.Application):
         GLib.timeout_add(60, lambda: (self.sc_m.get_vadjustment().set_value(self.sc_m.get_vadjustment().get_upper()), False)[1])
 
     def saisie(self, c):
-        s = boite(True, 6, "bt-saisie", margin_start=16, margin_end=16, margin_bottom=14)
+        v = boite(True, 0); s = boite(True, 6, "bt-saisie", margin_start=16, margin_end=16, margin_bottom=14)
+        self.aide = panneau(v, Demande(lambda q, mode, suivre, arret: aide.brouillon(c, q, self.mon_nom(c), suivre, arret) if mode == "reponse" else aide.demander("la Boîte", q, aide.fil(c), suivre=suivre, arret=arret),
+            lambda t, _m: self.proposer(t), REPONSES + aide.MESSAGE, source=lambda: aide.fil(c) + " " + datetime.date.today().strftime("%d/%m/%Y"), invite="Par exemple : dis oui, mais pas avant 8 h", libelles={"reponse": "Mettre dans la réponse"}, mode="reponse",
+            fermer=lambda: (ouvrir_panneau(self.aide, False), self.tv.grab_focus()), hauteur=200))
+        self.aide.set_margin_start(16); self.aide.set_margin_end(16); self.aide.set_margin_bottom(8); v.append(s)
         self.tv = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=4, bottom_margin=4, left_margin=6, right_margin=6); self.tv.set_size_request(-1, 64)
         self.tv.update_property([Gtk.AccessibleProperty.LABEL], ["Réponse à " + c["contact"]]); s.append(self.tv)
         b = boite(False, 6)
@@ -645,10 +667,36 @@ class Boite(Gtk.Application):
             bt = Gtk.Button(child=label(x, wrap=True, largeur=40)); bt.add_css_class("plat")
             bt.connect("clicked", lambda _b, x=x: (self.tv.get_buffer().set_text(x), pop.popdown())); pl.append(bt)
         pop.set_child(pl); mb = Gtk.MenuButton(popover=pop, icon_name="document-edit-symbolic", tooltip_text="Réponses types"); mb.add_css_class("plat"); b.append(mb)
-        mi = bouton("Brouillon par GUSTAVE", "sparkles", "plat", tip="Arrive avec GUSTAVE, l'IA de l'OS"); mi.set_sensitive(False); b.append(mi)
+        b.append(bouton_gustave(lambda: ouvrir_panneau(self.aide, not self.aide.get_reveal_child()), "Brouillon", "Proposer une réponse ou résumer, avec GUSTAVE"))
         b.append(Gtk.Box(hexpand=True)); b.append(label("Ctrl + Entrée", "petit", "attenue", valign=Gtk.Align.CENTER))
         self.b_env = bouton("Envoyer", "send", "pilule", rappel=lambda: self.envoyer(c)); b.append(self.b_env); s.append(b)
-        return s
+        return v
+
+    # --- GUSTAVE ---
+    def mon_nom(self, c): return next((x.get("nom") or "" for x in self.courriers if x["id"] == c.get("compte")), "")
+    def proposer(self, t):
+        """La réponse va dans la zone de saisie, à la suite de ce qui y est déjà. C'est la personne qui l'envoie."""
+        b = self.tv.get_buffer(); d = b.get_text(b.get_start_iter(), b.get_end_iter(), False); b.begin_user_action(); b.insert(b.get_end_iter(), ("\n" if d.strip() else "") + t); b.end_user_action(); self.tv.grab_focus()
+    def trier(self):
+        """GUSTAVE propose une étiquette par conversation ; on décoche ce qui ne va pas, puis on les pose toutes d'un coup."""
+        from .cerveau import Arret
+        w = Gtk.Window(transient_for=self.w, modal=True, title="Étiquettes proposées", default_width=560, default_height=520); v = boite(True, 12, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20); w.set_child(v)
+        h = boite(False, 8); h.append(logo(20)); h.append(label("Étiquettes proposées", "page-titre")); v.append(h); e = label("GUSTAVE lit les conversations sans étiquette…", "attenue", wrap=True); v.append(e)
+        l = boite(True, 2); sc = defilant(l); sc.set_vexpand(True); v.append(sc); C = []; a = Arret(); w.connect("close-request", lambda *_: (a.arreter(), False)[1])
+        def poser():
+            for c, t, k in C:
+                if k.get_active(): c["etiquettes"] = list(dict.fromkeys((c.get("etiquettes") or []) + [t]))
+            enregistrer(self.L); w.close(); self.remplir(); self.choisie and self.suivi(self.choisie)
+        r = boite(False, 8, halign=Gtk.Align.END); r.append(bouton("Fermer", None, "fantome", rappel=w.close)); ok = bouton("Poser les étiquettes", None, "pilule", rappel=poser); ok.set_sensitive(False); r.append(ok); v.append(r); w.present()
+        def fini(R):
+            if a.is_set(): return
+            if isinstance(R, Exception): e.set_text(str(R) if isinstance(R, aide.Pas) else "GUSTAVE ne répond pas."); return
+            e.set_text("%d proposition%s. Décochez ce qui ne va pas." % (len(R), "s" if len(R) > 1 else "") if R else "Aucune étiquette ne convient."); ok.set_sensitive(bool(R))
+            for c, t in R:
+                k = Gtk.CheckButton(active=True); g = boite(False, 10); x = boite(True, 0, hexpand=True); x.append(label(c["contact"], "gras", ellipsize=True)); x.append(label(c.get("sujet") or re.sub(r"\s+", " ", c["messages"][-1]["texte"]), "petit", "attenue", ellipsize=True)); g.append(x)
+                p = boite(False, 4, "bt-etiquette", valign=Gtk.Align.CENTER); p.append(ico("tag", 11, "d")); p.append(label(t, "petit")); g.append(p); k.set_child(g); g.set_margin_start(8); g.set_margin_top(6); g.set_margin_bottom(6); C.append((c, t, k)); l.append(k)
+        L = [c for c in self.L if bool(c.get("exemple")) == bool(os.environ.get("XIII_DEMO"))] or self.L
+        S.en_fond(lambda: aide.trier(L, list(dict.fromkeys(etiquettes(self.L) + list(ETIQUETTES))), lambda n, m: GLib.idle_add(lambda: (e.set_text("%d conversations lues sur %d…" % (n, m)), False)[1]), a), fini)
 
     def envoyer(self, c):
         buf = self.tv.get_buffer(); t = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
