@@ -1,0 +1,44 @@
+name: Audit de GUSTAVE
+# Des conversations de tout et de rien, avec les vrais modèles et le vrai Internet. Rien n'échoue : tout est écrit dans le journal pour être relu.
+on:
+  push:
+    branches: [beta]
+    paths: ['tests/causerie.py', 'tests/monde.py', '.github/workflows/causerie.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monde:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-gi gir1.2-glib-2.0 python3-dateutil >/dev/null && sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/ && /usr/bin/python3 tests/monde.py && /usr/bin/python3 tests/monde.py --reel
+  causerie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: ['mini 1/2', 'mini 2/2', 'leger 1/3', 'leger 2/3', 'leger 3/3', 'standard 1/5', 'standard 2/5', 'standard 3/5', 'standard 4/5', 'standard 5/5']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/modeles
+          key: gustave-qwen3.5-${{ contains(matrix.partie, 'standard') && '9b' || contains(matrix.partie, 'leger') && '4b' || '2b' }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 libglib2.0-bin xvfb gir1.2-pango-1.0 python3-pip poppler-utils ffmpeg python3-pil python3-dateutil libgomp1 >/dev/null && sudo /usr/bin/python3 -m pip install -q --break-system-packages python-docx openpyxl python-pptx
+      - run: |
+          sudo cp -a config/includes.chroot/usr/lib/xiii /usr/lib/; sudo cp -a config/includes.chroot/usr/share/xiii /usr/share/ 2>/dev/null || true
+          sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
+      - run: |
+          export LANG=C.UTF-8 GITHUB_TOKEN=${{ github.token }}
+          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/causerie.py --palier $1 --partie $2 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"

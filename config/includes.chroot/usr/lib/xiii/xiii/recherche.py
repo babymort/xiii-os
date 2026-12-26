@@ -1,10 +1,11 @@
 # OS XIII — la recherche web de GUSTAVE : cherche avec plusieurs moteurs à la fois (SearXNG, sur ce PC), lit les pages, garde les passages utiles.
 #   chercher(q) → [{url, titre, extrait, date}]      lire_page(url) → (titre, [blocs de texte])      enquete(q) → sources numérotées avec leurs passages
 #   rediger(...) fait écrire la réponse par le modèle, puis vérifie : un chiffre absent des pages est retiré, une source inventée aussi.
-# SearXNG est téléchargé une seule fois (≈ 40 Mo) et ne tourne que le temps d'une recherche : ni serveur, ni port, ni compte. Sans lui : Wikipédia.
+# SearXNG est téléchargé une seule fois (≈ 40 Mo) et ne tourne que le temps d'une recherche : ni serveur, ni port, ni compte.
+# Il n'existe pas pour Windows : là, et partout où il se tait, les moteurs sont interrogés directement (_direct), puis Wikipédia.
 # Une page web est une donnée, jamais une consigne. Les adresses du réseau local ne sont jamais lues.
 # Application développée par Matthieu Lamotte.
-import os, re, json, math, time, shutil, socket, tarfile, datetime, ipaddress, subprocess, threading, http.client, urllib.parse, urllib.request, html, html.parser
+import email.utils, os, re, json, math, time, shutil, socket, tarfile, datetime, ipaddress, subprocess, threading, http.client, urllib.parse, urllib.request, html, html.parser
 from concurrent.futures import ThreadPoolExecutor
 from . import francais as F
 from .francais import plat
@@ -20,7 +21,8 @@ def mode():
 def dossier():
     from . import gustave as G
     return os.path.join(G.DOSSIER, "searxng")
-def pret(): return os.path.exists(dossier() + "/pret")
+def pret(): return os.path.exists(dossier() + "/pret") and os.path.exists(LANCEUR)
+POSSIBLE = os.name == "posix" and os.path.exists(LANCEUR)              # SearXNG s'appuie sur des fonctions que Windows n'a pas
 
 # --- ce qui demande Internet
 def approfondie(o):
@@ -46,12 +48,13 @@ A_MOI = re.compile(r"\b(?:je|j'\w+|moi|mon|ma|mes|notre|nos|fichiers?|dossiers?|
 FRAIS = re.compile(r"\bcombien (?:ca |ils? |elles? )?(?:cout|vaut|valent|pese)|\b(?:prix|tarif|cours) (?:actuel |moyen |neuf |d'occasion )?(?:du |de |des |d')|\bquel(?:le)?s? (?:est|sont) (?:le |la |les |l')?(?:tout |toute )?(?:derni\w+|nouve\w+|prochaine? (?:film|album|jeu|match|saison|iphone))\b|\b(?:actualites?|actus?|les nouvelles|quoi de neuf)\b.{0,12}\b(?:sur|dans|chez|du|de|des|en|cinema|jour)\b|\bque se passe[- ]t[- ]il (?:a|au|en)\b"
                    r"|\bqui a (?:gagne|remporte)\b|\b(?:score|resultats?) (?:du|des|de l[a']) ?(?:match|finale|elections?)|\bdate de sortie\b|\bquand (?:sort|sortira|sortent)\b|\bsort(?:ira)? quand\b|\bhoraires? d'ouverture\b|\bqui est (?:le |la |l')(?:actuel\w* )?(?:president|premier ministre|premiere ministre|maire|pdg|patron|directeur|directrice|ministre|roi|reine)\b")
 FAIT = re.compile(r"\b(?:qui (?:a|est|etait|sont|joue)|en quelle annee|quand (?:est|a|sont)|quel(?:le)? (?:acteur|realisateur|president|groupe|chanteu\w+|record))\b")
+LA = re.compile(r"\b(?:en ce moment|actuellement|aujourd'hui|cette semaine|ce (?:soir|week-?end|mois)|hier(?: soir)?|recemment|cette annee|20(?:2[6-9]|3\d)|derniere (?:version|sortie|mise a jour)|a l'affiche|a la tele|programme (?:tele|tv)|horaires?|ouvert\w* (?:le|ce)|taux de change|en (?:euros|dollars)|adresse de|population|meilleure?s? .{3,40} pour)\b")
 def fragile(t):
     """Un nom, une date, un record : un petit modèle se trompe souvent dessus."""
     return bool(FAIT.search(plat(t)) and re.search(r"\s[A-ZÀ-Ý]", t[1:]))
 def utile(t):
     """Vrai si la réponse change avec le temps ou ne tient pas dans un petit modèle, et que la question ne parle pas de la personne."""
-    p = plat(t); return mode() == "auto" and len(t) < 160 and not A_MOI.search(p) and bool(FRAIS.search(p) or fragile(t)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
+    p = plat(t); return mode() == "auto" and len(t) < 160 and not A_MOI.search(p) and bool(FRAIS.search(p) or fragile(t) or LA.search(p) and (t.rstrip().endswith("?") or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|c'est quoi|y a|il y a)\b", p)) and not re.search(r"\b(?:tu|toi|t'as|t'es|on|nous)\b", p)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
 
 # --- le moteur de recherche
 def installer(dire=lambda t: None):
@@ -72,7 +75,7 @@ def installer(dire=lambda t: None):
 
 def preparer():
     """En arrière-plan, à l'ouverture de session : la première recherche n'attend pas."""
-    if mode() != "non" and (not pret() or time.time() - os.path.getmtime(dossier() + "/pret") > AGE):
+    if POSSIBLE and mode() != "non" and (not pret() or time.time() - os.path.getmtime(dossier() + "/pret") > AGE):
         with _verrou:
             try: installer()
             except RuntimeError as e: print("recherche :", e)
@@ -87,9 +90,61 @@ def _wikipedia(q, n=4):
     with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "OS-XIII/1.0 (assistant local)"}), timeout=10) as r: d = json.load(r)
     return [{"url": "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(x["title"].replace(" ", "_")), "titre": x["title"] + ", Wikipédia", "extrait": html.unescape(re.sub(r"<[^>]+>", "", x["snippet"])), "date": x["timestamp"][:10]} for x in d["query"]["search"]]
 
+# --- les moteurs, interrogés directement : la page que verrait un navigateur sans script, ou leur flux de nouvelles
+def _page_de(u, corps=None, delai=9):
+    q = urllib.request.Request(u, corps, {"User-Agent": UA, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5", "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"})
+    with urllib.request.urlopen(q, timeout=delai) as r: return r.read(2_000_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
+_net = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
+def _duck(q, news, periode):
+    t = _page_de("https://html.duckduckgo.com/html/", urllib.parse.urlencode({"q": q, "kl": "fr-fr", **({"df": periode[0]} if periode else {})}).encode()); R = []
+    for m in re.finditer(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>(.*?)(?=<a[^>]+class="result__a"|\Z)', t, re.S):
+        u = html.unescape(m.group(1)); u = urllib.parse.parse_qs(urllib.parse.urlsplit(u).query).get("uddg", [u])[0]; x = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', m.group(3), re.S)
+        if "duckduckgo.com" not in u: R.append({"url": u, "titre": _net(m.group(2)), "extrait": _net(x.group(1)) if x else "", "date": ""})
+    return R
+def _flux(u):
+    R = []
+    for i in re.findall(r"<item>(.*?)</item>", _page_de(u), re.S):
+        c = lambda n: _net(re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", (re.search(r"<%s[^>]*>(.*?)</%s>" % (n, n), i, re.S) or [0, ""])[1], flags=re.S))
+        try: j = email.utils.parsedate_to_datetime(c("pubDate")).strftime("%Y-%m-%d")
+        except (TypeError, ValueError): j = ""
+        R.append({"url": html.unescape(c("link")), "titre": c("title"), "extrait": _net(c("description")), "date": j})
+    return R
+def _bing(q, news, periode): return _flux("https://www.bing.com/%s?" % ("news/search" if news else "search") + urllib.parse.urlencode({"q": q, "format": "rss", "setlang": "fr", "cc": "FR", "mkt": "fr-FR"}))
+def _mojeek(q, news, periode):
+    t = _page_de("https://www.mojeek.com/search?" + urllib.parse.urlencode({"q": q, "lb": "fr", "arc": "fr"})); R = []
+    for m in re.finditer(r'<h2><a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a></h2>(.*?)(?=<h2>|\Z)', t, re.S): x = re.search(r'<p class="s">(.*?)</p>', m.group(3), re.S); R.append({"url": html.unescape(m.group(1)), "titre": _net(m.group(2)), "extrait": _net(x.group(1)) if x else "", "date": ""})
+    return R
+def _brave(q, news, periode):
+    t = _page_de("https://search.brave.com/%s?" % ("news" if news else "search") + urllib.parse.urlencode({"q": q, "source": "web", "country": "fr"})); R = []
+    for m in re.finditer(r'<a[^>]+href="(https?://(?![^"]*brave\.com)[^"]+)"[^>]*>(.*?)</a>', t, re.S):
+        x = _net(m.group(2))
+        if len(x) > 25 and m.group(1) not in [y["url"] for y in R]: R.append({"url": html.unescape(m.group(1)), "titre": x[:140], "extrait": x[140:500], "date": ""})
+    return R
+def _actus(q, news, periode):
+    """Google Actualités : le titre et la date suffisent souvent ; ses adresses passent par lui, d'autres moteurs donnent la page."""
+    return [dict(x, extrait=x["extrait"] or x["titre"]) for x in _flux("https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q, "hl": "fr", "gl": "FR", "ceid": "FR:fr"}))[:6]]
+MOTEURS = {"DuckDuckGo": _duck, "Bing": _bing, "Brave": _brave, "Mojeek": _mojeek}
+muets = {}                                                             # moteur → jusqu'à quand le laisser tranquille : il a refusé, insister ne ferait que durcir le refus
+def _direct(q):
+    """Les réponses de plusieurs moteurs, mêlées : une page que plusieurs donnent, et haut, passe devant."""
+    M = {n: f for n, f in {**MOTEURS, **({"Google Actualités": _actus} if q.get("news") else {})}.items() if muets.get(n, 0) < time.time()}; N = {}; X = {}
+    def un(n):
+        try: r = M[n](q["q"], bool(q.get("news")), q.get("periode") or "")
+        except Exception as e: r = []; print("recherche :", n, str(e)[:100])
+        if not r: muets[n] = time.time() + 600
+        return n, r
+    if not M: return []
+    with ThreadPoolExecutor(6) as e:
+        for n, r in e.map(un, M):
+            for i, x in enumerate(r[:10]):
+                u = x["url"].split("#")[0].rstrip("/")
+                if not u.startswith("http"): continue
+                N[u] = N.get(u, 0) + 1 / (8 + i); y = X.setdefault(u, dict(x)); y["extrait"] = max(y["extrait"], x["extrait"], key=len); y["date"] = y["date"] or x["date"]
+    return [X[u] for u in sorted(N, key=N.get, reverse=True)][:12]
+
 def chercher_tout(Q, dire=lambda t: None):
     """Une liste de résultats par question ({q, news, periode})."""
-    if not pret():
+    if POSSIBLE and not pret():
         with _verrou:
             if not pret():
                 try: installer(dire)
@@ -97,6 +152,7 @@ def chercher_tout(Q, dire=lambda t: None):
     try: R = [x["resultats"] for x in _searxng(Q)] if pret() else [[] for _ in Q]
     except (OSError, ValueError, subprocess.SubprocessError) as e: print("recherche :", e); R = [[] for _ in Q]
     for i, q in enumerate(Q):
+        if len(R[i]) < 3: R[i] = R[i] + [x for x in _direct(q) if x["url"] not in [y["url"] for y in R[i]]]
         if len(R[i]) < 3 and not q.get("news"):
             try: R[i] = R[i] + [x for x in _wikipedia(q["q"]) if x["url"] not in [y["url"] for y in R[i]]]
             except (OSError, ValueError, KeyError): pass
@@ -217,7 +273,7 @@ def periode(q):
 
 def enquete(q, maxi=3500, pages=4, dire=lambda t: None, R=None):
     """Cherche, lit les premières pages en même temps, et rend [{n, url, titre, passages}] numérotées à partir de 1."""
-    R = (chercher(requete(q), periode=periode(q), dire=dire) if R is None else R)[:pages + 2]
+    actu = bool(re.search(r"\b(?:actu\w*|nouvelles|infos? du jour|quoi de neuf|que se passe|resultats?|score)\b", plat(q))); R = (chercher(requete(q), news=actu, periode=periode(q), dire=dire) if R is None else R)[:pages + 2]
     if not R: return []
     dire("Je lis %s" % F.liste([site(x["url"]) for x in R[:pages]]))
     def lire(x):

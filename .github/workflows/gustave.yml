@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: gustave
-  cancel-in-progress: true
+  cancel-in-progress: false          # une épreuve commencée va au bout, la suivante attend
 jobs:
   epreuve:
     runs-on: ubuntu-latest

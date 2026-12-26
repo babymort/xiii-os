@@ -155,12 +155,30 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Essais : `tests/travaux.py`, `tests/boitier.py`.
 
 ### Écoute fine (GS3)
-- `ecoute.py` lance `/usr/share/xiii/ecoute-moteur.py` dans son propre environnement (`gustave/ecoute/env`) et lui parle par l'entrée standard : aucun port. Arrêté après un quart d'heure, il rend environ 1 Go. `transcrire()` lève `Pas` si ce n'est pas prêt ; l'appelant garde alors ce qu'il avait.
+- `ecoute.py` lance `ecoute_moteur.py` (deux modèles, `fine` et `legere`) avec `python -I`, dans le dossier des voix, et lui parle par l'entrée standard : aucun port. Arrêté après un quart d'heure, il rend sa mémoire. `transcrire()` lève `Pas` si ce n'est pas prêt ; l'appelant garde alors ce qu'il avait.
 - Format unique : 16 kHz, une voie, 16 bits. La page convertit elle-même ; ne pas décoder ici un fichier venu d'ailleurs.
 - Modèle choisi sur mesure : le modèle NVIDIA de 114 M, quatre fois plus léger, fait moins bien que Vosk. `METIER` corrige les mots de plateau (« ruches »).
 - Essayé avec un processeur imité sans AVX2 (Sandy Bridge, comme le T420) : il tourne, vitesse réelle inconnue.
-- `voix.py`, `dictaphone.py` et `controle_vocal.py` utilisent encore Vosk : GU13.
+- `voix.py`, `dictaphone.py` et `controle_vocal.py` utilisent encore Vosk. Le micro du PC (GU13) passe par `oreille.py`, sans eux.
 - Protocole de Gustav0 : `/ecouter` (son brut) et `/etat?parle` (chauffe le moteur). Essais : `tests/ecoute.py`.
+
+### Micro, conversation parlée et « Gustave ! » (GU13, GL12), 26/12
+- `oreille.py` : réglages, guet du nom, pauses (jeu en plein écran, GUSTAVE qui parle, arrêt général). `ecoute_moteur.py guet` lit le micro lui-même (waveIn, parec, pw-record ou ffmpeg) et ne rend que ce qui suit le nom. Le modèle précis relit la phrase et peut l'annuler (`entendu`).
+- Sous Windows, charger le modèle avant de lancer le fil qui lit l'entrée standard : les deux ensemble se bloquent.
+- Page : `oral.js` (la barre de conversation), `oreille.js` (page « Micro »). La réponse est demandée courte (`boitier.VOIX`) et lue phrase par phrase.
+- Le modèle anglais prévu par sherpa pour les mots d'appel a été essayé et refusé : un appel sur deux manqué.
+- Essais : `tests/oral.py`, et `--reel` avec les vrais moteurs.
+
+### Écrire d'avance (OP9 à OP11), 26/12
+- `vitesse.py` : `ngram-map-k` pour tous (aucune perte mesurée). `greffe.py` et `modeles/avances.json` ajoutent au modèle déjà présent la partie qui devine les mots suivants ; seulement quand il tient en entier sur une carte graphique, car sur processeur elle ralentit (2B : 18,4 puis 14 mots par seconde).
+- Le palier « micro » (0,8B) se trompe souvent : 10 essais ratés sur 43 en conversation, 21 à l'épreuve complète. `puissance.ideal` lui préfère « mini » tant que celui-ci reste supportable.
+
+### Internet et redites (IN1, CV1), 26/12
+- `monde.py` : météo (Open-Meteo), ville dite ou ville de la connexion, « tu as Internet ? ». `secourir` remplace un « je n'ai pas accès » par une vraie recherche.
+- `recherche.py` interroge directement plusieurs moteurs quand SearXNG n'est pas là (Windows, Mac). Un moteur muet est laissé de côté quelques minutes.
+- Le petit modèle peut réclamer une recherche en écrivant « CHERCHER : … » (`conduite.CHERCHE`). Cette ligne n'est jamais montrée.
+- `conduite.redite` mesure la part déjà dite dans les six dernières réponses ; `Dialogue.renouveler` fait recommencer deux fois, puis retire les phrases répétées.
+- Essais : `tests/monde.py` (`--reel` pour la vraie météo et les vrais moteurs), `tests/causerie.py` (l'audit, 50 conversations, workflow « Audit de GUSTAVE »).
 
 ### Grandes IA (GC), 25/12
 - Choix de Matthieu : Claude Pro et Gemini Pro, sans acheter de crédits. OpenRouter (GC1) est mis de côté.

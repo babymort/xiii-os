@@ -26,15 +26,18 @@ def schemas(outils):
 
 def systeme():
     """Consignes fixes : aucune date ni donnée changeante ici, sinon le modèle doit tout relire à chaque question."""
+    from . import recherche
+    web = recherche.mode() != "non"
     return ("Tu es GUSTAVE, l'assistant %s. Tu parles en français à la personne devant l'écran, en la tutoyant, et tu agis sur son ordinateur.\n"
             "- Va droit au but : fais ce qui est demandé avec tes outils, puis donne le résultat en une ou deux phrases. Pas d'introduction, pas de liste de propositions.\n"
             "- N'annonce pas ce que tu vas faire et ne demande jamais la permission : l'ordinateur affiche lui-même un bouton Autoriser.\n"
             "- S'il manque un détail, prends le choix le plus probable et dis lequel. Ne pose une question que si rien n'est possible sans la réponse, et une seule fois.\n"
             "- Ce que l'utilisateur a déjà dit est acquis : ne le redemande pas.\n"
             "- Tu es aussi un bon technicien de tournage (cadre, lumière, son, montage). À une question de culture ou de conseil, réponds avec tes connaissances, concrètement.\n"
+            "%s"
             "- Pour un travail de métier (écrire, chiffrer, filmer, coder, vendre, concevoir…), l'outil competence donne une méthode sûre ; une est parfois déjà jointe à la question.\n"
             "Les règles de rapidité ci-dessus valent quand tu agis sur l'ordinateur. Le reste est une conversation.\n%s\n"
-            "%s\n%sDossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % ("de cet ordinateur (Windows)" if sys.platform == "win32" else "d'OS XIII (Linux)", conduite.CHARTE, methode.noyau(), methode.dite(), MAISON))
+            "%s\n%sDossiers : %s, avec Bureau, Documents, Images, Vidéos, Musique, Téléchargements." % ("de cet ordinateur (Windows)" if sys.platform == "win32" else "d'OS XIII (Linux)", "- Tu as accès à Internet, par la connexion de cet ordinateur : chercher_web pour l'actualité, un prix, un fait dont tu n'es pas sûr ; lire_page pour une adresse. Ne dis jamais le contraire.\n" if web else "", conduite.CHARTE, methode.noyau(), methode.dite(), MAISON))
 
 def date_du_jour():
     d = datetime.datetime.now(); J = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -136,7 +139,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
                 if de.get("content"):
                     texte += de["content"]; n = len(texte)
                     if (prete or modele == "gustave") and n > 300 and n // 60 > (n - len(de["content"])) // 60 and boucle(texte): return {"role": "assistant", "content": nettoyer(boucle(texte)), "timings": infos}
-                    if flux: flux(nettoyer(texte))
+                    if flux and not re.match(r"\W*CHERCHER", texte[:12].ljust(8, "~").upper()) and not "CHERCHER".startswith(texte.strip().upper()): flux(nettoyer(texte))          # il réclame une recherche (conduite.CHERCHE) : rien à montrer
                 for a in de.get("tool_calls") or []:
                     x = appels.setdefault(a.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}); f = a.get("function") or {}
                     x["id"] = a.get("id") or x["id"]; x["function"]["name"] += f.get("name") or ""; x["function"]["arguments"] += f.get("arguments") or ""
@@ -294,6 +297,10 @@ class Dialogue:
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
+        if any(o[0] == "chercher_web" for o in self.outils):
+            from . import monde
+            r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
+            if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
         if getattr(self.ecran, "oral", False): from .boitier import VOIX; t = (t + "\n" + VOIX).strip()
@@ -356,6 +363,10 @@ class Dialogue:
                 self.messages.pop(); r = renfort.au_besoin(self, texte, m["content"])          # il ne sait pas : la suite de la liste reprend la question
                 if r is not None: return self.finir(r)
                 self.messages.append({k: v for k, v in m.items() if k in ("role", "content")})
+            if m.get("content") and not m.get("tool_calls"):
+                from . import monde
+                x = monde.secourir(self, texte, m["content"])        # « je n'ai pas accès à Internet » : si, et la recherche se fait
+                if x: self.messages.pop(); return self.finir(x)
             if m.get("content"):
                 if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = self.proposer_retour(texte, self.soigner(texte, m["content"]))
                 if not m.get("tool_calls"): self.traces()
@@ -462,10 +473,23 @@ class Dialogue:
                 if self.arret.is_set(): return {}
                 raise
         L = pour_moteur(self.messages, self.ctx(), len(self.messages[0]["content"]) + (len(json.dumps(schemas(self.outils), ensure_ascii=False)) if self.outils else 0)); m = un(L)
-        if m.get("content") and not m.get("tool_calls") and tourne_en_rond(m["content"], self.messages):
+        q = next((x["content"] for x in reversed(self.messages) if x["role"] == "user"), "")
+        if m.get("content") and not m.get("tool_calls") and m["content"].rstrip().endswith("?") and tourne_en_rond(m["content"], self.messages):
             L[-1]["content"] += ("\n(Tu m'as déjà demandé ça et je viens de répondre. Ne repose pas la question : agis maintenant avec ce que j'ai dit, en choisissant toi-même ce qui manque.)")
             m = un(L, forcer=bool(self.outils))
+        def refaire(note, t): x = un(L[:-1] + [dict(L[-1], content=L[-1]["content"] + "\n" + note)], plus={"temperature": t}); return x if x.get("tool_calls") else x.get("content") or ""
+        if m.get("content") and not m.get("tool_calls") and self.messages[-1]["role"] == "user": r = self.renouveler(q, m["content"], refaire); m = r if isinstance(r, dict) else dict(m, content=r)
         return m
+
+    def renouveler(self, texte, r, refaire):
+        """Interdiction de dire deux fois la même chose : le modèle recommence, deux fois au plus, puis les phrases déjà dites sont retirées. refaire(note, température) → texte, ou message avec un outil."""
+        for t in (.7, 1.0):
+            p = conduite.redite(r, self.messages, texte)
+            if p < .4 or self.arret.is_set(): return r
+            self.ecran.etat("Reformule"); n = refaire(conduite.autrement(r), t)
+            if isinstance(n, dict): return n
+            if n and conduite.redite(n, self.messages, texte) < p: r = n
+        return r if conduite.redite(r, self.messages, texte) < .4 else conduite.sans_redite(r, self.messages) or conduite.a_defaut(texte, self.messages)
 
     def a_confirmer(self, o, args):
         if o[0] == "lire_page":                                      # une page piégée pourrait faire appeler une adresse qui emporte des données : libres, celles de la recherche et celles que la personne a écrites

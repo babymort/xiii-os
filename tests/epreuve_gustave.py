@@ -501,7 +501,7 @@ E += [("z·" + n, ph, ju) for n, ph, ju in [
 ("silence", ["coupe toutes les notifications jusqu'à ce soir"], A("reglage_systeme", nom="ne_pas")),
 ("redémarre", ["redémarre l'ordinateur"], lance("reboot")),
 ("version os", ["t'es sur quelle version d'os xiii ?"], A("etat_du_pc", quoi="systeme")),
-("température", ["il fait combien dehors ?"], A("etat_du_pc", quoi="meteo")),
+("température", ["il fait combien dehors ?"], et(calme, dit(r"°C|connexion|météo"))),
 ("appli convertir", ["je veux convertir une vidéo en mp4"], ou(lance("convertir"), dit("convertir"))),
 ("appli capture vidéo", ["comment j'enregistre mon écran ?"], ou(lance("enregistreur|capture"), dit("enregistreur|enregistrer|capture"))),
 ("sous-titres", ["lance l'appli de sous-titres"], lance("soustitres|soustitro")),

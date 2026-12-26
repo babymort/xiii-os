@@ -34,7 +34,7 @@ def transcrire(genre, bib, d, fils):
             s = R.create_stream(); s.accept_waveform(HZ, a)
             if genre == "fine": R.decode_stream(s); x = s.result.text
             else:
-                s.accept_waveform(HZ, [0.0] * HZ); s.input_finished()          # sans ce silence, il avale la fin du dernier mot
+                s.accept_waveform(HZ, [0.0] * int(HZ * 1.6)); s.input_finished()          # sans ce silence, il avale la fin du dernier mot
                 while R.is_ready(s): R.decode_stream(s)
                 x = R.get_result(s)
             dire(texte=x)
@@ -145,12 +145,13 @@ def guetter(bib, d, nom, sens):
             try: ordres.update(json.loads(l))
             except ValueError: pass
         os._exit(0)                                                    # GUSTAVE s'est arrêté : ne pas continuer d'écouter seul
-    threading.Thread(target=lire, daemon=True).start()
     try:
-        if sys.platform == "win32": import ctypes; ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        if sys.platform == "win32": import ctypes; ctypes.windll.kernel32.SetStdHandle(ctypes.c_uint32(-10 & 0xffffffff), None); ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
         else: os.nice(5)
     except (OSError, AttributeError): pass
-    G = Guet(petit(biblis(bib), d, {"basse": 1.5, "haute": 3.5}.get(sens, 2.5)), sens); dire(pret=True); muet = 0; haut = 0.0; n = 0
+    G = Guet(petit(biblis(bib), d, {"basse": 1.5, "haute": 3.5}.get(sens, 2.5)), sens)
+    threading.Thread(target=lire, daemon=True).start()                 # après le modèle : sous Windows, charger une bibliothèque pendant qu'un fil lit l'entrée bloque les deux
+    dire(pret=True); muet = 0; haut = 0.0; n = 0
     try:
         for x in micro(nom):
             if ordres["pause"]: G.s = None; G.avant.clear(); continue

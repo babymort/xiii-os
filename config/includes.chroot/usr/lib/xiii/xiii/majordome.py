@@ -215,10 +215,10 @@ class Majordome:
         return "J'en vois plusieurs, lequel ?\n" + "\n".join("%d. %s" % (i, court(p)) for i, p in enumerate(L[:6], 1))
 
     def modele(self, consignes, messages, flux=True, **plus):
-        from . import gustave as G
+        from . import gustave as G, recherche as R_
         t = self.d.messages[-1].get("ton") if consignes is DISCUTER else ""
         if t and messages and messages[-1]["role"] == "user": messages = messages[:-1] + [dict(messages[-1], content=messages[-1]["content"] + "\n\n" + t)]
-        m = self.d.appeler([{"role": "system", "content": consignes + ME.dite() if consignes is DISCUTER else consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
+        m = self.d.appeler([{"role": "system", "content": consignes + (conduite.CHERCHE if R_.mode() != "non" else "") + ME.dite() if consignes is DISCUTER else consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
         return m.get("content") or ""
 
     # ---------------------------------------------------------------- entrée
@@ -770,7 +770,15 @@ class Majordome:
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
         if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
         r = conduite.adoucir(nom, r)
-        if C.tourne_en_rond(r, self.d.messages) and not self.d.arret.is_set(): r = self.modele(DISCUTER, q, temperature=.7, **o)      # il se répète : sans l'historique, il repart
+        from . import monde
+        m = re.match(r"\W*chercher\s*[:;,]\s*(.{4,200})", r or "", re.I)
+        if m or monde.a_cherche(r):                                   # il réclame une recherche, ou croit ne pas y avoir accès
+            if self.d.danger or nom in ("deuil", "peine", "stress"): r = ""
+            elif m: x = self.g_web(m.group(1).split("\n")[0].strip(" «»\""), seul=True) if R.mode() != "non" else None; r = x or ""
+            else: r = monde.secourir(self.d, texte, r) or r
+            if r: self.note("discuter", sujet=""); return r
+            r = self.modele(DISCUTER, H + [dict(q[0], content=q[0]["content"] + "\n[Pas de recherche possible ici : réponds avec ce que tu sais, et dis ce dont tu n'es pas sûr.]")], temperature=.4, niveau=niveau, **o)
+        r = self.d.renouveler(texte, r, lambda note, t: self.modele(DISCUTER, H + [dict(q[0], content=q[0]["content"] + "\n" + note)], temperature=t, **o))
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); r = self.d.soigner(texte, self.finir(self.honnete(texte, r))); doute = R.fragile(texte)

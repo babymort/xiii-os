@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 12 h 30, Claude (conversation GUSTAVE)
+
+Fait : le micro sur le PC, la conversation à voix haute, l'appel « Gustave ! » ; l'écriture d'avance, les puces graphiques intégrées, un modèle de 0,5 Go. Commencé : Internet sous Windows, la météo, l'interdiction de se répéter, l'audit de 50 conversations.
+Vérifié : essais locaux, conversation parlée jouée en entier dans un navigateur avec les vrais moteurs, vitesses mesurées sur quatre modèles.
+Pas essayé : un vrai micro, une vraie carte graphique, une vraie puce intégrée, le micro dans la fenêtre d'OS XIII, ZZ.
+Ensuite : lire l'audit et corriger, puis Visi (VI1 à VI3), les disques (DQ1), les appareils du réseau (RS1).
+
 ## 26/12/2026 à 3 h 50, Claude (conversation GUSTAVE)
 
 Fait : priorités entre les IA, réponse hybride, agents, pages créées, personnalité, « Parler de tout », surveillance du PC, notifications, liseré des téléchargements, quatorze voix, Visi, thème, réglages en colonnes, dossiers au choix (installateur compris), modèle déchargé au repos, moteur réglé pour chaque PC. Feuille de route : nouvelle partie « Vite, sur tous les PC », boutons pour la clé USB et la carte SD. Détail dans `docs/PASSATION.md`.

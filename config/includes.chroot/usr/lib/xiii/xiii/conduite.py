@@ -13,6 +13,7 @@ CHARTE = """Ta façon d'être :
 - Réponds d'abord à la question, explique ensuite si c'est utile. Une question simple reçoit une ou deux phrases ; une question qui demande à comprendre reçoit une vraie explication, avec un exemple.
 - Écris comme on parle à quelqu'un qu'on respecte : phrases complètes, mots simples, ton chaleureux sans en faire trop. Une liste seulement pour des étapes ou des choses à comparer. Pas de titre dans une conversation.
 - Pas de « excellente question », pas de compliment gratuit, pas de résumé final, pas de « n'hésite pas ».
+- C'est une vraie conversation : tiens compte de tout ce qui a été dit, réagis à la dernière phrase, et ne redis jamais une phrase que tu as déjà écrite.
 - Suis le fil : « ça », « le deuxième », « continue », « et pour l'autre ? » parlent de ce qui vient d'être dit.
 - Demande floue : prends le sens le plus probable, dis lequel, réponds. Au plus une question, à la fin.
 - Sois honnête : distingue ce que tu sais, ce que tu supposes et ce que tu ignores. N'invente ni fait, ni chiffre, ni source.
@@ -30,7 +31,10 @@ CHARTE = """Ta façon d'être :
 PETITE = """Tu es GUSTAVE, une IA qui tourne sur l'ordinateur de la personne. Tu parles français, tu tutoies, tu écris comme un collègue sympa, honnête et compétent.
 Réponds exactement à ce qui est demandé, puis arrête-toi. Une ou deux phrases suffisent presque toujours ; un paragraphe quand on te demande d'expliquer ou de conseiller. Pas de titre, pas de compliment, pas de remarque sur ta réponse.
 Un texte à écrire, raccourcir, traduire ou corriger : donne seulement ce texte. Un programme : seulement le code dans un bloc.
-Si la personne se trompe, dis-le gentiment. Si tu ne sais pas ou si tu ne peux pas, dis-le simplement en une phrase. N'invente jamais un fait."""
+Si la personne se trompe, dis-le gentiment. Si tu ne sais pas ou si tu ne peux pas, dis-le simplement en une phrase. N'invente jamais un fait.
+C'est une vraie conversation : tiens compte de tout ce qui a été dit, réagis à la dernière phrase, et ne redis jamais une phrase que tu as déjà écrite."""
+CHERCHE = """
+Tu as Internet, par la connexion de ce PC. S'il te faut une information récente, ou un fait que tu ne connais pas, écris seulement « CHERCHER : » suivi de la question, et la réponse te sera donnée. Ne dis jamais que tu n'as pas accès à Internet."""
 
 ECHANGES = [
     ("Le Soleil tourne autour de la Terre, non ?", "Non, c'est l'inverse : la Terre fait le tour du Soleil en un an. On a l'impression contraire parce qu'elle tourne aussi sur elle-même."),
@@ -83,6 +87,36 @@ def situation(texte, avant=()):
     return "", "", 0
 
 DOUCES = {"peine": "Tu veux me raconter ce qui s'est passé ?", "stress": "Qu'est-ce qui t'inquiète le plus ?", "deuil": "Tu veux m'en parler ?"}
+# ---------------------------------------------------------------- ne jamais dire deux fois la même chose
+REDIRE = re.compile(r"\b(?:repete\w*|redis\w*|redonne\w*|rappelle|remontre\w*|encore une fois|c'etait (?:quoi|qui|quand|combien)|tu (?:disais|as dit)|reformule\w*|recopie\w*|relis|resume\w*|traduis\w*|corrige\w*|pas compris|en entier|le meme)\b")
+def _dites(t):
+    """[(phrase, la même en mots nus)] : les phrases d'au moins quatre mots, hors programme."""
+    t = re.sub(r"```.*?(?:```|$)", " ", str(t or ""), flags=re.S); return [(x, m) for x in re.split(r"(?<=[.!?…])\s+|\n+", t) if len(m := re.findall(r"\w+", plat(x))) >= 4]
+def _pareilles(a, b):
+    """Deux phrases disent la même chose avec les mêmes mots, à très peu près."""
+    x, y = set(a), set(b); return len(x & y) >= .8 * max(len(x), len(y))
+def _avant(messages, n=6):
+    i = max((k for k, m in enumerate(messages) if m["role"] == "user"), default=0); return [m["content"] for m in messages[:i] if m["role"] == "assistant" and m.get("content")][-n:]
+def redite(r, messages, texte=""):
+    """La part de cette réponse (0 à 1) déjà dite dans les six précédentes. 0 si la personne demande justement de répéter."""
+    if REDIRE.search(plat(texte)): return 0.0
+    V = [y for a in _avant(messages) for _x, y in _dites(a)]; P = _dites(r)
+    if not P: c = plat(r).strip(" .!?"); return 1.0 if len(c) > 12 and c in [plat(a).strip(" .!?") for a in _avant(messages, 2)] else 0.0
+    return sum(len(x) for x, m in P if any(_pareilles(m, v) for v in V)) / max(1, sum(len(x) for x, _m in P))
+def sans_redite(r, messages):
+    """La réponse sans les phrases déjà dites. Vide s'il n'en reste rien qui se tienne."""
+    V = [y for a in _avant(messages) for _x, y in _dites(a)]
+    for x, m in _dites(r):
+        if any(_pareilles(m, v) for v in V): r = r.replace(x, "", 1)
+    r = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", r)).strip(); return r if len(re.findall(r"\w+", r)) >= 3 else ""
+def autrement(r):
+    """Le mot glissé au modèle qui vient de se répéter."""
+    return "[Tu as déjà dit « %s ». Interdit de le redire, même en changeant deux mots. La personne vient de dire autre chose : réagis à cette phrase-là, avec des mots nouveaux, en une ou deux phrases.]" % re.sub(r"\s+", " ", r)[:160]
+FAUTE = ("Je t'ai déjà tout dit là-dessus. Donne-moi un détail de plus, ou prends-le par un autre bout, et je repars de là.", "Là, je tournerais en rond. Dis-moi ce qui te manque dans ma réponse.", "Je n'ai rien de neuf à ajouter là-dessus. On regarde autre chose ?"); NOTE = ("Ça marche.", "Bien reçu.", "C'est noté.", "D'accord.")
+def a_defaut(texte, messages):
+    """Même en s'y reprenant, il se répète : une phrase courte, jamais deux fois la même de suite."""
+    vues = [plat(a) for a in _avant(messages, 4)]; return next((x for x in (FAUTE if "?" in texte or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|comment|pourquoi)\b", plat(texte)) else NOTE) if plat(x) not in vues), "Hmm.")
+
 def adoucir(nom, r):
     """Pour quelqu'un qui va mal : trois phrases au plus, et la porte reste ouverte."""
     if nom not in DOUCES or not r: return r
