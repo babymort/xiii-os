@@ -151,3 +151,8 @@ def repondre(texte):
     return dire_pc(lecture(True)) if PC.search(p) else None
 def o_consommation(): r = lecture(True); return dire_pc(r) + "\n" + dire_moi(r)
 def panneau(): return lecture(True)
+def ordonner(c):
+    """« Rendre la mémoire » : le modèle se retire tout de suite, et revient à la prochaine question."""
+    if c.get("faire") != "liberer": raise ValueError("Demande inconnue")
+    if not G.ceder(): raise ValueError("GUSTAVE répond en ce moment. Réessaie juste après.")
+    return panneau()

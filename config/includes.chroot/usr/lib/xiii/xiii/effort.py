@@ -11,7 +11,7 @@ from .francais import plat
 NIVEAUX = {"auto": ("Auto", "GUSTAVE choisit selon la question."),
            "faible": ("Faible", "Répond tout de suite. Pour les questions simples."),
            "moyen": ("Moyen", "Réfléchit un peu quand la question le demande."),
-           "fort": ("Fort", "Réfléchit une demi-minute au plus, puis relit sa réponse."),
+           "fort": ("Fort", "Réfléchit moins d'une minute, puis relit sa réponse."),
            "maximum": ("Maximum", "Prend tout son temps : plusieurs pistes, puis une relecture par un autre modèle.")}
 ORDRE = ("faible", "moyen", "fort", "maximum")
 SECONDES = {"faible": 0, "moyen": 6, "fort": 45, "maximum": 600}      # de réflexion avant de répondre, au plus. Jusqu'au 26/12 : 20 et 90, et chaque question un peu longue attendait vingt secondes sans un mot

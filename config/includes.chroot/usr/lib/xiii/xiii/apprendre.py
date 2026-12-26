@@ -5,7 +5,7 @@
 #   garder(cid, c)        la range comme compétence, avec ce que la personne a corrigé
 # Rien n'est gardé sans que la personne l'ait lu et accepté. Une méthode ne contient ni nom, ni adresse, ni chemin, ni fichier : ils sont remplacés, et le remplacement est dit.
 # Ce n'est pas l'entraînement d'un modèle : ses « neurones » ne changent pas. C'est une fiche, qu'on peut relire, corriger ou jeter. Application développée par Matthieu Lamotte.
-import re, threading, time
+import os, re, threading, time
 from . import competences as K, gustave as G, renfort as RF
 from .francais import plat
 
@@ -124,11 +124,29 @@ def apres(f):
         d = f.d
         if d.prive or not actif() or d.arret.is_set(): return None
         i = len(d.messages) - 1; r = merite(d.messages, i) if i > 1 and d.messages[i]["role"] == "assistant" else ""
-        return {"n": i - 1, "raison": r, "par": RF.IA[d.messages[i]["renfort"]][0]} if r and d.messages[i]["renfort"] in RF.actives() else None
+        from . import emplacements as EM
+        premier = not G.reglage().get("appris") and "appris" not in (G.reglage().get("dossiers") or {})          # la toute première fois : dire où ce sera rangé, et laisser choisir
+        return dict({"n": i - 1, "raison": r, "par": RF.IA[d.messages[i]["renfort"]][0]}, **({"premier": True, "dossier": EM.appris().replace(os.path.expanduser("~"), "~", 1)} if premier else {})) if r and d.messages[i]["renfort"] in RF.actives() else None
     except (KeyError, IndexError, TypeError): return None
+
+def directe(f, n):
+    """« Ok » : la méthode est écrite puis gardée sans autre question. Le résultat arrive en haut à droite. Une méthode signalée comme douteuse n'est jamais gardée seule."""
+    from . import avis
+    preparer(f, n)
+    def faire():
+        fin = time.time() + 900
+        while _E.get(f.id, {}).get("etape") == "encours" and time.time() < fin: time.sleep(.3)
+        e = _E.get(f.id, {})
+        try:
+            if e.get("etape") != "pret": raise Pas(e.get("dit") or "La méthode n'est pas arrivée.")
+            if e.get("alerte"): raise Pas("À relire d'abord : %s. Ouvre « Garder la méthode » sous la réponse." % e["alerte"])
+            r = garder(f.id, {}); avis.dire("Méthode gardée", "« %s ». GUSTAVE s'en servira seul." % r["titre"], "bien", "comps", "apprendre")
+        except (Pas, ValueError, OSError) as x: avis.dire("Méthode non gardée", str(x), "alerte", "", "apprendre")
+    threading.Thread(target=faire, daemon=True).start(); return {"etape": "encours"}
 
 def ordonner(f, c):
     v = c.get("faire")
+    if v == "direct": return directe(f, int(c.get("n", -1)))
     if v == "preparer": return preparer(f, int(c.get("n", -1)))
     if v == "etat": return etat(f.id)
     if v == "garder": return garder(f.id, c)

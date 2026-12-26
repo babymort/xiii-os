@@ -12,14 +12,15 @@ DEPOT = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/"
 PACKS = {"supertonic": ("Supertonic 3", "sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", .1, "Supertone", "Open RAIL-M"),
          "siwis": ("Siwis", "vits-piper-fr_FR-siwis-medium.tar.bz2", .07, "Piper, corpus SIWIS", "CC BY 4.0"),
          "tom": ("Tom", "vits-piper-fr_FR-tom-medium.tar.bz2", .07, "Piper", "voir la fiche de Piper"),
-         "upmc": ("Jessica et Pierre", "vits-piper-fr_FR-upmc-medium.tar.bz2", .08, "Piper, corpus UPMC", "voir la fiche de Piper"),
-         "gilles": ("Gilles", "vits-piper-fr_FR-gilles-low.tar.bz2", .07, "Piper", "voir la fiche de Piper")}
+         "upmc": ("Jessica et Pierre", "vits-piper-fr_FR-upmc-medium.tar.bz2", .08, "Piper, corpus UPMC", "voir la fiche de Piper")}
+# « Gilles » (Piper) a été écarté le 26/12 : son fichier ignore les voyelles nasales, « planning est prêt » devient « plan n'est pas vrai ».
 # (identifiant, prénom donné ici, f ou h, paquet, numéro dans le paquet, ce qu'on entend)
 VOIX = [("st-f1", "Alice", "f", "supertonic", 0, "Claire et posée"), ("st-f2", "Bérénice", "f", "supertonic", 1, "Vive"), ("st-f3", "Clara", "f", "supertonic", 2, "Douce"), ("st-f4", "Diane", "f", "supertonic", 3, "Assurée"), ("st-f5", "Élise", "f", "supertonic", 4, "Légère"),
         ("st-h1", "Adrien", "h", "supertonic", 5, "Naturelle"), ("st-h2", "Basile", "h", "supertonic", 6, "Grave"), ("st-h3", "Côme", "h", "supertonic", 7, "Énergique"), ("st-h4", "Damien", "h", "supertonic", 8, "Calme"), ("st-h5", "Étienne", "h", "supertonic", 9, "Chaude"),
-        ("siwis", "Siwis", "f", "siwis", 0, "Lectrice, très régulière"), ("jessica", "Jessica", "f", "upmc", 0, "Neutre"), ("tom", "Tom", "h", "tom", 0, "La voix de Gustav0"), ("pierre", "Pierre", "h", "upmc", 1, "Neutre"), ("gilles", "Gilles", "h", "gilles", 0, "Rapide sur un vieux PC")]
-PAR_ID = {v[0]: v for v in VOIX}; ESSAI = "Bonjour, je suis GUSTAVE. Ton planning est prêt, et il me reste une question sur l'interview de mardi."
-BIBLIS = (("sherpa_onnx", "sherpa-onnx"), ("sherpa_onnx", "sherpa-onnx-core"), ("numpy", "numpy"))
+        ("siwis", "Siwis", "f", "siwis", 0, "Lectrice, très régulière"), ("jessica", "Jessica", "f", "upmc", 0, "Neutre"), ("tom", "Tom", "h", "tom", 0, "La voix de Gustav0"), ("pierre", "Pierre", "h", "upmc", 1, "Neutre")]
+PAR_ID = {v[0]: v for v in VOIX}; ESSAI = "Bonjour, je suis GUSTAVE. Ta journée est prête, et il me reste une question sur l'interview de mardi."
+# Versions fixées et essayées : depuis la 2.0, sherpa-onnx ne sait plus prononcer un texte pour les voix Piper (espeak-ng en a été retiré), elles restent muettes.
+BIBLIS = (("sherpa-onnx", "1.13.8"), ("sherpa-onnx-core", "1.13.8"), ("numpy", "2.5.5")); PRET = "pret-" + BIBLIS[0][1]
 
 def _d(*x): return os.path.join(G.DOSSIER, "voix", *x)
 def present(pack): return os.path.exists(_d(pack, "pret"))
@@ -46,23 +47,23 @@ def catalogue():
 
 # ---------------------------------------------------------------- installer
 _e = {"pack": "", "dit": "", "erreur": ""}; _un = threading.Lock()
-def _roue(paquet):
+def _roue(paquet, version):
     """L'archive officielle (PyPI) qui va avec ce système : une roue est un zip, rien d'autre à installer. Son empreinte est vérifiée."""
-    d = json.load(urllib.request.urlopen(urllib.request.Request("https://pypi.org/pypi/%s/json" % paquet, headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=30)); py = "cp%d%d" % sys.version_info[:2]; arm = platform.machine().lower() in ("arm64", "aarch64")
+    d = json.load(urllib.request.urlopen(urllib.request.Request("https://pypi.org/pypi/%s/%s/json" % (paquet, version), headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=30)); py = "cp%d%d" % sys.version_info[:2]; arm = platform.machine().lower() in ("arm64", "aarch64")
     va = "win_arm64" if G.WINDOWS and arm else "win_amd64" if G.WINDOWS else r"macosx.*(?:arm64|universal2)" if sys.platform == "darwin" and arm else r"macosx.*(?:x86_64|universal2)" if sys.platform == "darwin" else r"manylinux.*aarch64" if arm else r"manylinux.*x86_64"
     for u in d["urls"]:
         n = u["filename"]
         if n.endswith(".whl") and re.search(va, n) and (("-%s-%s" % (py, py)) in n or "-py3-none-" in n): return u["url"], u["digests"]["sha256"], u["size"], n
     raise OSError("la voix n'existe pas pour ce système (%s)" % paquet)
 def _biblis():
-    if os.path.exists(_d("biblis", "pret")): return
+    if os.path.exists(_d("biblis", PRET)): return
     from . import avis
     shutil.rmtree(_d("biblis"), ignore_errors=True); os.makedirs(_d("biblis"))
-    for _m, p in BIBLIS:
-        u, sha, t, n = _roue(p); f = _d(n); G.telecharger(u, f, "", 0, lambda a, b: avis.avance("voix", "Moteur des voix", a, b or t)); G.verifier(f, "sha256:" + sha)
+    for p, version in BIBLIS:
+        u, sha, t, n = _roue(p, version); f = _d(n); G.telecharger(u, f, "", 0, lambda a, b: avis.avance("voix", "Moteur des voix", a, b or t)); G.verifier(f, "sha256:" + sha)
         with zipfile.ZipFile(f) as z: z.extractall(_d("biblis"))
         os.remove(f)
-    open(_d("biblis", "pret"), "w").close()
+    open(_d("biblis", PRET), "w").close()
 def installer(pack, attendre=False):
     if pack not in PACKS: raise ValueError("Voix inconnue")
     if present(pack): return
@@ -113,6 +114,7 @@ def _parler(texte, v, vitesse):
             import sherpa_onnx as S
             g = S.GenerationConfig(); g.sid, g.speed, g.num_steps = v[4], vitesse, 6; g.extra = {"lang": "fr"}; a = T.generate(texte, g)
         else: a = T.generate(texte, sid=v[4], speed=vitesse)
+    if not len(a.samples): raise OSError("la voix est restée muette")
     t = threading.Timer(300, _oublier); t.daemon = True; t.start(); return a.samples, a.sample_rate
 def _oublier():
     with _parle:
