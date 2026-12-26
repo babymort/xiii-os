@@ -60,7 +60,7 @@ def _env(k):
 ESSAI = False                                                        # tests/grandes_ia.py : les vrais programmes face à un faux serveur
 
 def _demander(cmd, k, temps=30):
-    """(code, texte) d'une commande courte. Dans un fichier et pas un tuyau : sous Windows, Grok laisse un aide derrière lui qui garde le tuyau ouvert."""
+    """(code, texte) d'une commande courte. Dans un fichier et pas un tuyau : un programme peut laisser derrière lui un aide qui garde le tuyau ouvert."""
     with tempfile.TemporaryFile() as f:
         p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=_env(k))
         try: c = p.wait(temps)
@@ -72,8 +72,8 @@ def compte(k):
     p = programme(k)
     if not p: return False, "Pas encore installé"
     if k == "copilot": return _compte_copilot()
-    if k == "grok":                                                  # « whoami » dit le compte, ou s'arrête en erreur
-        try: c, t = _demander([p, "whoami"], k)
+    if k == "grok":                                                  # « models » commence par dire si un compte est relié. « whoami » n'existe pas dans toutes les versions : il ouvrirait l'écran complet
+        try: c, t = _demander([p, "models"], k)
         except (OSError, subprocess.TimeoutExpired): return False, "Grok Build ne répond pas"
         if re.search(r"(?i)not (authenticated|logged in|signed in)", t): return False, "Pas encore connecté"
         if c is None: return False, "Grok Build ne répond pas"

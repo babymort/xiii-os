@@ -508,7 +508,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Un fichier remplacé par un projet est d'abord copié dans `.gustave/avant`. Rien n'est écrit hors du dossier du projet.
 - `emulateur.py` ouvre le projet dans un navigateur aux tailles d'un PC, d'une tablette ou d'un téléphone. L'émulateur de système (PJ8) n'existe pas encore.
 - `mise_en_page.py` et `methode/24-mise-en-page.md` : les règles vont à tous les modèles, le petit reçoit la version courte. La page met en forme sans jamais lire de HTML.
-- `renfort.py` : Grok et Copilot se connectent par un code (`APPAREIL`). `install.sh` de Google refuse toute option. Sous Windows, une commande courte passe par `_demander` (un fichier, pas un tuyau), sinon Grok reste muet 30 s.
+- `renfort.py` : Grok et Copilot se connectent par un code (`APPAREIL`). `install.sh` de Google refuse toute option. Le compte Grok se lit avec `grok models` : `whoami` manque dans certaines versions et ouvre alors l'écran complet.
 - `lire_pdf.py` : texte d'abord, puis photo des pages et lecture par l'outil présent (tesseract, Windows ou modèle qui voit). `inventaire` compte les projecteurs d'un plan de feux.
 - `page.js` n'affiche que la fin d'une longue conversation, le reste vient en remontant (`derouler`, `lot`, `enDeux`).
 - Essais : `mise_en_page`, `projets_ia`, `lire_pdf`, `fil`, `grandes_ia` (ce dernier avec `.github/workflows/grandes-ia.yml`, sans compte).
