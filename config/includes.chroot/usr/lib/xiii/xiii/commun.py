@@ -278,7 +278,7 @@ def suivre(i, f):
                 try: ecrire(i, m)
                 except (OSError, ValueError) as e: print("commun :", e, file=sys.stderr); time.sleep(3); k -= len(L)
             if fini and k >= len(f.E): break
-            time.sleep(1.2)
+            time.sleep(1.2 if vu else .1)                             # le premier mot part tout de suite, la suite par paquets
     finally: f.vus -= 1
     F = _fichiers(f)
     if F: ecrire(i, {"t": "fichiers", "id": f.id, "L": [{"k": n, "nom": os.path.basename(p), "taille": os.path.getsize(p)} for n, p in enumerate(F)]})
