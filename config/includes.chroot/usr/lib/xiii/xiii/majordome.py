@@ -782,6 +782,8 @@ class Majordome:
         elif causette.affirme(texte) and not consigne: consigne, taille = "La personne raconte ou réagit, elle ne demande rien. Réponds comme un collègue : une phrase sur ce qu'elle dit précisément, et une question seulement si elle t'intéresse vraiment. Pas d'explication, pas de conseil.", 140
         if suite_: H, date, consigne = [], "", ""; texte_ = "Voici un texte :\n<<<\n%s\n>>>\n\nRéécris ce texte en entier avec ce changement : %s\nDonne seulement le nouveau texte, sans commentaire." % (suite_[:3000], texte)          # seul devant le texte, même un petit modèle le retouche ; au milieu de la conversation, il la commente
         else: texte_ = texte
+        m = suite_ and re.search(r"\b(un|une|deux|trois|quatre|cinq|d')\s?autres?\b", p)
+        if m: texte_ = "Voici ce que tu as proposé :\n<<<\n%s\n>>>\n\nPropose %s, du même genre mais vraiment différent%s. Donne seulement le nouveau, sans commentaire." % (suite_[:3000], "trois autres idées" if m.group(1) == "d'" else m.group(0).strip(), "" if m.group(1) in ("un", "une") else "s")
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte_}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure

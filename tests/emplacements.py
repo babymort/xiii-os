@@ -45,7 +45,7 @@ EM.poser(q); dire(sorted(os.listdir(q)) == ["Images", "Textes", "Voix"], "Relanc
 G.regler(dossiers={}); EM.poser(q); dire(G.dossier_modeles() == q + "/Textes", "Après une réinstallation, les modèles gardés sur l'autre disque resservent", G.reglage()["dossiers"])
 K.dossier(); ecrire(K.dossier() + "/ma-methode.md", 20); EM.deplacer("appris", H + "/savoir", True); dire(K.dossier() == H + "/savoir" and os.path.exists(H + "/savoir/ma-methode.md"), "Ce que GUSTAVE apprend change aussi de disque", K.dossier())
 # --- disque par disque (DQ1) : trois « disques », reconnus à leur dossier
-n_ = lambda p: os.path.normcase(os.path.normpath(str(p))); sur_ = lambda p, d: n_(p).startswith(n_(d) + os.sep); egal = lambda a, b: n_(a) == n_(b)
+n_ = lambda p: str(p).replace("\\", "/").lower().rstrip("/"); sur_ = lambda p, d: n_(p).startswith(n_(d) + "/"); egal = lambda a, b: n_(a) == n_(b)
 shutil.rmtree(H + "/D", ignore_errors=True); [shutil.rmtree(x, ignore_errors=True) for x in (EM.origine("modeles"), EM.origine("voix"), EM.origine("images"))]; G.regler(dossiers={}, ailleurs={}, racines={}); vm, vd = EM._marque, EM._montes
 EM._montes = lambda: [(H, "Système", False), (H + "/d1", "Films", False), (H + "/d2", "Sauvegarde", True)]; EM._marque = lambda p: next((n for n in ("d1", "d2") if os.path.abspath(p).startswith(os.path.join(H, n))), "sys"); [os.makedirs(H + "/" + x) for x in ("d1", "d2")]
 g, l = G.PAR_CLE["standard"], G.PAR_CLE["leger"]; ecrire(G.modele_local(g), 9000); ecrire(G.modele_local(l), 4000); ecrire(PA._d("siwis", "pret"), 1); ecrire(PA._d("siwis", "voix.onnx"), 700); ecrire(IM.ici(IM.MODELES["klein"][1]), 500); [ecrire(f, 100) for _o, _u, f in IM.fichiers("klein")]; G.ecrire_etat(actif="leger"); PA.regler({"voix": "siwis"})

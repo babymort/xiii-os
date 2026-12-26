@@ -74,7 +74,7 @@ def meteo(texte):
     D, c, R = d["daily"], d["current"], []; Q = _quand(texte); r = lambda x: "%d" % round(x)
     def jour(i):
         n = "Aujourd'hui" if i == 0 else "Demain" if i == 1 else JOURS[datetime.date.fromisoformat(D["time"][i]).weekday()].capitalize(); pl = D["precipitation_probability_max"][i] or 0; v = D["wind_speed_10m_max"][i] or 0
-        return "%s : %s, de %s à %s °C%s%s." % (n, CIEL.get(D["weather_code"][i], "temps variable"), r(D["temperature_2m_min"][i]), r(D["temperature_2m_max"][i]), ", %d %% de risque de pluie" % pl if pl >= 10 else "", ", vent jusqu'à %s km/h" % r(v) if v >= 35 else "")
+        return "%s : %s, de %s à %s °C%s%s." % (n, CIEL.get(D["weather_code"][i], "temps variable"), r(D["temperature_2m_min"][i]), r(D["temperature_2m_max"][i]), ", %d %% de risque de %s" % (pl, "neige" if D["weather_code"][i] in (71, 73, 75, 77, 85, 86) else "pluie") if pl >= 10 else "", ", vent jusqu'à %s km/h" % r(v) if v >= 35 else "")
     if Q == [0]:
         x, y = c["temperature_2m"], c.get("apparent_temperature", c["temperature_2m"]); R.append("À %s, il fait %s °C en ce moment%s, %s." % (l["nom"], r(x), ", ressenti %s" % r(y) if abs(x - y) >= 3 else "", CIEL.get(c.get("weather_code"), "temps variable"))); R.append(jour(0)); R.append("Coucher du soleil à %s." % D["sunset"][0][-5:].replace(":", " h "))
     else: R.append("À %s." % l["nom"]); R += [jour(i) for i in Q if i < len(D["time"])]

@@ -34,8 +34,10 @@ if "--reel" in sys.argv:
         except Exception as e: L = []; print("   ", n, repr(e)[:140])
         total += bool(L); print("INFO      %-18s %d résultats %s" % (n, len(L), [(x["titre"][:50], x["url"][:60]) for x in L[:2]]))
     dire(total >= 1, "au moins un moteur répond (%d)" % total)
+    bons = 0
     for q in ("Qui est le président de la République française en ce moment ?", "actualités cinéma de la semaine", "poids de la Sony FX6"):
-        L = R.enquete(q, 3000); dire(len(L) >= 2 and any(len(" ".join(x["passages"])) > 80 for x in L), "%s → %s" % (q, [(x["url"][:60], x["passages"][:1] and x["passages"][0][:90]) for x in L[:3]]), L)
+        L = R.enquete(q, 3000); ok = len(L) >= 2 and any(len(" ".join(x["passages"])) > 80 for x in L); bons += ok; print("INFO      %s → %s" % (q, [(x["url"][:60], x["passages"][:1] and x["passages"][0][:90]) for x in L[:3]]))
+    dire(bons >= 2, "au moins deux questions sur trois trouvent leurs pages (%d) : les moteurs refusent souvent les robots des serveurs de test, pas une connexion de maison" % bons)
     print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); sys.stdout.flush(); os._exit(bool(rates))
 
 OUI = ["Quelle temps va t'il faire aujourd'hui ?", "quel temps fait-il", "météo demain", "il va pleuvoir ?", "Il fait combien dehors ?", "est-ce que je prends un parapluie", "il fera beau samedi à Nantes ?", "quel temps il fait à Lyon", "Donne-moi la température dehors", "va-t-il neiger cette semaine ?", "le temps qu'il fera ce week-end"]

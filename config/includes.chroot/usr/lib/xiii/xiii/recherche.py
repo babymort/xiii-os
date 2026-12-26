@@ -11,6 +11,7 @@ from . import francais as F
 from .francais import plat
 
 UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+MOI = "GUSTAVE-OS-XIII/1.0 (https://github.com/babymort/xiii-os; assistant personnel)"          # Wikipédia demande qu'un programme dise qui il est
 SOURCE = "https://codeload.github.com/searxng/searxng/tar.gz/refs/heads/master"; LANCEUR = "/usr/share/xiii/recherche-searxng.py"; AGE = 21 * 86400
 _verrou = threading.Lock(); VUES = set(); derniere = []; page = ("", [])          # adresses rendues par une recherche (lisibles sans demander), dernières sources, dernière page lue
 
@@ -92,7 +93,7 @@ def _searxng(Q):
 
 def _wikipedia(q, n=4):
     u = "https://fr.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": n, "format": "json", "utf8": 1})
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "GUSTAVE-OS-XIII/1.0 (https://github.com/babymort/xiii-os; assistant personnel)"}), timeout=10) as r: d = json.load(r)
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": MOI}), timeout=10) as r: d = json.load(r)
     return [{"url": "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(x["title"].replace(" ", "_")), "titre": x["title"] + ", Wikipédia", "extrait": html.unescape(re.sub(r"<[^>]+>", "", x["snippet"])), "date": x["timestamp"][:10]} for x in d["query"]["search"]]
 
 # --- les moteurs, interrogés directement : la page que verrait un navigateur sans script, ou leur flux de nouvelles
@@ -227,7 +228,7 @@ def lire_page(url, delai=10):
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"): raise ValueError("ce n'est pas une adresse web")
     proxy = [urllib.request.ProxyHandler({})] if LOCAL else []
     o = urllib.request.build_opener(_GH, _GS, _Suite, *proxy); fin = time.time() + 2 * delai
-    q = urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers={"User-Agent": UA, "Accept": "text/html,application/pdf;q=0.9,text/plain;q=0.8", "Accept-Language": "fr,en;q=0.7"})
+    q = urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers={"User-Agent": MOI if urllib.parse.urlsplit(url).netloc.endswith("wikipedia.org") else UA, "Accept": "text/html,application/pdf;q=0.9,text/plain;q=0.8", "Accept-Language": "fr,en;q=0.7"})
     with o.open(q, timeout=delai) as r:
         t = r.headers.get_content_type(); cs = r.headers.get_content_charset(); b = b""
         while len(b) < 4 << 20 and time.time() < fin:
