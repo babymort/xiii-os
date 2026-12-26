@@ -82,13 +82,24 @@ function ecrireVif(ou, t) {
 const clore = b => { const l = b.slice(b.lastIndexOf("\n") + 1); return (l.match(/\*\*/g) || []).length % 2 ? /\*\*\s*$/.test(b) ? b.replace(/\*\*\s*$/, "") : b + "**" : (l.match(/`/g) || []).length % 2 && !/^\s*```/.test(b) ? b + "`" : b; };
 
 /* --- le fil --- */
-function poser(e) { const f = $("fil"), bas = enBas(); f.querySelector(".vide")?.remove(); f.append(e); if (bas) allerBas(); return e; }
+let cible = null, avant = [];                                          /* cible : une série de messages dessinée à part, posée d'un coup */
+function poser(e) { if (cible) { cible.append(e); return e; } const f = $("fil"), bas = enBas(); f.querySelector(".vide")?.remove(); f.append(e); if (bas) allerBas(); return e; }
+/* Une longue conversation s'ouvre par la fin : les derniers échanges tout de suite, les autres quand on remonte. Dessiner huit cents échanges d'un coup prenait une demi-minute. */
+const LOT = 60; const lot = L => { const f = cible = new DocumentFragment(), p = planVu; try { L.forEach(montrer); } finally { cible = null; } return [f, p]; };
+function enDeux(L) { let d = Math.max(0, L.length - LOT); while (d && L[d].t !== "moi") d--; return [L.slice(0, d), L.slice(d)]; }
+function derouler(L) { const [a, b] = enDeux(L); avant = a; $("fil").replaceChildren(...a.length ? [boutonAvant()] : [], lot(b)[0]); }
+const voirHaut = new IntersectionObserver(E => { if (E.some(x => x.isIntersecting) && $("fil").scrollHeight > $("fil").clientHeight) remonter(); }, { root: $("fil"), rootMargin: "500px 0px 0px" });
+function boutonAvant() { const b = H("button", { type: "button", className: "avant", textContent: "Voir les messages d'avant", onclick: remonter }); voirHaut.disconnect(); voirHaut.observe(b); return b; }
+function remonter() {
+  const f = $("fil"), b = f.querySelector(".avant"); if (!b || !avant.length) return b?.remove(); const [a, L] = enDeux(avant), [F, p] = lot(L), ancre = b.nextElementSibling, y = ancre?.getBoundingClientRect().top; avant = a; planVu = p;
+  b.after(F); if (a.length) { voirHaut.unobserve(b); voirHaut.observe(b); } else b.remove(); if (ancre) f.scrollTop += ancre.getBoundingClientRect().top - y;
+}
 function montrer(e) {
-  oralVu(e);
+  if (!cible) oralVu(e);
   if (e.t === "flux") { const bas = enBas(); if (!brouillon) brouillon = poser(H("div", { className: "rep" })); ecrireVif(brouillon, e.texte); if (bas) allerBas(); humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
   if (brouillon) { brouillon.remove(); brouillon = null; }
-  if (e.t !== "rapides") $("fil").querySelector(".rapides")?.remove();
-  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; allerBas(); if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
+  if (e.t !== "rapides") (cible || $("fil")).querySelector(".rapides")?.remove();
+  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; if (cible) return; allerBas(); if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
   else if (e.t === "reponse") poser(reponseVue(e)); else if (e.t === "plan") montrerPlan(e.etapes); else if (e.t === "options") montrerOptions(e); else if (e.t === "choisi") choisi(e);
   else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "visuel") visuelVu(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); signeVisi(e.texte, "travail"); } else if (e.t === "etat") { etat(e.texte); signeVisi(e.texte); }
   else if (e.t === "video") poser(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }));
@@ -129,10 +140,10 @@ async function reprendre() { const id = ici; try { const c = await api("/api/con
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tout").hidden) { if (occupe) reprendre(); else pc(); } });
 
 const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce PC ?"];
-function neuve() { quitterPrive(); viderBulles(); mode = { ...mode, avec: mode.defaut, plan: false, prive: false, liste: null }; fermerVisuel(); if (local) lireEquipe(); dessinerMode(); titre = ""; flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
+function neuve() { quitterPrive(); viderBulles(); mode = { ...mode, avec: mode.defaut, plan: false, prive: false, liste: null }; fermerVisuel(); if (local) lireEquipe(); dessinerMode(); titre = ""; flux?.close(); flux = null; ici = null; suite = 0; avant = []; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   if (id !== ici) quitterPrive(); viderBulles();   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
-  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } c.messages.forEach(montrer); allerBas(); fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
+  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); avant = []; occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } derouler(c.messages); allerBas(); fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
   t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length && !RAPIDE) {                             /* pendant qu'il répond : la suite attend son tour, dans la même conversation */
@@ -192,7 +203,7 @@ function sousQuestion(e) {
   if (e.versions > 1) L.unshift(petit("‹", () => changerVersion(e.n, e.rang - 1), { ariaLabel: "Version précédente", disabled: !e.rang }), H("span", { textContent: `${e.rang + 1} sur ${e.versions}` }), petit("›", () => changerVersion(e.n, e.rang + 1), { ariaLabel: "Version suivante", disabled: e.rang + 1 === e.versions }));
   return H("div", { className: "sous" }, ...L);
 }
-async function changerVersion(n, rang) { try { await conversation({ faire: "version", n, rang }); await ouvrir(ici); $("fil").querySelector(`[data-n="${n}"]`)?.scrollIntoView({ block: "center" }); } catch (x) { etat(x.message); } }
+async function changerVersion(n, rang) { try { await conversation({ faire: "version", n, rang }); await ouvrir(ici); while (avant.length && !$("fil").querySelector(`[data-n="${n}"]`)) remonter(); $("fil").querySelector(`[data-n="${n}"]`)?.scrollIntoView({ block: "center" }); } catch (x) { etat(x.message); } }
 function editer(m, e) {
   if (occupe || !m) return etat("Attends la fin de sa réponse"); const vieux = [...m.children], t = H("textarea", { value: e.texte.replace(/\n?^Fichier joint : .+$/gm, ""), rows: Math.min(10, e.texte.split("\n").length + 1), ariaLabel: "Ta question" }), rendre = () => m.replaceChildren(...vieux);
   m.replaceChildren(H("form", { className: "editer", onsubmit: v => { v.preventDefault(); refaire(e.n, t.value); }, onkeydown: v => { if (v.key === "Escape") rendre(); else if (v.key === "Enter" && !v.shiftKey && !v.isComposing && matchMedia("(pointer:fine)").matches) { v.preventDefault(); refaire(e.n, t.value); } } }, t, H("p", { className: "second", textContent: "L'ancienne suite est gardée. Ce qui a déjà été fait sur le PC n'est pas défait." }), H("div", { className: "paire" }, H("button", { className: "fort", textContent: "Envoyer" }), H("button", { type: "button", textContent: "Annuler", onclick: rendre })))); t.focus(); t.setSelectionRange(t.value.length, t.value.length);

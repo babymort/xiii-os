@@ -106,6 +106,26 @@ def _poser_sh(k):
     except subprocess.TimeoutExpired: return 1, "le téléchargement est trop long"
     except OSError as e: return 1, str(getattr(e, "reason", e))
     finally: shutil.rmtree(d, ignore_errors=True)
+def _poser_copilot_win():
+    """L'archive de GitHub, vérifiée avec la liste d'empreintes publiée à côté, posée pour ce compte. Rend « » ou la raison."""
+    import hashlib, platform, urllib.request, zipfile
+    b = "https://github.com/github/copilot-cli/releases/latest/download/"; n = "copilot-win32-%s.zip" % ("arm64" if "ARM" in platform.machine().upper() else "x64"); d = tempfile.mkdtemp(prefix="xiii-"); v = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "copilot")
+    try:
+        with urllib.request.urlopen(b + "SHA256SUMS.txt", timeout=60) as r: E = dict(reversed(l.split()) for l in r.read(200_000).decode("utf-8", "replace").splitlines() if len(l.split()) == 2)
+        h = hashlib.sha256(); f = os.path.join(d, n)
+        with urllib.request.urlopen(b + n, timeout=60) as r, open(f, "wb") as s:
+            while x := r.read(1 << 20): h.update(x); s.write(x)
+        if h.hexdigest() != E.get(n): return "L'installation de Copilot CLI n'a pas abouti : le fichier reçu n'est pas celui que GitHub annonce. Réessaie."
+        with zipfile.ZipFile(f) as z: z.extractall(os.path.join(d, "x"))
+        e = next((os.path.join(c, y) for c, _d, F in os.walk(os.path.join(d, "x")) for y in F if y.lower() == "copilot.exe"), "")
+        if not e: return "L'installation de Copilot CLI n'a pas abouti : l'archive de GitHub a changé."
+        os.makedirs(v, exist_ok=True); shutil.copytree(os.path.dirname(e), v, dirs_exist_ok=True); return "" if programme("copilot") else "L'installation de Copilot CLI n'a pas abouti."
+    except (OSError, ValueError, zipfile.BadZipFile) as e: return "L'installation de Copilot CLI n'a pas abouti (%s). Vérifie la connexion Internet, puis réessaie." % str(getattr(e, "reason", e))[:120]
+    finally: shutil.rmtree(d, ignore_errors=True)
+def _reveiller(k):
+    """Le tout premier lancement est long (Windows examine un fichier de 200 Mo) : il se fait pendant l'installation, pas pendant la première question."""
+    try: subprocess.run([programme(k), "--version"], capture_output=True, stdin=subprocess.DEVNULL, timeout=240, env=_env(k))
+    except (OSError, TypeError, subprocess.SubprocessError): pass
 def _manque(dit):
     """Ce que l'installateur reproche, en une phrase courte."""
     L = [re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", l).strip(" ✗×⠋") for l in dit.splitlines()]; L = [l for l in L if re.search(r"(?i)error|fatal|erreur|requires?|not supported|unable|failed|refus|long|site", l)]
@@ -116,9 +136,9 @@ def installer(k):
     dit = ""
     if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
         try:
-            if k == "copilot": c = ["winget", "install", "--id", "GitHub.Copilot", "-e", "--source", "winget", "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]
-            else: c = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s.ps1 | iex" % POSES[k]]
-            r = subprocess.run(c, capture_output=True, text=True, errors="replace", timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() != "PSMODULEPATH"}, CODEX_NON_INTERACTIVE="1")); dit = r.stdout + r.stderr; r = r.returncode
+            if k == "copilot": return _poser_copilot_win()           # winget réclame aussi PowerShell 7, et les droits d'administrateur avec
+            c = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s.ps1 | iex" % POSES[k]]
+            r = subprocess.run(c, capture_output=True, text=True, errors="replace", timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() not in ("PSMODULEPATH", "PATH")}, CODEX_NON_INTERACTIVE="1", PATH=os.pathsep.join([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), x) for x in ("System32", r"System32\WindowsPowerShell\v1.0")] + [os.environ.get("PATH", "")]))); dit = r.stdout + r.stderr; r = r.returncode
         except (OSError, subprocess.TimeoutExpired) as e: r, dit = 1, str(e)
         if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
     elif k == "claude" and os.path.exists(DEPOT_CLAUDE):             # OS XIII connaît déjà le dépôt d'Anthropic
@@ -220,7 +240,7 @@ def ordonner(faire, k="", valeur=None):
     if faire == "installer":
         if x == "pose": return
         _cours[k] = "pose"
-        def poser(): r = installer(k); _cours[k] = ("rate", r) if r else None; _comptes.pop(k, None)
+        def poser(): r = installer(k); r or _reveiller(k); _cours[k] = ("rate", r) if r else None; _comptes.pop(k, None)
         threading.Thread(target=poser, daemon=True).start()
     elif faire == "connecter":
         if isinstance(x, Connexion) and x.etat in ("ouvre", "attend", "verifie"): x.annuler()

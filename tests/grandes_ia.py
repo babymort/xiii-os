@@ -67,7 +67,7 @@ class H(http.server.BaseHTTPRequestHandler):
         s.rendre(("".join("data: %s\n\n" % json.dumps(dict(x, id="c", object="chat.completion.chunk", created=1, model="faux")) for x in C) + "data: [DONE]\n\n").encode(), "text/event-stream")
 F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=F.serve_forever, daemon=True).start(); base = "http://127.0.0.1:%d/v1" % F.server_port
 for k, (nom, _e, _c, prog) in RF.IA.items():
-    t = time.time(); r = RF.installer(k); dire(not r and RF.programme(k), "%s : %s s'installe tout seul (%d s)" % (nom, prog, time.time() - t), r)
+    t = time.time(); r = RF.installer(k); r or RF._reveiller(k); dire(not r and RF.programme(k), "%s : %s s'installe tout seul (%d s)" % (nom, prog, time.time() - t), r)
     if not RF.programme(k): continue
     x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x)
     RF.Connexion._ouvrir = lambda s: None; c = RF.Connexion(k); t = time.time()
