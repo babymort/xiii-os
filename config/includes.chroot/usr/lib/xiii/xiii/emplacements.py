@@ -5,7 +5,7 @@
 import os, shutil, sys, threading, time
 from . import gustave as G
 
-NOMS = {"modeles": "Modèles d'IA", "images": "Modèles d'images et de vidéos", "voix": "Voix", "appris": "Compétences et méthodes apprises"}
+NOMS = {"modeles": "Modèles d'IA", "images": "Modèles d'images et de vidéos", "voix": "Voix et écoute", "appris": "Compétences et méthodes apprises"}
 SOUS = {"modeles": "IA GUSTAVE", "images": "Images GUSTAVE", "voix": "Voix GUSTAVE", "appris": "Savoir GUSTAVE"}          # le sous-dossier fait quand l'endroit choisi contient déjà autre chose. Sans accent : certains moteurs les lisent mal sous Windows
 def _choisis(): r = G.reglage().get("dossiers"); return r if isinstance(r, dict) else {}
 def origine(quoi):
@@ -26,7 +26,7 @@ def _fichiers(quoi): d = dossier(quoi); return [f for f in (os.listdir(d) if os.
 def _a_nous(quoi, p):
     """Ce dossier est vide, ou ne contient que ce que GUSTAVE y a déjà mis (un disque gardé après une réinstallation) : on s'en sert tel quel."""
     from . import parole as PA
-    bon = {"modeles": lambda f: f.endswith((".gguf", ".part")), "images": lambda f: f.endswith((".gguf", ".safetensors", ".part")), "voix": lambda f: f in PA.PACKS or f == "biblis", "appris": lambda f: False}[quoi]
+    bon = {"modeles": lambda f: f.endswith((".gguf", ".part")), "images": lambda f: f.endswith((".gguf", ".safetensors", ".part")), "voix": lambda f: f in PA.PACKS or f == "biblis" or f.startswith("ecoute-"), "appris": lambda f: False}[quoi]
     return all(bon(f) for f in os.listdir(p))
 
 _e = {"etape": "", "dit": "", "part": 0.0}; _un = threading.Lock()
@@ -73,8 +73,8 @@ def deplacer(quoi, vers, attendre=False):
             r = {k: v for k, v in _choisis().items() if k != quoi}; G.regler(dossiers=r if os.path.realpath(p) == os.path.realpath(origine(quoi)) else dict(r, **{quoi: p}))
             if quoi == "modeles": G.regler(relance=time.time()); time.sleep(6)          # le moteur redémarre depuis le nouveau dossier, et lâche l'ancien
             elif quoi == "voix":
-                from . import parole as PA
-                PA.oublier()
+                from . import ecoute, oreille, parole as PA
+                PA.oublier(); ecoute.arreter(); oreille.arreter()
             elif quoi == "appris":
                 from . import competences as K
                 K._cache.clear()

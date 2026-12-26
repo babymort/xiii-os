@@ -478,11 +478,11 @@ def servir():
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
     import threading
-    from . import boitier, commun, distance, drive, emprunt, moteurs, pont, recherche, arriere, partout, travaux, trouver_competences, veille_ia
+    from . import boitier, commun, distance, drive, emprunt, moteurs, oreille, pont, recherche, arriere, partout, travaux, trouver_competences, veille_ia
     threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
     trouver_competences.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
-    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller(); arriere.veiller(); partout.veiller(); commun.veiller(); veille_ia.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
+    travaux.veiller(); drive.veiller(); boitier.veiller(); emprunt.veiller(); moteurs.veiller(); arriere.veiller(); partout.veiller(); commun.veiller(); veille_ia.veiller(); oreille.veiller()                               # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
     from . import page_locale, puissance, vitesse
     puissance.au_besoin()                                            # mesure ce PC une fois, au repos, pour proposer le modèle qui lui va
     if not page_locale.servie(): page_locale.ouvrir()                # la fenêtre de GUSTAVE et tous ses réglages (sous Windows, l'application l'a déjà ouverte)

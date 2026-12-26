@@ -8,7 +8,7 @@
 import concurrent.futures, glob, http.client, json, os, re, secrets, shutil, socket, ssl, threading, time
 from . import config, gustave as G, liaison
 
-PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/arreter", "/api/accord", "/api/choisir", "/api/apprendre", "/api/arret", "/api/fichier", "/api/voix", "/api/effort", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis", "/api/ecran", "/api/ecrans", "/api/main", "/api/modele", "/api/partout", "/api/video"}
+PERMIS = {"/api/etat", "/api/conversations", "/api/conversation", "/api/suivre", "/api/image", "/api/demander", "/api/dire", "/api/arreter", "/api/accord", "/api/choisir", "/api/apprendre", "/api/arret", "/api/fichier", "/api/voix", "/api/effort", "/api/travaux", "/api/pc", "/api/reveil", "/api/avis", "/api/ecran", "/api/ecrans", "/api/main", "/api/modele", "/api/partout", "/api/video"}
 _verrou = threading.RLock(); _demande = threading.Lock(); _vu = {"t": 0, "L": []}; _reseau = {"t": 0, "d": {}}
 
 def _f(): return os.path.join(G.DOSSIER, "ordis.json")

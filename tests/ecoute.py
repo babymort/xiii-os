@@ -11,15 +11,27 @@ def dire(ok, t): print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE, écou
 def pas(f, *a):
     try: f(*a); return ""
     except E.Pas as e: return str(e)
-SON = b"\1\0" * 16000; poses = []; vrai = E.installer; E.installer = lambda: poses.append(1)
-G.materiel = lambda: {"ram": 3.8, "coeurs": 2}; dire("mémoire" in pas(E.transcrire, SON) and not poses, "PC trop juste en mémoire : dit clairement, rien n'est téléchargé")
-G.materiel = lambda: {"ram": 7.7, "coeurs": 2}; a = pas(E.transcrire, SON); time.sleep(.3); pas(E.transcrire, SON); time.sleep(.2); dire("se prépare" in a and poses == [1], "première fois : la préparation part seule, une seule fois")
-E._m["essai"] = 0
-def rate(): poses.append(2); raise E.Pas("L'écoute fine n'a pas pu s'installer (hors ligne)")
-E.installer = rate; pas(E.transcrire, SON); time.sleep(.3); a = pas(E.transcrire, SON); dire("hors ligne" in a and poses == [1, 2], "installation ratée : la raison est dite, pas de nouvel essai avant dix minutes")
-place = E.shutil.disk_usage; E.shutil.disk_usage = lambda p: type("P", (), {"free": 1 << 30})(); dire("Go libres" in pas(vrai) and not os.path.exists(E.dossier()), "disque plein : rien n'est commencé"); E.shutil.disk_usage = place
+SON = b"\1\0" * 16000; poses = []; vrai = E.installer; E.installer = lambda g: poses.append(g)
+G.materiel = lambda: {"ram": 3.8, "coeurs": 2, "vram": 0, "avx2": True, "gpu": ""}; dire(E.manque() == ["legere"] and E.possible(), "PC de 4 Go : l'écoute légère, jamais la grosse")
+G.materiel = lambda: {"ram": 7.7, "coeurs": 2, "vram": 0, "avx2": True, "gpu": ""}; a = pas(E.transcrire, SON); time.sleep(.3); pas(E.transcrire, SON); time.sleep(.2); dire("se prépare" in a and poses == ["legere", "fine"], "première fois : la préparation part seule, une seule fois, la légère d'abord")
+E._m["essai"] = 0; poses.clear()
+def rate(g): poses.append(2); raise E.Pas("L'écoute n'a pas pu s'installer (hors ligne)")
+E.installer = rate; pas(E.transcrire, SON); time.sleep(.3); a = pas(E.transcrire, SON); dire("hors ligne" in a and poses == [2], "installation ratée : la raison est dite, pas de nouvel essai avant dix minutes")
+# une archive comme celle d'aujourd'hui : les poids du modèle sont dans un fichier à part
+import io, tarfile
+def archive(noms):
+    def telecharger(u, d, *a):
+        with tarfile.open(d, "w:bz2") as t:
+            for n in noms: i = tarfile.TarInfo("sherpa/" + n); i.size = 3; t.addfile(i, io.BytesIO(b"abc"))
+    return telecharger
+tele, bib = G.telecharger, E.parole._biblis; E.parole._biblis = lambda: None; G.telecharger = archive(["encoder.int8.onnx", "encoder.int8.weights", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt", "README.md", "../../../sortie.onnx"]); vrai("fine")
+dire(sorted(os.listdir(E.dossier("fine") + "/modele")) == ["decoder.int8.onnx", "encoder.int8.onnx", "encoder.int8.weights", "joiner.int8.onnx", "sortie.onnx", "tokens.txt"] and E.pret("fine") and E.meilleur() == "fine", "les poids rangés à part sont gardés, le reste non")
+G.telecharger = archive(["encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"]); vrai("legere"); G.materiel = lambda: {"ram": 3.8, "coeurs": 2, "vram": 0, "avx2": True, "gpu": ""}; dire("t a v e" in open(E.dossier("legere") + "/modele/noms.txt").read() and E.meilleur() == "legere", "sur un petit PC, la légère répond même si l'autre est là"); G.materiel = lambda: {"ram": 7.7, "coeurs": 2, "vram": 0, "avx2": True, "gpu": ""}
+E.shutil.rmtree(E.dossier("legere")); E.shutil.rmtree(E.dossier("fine")); G.telecharger = archive(["tokens.txt"]); dire("incomplet" in pas(vrai, "fine") and not E.pret(), "une archive incomplète n'est jamais prise pour prête"); G.telecharger, E.parole._biblis = tele, bib
+place = E.shutil.disk_usage; E.shutil.disk_usage = lambda p: type("P", (), {"free": 1 << 30})(); dire("Go libres" in pas(vrai, "fine") and not os.path.exists(E.dossier("fine")), "disque plein : rien n'est commencé"); E.shutil.disk_usage = place
 
-# faux moteur : répond par la taille reçue, meurt au mot « 13 »
+# faux moteur, à la place d'une installation d'avant le 26/12 : répond par la taille reçue, meurt au mot « 13 »
+E.dossier = lambda g="fine": E._ancien(); E.preparer = lambda *_a: None
 os.makedirs(E.dossier() + "/env/bin"); os.makedirs(E.dossier() + "/modele"); open(E.dossier() + "/pret", "w").close(); lances = M + "/lances"
 script("moteur", ""); open(E.dossier() + "/env/bin/python", "w").write('''#!%s
 import sys, struct, json, os

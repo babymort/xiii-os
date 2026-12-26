@@ -44,15 +44,15 @@ def suivi(cle):
     return e
 
 # ---------------------------------------------------------------- les rubriques
-GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
+GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
            ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("avis", "pc"))]
 def groupes():
     L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
 def _perso():
-    from . import apparence as AP, avis as AV, equipe as EQ, parole as PA, personnalite as PE, visuels as VI
+    from . import apparence as AP, avis as AV, equipe as EQ, oreille as OR, parole as PA, personnalite as PE, visuels as VI
     v = PA.reglage()["voix"]; n = AV.liste()["neufs"]; h = EQ.hybride(); from . import agents as AT
     A = [a for a in AT.liste() if a["on"]]; k = PE.choisie(); return [("personnalite", "Personnalité", {"auto": "Auto, selon le projet.", "perso": "La tienne."}.get(k) or PE.P[k][0] + ".", "", "personnalite"), ("visi", "Visi", "%s." % AP.FIGURES[AP.visi()["figure"]] if AP.visi()["place"] != "non" else "Caché.", "", "visi"),
-        ("voix", "Voix", "%s." % PA.PAR_ID[v][1] if v in PA.PAR_ID else "Aucune pour l'instant.", "", "voix"), ("theme", "Thème", AP.MODES[AP.theme()["mode"]] + ".", "", "theme"), ("equipe", "Priorités", EQ.resume() + ".", "", "equipe"), ("hybride", "Réponse hybride", EQ.MODES[h["mode"]][0] + "." if h["on"] else "Éteinte.", "", "hybride"),
+        ("voix", "Voix", "%s." % PA.PAR_ID[v][1] if v in PA.PAR_ID else "Aucune pour l'instant.", "", "voix"), ("micro", "Micro", "Il répond à « Gustave »." if OR.reglage()["nom"] else "Dicter, et lui parler.", "", "micro"), ("theme", "Thème", AP.MODES[AP.theme()["mode"]] + ".", "", "theme"), ("equipe", "Priorités", EQ.resume() + ".", "", "equipe"), ("hybride", "Réponse hybride", EQ.MODES[h["mode"]][0] + "." if h["on"] else "Éteinte.", "", "hybride"),
         ("agents", "Agents", "%d agent%s." % (len(A), "s" * (len(A) > 1)) if A else "Aucun pour l'instant.", "", "agents"), ("moniteur", "Surveillance", "Ce que consomment ce PC et GUSTAVE.", "", "moniteur"), ("visuels", "Pages créées", "%d." % len(VI.liste()) if VI.liste() else "Aucune pour l'instant.", "", "visuels"), ("avis", "Notifications", "%d à lire." % n if n else "Tout est lu.", "", "avis")]
 def liste():
     """[{id, nom, dit, vers, page}] : « vers » ouvre une page déjà faite de la fenêtre, « page » une page que la fenêtre dessine elle-même, à partir de /api/plus."""

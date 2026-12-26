@@ -46,7 +46,7 @@ def catalogue():
             "packs": {k: {"nom": n, "mo": round(go * 1000), "auteur": a, "licence": l, "la": present(k)} for k, (n, _f, go, a, l) in PACKS.items()}}
 
 # ---------------------------------------------------------------- installer
-_e = {"pack": "", "dit": "", "erreur": ""}; _un = threading.Lock()
+_e = {"pack": "", "dit": "", "erreur": ""}; _un = threading.Lock(); _pose = threading.Lock()          # _pose : la bibliothèque, partagée avec l'écoute (ecoute.py)
 def _roue(paquet, version):
     """L'archive officielle (PyPI) qui va avec ce système : une roue est un zip, rien d'autre à installer. Son empreinte est vérifiée."""
     d = json.load(urllib.request.urlopen(urllib.request.Request("https://pypi.org/pypi/%s/%s/json" % (paquet, version), headers={"User-Agent": "OS-XIII-GUSTAVE"}), timeout=30)); py = "cp%d%d" % sys.version_info[:2]; arm = platform.machine().lower() in ("arm64", "aarch64")
@@ -60,7 +60,7 @@ def _biblis():
     from . import avis
     shutil.rmtree(_d("biblis"), ignore_errors=True); os.makedirs(_d("biblis"))
     for p, version in BIBLIS:
-        u, sha, t, n = _roue(p, version); f = _d(n); G.telecharger(u, f, "", 0, lambda a, b: avis.avance("voix", "Moteur des voix", a, b or t)); G.verifier(f, "sha256:" + sha)
+        u, sha, t, n = _roue(p, version); f = _d(n); G.telecharger(u, f, "", 0, lambda a, b: avis.avance("voix", "Moteur de la parole", a, b or t)); G.verifier(f, "sha256:" + sha)
         with zipfile.ZipFile(f) as z: z.extractall(_d("biblis"))
         os.remove(f)
     open(_d("biblis", PRET), "w").close()
@@ -72,7 +72,8 @@ def installer(pack, attendre=False):
     def faire():
         from . import avis
         try:
-            _biblis(); f = _d(PACKS[pack][1]); G.telecharger(DEPOT + PACKS[pack][1], f, "", PACKS[pack][2], lambda a, b: avis.avance("voix", "Voix %s" % nom, a, b)); _e["dit"] = "Installation"
+            with _pose: _biblis()
+            f = _d(PACKS[pack][1]); G.telecharger(DEPOT + PACKS[pack][1], f, "", PACKS[pack][2], lambda a, b: avis.avance("voix", "Voix %s" % nom, a, b)); _e["dit"] = "Installation"
             shutil.rmtree(_d(pack), ignore_errors=True)
             with tarfile.open(f) as t: t.extractall(_d(pack), filter="data")
             os.remove(f)
@@ -138,14 +139,38 @@ def dire(texte, voix="", vitesse=None, hauteur=None):
     with wave.open(o, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(round(hz * h)); w.writeframes(struct.pack("<%dh" % len(E), *(max(-32767, min(32767, int(x * 32767))) for x in E)))
     return o.getvalue()
 
+_joue = {"p": None, "stop": threading.Event()}
+def jouer(wav):
+    """Le PC parle lui-même, jusqu'au bout de la phrase : quand la fenêtre s'est ouverte à la voix, sans un clic, certains navigateurs refusent de faire du bruit."""
+    import subprocess, tempfile
+    with wave.open(io.BytesIO(wav)) as w: duree = w.getnframes() / w.getframerate()
+    f = tempfile.NamedTemporaryFile(suffix=".wav", delete=False); f.write(wav); f.close(); s = _joue["stop"]; s.clear()
+    try:
+        if G.WINDOWS:
+            import winsound
+            winsound.PlaySound(f.name, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT); s.wait(duree + .15); winsound.PlaySound(None, 0)
+        else:
+            p = next((x for x in (["pw-play"], ["paplay"], ["aplay", "-q"]) if shutil.which(x[0])), None)
+            if not p: raise OSError("aucun programme pour jouer un son")
+            p = _joue["p"] = subprocess.Popen(p + [f.name], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            while p.poll() is None and not s.wait(.05): pass
+            p.poll() is None and p.kill(); p.wait()
+    finally:
+        try: os.remove(f.name)
+        except OSError: pass
+def taire(): _joue["stop"].set()
+
 def panneau(): return catalogue()
 def ordonner(c):
     f = c.get("faire")
     if f == "installer": installer(str(c.get("pack")))
     elif f == "retirer": retirer(str(c.get("pack")))
     elif f == "regler": regler({k: c[k] for k in ("voix", "vitesse", "hauteur", "auto") if k in c})
+    elif f == "taire": taire(); return {}
     elif f == "dire":
-        try: return dire(str(c.get("texte") or ESSAI), str(c.get("voix") or ""), c.get("vitesse"), c.get("hauteur"))
+        try:
+            if c.get("ici"): jouer(dire(str(c.get("texte") or ""))); return {}
+            return dire(str(c.get("texte") or ESSAI), str(c.get("voix") or ""), c.get("vitesse"), c.get("hauteur"))
         except (OSError, ImportError, RuntimeError) as e: raise ValueError("La voix n'a pas pu parler : %s" % str(e)[:160]) from e
     else: raise ValueError("Demande inconnue")
     return panneau()

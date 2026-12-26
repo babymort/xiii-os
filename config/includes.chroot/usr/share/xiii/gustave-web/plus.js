@@ -97,7 +97,7 @@ function ecouterSous(e) { return invite || typeof local === "undefined" || !loca
 async function lire(t, b, plus = {}) {
   if (lecture) { const m = lecture.b === b; lecture.fin(); if (m) return; }
   const P = []; for (const x of t.replace(/```[\s\S]*?(```|$)/g, " ").match(/[^.!?\n]+[.!?]*\s*|\n+/g) || []) { if (P.length && (P.at(-1) + x).length < 220) P[P.length - 1] += x; else if (x.trim()) P.push(x); }
-  const dit = b?.textContent, L = lecture = { b, vif: true, a: null, fin() { this.vif = false; this.a?.pause(); if (b) b.textContent = dit; if (lecture === this) lecture = null; humeurVisi("veille"); } }; if (b) b.textContent = "Arrêter";
+  const dit = b?.textContent, L = lecture = { b, vif: true, a: null, fin() { this.vif = false; this.a?.pause(); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); if (b) b.textContent = dit; if (lecture === this) lecture = null; humeurVisi("veille"); } }; if (b) b.textContent = "Arrêter"; if (surPc()) plusApi("oreille", { faire: "pause", duree: 120 }).catch(() => {});
   const son = async x => { const r = await fetch("/api/plus/parole", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ faire: "dire", texte: x, ...plus }) }); if (!r.ok) throw Error((await r.json().catch(() => ({}))).erreur || "La voix ne répond pas"); return URL.createObjectURL(await r.blob()); };
   try { let suivant = son(P[0] || t); for (let i = 0; i < Math.max(1, P.length) && L.vif; i++) { const u = await suivant; suivant = P[i + 1] ? son(P[i + 1]) : null; suivant?.catch(() => {}); if (!L.vif) break; await jouer(u, L); URL.revokeObjectURL(u); } } catch (x) { avertir({ titre: "GUSTAVE n'a pas pu parler", texte: x.message, genre: "erreur", vers: "voix" }); }
   if (L.vif) L.fin();
@@ -262,7 +262,7 @@ function dessinerFiche(arbre, page, ou, x) {
 function brancherPlus() {
   themeGarde(); $("cloche").onclick = $("lisere").onclick = ouvrirNouvelles; $("vifermer").onclick = fermerVisuel; $("viversion").onchange = () => { $("vicadre").firstChild.src = voie(`/api/visuel?id=${vueActuelle}&v=${$("viversion").value}`); };
   $("moremettre").onclick = () => changerEquipe(null); $("mohabituel").onclick = async () => { try { await plusApi("equipe", { faire: "liste", liste: mode.equipe.liste.map(({ id, on, passe }) => ({ id, on, passe })) }); await changerEquipe(null); $("moportee").textContent = "C'est maintenant ton ordre habituel."; } catch (x) { $("moerreur").textContent = x.message; } }; $("moreglages").onclick = () => ouvrirHub("equipe");
-  $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); lecture?.fin(); document.body.append($("messages")); });
+  $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); clearTimeout(PAGES.micro.t); PAGES.micro.essai = 0; lecture?.fin(); document.body.append($("messages")); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) visiMarche(false); else if (typeof local !== "undefined" && local) { suivreAvis(); if (visi && visiNom !== "veille") visiMarche(true); else cligner(); } });
 }
 /* La fenêtre est sur le PC de GUSTAVE : tout ce qui ne se règle qu'ici s'allume. */

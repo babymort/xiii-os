@@ -296,6 +296,7 @@ class Dialogue:
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
+        if getattr(self.ecran, "oral", False): from .boitier import VOIX; t = (t + "\n" + VOIX).strip()
         if t: self.messages[-1]["ton"] = t
         if any(o[0] == "retenir" for o in self.outils):              # le GUSTAVE de la personne : son équipe d'IA et ses agents
             from . import agents, equipe, moniteur

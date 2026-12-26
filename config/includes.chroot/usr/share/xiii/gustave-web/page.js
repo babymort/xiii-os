@@ -63,6 +63,7 @@ function mise(t) {
 /* --- le fil --- */
 function poser(e) { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; f.querySelector(".vide")?.remove(); f.append(e); if (bas) f.scrollTop = f.scrollHeight; return e; }
 function montrer(e) {
+  oralVu(e);
   if (e.t === "flux") { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; if (!brouillon) brouillon = poser(H("div", { className: "rep" }, H("p"))); brouillon.firstChild.textContent = e.texte; if (bas) f.scrollTop = f.scrollHeight; humeurVisi("parole"); return etat("Écrit"); }
   if (brouillon) { brouillon.remove(); brouillon = null; }
   if (e.t !== "rapides") $("fil").querySelector(".rapides")?.remove();
@@ -95,7 +96,7 @@ function conseilPuissance(p) {
 async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); } catch (x) { etat(x.message); } fermerVolet(); pc(); }
 $("arret").onclick = () => { if ($("arret").dataset.on) return arreter(false); if (confirm("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
 function occuper(on) { occupe = on; document.body.classList.toggle("occupe", on); taille(); }
-function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); humeurVisi("veille"); finLue(); }
+function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); humeurVisi("veille"); if (!oral) finLue(); }
 /* Suit la réponse. Réseau coupé ou téléphone en veille : on reprend au numéro suivant, rien n'est perdu. */
 function suivre() {
   flux?.close(); clearTimeout(attend); const id = ici, s = flux = new EventSource(voie(`/api/suivre?id=${id}&depuis=${suite}`));
@@ -116,10 +117,10 @@ async function envoyer(t) {
     try { await api("/api/demander", { id: ici, texte: t }); $("texte").value = ""; taille(); etat("Ta suite est notée"); } catch (x) { etat(x.message); } return; }
   if (RAPIDE && t && !occupe) return envoyerRapide(t);
   if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
-  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), dossier: ici ? undefined : lieu, ...(ici ? {} : { ...(mode.liste ? { equipe: mode.liste } : {}), plan: mode.plan, prive: mode.prive }) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); humeurVisi("veille"); if (x.message) avertir({ titre: "Ta demande n'est pas partie", texte: x.message, genre: "erreur", vers: /modèle|téléchargement|démar/i.test(x.message) ? "modele" : "" }); }
+  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), oral: oral ? true : undefined, dossier: ici ? undefined : lieu, ...(ici ? {} : { ...(mode.liste ? { equipe: mode.liste } : {}), plan: mode.plan, prive: mode.prive }) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); humeurVisi("veille"); if (x.message) avertir({ titre: "Ta demande n'est pas partie", texte: x.message, genre: "erreur", vers: /modèle|téléchargement|démar/i.test(x.message) ? "modele" : "" }); }
 }
 $("ecrire").onsubmit = e => { e.preventDefault(); envoyer(); };
-$("texte").addEventListener("focus", () => reveiller()); const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Envoyer à la suite" : "Arrêter"; };
+$("texte").addEventListener("focus", () => reveiller()); const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); document.body.classList.toggle("rien-ecrit", !t.value.trim() && !joints.length); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Envoyer à la suite" : "Arrêter"; };
 $("texte").oninput = () => { taille(); reveiller(); if (!occupe) humeurVisi($("texte").value ? "ecoute" : "veille"); }; $("texte").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); envoyer(); } };
 
 /* --- fichiers joints --- */
@@ -249,13 +250,12 @@ let prise = null; const parler = on => { $("parler").classList.toggle("ecoute", 
 $("parler").onclick = async () => {
   if (prise) return prise.stop(); if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return etat("Ce navigateur ne sait pas enregistrer");
   let m; try { m = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } }); } catch { return etat("Micro refusé sur cet appareil"); }
+  if (surPc()) plusApi("oreille", { faire: "pause", duree: 60 }).catch(() => {});
   const L = []; prise = new MediaRecorder(m); const fin = setTimeout(() => prise?.stop(), 58000); prise.ondataavailable = e => L.push(e.data); prise.start(); parler(true); etat("Je t'écoute");
   prise.onstop = async () => {
     clearTimeout(fin); m.getTracks().forEach(t => t.stop()); prise = null; parler(false); etat("Je transcris"); $("parler").disabled = true;
     try {
-      const x = new AudioContext(), a = await x.decodeAudioData(await new Blob(L).arrayBuffer()); x.close(); const o = new OfflineAudioContext(1, Math.max(1, Math.ceil(a.duration * 16000)), 16000), s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start();
-      const f = (await o.startRendering()).getChannelData(0), b = new Int16Array(f.length); for (let i = 0; i < f.length; i++) b[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
-      const r = await fetch(voie("/api/voix"), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: b }), d = await r.json(); if (!r.ok) throw Error(d.erreur || "Le PC ne répond pas");
+      const x = new AudioContext(), a = await x.decodeAudioData(await new Blob(L).arrayBuffer()); x.close(); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); const d = { texte: await transcrireSon(a.getChannelData(0), a.sampleRate) };
       if (d.texte) { const t = $("texte"); t.value = (t.value.trimEnd() + " " + d.texte).trim(); taille(); t.focus(); etat("Relis, puis envoie"); } else etat("Je n'ai rien entendu");
     } catch (x) { etat(x.message || "Je n'ai pas pu lire ce son"); } $("parler").disabled = false;
   };
@@ -264,7 +264,7 @@ $("parler").onclick = async () => {
 /* --- liste et état --- */
 async function lister() { const q = $("chercher").value.trim(), r = await api("/api/conversations" + (q ? "?q=" + encodeURIComponent(q) : "")).catch(() => null); if (!r || q !== $("chercher").value.trim()) return; if (q && !r.liste.length) { $("liste").replaceChildren(H("p", { className: "second rien", textContent: "Aucune conversation n'en parle." })); return; } $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), c.extrait ? H("small", { className: "extrait", textContent: c.extrait }) : null, H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
 function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = RAPIDE ? "GUSTAVE" : e.pc; $("ntravaux").textContent = e.travaux || ""; if (e.mode) { mode = { ...mode, ...(ici || mode.liste ? {} : { equipe: e.mode.equipe }), claude: e.mode.claude, claude_modele: e.mode.claude_modele, revient: e.mode.revient, jauge: e.mode.jauge || [], reserve: e.mode.reserve || 80, ...(mode.defaut !== e.mode.defaut && !ici ? { avec: e.mode.defaut } : {}), defaut: e.mode.defaut }; dessinerMode(); } $("parler").hidden = !e.voix; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) { const un = mode.equipe?.liste.find(x => x.on); etat(un && un.id !== "gustave" && un.id !== "hybride" ? (un.repos ? `${un.nom} revient ${un.repos.startsWith("le ") ? un.repos : "à " + un.repos}, la suite de ta liste répond` : `${un.nom} ${un.modele}`.trim() + ", avec ton abonnement") : e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
+async function pc() { try { const e = await api("/api/etat"); attente(e); $("pc").textContent = RAPIDE ? "GUSTAVE" : e.pc; $("ntravaux").textContent = e.travaux || ""; if (e.mode) { mode = { ...mode, ...(ici || mode.liste ? {} : { equipe: e.mode.equipe }), claude: e.mode.claude, claude_modele: e.mode.claude_modele, revient: e.mode.revient, jauge: e.mode.jauge || [], reserve: e.mode.reserve || 80, ...(mode.defaut !== e.mode.defaut && !ici ? { avec: e.mode.defaut } : {}), defaut: e.mode.defaut }; dessinerMode(); } $("parler").hidden = !e.voix; document.body.classList.toggle("avec-oral", !!e.voix && !e.invite); oralVoix = !!e.oral; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) { const un = mode.equipe?.liste.find(x => x.on); etat(un && un.id !== "gustave" && un.id !== "hybride" ? (un.repos ? `${un.nom} revient ${un.repos.startsWith("le ") ? un.repos : "à " + un.repos}, la suite de ta liste répond` : `${un.nom} ${un.modele}`.trim() + ", avec ton abonnement") : e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
 /* Un invité (GD8) n'a que son projet : pas d'autre PC, pas de travaux, pas d'écran. */
 let invite = null; function commeInvite(i) { const neuf = JSON.stringify(i || null) !== JSON.stringify(invite); invite = i || null; document.body.classList.toggle("invite", !!i); if (!i || !neuf) return; $("ouvrirreglages").textContent = "Quitter ce projet"; $("joindre").hidden = i.role !== "demander"; if ($("fil").querySelector(".vide")) neuve(); }
 const fermerVolet = () => document.body.classList.remove("volet");
@@ -407,11 +407,11 @@ async function demarrer() {
 /* --- la fenêtre rapide : une question, la réponse, et l'on revient à ce qu'on faisait. L'écran n'est lu que si la question en parle, ou si l'on appuie sur « Regarder ». --- */
 let regardOn = null, vueN = -1;
 function dessinerRegard(r) { $("regard").hidden = !r.ecran; $("voirdit").textContent = (regardOn ? "Regarde " : "Regarder ") + (r.titre ? "« " + r.titre + " »" : "l'écran"); $("voir").setAttribute("aria-pressed", String(!!regardOn)); $("voir").title = regardOn ? "Tes questions portent sur l'écran. Appuie pour arrêter." : "Poser la question sur ce qui est à l'écran"; }
-let regardVu = {}; async function relireVue() { const r = await api("/api/rapide").catch(() => null); if (!r) return; regardVu = r; if (r.vue !== vueN) { if (vueN >= 0 && !occupe && r.vue) { neuve(); etat(""); } vueN = r.vue; regardOn = null; $("texte").focus(); } dessinerRegard(r); }
+let regardVu = {}; async function relireVue() { const r = await api("/api/rapide").catch(() => null); if (!r) return; regardVu = r; if (r.vue !== vueN) { const neuf = vueN !== r.vue && r.vue; if (vueN >= 0 && !occupe && r.vue) { neuve(); etat(""); } vueN = r.vue; regardOn = null; $("texte").focus(); if (neuf && r.parle && !r.appel?.n && !document.hidden) ouvrirOral(); } dessinerRegard(r); oralAppel(r); }
 async function envoyerRapide(t) {
-  occuper(true); try { const r = await api("/api/rapide", { faire: "demander", id: ici || "", texte: t, ecran: regardOn }); $("texte").value = ""; taille(); ici = r.id; suite = 0; $("engrand").hidden = false; suivre(); } catch (x) { occuper(false); etat(x.message || "GUSTAVE ne répond pas"); }
+  occuper(true); try { const r = await api("/api/rapide", { faire: "demander", id: ici || "", texte: t, ecran: regardOn, oral: !!oral }); $("texte").value = ""; taille(); ici = r.id; suite = 0; $("engrand").hidden = false; suivre(); } catch (x) { occuper(false); etat(x.message || "GUSTAVE ne répond pas"); }
 }
-const cacher = () => api("/api/rapide", { faire: "fermer" }).catch(() => {});
+const cacher = () => { fermerOral("", true); return api_cacher(); }, api_cacher = () => api("/api/rapide", { faire: "fermer" }).catch(() => {});
 if (RAPIDE) {
   document.title = "GUSTAVE rapide"; document.body.classList.add("rapide"); $("cacher").hidden = false; $("menu").hidden = $("lieu").hidden = $("joindre").hidden = true; $("texte").placeholder = "Une question ? « Résume cette page »"; $("qui").disabled = true;
   $("cacher").onclick = cacher; $("engrand").onclick = async () => { await api("/api/rapide", { faire: "grand", id: ici || "" }).catch(x => etat(x.message)); cacher(); };
@@ -627,6 +627,6 @@ etroit.onchange = () => { if ($("hub").open) hrub || etroit.matches ? montrerRub
 /* Un réglage fait dans une autre page de la fenêtre se voit en revenant ici. */
 for (const d of ["effort", "grandes", "comps", "voisins", "melange", "metier", "reglages"]) $(d).addEventListener("close", () => { if ($("hub").open) { dessinerHub().catch(() => {}); if (hrub === "modele") suivreRub(); } });
 
-brancherPlus();
+brancherPlus(); brancherOral();
 /* Arrivée par le QR code : le code est après le #, il ne part donc dans aucun journal. */
 const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();

@@ -32,7 +32,7 @@ def _fichier(_s, d):
 
 def vue(port, s=None):
     """Une page qui ne montre que GUSTAVE : tout autre lien s'ouvre dans le navigateur."""
-    ici = "http://127.0.0.1:%d/" % port; v = WebKit.WebView(network_session=s or session(), hexpand=True, vexpand=True)
+    ici = "http://127.0.0.1:%d/" % port; v = WebKit.WebView(network_session=s or session(), website_policies=WebKit.WebsitePolicies(autoplay=WebKit.AutoplayPolicy.ALLOW), hexpand=True, vexpand=True)          # il répond à voix haute, même si on ne l'a appelé que par son nom
     for p in ("enable-media-stream", "javascript-can-access-clipboard"): v.get_settings().set_property(p, True)
     v.connect("permission-request", lambda _v, r: ((r.allow if (_v.get_uri() or "").startswith(ici) else r.deny)(), True)[1])
     def nouvelle(_v, a):

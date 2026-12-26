@@ -8,7 +8,7 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
-PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|avis|moniteur|visuels)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
 def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
@@ -93,7 +93,7 @@ class Porte(D.Porte):
                 if not isinstance(t, str) or not t.strip(): raise ValueError("Écrivez une demande")
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
                 if C.moteur()[1] == "gustave" and not emprunt.capable(): return self.rendre(503, {"erreur": G.message_etat()})
-                A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"))})
+                A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"), c.get("oral") is True)})
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(200)

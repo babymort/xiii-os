@@ -310,7 +310,7 @@ python3 "${GITHUB_WORKSPACE:-.}/tests/avec_claude.py" >> $R 2>/out/gustave-claud
 python3 "${GITHUB_WORKSPACE:-.}/tests/reglages.py" >> $R 2>/out/gustave-reglages.log || { echo "PLANTAGE  tests/reglages.py"; tail -8 /out/gustave-reglages.log; } >> $R
 timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/puissance.py" >> $R 2>/out/puissance.log || { echo "PLANTAGE  tests/puissance.py"; tail -8 /out/puissance.log; } >> $R
 timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/apprendre.py" >> $R 2>/out/apprendre.log || { echo "PLANTAGE  tests/apprendre.py"; tail -8 /out/apprendre.log; } >> $R
-for t in equipe confort emplacements; do timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/$t.py" >> $R 2>/out/$t.log || { echo "PLANTAGE  tests/$t.py"; tail -8 /out/$t.log; } >> $R; done
+for t in equipe confort emplacements oral avance; do timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/$t.py" >> $R 2>/out/$t.log || { echo "PLANTAGE  tests/$t.py"; tail -8 /out/$t.log; } >> $R; done
 timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/aiguillage.py" >> $R 2>/out/aiguillage.log || { echo "PLANTAGE  tests/aiguillage.py"; tail -8 /out/aiguillage.log; } >> $R
 timeout 240 python3 "${GITHUB_WORKSPACE:-.}/tests/commun.py" >> $R 2>/out/commun.log || { echo "PLANTAGE  tests/commun.py"; tail -8 /out/commun.log; } >> $R
 T0=$(date +%s)

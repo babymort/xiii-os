@@ -1,5 +1,6 @@
 # OS XIII — la fenêtre rapide de GUSTAVE (Ctrl + Alt + G) : une question sans quitter ce qu'on fait, ou sur ce qu'on a à l'écran.
-#   xiii-rapide        montre la fenêtre, ou la cache si elle est déjà là
+#   xiii-rapide            montre la fenêtre, ou la cache si elle est déjà là
+#   xiii-rapide --appel    « Gustave » vient d'être dit (oreille.py) : la montre, sans jamais la cacher
 # La photo de l'écran est prise avant que la fenêtre ne s'affiche (regard.py). La page est celle de GUSTAVE, servie à ce compte seul (page_locale.py).
 # Dix minutes sans servir : le programme s'arrête et rend sa mémoire.
 # Application développée par Matthieu Lamotte.
@@ -16,8 +17,11 @@ class Rapide(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="fr.xiii.rapide", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE); self.win = None; self.fin = 0
 
-    def do_command_line(self, _cl):
-        if self.win and self.win.get_visible(): self.cacher(); return 0
+    def do_command_line(self, cl):
+        if self.win and self.win.get_visible():
+            if "--appel" in cl.get_arguments(): self.win.present()     # « Gustave » alors qu'elle est déjà là : la page suit l'appel
+            else: self.cacher()
+            return 0
         V.prendre()
         if not self.win: self.construire()
         if self.fin: GLib.source_remove(self.fin); self.fin = 0

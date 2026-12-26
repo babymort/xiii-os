@@ -7,11 +7,11 @@
 # Mêmes garde-fous que devant l'écran : tout ce qui demande un accord l'attend dans la page, à chaque fois.
 # Application développée par Matthieu Lamotte.
 import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, socket, sys, threading, time, urllib.parse
-from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, pousser, registre
+from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, parole, pousser, registre
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/plus.css": "plus.css", "/visi.js": "visi.js"}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"
@@ -149,6 +149,7 @@ def _montrer(messages):
 
 class Fil:
     """Une conversation suivie depuis la page. Sert d'« écran » au dialogue : ce qu'il dit part en événements numérotés, qu'on peut reprendre après une coupure."""
+    oral = False                                                      # la question a été dite, et la réponse sera lue : courte, sans liste
     def __init__(self, cid):
         from . import cerveau as C
         self.id = cid; self.d = C.Dialogue(self); self.c = threading.Condition(); self.E = []; self.brouillon = None; self.occupe = False; self.attend = self.erreur = False; self.vus = 0; self.lu = 0; self.titre = ""; self.versions = None; self.file = []; self.reponses = {}
@@ -347,7 +348,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import cerveau as C, drive, fils
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"; o = local and emprunt.prendre()
             if a.get("genre") == "ici": from . import puissance, vitesse
-            return self.rendre(200, {**({"puissance": puissance.proposition(), "vitesse": vitesse.conseil()} if a.get("genre") == "ici" else {}), "pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {**({"puissance": puissance.proposition(), "vitesse": vitesse.conseil()} if a.get("genre") == "ici" else {}), "pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "oral": bool(parole.reglage()["voix"]), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -497,6 +498,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
         try:
             assert n <= TEXTE and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n) or b"{}"); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
+        if u.path == "/api/dire":                                     # la réponse, lue par la voix de ce PC, pour un appareil de la personne (GU13)
+            a = self.lie()
+            if not a: return
+            try: return self.rendre(200, parole.dire(str(c.get("texte") or "")), "audio/wav")
+            except (ValueError, OSError, ImportError, RuntimeError) as e: return self.rendre(503, {"erreur": str(e)[:200]})
         if u.path == "/api/associer":
             if code_faible(c.get("ouverture")): return self.rendre(400, {"erreur": "Choisissez un code d'ouverture de six chiffres au moins, ni répétés ni qui se suivent"})
             j = associer(c.get("code", ""), c.get("nom", "")); a = appareil(j)
@@ -664,7 +670,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 from . import fils
                 try: fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
-            f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
+            f.oral = c.get("oral") is True; f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})
 
 def arreter_fils():
