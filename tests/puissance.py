@@ -59,6 +59,6 @@ VIT.update(l=90.0, v=9.5); PU.mesurer(); dire(not G.lent(G.PAR_CLE["standard"]) 
 PC["ram"] = 31.2; dire(not PU.lue(), "Une barrette de mémoire ajoutée : la mesure est à refaire"); PC["ram"] = 15.5
 
 pg = R.panneau("modele/puissance"); dire(pg["titre"] == "Puissance de ce PC" and pg["retour"] == "modele" and any("idéal" in l.get("nom", "") for l in pg["L"]), "La page « Puissance de ce PC »", pg)
-r = R.ordonner({"s": "modele/puissance", "f": "mesurer"}); dire(r["page"]["id"] == "modele/puissance" and r["page"]["suivre"], "Refaire la mesure depuis la page", r); time.sleep(1.5); dire(not R.panneau("modele/puissance")["suivre"], "Elle se termine")
+passage = PU._passage; PU._passage = lambda *x: (time.sleep(.6), passage(*x))[1]; r = R.ordonner({"s": "modele/puissance", "f": "mesurer"}); dire(r["page"]["id"] == "modele/puissance" and r["page"]["suivre"], "Refaire la mesure depuis la page", r); time.sleep(1.5); dire(not R.panneau("modele/puissance")["suivre"], "Elle se termine")
 r = R.ordonner({"s": "modele/puissance", "f": "palier:mini"}); dire(G.reglage()["palier"] == "mini" and "arrive" in r["dit"], "Choisir un modèle depuis la page", r)
 print("Tout est bon" if not rates else "%d échec(s)" % len(rates)); sys.exit(bool(rates))

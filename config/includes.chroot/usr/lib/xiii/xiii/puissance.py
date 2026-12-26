@@ -58,7 +58,7 @@ def mesurer():
         _e.update(etape="fini", dit=""); return d
     except ValueError as x: _e.update(etape="rate", dit=str(x)); raise
     finally: _un.release()
-def lancer(): threading.Thread(target=lambda: _sans_bruit(mesurer), daemon=True).start(); _e.update(etape="encours", dit="GUSTAVE lit et écrit un texte d'essai. Une vingtaine de secondes, plus sur un vieux PC.")
+def lancer(): _e.update(etape="encours", dit="GUSTAVE lit et écrit un texte d'essai. Une vingtaine de secondes, plus sur un vieux PC."); threading.Thread(target=lambda: _sans_bruit(mesurer), daemon=True).start()
 def _sans_bruit(f):
     try: return f()
     except ValueError as x: print("puissance :", x, file=sys.stderr)

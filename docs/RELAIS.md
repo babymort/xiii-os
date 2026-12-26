@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 3 h 50, Claude (conversation GUSTAVE)
+
+Fait : priorités entre les IA, réponse hybride, agents, pages créées, personnalité, « Parler de tout », surveillance du PC, notifications, liseré des téléchargements, quatorze voix, Visi, thème, réglages en colonnes, dossiers au choix (installateur compris), modèle déchargé au repos, moteur réglé pour chaque PC. Feuille de route : nouvelle partie « Vite, sur tous les PC », boutons pour la clé USB et la carte SD. Détail dans `docs/PASSATION.md`.
+Vérifié : tous les essais de GUSTAVE en local, la page dans un vrai navigateur (clair, sombre, étroit), les voix écoutées par une reconnaissance vocale, et sur un vrai Windows : installateur, vrai modèle, voix, déménagement sur un autre disque.
+Pas essayé : une vraie carte graphique, de vrais comptes dans l'hybride et les agents, un vrai Raspberry Pi avec cette image, ZZ.
+Ensuite : le retour de Matthieu sur la vitesse, puis le micro sur le PC (GU13), les modèles qui écrivent à l'avance (OP9), puis I4 et M6.
+
 ## 26/12/2026 à 0 h 35, Claude (conversation GUSTAVE)
 
 Fait : ID1, « Auto ». GUSTAVE choisit seul entre lui et Claude, avec la jauge de la limite et une réserve réglable. Bouton « Avec Claude » sous ses réponses. Choix aussi sur la page du téléphone (1.1). Détail dans `docs/PASSATION.md`.
