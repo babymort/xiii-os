@@ -30,6 +30,7 @@ c = lue("gemini", G1); dire(c.etat == "attend" and c.veut and ouvertes == ["gemi
 c = lue("gemini", G2); dire(c.etat == "attend" and not c.veut and ouvertes == ["gemini"], "Gemini ouvre sa page lui-même : rien à coller, pas de deuxième page", (c.veut, ouvertes))
 c = lue("grok", "\nTo sign in, open this URL in your browser:\n\n  https://accounts.x.ai/oauth2/device?user_code=7REC-94NT\n\nConfirm this code in your browser:\n\n  7REC-94NT\n\nWaiting for authorization...\n"); dire(c.montre == "7REC-94NT" and c.url.endswith("7REC-94NT") and not c.veut, "Grok : le code à confirmer s'affiche", (c.montre, c.url))
 c = lue("copilot", "To authenticate, visit https://github.com/login/device and enter code C423-2740\nWaiting for authorization...\n"); dire(c.montre == "C423-2740" and c.url == "https://github.com/login/device", "Copilot : le code à recopier s'affiche", (c.montre, c.url))
+c = lue("kiro", "\nConfirm the following code in the browser\nCode: PDMC-NXQD\n\nOpen this URL: https://view.awsapps.com/start/#/device?user_code=PDMC-NXQD\n"); dire(c.montre == "PDMC-NXQD" and c.url.endswith("PDMC-NXQD"), "Kiro : le code à confirmer s'affiche", (c.montre, c.url))
 c = lue("copilot", "visit https://github.com/faux/depot and enter code C423-2740\n"); dire(c.url == "", "une adresse qui n'est pas la page de connexion n'est jamais ouverte", c.url)
 c = lue("gemini", G1)
 class E:

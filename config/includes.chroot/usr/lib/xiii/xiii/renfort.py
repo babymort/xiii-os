@@ -209,7 +209,7 @@ class Connexion:
                 self.url, self.etat = m.group(0), "attend"
                 if self.k in APPAREIL or "no graphical display" in self.texte: self._ouvrir()          # ici, le programme ne l'ouvre pas lui-même
             if self.etat == "attend" and re.search(r"(?i)paste the (?:authorization )?code", self.texte): self.veut = True
-            c = re.search(r"(?m)(?:enter code |^\s*)([A-Z0-9]{4}-[A-Z0-9]{4})\b", self.texte) if self.k in APPAREIL else None
+            c = re.search(r"(?m)(?:enter code |^\s*|^Code: )([A-Z0-9]{4}-[A-Z0-9]{4})\b", self.texte) if self.k in APPAREIL else None
             if c: self.montre = c.group(1)
         self._attendre()
 
