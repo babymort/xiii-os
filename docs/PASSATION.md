@@ -363,6 +363,13 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Mettre à jour une compétence : `trouver_competences.reprendre()` prépare la nouvelle version, qui passe par le contrôle habituel ; `installer()` remplace alors l'ancienne sur place.
 - Essais : `tests/veille_ia.py`, et `--reel` dans l'épreuve. GA8 et GA12 : pas encore passés par ZZ.
 
+## Version et mise à jour de GUSTAVE (MJ1, 26/12)
+- `version.py` : la page (`PAGES.version` dans `plus.js`), l'annonce de Visi (`annonce()`, servie par `/api/etat` sous `maj`, à cette page seulement), les phrases « quelle version ? » et « mets-toi à jour ».
+- Application Windows, Mac et Linux : la page pose un ordre dans `miseajour.DEMANDE` (chercher, installer, relancer), la boucle de `demarrer.py` l'exécute. `miseajour.SUIVI` dit où elle en est. La signature, l'essai sur place et le retour automatique n'ont pas changé.
+- Avant, l'application s'installait et redémarrait seule, même pendant une réponse. Maintenant elle demande. L'installation automatique existe au choix (`maj_seule`), et attend dix minutes sans activité.
+- OS XIII : `maj.verifier` toutes les 6 h ; l'installation ouvre Paramètres, page « maj ».
+- Essais : `tests/version.py`, et `gustave/outils/essais.py` du dépôt suite-xiii avec le vrai lanceur.
+
 ## Recherche web de GUSTAVE (GU5)
 - `recherche.py` : `chercher_tout` (SearXNG, plusieurs moteurs, secours par Wikipédia), `lire_page` (HTML ou PDF), `passages` (les morceaux utiles), `repondre` et `verifier` (chiffre absent des pages ou source inventée = phrase retirée), `approfondir` et `rapport` (page HTML dans Documents/GUSTAVE).
 - SearXNG (AGPL, non modifié, ≈ 140 Mo installé) va dans `~/.local/share/xiii/gustave/searxng`, 90 s après l'ouverture de session, puis est remis à neuf toutes les trois semaines : les moteurs changent souvent. `recherche-searxng.py` l'appelle une fois par recherche : aucun serveur, aucun port.

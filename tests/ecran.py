@@ -13,7 +13,7 @@ k = D.nouveau_code(); J = aller("POST", "/api/associer", {"code": k, "nom": "iPh
 R = M + "/rt"; os.makedirs(R, mode=0o700); os.environ["XDG_RUNTIME_DIR"] = R; os.environ.pop("WAYLAND_DISPLAY", None)
 
 r = [aller("GET", "/api/ecrans", b=J), aller("GET", "/api/ecran", b=J), aller("POST", "/api/main", {"g": [["t", "a"]]}, b=J)]
-dire([x[0] for x in r] == [503] * 3 and "Paramètres" in r[0][1]["erreur"] and aller("GET", "/api/etat", b=J)[1]["ecran"] == "non", "coupé tant que tu ne l'as pas permis devant le PC")
+dire([x[0] for x in r] == [503] * 3 and "Réglages" in r[0][1]["erreur"] and aller("GET", "/api/etat", b=J)[1]["ecran"] == "non", "coupé tant que tu ne l'as pas permis devant le PC")
 G.regler(ecran_distance="voir"); r = aller("GET", "/api/ecran", b=J); dire(r[0] == 503 and "session" in r[1]["erreur"], "session fermée : dit clairement"); dire([aller("GET", "/api/ecran")[0], aller("POST", "/api/main", {})[0]] == [401, 401], "appareil inconnu : rien")
 if not all(map(shutil.which, ("labwc", "grim", "wtype"))): dire(True, "labwc, grim ou wtype manque ici : l'image et la main ne sont pas essayées"); print("%d échec(s)" % len(rates)); sys.stdout.flush(); os._exit(bool(rates))
 

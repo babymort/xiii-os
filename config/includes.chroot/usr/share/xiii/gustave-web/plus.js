@@ -5,7 +5,7 @@ const S = (n, p = {}, ...e) => { const x = document.createElementNS("http://www.
 const TRACES = {
   perso: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5", ias: "M6 8.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 20.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7.3 8.200l3.5 7.500M16.7 8.200l-3.5 7.500M8.5 6h7",
   "m-box": "M4 13h16v6H4zM8 13V7M16 13V9M7.5 16h.01M10.5 16h.01", "m-nas": "M6 3.500h12v17H6zM6 9.200h12M6 14.800h12M9 6.400h.01M9 12h.01M9 17.600h.01", "m-pc": "M3 4.500h18v11.500H3zM9 20h6M12 16v4", "m-imprimante": "M7 8V3.500h10V8M4 8h16v8.500H4zM7 13h10v7.500H7z", "m-tele": "M3 5.500h18v11.500H3zM8 20.500h8", "m-enceinte": "M7 3h10v18H7zM12 17.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 7h.01", "m-lumiere": "M9 17.500h6M10 20.500h4M12 3.500a5.5 5.5 0 0 0-3.300 9.900c.8.7 1.300 1.500 1.300 2.600h4c0-1.100.5-1.900 1.300-2.600A5.500 5.500 0 0 0 12 3.500z", "m-camera": "M3 7h13v10H3zM16 10.500l5-3v9l-5-3", "m-regie": "M3 6h18v12H3zM7 9.500v5M12 9.500v5M17 9.500v5", "m-console": "M7 8h10a4 4 0 0 1 4 4.500c0 3.500-3 4.500-4.500 2.500L15.500 14h-7L7.500 15C6 17 3 16 3 12.500A4 4 0 0 1 7 8zM8 10.500v2.500M6.800 11.700h2.500M16 11.700h.01", "m-tel": "M8 3h8v18H8zM11.500 18h1", "m-maison": "M4 11l8-7 8 7v9H4zM10 20v-5h4v5", "m-autre": "M5 5h14v14H5zM9 12h6",
-  disque: "M4 6h16v12H4zM4 14h16M16.5 16.5h.01M13.5 16.5h.01", moteur: "M4 17a8 8 0 1 1 16 0M12 17l4.5-6M7 20h10", savoir: "M5 5.500A2.5 2.5 0 0 1 7.5 3H19v15H7.500A2.5 2.5 0 0 0 5 20.500zM5 20.500A2.5 2.5 0 0 0 7.5 21H19v-3", limites: "M12 3l7.5 3v5.500c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.500V6zM9 12l2.2 2.200L15.3 10",
+  version: "M20 12a8 8 0 1 1-2.500-5.800M20 4v5h-5", disque: "M4 6h16v12H4zM4 14h16M16.5 16.5h.01M13.5 16.5h.01", moteur: "M4 17a8 8 0 1 1 16 0M12 17l4.5-6M7 20h10", savoir: "M5 5.500A2.5 2.5 0 0 1 7.5 3H19v15H7.500A2.5 2.5 0 0 0 5 20.500zM5 20.500A2.5 2.5 0 0 0 7.5 21H19v-3", limites: "M12 3l7.5 3v5.500c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.500V6zM9 12l2.2 2.200L15.3 10",
   appareils: "M3 5h12v9H3zM6.5 18h5M17 9h4v11h-4z", "ce-pc": "M3 4.500h18v11.500H3zM9 20h6M12 16v4", poignee: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", haut: "M6 14l6-6 6 6", bas: "M6 10l6 6 6-6", plus: "M12 5v14M5 12h14", jouer: "M8 5.500v13l10.5-6.500z", stop: "M7 7h10v10H7z", page: "M6 3h8l4 4v14H6zM14 3v4h4", oter: "M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13", image: "M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.500h.01", texte: "M5 6h14M5 11h14M5 16h9"
 };
 const ic = n => { const s = S("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, S("path", { d: TRACES[n] || TRACES.page })); s.classList.add("ic", "i-" + n); return s; };
@@ -29,7 +29,7 @@ function avertir(a) {
 }
 async function suivreAvis() {
   clearTimeout(avisSuite); let r = null; if (!document.hidden) try { r = await plusApi("avis"); } catch { }
-  if (r) { $("nneufs").hidden = !r.neufs; $("nneufs").textContent = r.neufs > 9 ? "9+" : r.neufs || ""; $("cloche").ariaLabel = r.neufs ? `Notifications, ${r.neufs} à lire` : "Notifications"; if (vuAvis >= 0) for (const a of r.L.filter(x => x.n > vuAvis).reverse().slice(-3)) avertir(a); vuAvis = r.dernier; tele = r.telechargements; dessinerLisere(); if ($("nouvelles").open) dessinerNouvelles(r); }
+  if (r) { $("nneufs").hidden = !r.neufs; $("nneufs").textContent = r.neufs > 9 ? "9+" : r.neufs || ""; $("cloche").ariaLabel = r.neufs ? `Notifications, ${r.neufs} à lire` : "Notifications"; if (vuAvis >= 0) for (const a of r.L.filter(x => x.n > vuAvis && x.cle !== "version").reverse().slice(-3)) avertir(a); vuAvis = r.dernier; tele = r.telechargements; dessinerLisere(); if ($("nouvelles").open) dessinerNouvelles(r); }
   avisSuite = setTimeout(suivreAvis, tele.length ? 1500 : 6000);
 }
 /* Un trait fin en bas de l'écran tant que quelque chose se télécharge. */
@@ -51,6 +51,19 @@ function conseilVitesse() {
     H("div", { className: "b" }, H("button", { textContent: "Plus tard", onclick: () => faire("plus-tard") }), H("button", { className: "fort", textContent: "Régler", onclick: () => faire("regler") })));
   const faire = async f => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("/api/regler", { s: "vitesse", f }); if (f === "regler") ouvrirHub("vitesse"); } catch (x) { etat(x.message); } montres = ""; pc(); }; return b;
 }
+
+/* Visi annonce une version à installer, ou présente celle qui vient d'arriver. */
+let versionDite = "", versionPage = "";
+function conseilVersion(m) {
+  const neuve_ = m.genre === "faite", f = async (d, apres) => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await plusApi("version", { faire: d }); apres?.(); } catch (x) { etat(x.message); } montres = ""; pc(); };
+  const b = H("div", { className: "accord" }, H("div", {}, H("b", { textContent: neuve_ ? `Me voilà en version ${m.version}` : m.app ? `Je peux passer en version ${m.version}` : "Une nouvelle version d'OS XIII est sortie" }), m.lignes.length ? H("ul", { className: "notes" }, ...m.lignes.map(l => H("li", { textContent: l }))) : null, neuve_ ? null : H("p", { className: "second", textContent: m.app ? "Une dizaine de secondes d'arrêt, et je reviens avec tout ce que je sais." : "L'installation se fait dans Paramètres, avec ton mot de passe." })),
+    neuve_ ? H("div", { className: "b" }, H("button", { textContent: "Tout voir", onclick: () => f("vue", () => ouvrirHub("version")) }), H("button", { className: "fort", textContent: "Merci", onclick: () => f("vue") }))
+      : H("div", { className: "b" }, H("button", { textContent: "Plus tard", onclick: () => f("plus-tard") }), H("button", { className: "fort", textContent: m.app ? "Installer" : "Ouvrir", onclick: () => f("installer", () => { if (m.app) ouvrirHub("version"); }) })));
+  if (versionDite !== m.genre + m.version) { versionDite = m.genre + m.version; setTimeout(() => { if (parBulle()) gesteVisi(neuve_ ? "danse" : "penche", true, neuve_ ? "fini" : "accord"); }, 900); }
+  return b;
+}
+/* GUSTAVE a redémarré dans une autre version : la page se recharge, sauf si la personne est en train d'écrire. */
+function suivreVersion(v) { if (!v) return; if (!versionPage) versionPage = v; else if (v !== versionPage && !occupe && !$("texte").value.trim() && !document.querySelector("dialog[open]")) location.reload(); }
 
 /* --- qui répond : la liste que l'on range --- */
 async function lireEquipe() { try { mode.equipe = await plusApi("equipe"); dessinerMode(); } catch { } }
@@ -198,6 +211,27 @@ const PAGES = {
     const suivre_ = () => { clearTimeout(PAGES.reseau.t); if (r.etat.etape === "encours" && ou.isConnected && $("hub").open) PAGES.reseau.t = setTimeout(async () => { try { r = await plusApi("voisinage"); if (!ou.classList.contains("p-reseau")) return; dessiner(); } catch { } suivre_(); }, 700); };
     dessiner(); suivre_();
   },
+  /* Sa version, ce qui a changé, et la mise à jour. */
+  async version(ou, x, deja) {
+    let r = deja || await plusApi("version"), perdu = false; const dit = H("p", { className: "second erreur", role: "status" }), depart = r.version;
+    const faire = async d => { dit.textContent = ""; try { r = await plusApi("version", d); dessiner(); sousMenu(); suivre_(); } catch (y) { dit.textContent = y.message; } };
+    const age = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${mot(m, "minute", "minutes")}` : m < 1440 ? `il y a ${mot(Math.round(m / 60), "heure", "heures")}` : `il y a ${mot(Math.round(m / 1440), "jour", "jours")}`; };
+    const notes = L => H("ul", { className: "notes" }, ...L.map(l => H("li", { textContent: l })));
+    const dessiner = () => {
+      const enc = !!r.etape || perdu, d = r.dispo, vu = r.quand ? `Vérifié ${age(r.quand)}.` : "Pas encore vérifié.", mal = r.resultat === "attente" || r.resultat === "refus";
+      ou.replaceChildren(tete(x.nom),
+        H("section", { className: "maversion", ariaLabel: "Version installée" }, H("div", { className: "ligne-tete" }, H("div", {}, H("b", { className: "numero", textContent: `${r.nom} ${r.version}`.trim() }), H("p", { className: "second", textContent: [r.date ? "Version du " + new Date(r.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + "." : "", d ? "" : r.resultat === "a_jour" ? "Tu as la dernière." : "", vu].filter(Boolean).join(" ") })),
+          H("button", { type: "button", disabled: enc, textContent: r.etape === "cherche" ? "Je regarde…" : "Chercher maintenant", onclick: () => faire({ faire: "chercher" }) })),
+          mal && !enc ? H("p", { className: "second", textContent: (r.resultat === "refus" ? "Une version a été refusée, la tienne reste en place. " : "La dernière recherche n'a pas abouti. ") + r.detail + "." }) : null),
+        ...perdu || r.etape === "installe" || r.etape === "relance" ? [H("section", { className: "etatia", role: "status" }, H("b", { textContent: perdu || r.etape === "relance" ? "GUSTAVE redémarre" : "Mise à jour" }), H("p", { textContent: perdu ? "Quelques secondes. Cette page revient toute seule." : r.dit }), H("progress", { max: 1, ...(perdu || r.part === null ? {} : { value: r.part }), ariaLabel: "Mise à jour" }))]
+          : d ? [H("section", { className: "etatia nouvelleversion", ariaLabel: "Mise à jour disponible" }, H("b", { textContent: r.app ? `GUSTAVE ${d.version} est disponible` : `Une version ${d.version} est disponible` }), d.lignes.length ? notes(d.lignes) : null, H("p", { className: "second", textContent: r.app ? "GUSTAVE s'arrête une dizaine de secondes. Tes conversations, ta mémoire et tes modèles ne bougent pas." : "GUSTAVE fait partie d'OS XIII : l'installation se fait dans Paramètres, avec ton mot de passe." }), H("div", { className: "gestes" }, H("button", { type: "button", className: "fort", textContent: r.app ? "Installer" : "Ouvrir les mises à jour", onclick: () => faire({ faire: "installer" }) })))] : [],
+        dit, ...r.app ? [champ("Quand une version sort", choixDe([["non", "Visi me prévient, je décide"], ["oui", "L'installer toute seule, quand je ne m'en sers pas"]], r.seule ? "oui" : "non", v => faire({ faire: "seule", on: v === "oui" })), "GUSTAVE regarde le dépôt régulièrement. Il n'installe qu'une version signée, après avoir vérifié qu'elle démarre sur ce PC.")] : [],
+        ...r.passees.length ? [H("h4", { textContent: "Ce qui a changé" }), H("div", { className: "versions" }, ...r.passees.map((v, i) => H("details", { open: !i }, H("summary", {}, H("b", { textContent: v.version }), v.date ? H("span", { className: "second", textContent: new Date(v.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) }) : null), notes(v.lignes))))] : [],
+        ...r.avant ? [lignePlus(`Revenir à la version ${r.avant}`, "Si la nouvelle te gêne. Elle ne te sera plus proposée, la suivante oui.", H("button", { type: "button", disabled: enc, textContent: "Revenir", onclick: () => { if (confirm(`Revenir à GUSTAVE ${r.avant} ? Il redémarre, tes conversations restent.`)) faire({ faire: "revenir" }); } }))] : []);
+    };
+    const suivre_ = () => { clearTimeout(PAGES.version.t); if (!(r.etape || perdu) || !ou.isConnected || !$("hub").open) return; PAGES.version.t = setTimeout(async () => { try { r = await plusApi("version"); perdu = false; if (depart && r.version && r.version !== depart && !r.etape) return location.reload(); } catch { perdu = true; } if (!ou.classList.contains("p-version")) return; dessiner(); suivre_(); }, 900); };
+    dessiner(); suivre_();
+  },
   async visi(ou, x) {
     allure = await plusApi("apparence"); let v = { ...allure.visi }, vue = null, cle = ""; const toile = H("canvas"), scene = H("div", { className: "scene" }, toile), dit = H("p", { className: "second", role: "status" }), cible = H("span", { className: "cible", ariaHidden: "true" }); scene.append(cible);
     const monter = () => { vue?.destroy(); vue = null; const c = toile.isConnected ? scene.querySelector("canvas") : toile, n = H("canvas"); c.replaceWith(n); try { vue = monterVisi(n, v, { framing: "bust", target: { current: cible } }); vue.regard = (dx, dy) => { cible.style.transform = `translate(${dx * 160}px,${dy * 160}px)`; }; vue.marche(true); } catch (y) { dit.textContent = "Visi a besoin de l'accélération graphique du navigateur."; } };
@@ -290,7 +324,7 @@ function dessinerFiche(arbre, page, ou, x) {
 function brancherPlus() {
   themeGarde(); $("cloche").onclick = $("lisere").onclick = ouvrirNouvelles; $("vifermer").onclick = fermerVisuel; $("viversion").onchange = () => { $("vicadre").firstChild.src = voie(`/api/visuel?id=${vueActuelle}&v=${$("viversion").value}`); };
   $("moremettre").onclick = () => changerEquipe(null); $("mohabituel").onclick = async () => { try { await plusApi("equipe", { faire: "liste", liste: mode.equipe.liste.map(({ id, on, passe }) => ({ id, on, passe })) }); await changerEquipe(null); $("moportee").textContent = "C'est maintenant ton ordre habituel."; } catch (x) { $("moerreur").textContent = x.message; } }; $("moreglages").onclick = () => ouvrirHub("equipe");
-  $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); clearTimeout(PAGES.micro.t); clearTimeout(PAGES.disques.t); clearTimeout(PAGES.reseau.t); PAGES.micro.essai = 0; lecture?.fin(); document.body.append($("messages")); });
+  $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); clearTimeout(PAGES.micro.t); clearTimeout(PAGES.disques.t); clearTimeout(PAGES.reseau.t); clearTimeout(PAGES.version.t); PAGES.micro.essai = 0; lecture?.fin(); document.body.append($("messages")); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof local !== "undefined" && local) suivreAvis(); });
   RAPIDE ? setTimeout(brancherVisi, 400) : brancherVisi();          // la fenêtre rapide répond d'abord, Visi arrive ensuite
 }

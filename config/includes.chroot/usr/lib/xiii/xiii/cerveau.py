@@ -298,12 +298,13 @@ class Dialogue:
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import causette, monde, voisinage
+            from . import causette, monde, version, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
+            if r is None: r = version.repondre(self, texte)
             if r is None: r = voisinage.repondre(self, texte)        # « quels appareils sont sur mon réseau ? », « ouvre le NAS »
             if r is not None: return self.finir(r)
         from . import personnalite, renfort

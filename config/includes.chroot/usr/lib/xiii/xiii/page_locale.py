@@ -8,7 +8,7 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
-PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage|version)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
 def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
@@ -67,6 +67,7 @@ class Porte(D.Porte):
         plus = PLUS.fullmatch(self.path)
         if not plus and self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"): return super().do_POST()
         if not self.entree(True) or not self.lie(): return
+        from . import version; version.touche()
         try:
             n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
