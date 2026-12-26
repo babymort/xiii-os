@@ -69,7 +69,10 @@ F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(targe
 for k, (nom, _e, _c, prog) in RF.IA.items():
     t = time.time(); r = RF.installer(k); r or RF._reveiller(k); dire(not r and RF.programme(k), "%s : %s s'installe tout seul (%d s)" % (nom, prog, time.time() - t), r)
     if not RF.programme(k): continue
-    x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x); print("   vu :", RF._demander([RF.programme(k), "whoami"], k), flush=True) if k == "grok" and x[1] != "Pas encore connecté" else None
+    x = RF.compte(k); dire(x == (False, "Pas encore connecté"), "%s : GUSTAVE voit qu'aucun compte n'est relié" % nom, x)
+    if x[1] != "Pas encore connecté" or "--dire" in sys.argv:           # ce que ce programme sait répondre sur cette machine
+        for a_ in (["--version"], ["--help"], ["models"]): print("   vu :", a_, RF._demander([RF.programme(k)] + a_, k, 12), flush=True)
+        print("   vu :", [os.path.join(c, f_) for c, _d, F_ in os.walk(os.path.expanduser("~/." + k)) for f_ in F_][:30], flush=True)
     RF.Connexion._ouvrir = lambda s: None; c = RF.Connexion(k); t = time.time()
     while c.etat == "ouvre" and time.time() - t < 40: time.sleep(.3)
     time.sleep(1); dire(c.etat == "attend" and c.url.startswith("https://"), "%s : la page officielle est prête (%s%s)" % (nom, c.url.split("?")[0], ", code à confirmer" if c.montre else ", code à coller" if c.veut else ""), (c.etat, c.dit, c.texte[-600:]))
