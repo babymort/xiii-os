@@ -12,6 +12,9 @@ async function api(u, d) {
 }
 const etat = t => { $("etat").textContent = t; if (typeof direPhase === "function") direPhase(t); };
 
+/* Une image, une vidéo ou une page demandée au PC. Au téléphone, elle arrive par le tunnel (loin.js). */
+const charger = (e, u) => { if (window.LOIN) LOIN.poser(e, u); else e.src = u; return e; };
+
 /* --- association --- */
 function porte(ici) { if (ici) { $("fporte").replaceChildren(H("h1", { textContent: "GUSTAVE" }), H("p", { textContent: "Cette fenêtre n'est plus reliée. Ferme-la, puis ouvre GUSTAVE depuis son icône." })); $("tout").hidden = $("verrou").hidden = true; $("porte").hidden = false; return; } $("tout").hidden = $("verrou").hidden = true; $("reglages").close(); $("porte").hidden = false; const u = navigator.userAgent; if (!$("nom").value) $("nom").value = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Téléphone Android" : /Windows/.test(u) ? "PC Windows" : /Mac/.test(u) ? "Mac" : "Ordinateur"; }
 $("fporte").onsubmit = async e => {
@@ -102,8 +105,8 @@ function montrer(e) {
   if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; if (cible) return; allerBas(); if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
   else if (e.t === "reponse") poser(reponseVue(e)); else if (e.t === "plan") { montrerPlan(e.etapes); if (!cible && enProjet()) lireProjet(true); } else if (e.t === "options") montrerOptions(e); else if (e.t === "choisi") choisi(e);
   else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "visuel") visuelVu(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); signeVisi(e.texte, "travail"); } else if (e.t === "etat") { etat(e.texte); signeVisi(e.texte); }
-  else if (e.t === "video") poser(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }));
-  else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }, H("img", { alt: "Image de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) })));
+  else if (e.t === "video") poser(charger(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE" }), voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`)));
+  else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }, charger(H("img", { alt: "Image de GUSTAVE" }), voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`))));
   else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) { c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); if (c.closest("#bulles")) poser(c); } etat("Travaille"); if (occupe) { humeurVisi("travail"); if (!e.ok) gesteVisi("triste"); } }
   else if (e.t === "fin") finir();
 }
@@ -353,7 +356,7 @@ async function pcs(frais) {
     e.reveil ? H("button", { textContent: "Réveiller", onclick: async v => { v.target.disabled = true; try { await api("/api/reveil", { pc: e.id }); $("pcdit").textContent = `Réveil envoyé à ${e.nom}. Il lui faut une à deux minutes, s'il est branché par câble et si sa carte mère l'autorise.`; } catch (x) { $("pcdit").textContent = x.message; } } }) : null)));
   $("pcdit").textContent = r.liste.length > 1 ? "" : "Pour en ajouter un : sur ce PC, Réglages, « Téléphone et accès à distance », « Lier un ordinateur ».";
 }
-$("qui").onclick = async () => { if (invite) return; $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
+$("qui").onclick = async () => { if (window.LOIN) return LOIN.choisir(); if (invite) return; $("pcdit").textContent = ""; try { await pcs(); $("pcs").showModal(); pcs(true).catch(() => {}); } catch (x) { etat(x.message); } };
 for (const b of document.querySelectorAll("dialog .ferme")) b.onclick = () => b.closest("dialog").close();
 
 /* --- file de travaux --- */
@@ -434,8 +437,8 @@ async function enveloppe(texte, code) {
   m.s = b64(await S.sign({ name: "ECDSA", hash: "SHA-256" }, c.k.privateKey, octets([INFO, m.app, m.pc, m.eph, m.iv, m.c].join("|")))); return JSON.stringify(m);
 }
 const secours = () => rangement("readonly", s => s.get("courrier")).catch(() => null);
-async function couper() { if (!$("tout").hidden && await secours() && !$("fbandeau")) { montres = ""; $("attente").replaceChildren(H("div", { className: "bandeau", id: "fbandeau" }, H("span", { textContent: "Liaison coupée." }), H("button", { textContent: "Passer par Drive", onclick: ouvrirSecours }))); } }
-async function ouvrirSecours() { const c = await secours(); if (!c) return false; $("tout").hidden = $("verrou").hidden = $("porte").hidden = true; $("secours").hidden = false; $("srefus").textContent = ""; $("secdit").textContent = `${c.nom} ne répond pas en direct. Ta demande peut l'attendre dans ton Google Drive : elle est chiffrée, et il la relève chaque minute s'il est allumé.`; if ($("texte").value) $("stexte").value = $("texte").value; return true; }
+async function couper() { if (window.LOIN) return LOIN.couper(); if (!$("tout").hidden && await secours() && !$("fbandeau")) { montres = ""; $("attente").replaceChildren(H("div", { className: "bandeau", id: "fbandeau" }, H("span", { textContent: "Liaison coupée." }), H("button", { textContent: "Passer par Drive", onclick: ouvrirSecours }))); } }
+async function ouvrirSecours() { if (window.LOIN) return false; const c = await secours(); if (!c) return false; $("tout").hidden = $("verrou").hidden = $("porte").hidden = true; $("secours").hidden = false; $("srefus").textContent = ""; $("secdit").textContent = `${c.nom} ne répond pas en direct. Ta demande peut l'attendre dans ton Google Drive : elle est chiffrée, et il la relève chaque minute s'il est allumé.`; if ($("texte").value) $("stexte").value = $("texte").value; return true; }
 let pretes = null; $("stexte").oninput = $("scode").oninput = () => { pretes = null; };
 $("fsecours").onsubmit = async e => {
   e.preventDefault(); $("srefus").textContent = ""; try {
@@ -617,7 +620,7 @@ async function dessinerGrandes(r) {
 async function suivreGrandes() { const r = await api("/api/grandes").catch(() => null); if (r && r.ia.some(x => x.connexion?.etat === "attend")) gsuivi = setTimeout(suivreGrandes, 1500); else if (r) dessinerGrandes(r); }
 $("ouvrirgrandes").onclick = async () => { $("gerreur").textContent = ""; fermerVolet(); $("grandes").showModal(); $("lgrandes").replaceChildren(H("p", { textContent: "Vérification des comptes" })); try { await dessinerGrandes(); } catch (x) { $("gerreur").textContent = x.message; } };
 for (const [i, quoi, f] of [["gplafond", "plafond", Number], ["gmodele", "modele", v => v], ["greserve", "reserve", Number]]) $(i).onchange = async e => { try { await grande({ faire: "regler", quoi, valeur: f(e.target.value) }); } catch (x) { $("gerreur").textContent = x.message; } };
-if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { local = true; $("tcomparer").hidden = $("neufprojet").hidden = false; $("ouvrircomp").hidden = $("ouvrirreglages").hidden = true; $("ouvrirhub").hidden = false; dessinerRaccourci(r.raccourci); const h = depart.match(/^#(melange|reglages(?:\.([a-z0-9]+))?)$/); ici_(); if (h) ouvrirHub(h[1] === "melange" ? "melange" : h[2]); }, () => {});
+if (!window.LOIN && !RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { local = true; $("tcomparer").hidden = $("neufprojet").hidden = false; $("ouvrircomp").hidden = $("ouvrirreglages").hidden = true; $("ouvrirhub").hidden = false; dessinerRaccourci(r.raccourci); const h = depart.match(/^#(melange|reglages(?:\.([a-z0-9]+))?)$/); ici_(); if (h) ouvrirHub(h[1] === "melange" ? "melange" : h[2]); }, () => {});
 if (RAPIDE && surPc()) ici_();
 function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
 $("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
@@ -679,4 +682,4 @@ for (const d of ["effort", "grandes", "comps", "voisins", "melange", "metier", "
 
 brancherPlus(); brancherProjets(); brancherOral();
 /* Arrivée par le QR code : le code est après le #, il ne part donc dans aucun journal. */
-const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();
+const q = location.hash.match(/^#code=([A-Z0-9]{8})$/); if (window.LOIN) LOIN.demarrer(demarrer); else if (q) { history.replaceState(0, "", "/"); porte(); $("code").value = q[1].slice(0, 4) + " " + q[1].slice(4); $("nom").focus(); } else demarrer();

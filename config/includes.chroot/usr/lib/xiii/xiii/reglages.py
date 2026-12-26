@@ -45,7 +45,7 @@ def suivi(cle):
 
 # ---------------------------------------------------------------- les rubriques
 GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("projets", "Projets", ("projets", "metiers")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
-           ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("reseau", "commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("version", "avis", "pc"))]
+           ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("mobile", "reseau", "commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("version", "avis", "pc"))]
 def groupes():
     L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
 def _perso():
@@ -57,14 +57,15 @@ def _perso():
         ("agents", "Agents", "%d agent%s." % (len(A), "s" * (len(A) > 1)) if A else "Aucun pour l'instant.", "", "agents"), ("moniteur", "Surveillance", "Ce que consomment ce PC et GUSTAVE.", "", "moniteur"), ("visuels", "Pages créées", "%d." % len(VI.liste()) if VI.liste() else "Aucune pour l'instant.", "", "visuels"), ("version", "Version et mise à jour", VE.resume(), "", "version"), ("avis", "Notifications", "%d à lire." % n if n else "Tout est lu.", "", "avis")]
 def liste():
     """[{id, nom, dit, vers, page}] : « vers » ouvre une page déjà faite de la fenêtre, « page » une page que la fenêtre dessine elle-même, à partir de /api/plus."""
-    e = G.lire_etat(); from . import effort, renfort as RF, travaux, vitesse as VT
+    e = G.lire_etat(); from . import effort, renfort as RF, travaux, tunnel as TU, vitesse as VT
     R = [("modele", "Modèle", G.message_etat() if e.get("etape") != "pret" else "%s répond en ce moment." % e.get("nom", ""), ""), ("effort", "Réflexion, ALPHA et consigne générale", "Réflexion %s." % effort.nom(effort.choisi()).lower(), "effort"),
          ("grandes", "Comptes d'IA", ("Reliés : %s." if len(RF.actives()) > 1 else "Relié : %s.") % enumerer([RF.IA[k][0] for k in RF.actives()]) if RF.actives() else "Avec ton compte, sans clé ni crédits.", "grandes"),
          ("comps", "Compétences", "Ce que GUSTAVE sait faire, et les tiennes à ajouter.", "comps"), ("memoire", "Mémoire", "Ce qu'il retient de toi.", ""), ("internet", "Internet", "Quand il a le droit de chercher.", ""),
          ("droits", "Droits et journal", "Lecture seule, dossiers interdits, et tout ce qu'il a fait.", ""), ("programmes", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails. »", ""),
          ("commun", "Mon GUSTAVE partout", "Les mêmes conversations et réglages sur tes PC, et ton téléphone, par ton compte Google." if not G.reglage().get("commun") else "Relié par ton compte Google.", ""),
+         ("mobile", "Téléphone", "Relié : %s." % enumerer([a["nom"] for a in TU.telephones()]) if TU.telephones() else "GUSTAVE dans ta poche, de n'importe où.", ""),
          ("reseau", "Réseau de la maison", "Box, NAS, imprimante, télé : qui est là, et y entrer.", "", "reseau"), ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
-    if OS: R += [("distance", "Téléphone et accès à distance", "Lui parler de partout, par une liaison privée.", "")]
+    if OS: R += [("distance", "Accès par Tailscale, écran et invités", "Lui parler de partout, par une liaison privée.", "")]
     R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Entretien", "Laisser travailler, relancer, vérifier.", ""),
           ("melange", "Un modèle par métier", "Code, écriture, images, vidéos.", "melange"), ("vitesse", "Vitesse et mémoire", "Réglé pour ce PC." if VT.profil(e.get("actif")) else "Pas encore réglé pour ce PC.", ""), ("dossiers", "Disques", "Où vivent les modèles, disque par disque.", "", "disques"), ("sujets", "Sujets sensibles", "Parle de tout." if G.reglage().get("sans_filtre") is True else "Prudent.", "")] + _perso()
     return [dict(zip(("id", "nom", "dit", "vers", "page"), (*x, "", "")[:5])) for x in R]
@@ -198,6 +199,19 @@ def _distance(e=""):
     return L
 _attend = {}
 
+def _mobile(e=""):
+    from . import qr as Q, tunnel as TU
+    if e == "relier":
+        _attend.update(genre="mobile", avant={x["id"] for x in TU.telephones()}); _qr[0] = Q.png(TU.relier())
+        return {"titre": "Relier un téléphone", "retour": "mobile", "L": [{"t": "code", "code": "", "qr": True, "dit": "Sur Android : ouvre l'application GUSTAVE et vise ce code avec elle.\n\nSur iPhone : vise-le avec l'appareil photo, touche « Continuer ici », puis « Ajouter à l'écran d'accueil » dans le menu de partage.\n\nLe code sert une fois, pendant dix minutes."}], "guette": True}
+    if e == "application":
+        _qr[0] = Q.png(TU.APK); return {"titre": "Installer l'application", "retour": "mobile", "L": [{"t": "code", "code": "", "qr": True, "dit": "1. Vise ce code avec l'appareil photo du téléphone : GUSTAVE.apk se télécharge.\n2. Ouvre le fichier. Android demande d'autoriser ton navigateur à installer une application : accepte, puis « Installer ».\n3. Reviens ici et choisis « Afficher le code ».\n\nAndroid 10 ou plus récent. L'application prévient quand une nouvelle version existe."}]}
+    e_ = TU.etat(); T = TU.telephones(); L = [texte("La même fenêtre que sur ce PC : tes conversations, tes projets, tes pages, ta voix. Le PC travaille, le téléphone montre."), ligne("Installer l'application", "Pour Android. Sur iPhone, passe directement au code : tout se fait dans Safari.", bouton("Afficher", "etape:mobile/application")), ligne("Relier un téléphone", "Un code à viser. Rien à créer, rien à recopier.", bouton("Afficher le code", "etape:mobile/relier", True))]
+    if T:
+        L += [titre("Mes téléphones")] + [ligne(y["nom"], "%s. Relié le %s, vu le %s." % ("Application" if y.get("appli") else "Page web", time.strftime("%d/%m/%Y", time.localtime(y["depuis"])), quand(y["vu"])), bouton("Retirer", "retirer:" + y["id"], sur="Retirer %s ? Il ne pourra plus parler à ce PC." % y["nom"])) for y in T]
+        L.append(ligne("Liaison", "Ouverte." if e_["relie"] else "Coupée. %s Nouvel essai tout seul." % (e_["erreur"] + "." if e_["erreur"] else "")))
+    return {"L": L + [texte("Tout est chiffré sur le téléphone et sur ce PC : le relais entre les deux ne transporte que des données illisibles. Les comptes, les droits et les disques ne se règlent que devant le PC."), texte("Le PC doit être allumé. Éteint, le téléphone garde les conversations déjà ouvertes, et peut lui laisser une demande pour son retour.")], "suivre": 5 if T else 0}
+
 def _commun(e=""):
     from . import commun as CO, partout as PA
     d = CO.lire(); r = CO.relie()
@@ -264,7 +278,7 @@ def _pc(_e=""):
     p = G.dossier_modeles(); n = sum(os.path.getsize(os.path.join(p, f)) for f in os.listdir(p)) / 1e9 if os.path.isdir(p) else 0
     return {"L": L + [ligne("Place prise par les modèles", G.go(n), aller("Voir", "melange")), ligne("Moteur", G.lire_etat().get("moteur") or "Livré avec le système", bouton("Mettre à jour", "moteur"))] + ([texte(suivi("moteur")["dit"], suivi("moteur")["etat"] == "rate")] if suivi("moteur") else []), "suivre": 3 if "encours" in (x.get("etat"), suivi("moteur").get("etat")) else 0}
 
-RUBRIQUES = {"vitesse": _vitesse, "dossiers": _dossiers, "sujets": _sujets, "modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
+RUBRIQUES = {"vitesse": _vitesse, "dossiers": _dossiers, "sujets": _sujets, "modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "mobile": _mobile, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
 
 # ---------------------------------------------------------------- ce que la page demande
 def guetter():
@@ -391,7 +405,7 @@ GESTES = {("vitesse", "regler"): _mod("vitesse", _regler_vitesse), ("vitesse", "
           ("droits", "lecture"): lambda _q, v, _k: G.regler(lecture_seule=bool(v)) or "", ("droits", "interdire"): _mod("registre", _interdire), ("droits", "permettre"): _mod("registre", lambda J, q, *_a: J.permettre(q) or ""), ("droits", "defaire"): _mod("registre", _defaire), ("droits", "vider-journal"): _mod("registre", lambda J, *_a: J.vider() or "Journal effacé."),
           ("programmes", "programmer"): _mod("programmes", _programmer), ("programmes", "jouer"): _mod("programmes", _jouer), ("programmes", "deprogrammer"): _mod("programmes", lambda P, q, *_a: P.retirer(q) or "Retirée."), ("programmes", "pause"): _mod("programmes", lambda P, q, v, _k: P.activer(q, bool(v)) or ""),
           ("", "arreter"): _mod("accords", _arreter), ("", "reprendre"): _mod("accords", lambda A, *_a: (A.reprendre(), _noter("Reprise"))[0] or "C'est reparti."),
-          ("distance", "activer"): _mod("liaison", _activer), ("distance", "couper"): _mod("liaison", lambda LI, *_a: LI.couper() or "Accès à distance coupé."), ("distance", "fin-absence"): _mod("accords", lambda A, *_a: A.finir_absence() or ""), ("", "oter-appareil"): _mod("distance", lambda D, q, *_a: D.retirer(q) or "Retiré."),
+          ("mobile", "retirer"): _mod("tunnel", lambda TU, q, *_a: TU.retirer(q) or "Retiré."), ("distance", "activer"): _mod("liaison", _activer), ("distance", "couper"): _mod("liaison", lambda LI, *_a: LI.couper() or "Accès à distance coupé."), ("distance", "fin-absence"): _mod("accords", lambda A, *_a: A.finir_absence() or ""), ("", "oter-appareil"): _mod("distance", lambda D, q, *_a: D.retirer(q) or "Retiré."),
           ("distance", "lier"): _mod("ordis", _lier), ("distance", "delier"): _mod("ordis", lambda OR, q, *_a: OR.retirer(q) or "Retiré."), ("distance", "reveiller"): _mod("ordis", lambda OR, q, *_a: OR.reveiller(q) or "Réveil envoyé. Il lui faut une à deux minutes, s'il est branché par câble."),
           ("distance", "drive"): lambda q, _v, _k: G.regler(drive=q) or "Le dossier GUSTAVE arrive dans ton Drive.", ("distance", "drive-non"): lambda *_a: G.regler(drive="") or "", ("distance", "compte-google"): _mod("systeme", lambda S, *_a: S.detacher(["gnome-online-accounts-gtk"]) and "" or ""),
           ("distance", "ecran"): _mod("ecran", lambda E, _q, v, _k: G.regler(ecran_distance=_parmi(v, E.MODES)) or ""), ("distance", "inviter"): _mod("invites", _inviter), ("distance", "oter-invite"): _mod("invites", lambda IN, q, *_a: IN.retirer(q) or "Retirée."),

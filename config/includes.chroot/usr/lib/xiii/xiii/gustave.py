@@ -484,12 +484,12 @@ def servir():
     except OSError: return                                            # déjà lancé
     subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT])                # reste d'une session précédente
     import threading
-    from . import boitier, commun, distance, drive, emprunt, moteurs, oreille, pont, recherche, arriere, partout, travaux, trouver_competences, veille_ia, version
+    from . import boitier, commun, distance, drive, emprunt, moteurs, oreille, pont, recherche, arriere, partout, travaux, trouver_competences, tunnel, veille_ia, version
     threading.Timer(90, recherche.preparer).start()                  # le moteur de recherche web s'installe et se met à jour seul, une fois le bureau tranquille
     trouver_competences.nettoyer(); pont.ouvrir()                                                    # la Suite XIII, dans le navigateur de ce PC, après association par code
     distance.veiller()                                               # la page du téléphone, si l'accès à distance est ouvert
     # la file de travaux ; le dossier GUSTAVE de Google Drive, s'il est branché ; Gustav0, s'il est associé
-    for m in (travaux, drive, boitier, emprunt, moteurs, arriere, partout, commun, veille_ia, oreille, version):
+    for m in (travaux, drive, boitier, emprunt, moteurs, arriere, partout, commun, tunnel, veille_ia, oreille, version):
         try: m.veiller()
         except Exception as x: print("GUSTAVE : %s ne démarre pas : %r" % (m.__name__, x), file=sys.stderr, flush=True)       # un guetteur en panne n'empêche jamais le modèle de se lancer
     from . import page_locale, puissance, vitesse

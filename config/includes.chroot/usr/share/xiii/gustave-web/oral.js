@@ -6,7 +6,8 @@ let oral = null, oralVoix = false, appelVu = 0;
 const ORAL = { ouvre: "Un instant", appel: "Je t'écoute", ecoute: "Je t'écoute", entend: "Je t'écoute", transcrit: "Je transcris", pense: "Je réfléchis", parle: "Je te réponds", accord: "J'attends ton accord", coupe: "Micro coupé" };
 const nuOral = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/’/g, "'").replace(/[^a-z' -]+/g, " ").replace(/\s+/g, " ").trim();
 const ORAL_FIN = /^(?:(?:ok|bon|non|super|parfait|d'accord) )*(?:merci(?: beaucoup| bien)?|c'est (?:bon|tout)|au revoir|bonne nuit|a plus(?: tard)?|a demain|termine)(?: (?:merci|gustave|c'est tout|c'est bon))*$/, ORAL_TAIS = /^(?:(?:ok|non) )*(?:stop|arrete|arrete-toi|tais-toi|chut|silence|attends)(?: gustave)?$/;
-const surPc = () => typeof local !== "undefined" && local || typeof RAPIDE !== "undefined" && RAPIDE;
+const enMain = () => surPc() || !!window.LOIN;
+const surPc = () => !window.LOIN && typeof local !== "undefined" && local || typeof RAPIDE !== "undefined" && RAPIDE;
 
 function oralEtat(n, dit) {
   const o = oral; if (!o) return; o.etat = n; $("oral").dataset.etat = n; const t = dit || ORAL[n]; if ($("oetat").textContent !== t) $("oetat").textContent = t; $("opasser").hidden = n !== "parle";

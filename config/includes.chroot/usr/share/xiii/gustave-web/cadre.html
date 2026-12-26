@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>Page</title><script>
+/* Une page créée par GUSTAVE, vue du téléphone : isolée, sans réseau. Elle arrive par message, déchiffrée par la page qui l'entoure. */
+onmessage = e => { if (e.source !== parent || typeof e.data?.html !== "string") return; onmessage = null; document.open(); document.write(e.data.html); document.close(); };
+</script>
