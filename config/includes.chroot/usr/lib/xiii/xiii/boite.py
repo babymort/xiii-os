@@ -657,6 +657,7 @@ class Boite(Gtk.Application):
         v = boite(True, 0); s = boite(True, 6, "bt-saisie", margin_start=16, margin_end=16, margin_bottom=14)
         self.aide = panneau(v, Demande(lambda q, mode, suivre, arret: aide.brouillon(c, q, self.mon_nom(c), suivre, arret) if mode == "reponse" else aide.demander("la Boîte", q, aide.fil(c), suivre=suivre, arret=arret),
             lambda t, _m: self.proposer(t), REPONSES + aide.MESSAGE, source=lambda: aide.fil(c) + " " + datetime.date.today().strftime("%d/%m/%Y"), invite="Par exemple : dis oui, mais pas avant 8 h", libelles={"reponse": "Mettre dans la réponse"}, mode="reponse",
+            verifier=lambda t, q, mode: aide.pas_dit(t, c, q) if mode == "reponse" else "",
             fermer=lambda: (ouvrir_panneau(self.aide, False), self.tv.grab_focus()), hauteur=200))
         self.aide.set_margin_start(16); self.aide.set_margin_end(16); self.aide.set_margin_bottom(8); v.append(s)
         self.tv = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=4, bottom_margin=4, left_margin=6, right_margin=6); self.tv.set_size_request(-1, 64)

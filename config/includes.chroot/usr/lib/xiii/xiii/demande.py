@@ -27,11 +27,11 @@ def bouton_gustave(rappel, texte="GUSTAVE", tip="Demander à GUSTAVE", *classes)
 class Demande(Gtk.Box):
     """travail(consigne, mode, suivre, arret) → texte, appelé hors de l'écran.
     actions : [(id, nom, consigne, mode)] ; accepter(texte, mode) reçoit la réponse, corrigée ou non. source() : le texte de départ, pour signaler les chiffres qui n'en viennent pas.
-    libelles : {mode: texte du bouton d'accord} ; second : {mode: (texte, autre mode)}, une autre façon d'accepter. fermer : appelé quand le panneau n'a plus rien à dire."""
-    def __init__(self, travail, accepter, actions=(), source=None, invite="Dites ce que vous voulez", libelles=None, fermer=None, mode="remplacer", titre="Demander à GUSTAVE", hauteur=220, second=None):
+    verifier(texte, consigne, mode) : une phrase de plus à relire, propre à l'appli. libelles : {mode: texte du bouton d'accord} ; second : {mode: (texte, autre mode)}, une autre façon d'accepter. fermer : appelé quand le panneau n'a plus rien à dire."""
+    def __init__(self, travail, accepter, actions=(), source=None, invite="Dites ce que vous voulez", libelles=None, fermer=None, mode="remplacer", titre="Demander à GUSTAVE", hauteur=220, second=None, verifier=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10); _css(); self.add_css_class("dg")
         self.travail, self.accepter, self.source, self.fermer, self.mode_libre = travail, accepter, source or (lambda: ""), fermer, mode
-        self.libelles = dict({"remplacer": "Remplacer", "ajouter": "Ajouter", "lire": "Copier"}, **(libelles or {})); self.second = second or {}; self.arret = None; self.n = 0; self.dernier = None
+        self.libelles = dict({"remplacer": "Remplacer", "ajouter": "Ajouter", "lire": "Copier"}, **(libelles or {})); self.second = second or {}; self.verifier = verifier; self.arret = None; self.n = 0; self.dernier = None
         t = boite(False, 8); t.append(logo()); t.append(label(titre, "gras", hexpand=True)); t.append(label("Reste sur ce PC", "petit", "attenue"))
         if fermer: t.append(bouton(None, "x", "plat", tip="Fermer", taille=14, rappel=self.quitter))
         self.append(t)
@@ -71,7 +71,7 @@ class Demande(Gtk.Box):
             if t and mode == "remplacer" and t.strip() == self.depart.strip(): self.etat.set_text("Rien à changer."); self.gestes.set_visible(False); return
             # le bouton prend le clavier après la mise en page : la fenêtre défile jusqu'à lui
             # un document n'est lu qu'après le départ : la source est redemandée si elle était vide
-            d = aide.a_verifier((self.depart or self.source()) + " " + consigne, t, mode, consigne in aide.FIDELES); self.doute.set_text(d); self.doute.set_visible(bool(d)); t and GLib.timeout_add(60, lambda: (self.b_oui.get_mapped() and self.b_oui.grab_focus(), False)[1])
+            d = aide.a_verifier((self.depart or self.source()) + " " + consigne, t, mode, consigne in aide.FIDELES); d = " ".join(x for x in (self.verifier(t, consigne, mode) if self.verifier else "", d) if x); self.doute.set_text(d); self.doute.set_visible(bool(d)); t and GLib.timeout_add(60, lambda: (self.b_oui.get_mapped() and self.b_oui.grab_focus(), False)[1])
         S.en_fond(lambda: self.travail(consigne, mode, suivre, a), fini)
     def dit(self, t, occupe, erreur=False):
         """L'état du panneau : ce qui se passe, et les boutons qui vont avec."""

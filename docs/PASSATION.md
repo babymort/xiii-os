@@ -368,6 +368,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Application Windows, Mac et Linux : la page pose un ordre dans `miseajour.DEMANDE` (chercher, installer, relancer), la boucle de `demarrer.py` l'exécute. `miseajour.SUIVI` dit où elle en est. La signature, l'essai sur place et le retour automatique n'ont pas changé.
 - Avant, l'application s'installait et redémarrait seule, même pendant une réponse. Maintenant elle demande. L'installation automatique existe au choix (`maj_seule`), et attend dix minutes sans activité.
 - OS XIII : `maj.verifier` toutes les 6 h ; l'installation ouvre Paramètres, page « maj ».
+- Piège vécu : `maj.py` n'existe pas dans l'application (`ECARTES`). Un `import maj` placé trop tôt empêchait le modèle de démarrer sous Windows ; trouvé par « Essai réel », jamais signé. Depuis, un guetteur en panne n'arrête plus `servir()`.
 - Essais : `tests/version.py`, et `gustave/outils/essais.py` du dépôt suite-xiii avec le vrai lanceur.
 
 ## « Demander à GUSTAVE » dans les applis (I4, M6, 26/12)
@@ -375,6 +376,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - `demande.py` : le panneau, le même partout. `Demande(travail, accepter, actions, …)` ; `panneau()` et `ouvrir()` pour le replier. Rien ne change avant l'accord, la réponse se corrige sur place, Échap arrête, Ctrl + Entrée accepte.
 - Branché dans Notes (sélection ou note entière, un seul Ctrl + Z), la Boîte (brouillon, résumé, étiquettes, onglet « Sans réponse »), Fichiers (question sur un document, noms en lot), Organiser (étapes d'une carte), Paramètres (trouver la page). L'Atelier de code garde sa conversation, qui montre déjà ses changements avant de les poser.
 - Boîte : aucun envoi, jamais. Une notification par jour au plus pour les messages sans réponse (`sans-reponse.json`), à couper dans « Comptes ».
+- Lu avec de vrais modèles, puis corrigé dans le code et non dans la consigne, qui ne suffisait pas : sans réponse connue à une question, GUSTAVE la demande (`questions`) ; une affirmation que la personne n'a pas dictée est signalée (`pas_dit`) ; une correction est comparée ligne à ligne (`_meme`) et une ligne réécrite est laissée telle quelle ; le modèle « Tout petit » n'écrit pas à la place de quelqu'un.
 - Pour une nouvelle appli : une liste d'actions dans `aide.py`, un `panneau` dans la fenêtre, un cas dans `tests/aide.py` et un dans `tests/aide_modele.py`.
 - Essais : `tests/aide.py` (faux modèle, vraies fenêtres) ; `tests/aide_modele.py` avec quatre tailles de modèle, dans le workflow « GUSTAVE dans les applis ».
 

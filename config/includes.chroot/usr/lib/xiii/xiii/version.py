@@ -45,8 +45,9 @@ def _chercher_os():
         os.makedirs(G.DOSSIER, exist_ok=True); json.dump(d, open(_f() + ".tmp", "w", encoding="utf-8"), ensure_ascii=False); os.replace(_f() + ".tmp", _f()); return d
 def veiller():
     """OS XIII : deux minutes après le démarrage, puis toutes les six heures. L'application a sa propre boucle."""
+    if _app(): return                                                # maj.py n'existe pas dans l'application
     from . import maj
-    if _app() or not os.path.exists(maj.VERSION): return
+    if not os.path.exists(maj.VERSION): return
     def boucle():
         time.sleep(120)
         while True: d = _chercher_os(); annoncer(d["resultat"], d.get("distant", "")); time.sleep(6 * 3600)

@@ -37,6 +37,23 @@ M.DEMANDE.clear(); E["proposee"] = {"numero": 50, "version": "0.50"}; r = V.repo
 dire(not [t for t in ("mets à jour mon tableau de production", "fais une version courte de ce texte", "quelle version de Premiere je prends ?", "écris la version 2 du mail") if V.repondre(d, t)], "le reste de la conversation n'est pas détourné", [t for t in ("mets à jour mon tableau de production", "fais une version courte de ce texte", "quelle version de Premiere je prends ?") if V.repondre(d, t)])
 E["proposee"] = None; M.SUIVI.update(etape=""); V.ordonner({"faire": "revenir"}); dire(M.DEMANDE == ["relancer"] and E["version"] == "0.46" and G.reglage()["version_vue"] == "0.46", "revenir à la version d'avant, puis redémarrer", M.DEMANDE); M.SUIVI.update(etape="")
 E.clear(); E.update(numero=1, version="0.50"); G.regler(version_vue=None); dire(V.annonce() is None and G.reglage()["version_vue"] == "0.50", "première installation : pas d'annonce")
+import xiii; vrai = sys.modules.get("xiii.maj"); garde = xiii.__dict__.pop("maj", None); sys.modules["xiii.maj"] = None
+try: V.veiller(); V.tableau(); V.resume(); ok = True
+except ImportError as e: ok = repr(e)
+sys.modules.pop("xiii.maj"); dire(ok is True, "dans l'application, maj.py n'existe pas : rien n'en dépend", ok)
+class Panne:
+    __name__ = "panne"
+    def veiller(self): raise RuntimeError("panne")
+suite = []; vrais = {n: getattr(__import__("xiii." + n, fromlist=["x"]), "veiller", None) for n in ("travaux", "drive", "boitier", "emprunt", "moteurs", "arriere", "partout", "commun", "veille_ia", "oreille")}
+for n in vrais: sys.modules["xiii." + n].veiller = (lambda n=n: suite.append(n)) if n != "drive" else Panne().veiller
+class Stop(BaseException): pass
+def fin(*a, **k): raise Stop
+V.veiller = lambda: suite.append("version"); gardes = {k: getattr(G, k) for k in ("reglage",)}
+G.reglage = lambda *a: fin() if "version" in suite else gardes["reglage"](*a); G.palier = fin; G.ecrire_etat = lambda **k: fin() if "version" in suite else None
+try: G.servir()
+except Stop: pass
+except Exception as e: suite.append(repr(e))
+dire("version" in suite and len(suite) == 10, "un guetteur en panne : les autres démarrent, et la suite aussi", suite); G.reglage = gardes["reglage"]
 # --- OS XIII : le système s'en charge
 if os.path.exists(os.path.join(ICI[0], "xiii", "maj.py")):
     from xiii import maj, systeme as S

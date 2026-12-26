@@ -111,11 +111,11 @@ def corriger(texte, suivre=None, arret=None):
     return "\n".join(L)
 
 # --- ce qu'il faut relire
-CHIFFRE = re.compile(r"\d{1,2} ?h(?: ?\d{2})?\b|\d{1,2}:\d{2}|\d+(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,/-]\d+)*", re.I)
+CHIFFRE = re.compile(r"\d{1,2} ?heures?(?: \d{2})?\b|\d{1,2} ?h(?: ?\d{2})?\b|\d{1,2}:\d{2}|\d+(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,/-]\d+)*", re.I)
 def _chiffres(t):
     R = {}
     for m in CHIFFRE.finditer(t or ""):
-        x = m.group().strip(); k = re.sub(r"[ \u00a0\u202f]", "", x.lower()).replace(",", ".").replace(":", "h"); h = re.fullmatch(r"0?(\d{1,2})h(?:00)?", k); k = h.group(1) + "h" if h else re.sub(r"^0(\d[h/.-])", r"\1", k); R.setdefault(k, x)
+        x = m.group().strip(); k = re.sub(r"[ \u00a0\u202f]", "", x.lower()).replace(",", ".").replace(":", "h"); k = re.sub(r"heures?", "h", k); h = re.fullmatch(r"0?(\d{1,2})h(?:00)?", k); k = h.group(1) + "h" if h else re.sub(r"^0(\d[h/.-])", r"\1", k); R.setdefault(k, x)
     return R
 PETITS = dict(zip("un deux trois quatre cinq six sept huit neuf dix onze douze".split(), "1 2 3 4 5 6 7 8 9 10 11 12".split())); PETITS["une"] = "1"
 FIDELES = {a[2] for a in NOTES[1:] + MESSAGE + FICHIER[:2]}          # ces demandes ne font que reprendre le texte : une ligne sans rapport avec lui est suspecte
@@ -188,6 +188,14 @@ def brouillon(c, consigne="", moi="", suivre=None, arret=None):
         if _echo(t, c): raise Pas("GUSTAVE n'a pas trouvé de réponse. Dites-lui ce que vous voulez répondre.")
     return t
 
+def pas_dit(t, c, consigne):
+    """Les phrases du brouillon qui répondent à une question sans que la personne ait donné la réponse : « Le drone est confirmé. »"""
+    g = lambda x: {m[:5] for m in _mots(x) if len(m) > 3}
+    dit = g(consigne); su = g(" ".join(m["texte"] for m in c["messages"] if m["de"] == "moi")); Q = g(" ".join(questions(c))) - dit - su
+    if len(dit) < 1 or not Q or re.match(r"\W*(?:oui|non|desole|j'ai besoin)\b[^.]{0,60}(?:d'accord|possible|bientot)\W*$", _plat(consigne)): return ""
+    P = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+|,? (?:et|mais|puis) |, ", t) if g(s) & Q and not g(s) & (dit | su) and "compléter" not in s and not s.strip().endswith("?")]
+    return "Vous ne l'avez pas dit : « %s »." % " », « ".join(x[:80] for x in P[:2]) if P else ""
+
 def sans_reponse(L, n=None, heures=48):
     """Les conversations où la personne attend encore : le dernier mot est à l'autre depuis deux jours, rien n'est prévu, et ce n'est pas un envoi automatique."""
     lim = ((n or datetime.datetime.now()) - datetime.timedelta(hours=heures)).isoformat(); vieux = ((n or datetime.datetime.now()) - datetime.timedelta(days=30)).isoformat(); R = []
@@ -223,7 +231,7 @@ def _mots(t):
     return [m for m in re.findall(r"[a-z0-9]+", _plat(t)) if len(m) > 2 and m not in VIDES]
 COURANTS = [(r"petit|gros|agrandi|lisible|\blire\b|\bvois\b", ["vision", "ecran"]), (r"jaune|bleu|chaud|luminos|eblou|sombre le soir", ["ecran", "theme"]), (r"sans fil|appair|bluetooth|manette|ecouteur", ["bluetooth", "son"]), (r"\bson\b|volume|haut.?parleur|entend|micro\b", ["son", "audition"]),
             (r"etei|veille|batterie|\bdort\b|capot", ["alimentation", "ecranconnexion"]), (r"enfant|\bfils\b|fille", ["famille", "temps"]), (r"sauvegard|perdu|recuperer", ["sauvegarde", "historique"]), (r"\bplace\b|plein|espace|nettoy", ["stockage"]),
-            (r"wi.?fi|internet|connexion", ["wifi", "reseau"]), (r"imprim|scann", ["imprimantes"]), (r"fond d.ecran|arriere.plan|image du bureau", ["fond"]), (r"\bsombre|clair\b|couleur|theme", ["theme"]), (r"lent\b|rame|demarr", ["autostart", "evenements"]), (r"mot de passe|empreinte", ["compte"]), (r"souris|pave|trackpad|defil", ["souris"]), (r"notif|derang|alerte", ["notifications"]), (r"heure|fuseau|date\b", ["heure"]), (r"mise a jour|version", ["maj"])]
+            (r"wi.?fi|internet|connexion", ["wifi", "reseau"]), (r"imprim|scann", ["imprimantes"]), (r"fond d.ecran|arriere.plan|image du bureau", ["fond"]), (r"\bsombre|clair\b|couleur|theme", ["theme"]), (r"lent\b|rame|demarr", ["autostart", "evenements"]), (r"mot de passe|empreinte", ["compte"]), (r"souris|pave|trackpad|defil", ["souris"]), (r"notif|derang|alerte", ["notifications"]), (r"heure|fuseau|date\b", ["heure"]), (r"mise a jour|version", ["maj"]), (r"telephone|android|iphone|\bsms\b", ["bluetooth", "presse"]), (r"a distance|hotel|\bnas\b|\bvpn\b", ["tailscale", "vpn"])]
 def pages(q, index, arret=None):
     """Les bonnes pages de Paramètres pour « tout est écrit trop petit » : des clés de l'index, vérifiées. index : (clé, titre, icône, chemin, mots)."""
     if not _mots(q): raise Pas("Décrivez ce que vous voulez changer.")
@@ -261,7 +269,9 @@ def noms(L, consigne, arret=None):
         if x and n.lower().endswith(x.lower()): n = n[:-len(x)]
         n = re.sub(r'[/\\:*?"<>|\x00-\x1f]+', "-", n).strip(" .")[:120]
         n = (n or r) + x
-        if n.lower() in pris or n.startswith("."): n = b
+        if n.startswith("."): n = b
+        b2, x2, k = n[:len(n) - len(x)], x, 2
+        while n.lower() in pris: n = "%s %d%s" % (b2, k, x2); k += 1
         pris.add(n.lower()); R.append((p, n))
     D = [n for _p, n in R]
     if D == B[:len(D)]: raise Pas("GUSTAVE n'a trouvé aucun nouveau nom. Dites-le autrement.")
