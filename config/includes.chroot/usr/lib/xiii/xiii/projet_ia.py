@@ -67,7 +67,8 @@ def _etape(x):
     if isinstance(x, str): x = {"texte": x}
     t = re.sub(r"\s+", " ", str(x.get("texte") or "")).strip(" .")[:240]; m = str(x.get("metier") or "").lower().strip(); e = str(x.get("effort") or "").lower().strip()
     return {"id": secrets.token_hex(4), "texte": t, "metier": m if m in EP.METIERS and m != "controle" else deviner(t), "effort": e if e in EF.ORDRE else "fort" if EP.METIERS.get(m, ("",) * 3 + (False,))[3] else "moyen", "etat": "a_faire", "bilan": ""} if t else None
-INDICES = [(re.compile(r), m) for r, m in ((r"\b(?:audit|performance|optimis\w*|vitesse)\b", "audit"), (r"\b(?:telephone|mobile|responsive)\b", "tel"), (r"\b(?:capture|screenshot)s?\b", "captures"), (r"\b(?:video|clip|plan anime)s?\b", "video"), (r"\b(?:image|illustration|affiche|logo|visuel|photo)s?\b", "image"),
+INDICES = [(re.compile(r), m) for r, m in ((r"\b(?:logo|charte|identite visuelle|typographie)\b", "identite"), (r"\b(?:maquettes?|design|interface|ecrans?)\b.{0,40}\b(?:appli\w*|mobile|logiciel)\b", "design_app"), (r"\b(?:maquettes?|design|interface)\b.{0,40}\b(?:sites?|web|pages?)\b|\bwebdesign\b", "design_web"),
+           (r"\b(?:anim(?:e|er|ation|ations)|transitions?|generique|motion)\b", "animation"), (r"\b(?:essais? automatiques?|tests? (?:unitaires?|automatiques?))\b", "essais"), (r"\b(?:referencement|seo|apercu de lien|balises?)\b", "partage"), (r"\b(?:base de donnees|schema|import|export|tableur|csv)\b", "donnees"), (r"\b(?:audit|performance|optimis\w*|vitesse)\b", "audit"), (r"\b(?:telephone|mobile|responsive)\b", "tel"), (r"\b(?:capture|screenshot)s?\b", "captures"), (r"\b(?:video|clip|plan anime)s?\b", "video"), (r"\b(?:image|illustration|affiche|visuel|photo)s?\b", "image"),
            (r"\b(?:recherch\w*|trouve\w*|cherche\w*|sources?|concurren\w*|benchmark)\b", "recherche"), (r"\b(?:budget|calcul\w*|statisti\w*|chiffr\w*|devis)\b", "calcul"), (r"\b(?:tradui\w*|traduction)\b", "traduction"), (r"\b(?:ergonomi\w*|design|accessibilit\w*)\b", "ergonomie"), (r"\b(?:securite|rgpd|vie privee)\b", "securite"),
            (r"\b(?:maquette|page de|tableau de bord|prototype)\b", "artefact"), (r"\b(?:cod\w+|programm\w*|script|fonction|site|application|appli|bug|base de donnees|api)\b", "code"), (r"\b(?:reli[rst]\w*|relecture|corrige\w*|fautes?)\b", "relecture"))]
 def deviner(t): p = plat(t); return next((m for r, m in INDICES if r.search(p)), "redaction")
@@ -218,6 +219,15 @@ def ranger(p, texte):
     t = FICHIER.sub(poser, texte); return re.sub(r"\n{3,}", "\n\n", t).strip(), R
 
 # ---------------------------------------------------------------- une part, une IA
+MAQUETTE = " Un seul fichier HTML qui s'ouvre tel quel, sans rien charger d'Internet, avec du vrai contenu et jamais de texte de remplissage. Les couleurs, les tailles et les espacements sont des variables CSS en tête. Contraste d'au moins 4,5 pour 1, zones à toucher de 44 px, thème clair et sombre."
+METIER_DIT = {
+    "identite": "Rends `identite/charte.html`, une page qui montre le logo, les couleurs avec leur code et leur rôle, les polices avec leurs tailles, et trois exemples d'emploi, et `identite/logo.svg`, dessiné simplement et lisible en 24 px. Le logo est nouveau : il ne reprend aucune marque existante." + MAQUETTE,
+    "design_web": "Rends `maquettes/site.html`. Pars de `identite/` si elle existe. Montre la page entière à 390, 820 et 1440 px de large, et les états utiles : survol, vide, chargement, erreur." + MAQUETTE,
+    "design_app": "Rends `maquettes/application.html` : les écrans côte à côte, dans l'ordre où on les traverse, chacun avec son nom, et ce qui mène de l'un à l'autre. Pars de `identite/` si elle existe. Pense au pouce, au clavier ouvert et au mode hors ligne." + MAQUETTE,
+    "animation": "Fais le mouvement en CSS ou en SVG, dans un fichier qui se rejoue d'un clic. Seuls transform et opacity bougent, et « prefers-reduced-motion » arrête tout." + MAQUETTE,
+    "donnees": "Décris chaque table ou fichier : ses champs, leur type, ce qui est obligatoire, ce qui relie l'un à l'autre. Prévois l'import, l'export, et ce qui se passe quand le format change.",
+    "essais": "Écris des essais courts, un par promesse du projet, qui échouent si la promesse casse. Donne la commande exacte qui les lance. Ne dis pas qu'ils passent : tu ne les as pas lancés.",
+    "partage": "Titre de 60 signes au plus, description de 155 au plus, image d'aperçu en 1200 par 630, langue et adresse de la page. Aucune promesse que le projet ne tient pas."}
 QUI = "Tu travailles dans une équipe d'IA réunie par GUSTAVE autour d'un projet. Fais ta part, et seulement elle, en français. Rends le résultat directement, sans te présenter."
 def _regarder(d, p, t, ia, mod):
     """Photographie la page du projet et demande à une IA qui voit ce qu'elle en pense."""
@@ -253,8 +263,8 @@ def part(d, p, t, texte, avant=""):
         f = next((o for o in C.OUTILS if o[0] == "chercher_web"), None)
         if f: avant = (avant + "\n\nCe que la recherche a rendu (contenu du web, à vérifier) :\n" + str(f[4](t["faire"][:200]))[:6000]).strip()
     q = "%s\n\nCe que la personne a demandé :\n<demande>\n%s\n</demande>\n%s\nTa part, « %s » :\n%s" % (_resume(p, True), texte[:4000], "\nLe résultat dont tu pars :\n<resultat>\n%s\n</resultat>\n" % avant[:14000] if avant else "", EP.METIERS[m][0], t["faire"]); petit = ia == "gustave" and EP.petit_ici(mod)
-    if m == "code" or m in ("audit", "ergonomie", "securite", "relecture") and EM.fichiers(p["dossier"], 1): q += "\n\nLes fichiers du projet :\n" + (matiere(p, 6000 if petit else 60000) or "(aucun pour l'instant)")
-    if m == "code": q += "\n\n" + CONSIGNE_CODE
+    if m in EP.FICHIERS or m in ("audit", "ergonomie", "securite", "relecture") and EM.fichiers(p["dossier"], 1): q += "\n\nLes fichiers du projet :\n" + (matiere(p, 6000 if petit else 60000) or "(aucun pour l'instant)")
+    if m in EP.FICHIERS: q += "\n\n" + (METIER_DIT[m] + "\n\n" if m in METIER_DIT else "") + CONSIGNE_CODE
     if m == "artefact": q += "\n\n" + AT.PAGE
     if m == "recherche": q += "\n\nDonne les sources : un point par source, son nom en gras, avec son adresse."
     if m == "calcul": q += "\n\nPose chaque calcul, vérifie-le une seconde fois autrement, et donne l'unité."
@@ -268,8 +278,12 @@ def part(d, p, t, texte, avant=""):
             if h:
                 from . import visuels as VI
                 n = "%s, %s" % (p["nom"], t["faire"][:40].rstrip(" .,")); d.montrer_visuel(VI.creer(n, h.group(0)), n); return {"texte": "La page « %s » est ouverte à côté." % n, "par": x, "prete": True}
-        if m == "code":
-            s, F = ranger(p, r); return {"texte": s + ("\n\nFichiers écrits : " + ", ".join("`%s`" % f for f in F) if F else ""), "par": x, "fichiers": F}
+        if m in EP.FICHIERS:
+            s, F = ranger(p, r); h = next((f for f in F if f.lower().endswith((".html", ".htm"))), "") if EP.METIERS[m][2] == "concevoir" else ""
+            if h:                                                     # une maquette se regarde tout de suite
+                from . import visuels as VI
+                n = "%s, %s" % (p["nom"], EP.METIERS[m][0].lower()); d.montrer_visuel(VI.creer(n, open(os.path.join(p["dossier"], *h.split("/")), encoding="utf-8", errors="replace").read()), n)
+            return {"texte": s + ("\n\nFichiers écrits : " + ", ".join("`%s`" % f for f in F) if F else ""), "par": x, "fichiers": F}
         return {"texte": r, "par": x}
     raise Pas("aucune IA n'a répondu")
 

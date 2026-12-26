@@ -10,7 +10,7 @@ const TRACES = {
 };
 const ic = n => { const s = S("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, S("path", { d: TRACES[n] || TRACES.page })); s.classList.add("ic", "i-" + n); return s; };
 const plusApi = (n, d) => api("/api/plus/" + n, d), mot = (n, un, des) => `${n} ${n > 1 ? des : un}`, virgule = n => String(n).replace(".", ",");
-const SIGLES = { gustave: "Gu", claude: "Cl", chatgpt: "Ch", gemini: "Ge", grok: "Gr", copilot: "Co", hybride: "Hy" }, sigle = k => { const e = H("span", { className: "sigle s-" + k, ariaHidden: "true", textContent: SIGLES[k] || "?" }); return e; };
+const sigle = k => k === "hybride" ? H("span", { className: "sigle s-hybride", ariaHidden: "true", textContent: "Hy" }) : logoIA(k, "petit");
 const champ = (nom, e, dit) => { e.id ||= "c" + Math.random().toString(36).slice(2, 9); return H("div", { className: "champ" }, H("label", { htmlFor: e.id, textContent: nom }), e, dit ? H("p", { className: "second", textContent: dit }) : null); };
 const choixDe = (L, v, f, plus = {}) => { const e = H("select", { onchange: () => f(e.value), ...plus }, ...L.map(([k, n]) => H("option", { value: k, textContent: n }))); e.value = v; return e; };
 const inter = (on, nom, f) => { const e = H("button", { type: "button", className: "inter", role: "switch", ariaLabel: nom, onclick: async () => { e.disabled = true; try { await f(e.ariaChecked !== "true"); } finally { e.disabled = false; } } }); e.ariaChecked = String(!!on); return e; };

@@ -40,6 +40,7 @@ Le texte de chaque licence est dans l'archive, à côté du skill. Seuls les tex
 | Icônes Tabler (Paweł Kuna) et Phosphor (Phosphor Icons) | MIT — bibliothèque d'Icônes XIII (`/usr/share/xiii/icones`), avec Lucide (ISC) |
 | Icônes et curseurs Fluent, WhiteSur (vinceliuice) | GPL 3 — thèmes « Façon Windows 11 » et « Façon macOS ». Aucun logo, fond d'écran ni icône d'Apple ou de Microsoft : fonds dessinés par OS XIII, bouton Démarrer = icône générique à quatre carreaux |
 | Icônes Lucide | ISC |
+| Logos des services d'IA (`gustave-web/ia`), repris tels quels de `@lobehub/icons-static-svg` pour désigner le compte relié | MIT pour les fichiers ; chaque logo reste la marque de son propriétaire |
 | Papirus (paquet Debian) | GPL-3.0 |
 | Animations de démarrage adi1090x | GPL-3.0 |
 | Logos XIII, fonds d'écran XIII | Matthieu Lamotte |
