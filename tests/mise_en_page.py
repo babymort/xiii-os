@@ -51,6 +51,7 @@ x, _s = RE_.repondre("le coucher du soleil", lambda *a: "Il se couche à 16 h 54
 from xiii import majordome as MJ_
 x = "C'est un choix qui offre une flexibilité en montage mais demande plus de puissance.\n\n**Avantages**\n- Plus de marge pour recadrer l'image\n- Une image plus nette sur un grand écran\n\n**Inconvénients**\n- Des fichiers beaucoup plus lourds à stocker\n- Un ordinateur plus puissant pour monter"; dire(MJ_.sans_coupure(x) == x, "une liste sans points finaux reste entière", MJ_.sans_coupure(x))
 dire(MJ_.sans_coupure("Première idée. Deuxième idée.\nLa troisième commence bien. Mais la quatr") == "Première idée. Deuxième idée.\nLa troisième commence bien." and MJ_.sans_coupure("- Un point fini.\n- Un autre fini.\n- Un coup") == "- Un point fini.\n- Un autre fini.", "une phrase coupée en plein milieu s'en va, elle seule")
+dire(M.embellir("- - Un point\n- **Un autre**") == "- Un point\n- **Un autre**", "un tiret doublé redevient un point")
 dire(M.forme("Quels sont les avantages et les inconvénients de la 4K ?") == "pour_contre" and "Pas de tableau" in M.consigne("les avantages et les inconvénients de la 4K"), "avantages et inconvénients : deux listes, pas un tableau")
 dire(M.embellir("**Forme :** La FX3 est mieux.") == "La FX3 est mieux.", "le nom de la consigne ne se voit jamais")
 try: from playwright.sync_api import sync_playwright

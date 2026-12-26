@@ -91,6 +91,7 @@ def _ligne(l, etapes):
 def embellir(r, texte=""):
     """Aère la réponse sans changer un mot. Un programme, un tableau, une liste ou un texte écrit pour quelqu'un d'autre restent tels quels."""
     r = re.sub(r"^\s*\**(?:Forme|Choix|Réponse|Avis|Conclusion)\s?:\**\s*", "", r or "")                   # le nom de la consigne, recopié par un petit modèle
+    r = re.sub(r"(?m)^(\s*)[-*•] [-*•] (?=\S)", r"\1- ", r)          # « - - Un point »
     if not r or len(r) < 200 or CONTRE.search(plat(texte)): return r
     e = forme(texte) in ("etapes", "panne"); R = []
     for i, b in enumerate(re.split(r"(```.*?(?:```|$))", r, flags=re.S)):
