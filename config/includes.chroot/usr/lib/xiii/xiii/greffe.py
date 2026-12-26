@@ -64,19 +64,19 @@ def greffer(source, tete, f, dest, suivre=None):
     with open(source, "rb") as s, open(tete, "rb") as q, open(dest + ".part", "wb") as o:
         v, K, fk, X, ft, al, nk = lire(s); rond = lambda x: (x + al - 1) // al * al; debut = rond(ft); taille = os.path.getsize(source) - debut
         if any(t[0] in X for t in f["tenseurs"]): raise ValueError("Ce modèle a déjà sa tête")
-        s.seek(0); cles = bytearray(s.read(fk)); plus = b""; ajout = 0
+        s.seek(0); cles = bytearray(s.read(fk)); plus = b""; ajout = 0; la = 0
         for k, x in f["cles"].items():                                 # des nombres entiers : le nombre d'étages, et celui de la tête
             if k in K:
                 if K[k][1] not in (4, 5): raise ValueError("Fiche inattendue : %s" % k)
-                struct.pack_into("<I", cles, K[k][0], x)
+                struct.pack_into("<I", cles, K[k][0], x); la = K[k][0] + 4
             else: plus += _txt(k) + struct.pack("<II", 4, x); ajout += 1
         struct.pack_into("<QQ", cles, 8, len(X) + len(f["tenseurs"]), nk + ajout); infos = s.read(ft - fk); ou = rond(taille); neufs = b""; places = []
         for nom, dims, sorte, de, octets in f["tenseurs"]:
             neufs += _txt(nom) + struct.pack("<I", len(dims)) + struct.pack("<%dQ" % len(dims), *dims) + struct.pack("<IQ", sorte, ou); places.append((ou, de, octets)); ou = rond(ou + octets)
-        o.write(bytes(cles) + plus + infos + neufs); d = rond(o.tell()); o.write(b"\0" * (d - o.tell())); s.seek(debut); fait = 0
+        o.write(bytes(cles[:la or fk]) + plus + bytes(cles[la or fk:]) + infos + neufs); d = rond(o.tell()); o.write(b"\0" * (d - o.tell())); s.seek(debut); fait = 0
         while m := s.read(8 << 20):
             o.write(m); fait += len(m)
             if suivre: suivre(fait, taille)
-        for la, de, octets in places: o.write(b"\0" * (d + la - o.tell())); q.seek(de); o.write(q.read(octets))
+        for ici, de, octets in places: o.write(b"\0" * (d + ici - o.tell())); q.seek(de); o.write(q.read(octets))
         o.write(b"\0" * (d + ou - o.tell()))
     os.replace(dest + ".part", dest); return dest
