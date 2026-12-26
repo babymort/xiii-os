@@ -6,7 +6,10 @@
 # Application développée par Matthieu Lamotte.
 import http.server, json, os, subprocess, sys, threading, time
 if not hasattr(os, "killpg"): os.killpg = lambda p, s: subprocess.run(["taskkill", "/T", "/F", "/PID", str(p)], capture_output=True)          # l'application le fait dans compat/
-R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii"); sys.path.insert(0, os.environ.get("XIII_LIB") or R); sys.dont_write_bytecode = True
+R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii"); sys.path.insert(0, R); sys.dont_write_bytecode = True
+try: import gi
+except ImportError:                                                  # Windows et Mac n'ont pas GTK : rien ici ne s'en sert
+    from unittest import mock; gi = mock.MagicMock(); sys.modules.update({"gi": gi, "gi.repository": gi.repository})
 from xiii import renfort as RF
 rates = []
 def dire(ok, t, d=""): print(("OK        " if ok else "ÉCHEC     ") + "Comptes d'IA : " + t + ("" if ok else " %r" % (d,)), flush=True); ok or rates.append(t)
