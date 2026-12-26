@@ -8,7 +8,7 @@ import os, re, json, time, shutil, hashlib, threading, uuid
 from . import gustave as G
 
 GARDEES, COPIE_MAXI = 600, 5 << 20
-ECRIT = {"creer_image", "retoucher_image", "agrandir_image", "creer_video", "animer_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action", "arreter_programme"}      # modifient quelque chose sans demander d'accord
+ECRIT = {"creer_page", "creer_image", "retoucher_image", "agrandir_image", "creer_video", "animer_image", "capture_ecran", "modifier_code", "ecrire_programme", "envoyer_a_la_carte", "remettre", "recuperer", "annuler_action", "arreter_programme"}      # modifient quelque chose sans demander d'accord
 CHEMINS = ("fichier", "dossier", "source", "destination", "cible", "chemins")
 _ici = threading.local(); _verrou = threading.Lock()
 

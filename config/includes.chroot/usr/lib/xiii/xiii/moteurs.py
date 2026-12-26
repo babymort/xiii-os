@@ -74,7 +74,7 @@ def renommer(t): t = re.sub(r"[\x00-\x1f<>/\\:*?\"|]", " ", str(t)).strip()[:40]
 
 # --- les modèles locaux
 def fiche(k): return G.PAR_CLE.fiches.get(k, {}) if k in G.PAR_CLE else {}
-def fichier_vision(k): return os.path.join(G.DOSSIER, "modeles", "%s.vision.gguf" % k)
+def fichier_vision(k): return os.path.join(G.dossier_modeles(), "%s.vision.gguf" % k)
 def present(k, metier=""): p = G.PAR_CLE.get(k); return bool(p) and os.path.exists(G.modele_local(p)) and (metier != "voir" or os.path.exists(fichier_vision(k)))
 def cohabite(p, m=None):
     """Ce spécialiste tient-il à côté du modèle de base ?"""
@@ -200,29 +200,41 @@ def contexte(p):
     m = G.materiel(); reste = m["ram"] + m["vram"] - p[4] - G.palier()[4] - 6
     if p[0] == choisi("chef") and reste > 10: return 65536 if reste > 40 else 32768        # le chef lit des projets entiers
     return 16384 if m["vram"] >= p[4] + 3 or m["ram"] >= p[4] + G.palier()[4] + 9 else 8192 if m["ram"] >= 7 else 4096
+def seul_en_carte(p, m=None):
+    """Ce spécialiste et le modèle de base ne tiennent pas ensemble sur la carte graphique : côte à côte, les deux deviennent très lents. Chacun son tour."""
+    m = m or G.materiel(); b = G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier(); return m["vram"] >= 2 and b[0] != p[0] and p[4] + b[4] + 2.5 > m["vram"]
+def liberer(p):
+    """Le modèle de base revient : si la carte est trop petite pour deux, le spécialiste lui rend la place."""
+    k = G.PAR_CLE.get(etat().get("actif"))
+    if not k or not seul_en_carte(k): return
+    _demander(""); fin = time.time() + 15
+    while time.time() < fin and _repond(): time.sleep(.2)
 def commande(p, exe, vision):
+    from . import vitesse
     m = G.materiel(); env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(exe) + ":" + os.environ.get("LD_LIBRARY_PATH", "")); aide = ""
     try: aide = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30, env=env).stdout
     except (OSError, subprocess.SubprocessError): pass
-    c = [exe, "-m", G.modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(contexte(p)), "--threads", str(max(1, m["coeurs"]))]
+    c = [exe, "-m", G.modele_local(p), "--host", "127.0.0.1", "--port", str(PORT), "--alias", "gustave", "--jinja", "-c", str(contexte(p))] + vitesse.options(p, exe, aide, m)
     if vision: c += ["--mmproj", fichier_vision(p[0])]
     for o, v in (("--parallel", "1"), ("--cache-ram", "256")):
         if o in aide: c += [o, v]
     if "--api-key-file" in aide: G.cle(); c += ["--api-key-file", _f("cle-api")]
-    if G.moteur_vulkan(exe) and m["vram"] >= p[4] + 1.5 + (G.palier()[4] if m["vram"] >= G.palier()[4] + 1.5 else 0): c += ["-ngl", "99"]         # la carte prend tout si les deux y tiennent ; sinon llama.cpp partage lui-même
+    if G.moteur_vulkan(exe) and "--fit" not in aide and m["vram"] >= p[4] + 1.5 + (0 if seul_en_carte(p, m) else G.palier()[4]): c += ["-ngl", "99"]         # sinon llama.cpp regarde lui-même la place libre sur la carte
     return c, env
 
 def veiller():
+    from . import vitesse
     def second():
         pr, actif, vu = None, None, time.time(); subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "llama-server.*--port %d" % PORT]); _etat(actif="", vision=False, etape="")
         while True:
             try:
-                v = _json(_f("moteurs-veut.json"), {}); veut = (v.get("cle") or "", bool(v.get("vision"))); vieux = time.time() - v.get("t", 0) > OUBLI
+                v = _json(_f("moteurs-veut.json"), {}); veut = (v.get("cle") or "", bool(v.get("vision"))); vieux = time.time() - v.get("t", 0) > (min(OUBLI, vitesse.repos() or OUBLI))
                 if pr and (pr.poll() is not None or vieux or not veut[0]): G.arreter(pr); pr = actif = None; _etat(actif="", etape="")
                 if veut[0] and not vieux and veut != actif and v.get("t") != vu:
-                    vu = v.get("t"); G.arreter(pr); pr = actif = None; p = G.PAR_CLE.get(veut[0]); exe = G.serveur_llama()
+                    vu = v.get("t"); G.arreter(pr); pr = actif = None; p = G.PAR_CLE.get(veut[0]); exe = G.serveur_llama(veut[0])
                     if not p or not exe or not present(veut[0], "voir" if veut[1] else ""): _etat(actif="", etape="rate"); continue
                     _etat(actif="", etape="demarre", voulu=veut[0]); c, env = commande(p, exe, veut[1])
+                    if seul_en_carte(p): G.ceder()
                     pr = subprocess.Popen(c, env=env, stdout=open(_f("second.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent); fin = time.time() + max(DEMARRE, p[4] * 8)
                     while pr.poll() is None and time.time() < fin and not _repond(): time.sleep(.3)
                     if pr.poll() is None and _repond(): actif = veut; _etat(actif=veut[0], vision=veut[1], etape="pret", pid=pr.pid)

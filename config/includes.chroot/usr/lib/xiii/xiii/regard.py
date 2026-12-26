@@ -145,7 +145,4 @@ def demander(cid, texte, ecran):
         if f and f.occupe: raise ValueError("GUSTAVE répond encore")
         if not isinstance(f, FilRapide):
             f = D._fils[cid] = FilRapide(cid)
-            if len(f.d.messages) == 1:
-                from . import fils
-                f.d.avec = fils.defaut()
     f.ecran = ecran if isinstance(ecran, bool) else None; f.demander(texte); return cid

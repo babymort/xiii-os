@@ -10,7 +10,8 @@ import datetime, hashlib, hmac, http.server, json, mimetypes, os, re, secrets, s
 from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invites, liaison, ordis, pousser, registre
 
 PAGES = config.partage("gustave-web")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js"}
+VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/plus.css": "plus.css", "/visi.js": "visi.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"
@@ -140,8 +141,9 @@ def _montrer(messages):
         c = m.get("content")
         if m["role"] == "user": R.append({"t": "moi", "texte": c, "n": i, **({"versions": len(m["autres"]) + 1, "rang": m.get("rang", len(m["autres"]))} if m.get("autres") else {})}); R += [{"t": "reponse", "texte": x, "par": "claude", "enroute": True} for x in m.get("entame") or []]
         elif m["role"] == "assistant" and c:
-            R += ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
-            R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute"))) if v}})
+            R += [{"t": genre_de(p), "n": i, "k": k} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
+            R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
+            R += [{"t": "visuel", **x} for x in m.get("vues") or []]
         elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
     return R
 
@@ -168,12 +170,12 @@ class Fil:
         """La même conversation a pu continuer dans la fenêtre du PC."""
         try: t = os.stat(self.fichier).st_mtime_ns
         except OSError: return
-        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.titre = x.get("titre", ""); self.d.avec = x.get("avec", ""); self.d.claude = x.get("claude"); self.d.plan_dabord = bool(x.get("plan")); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
+        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.titre = x.get("titre", ""); self.d.equipe = x.get("equipe") or None; not x.get("equipe") and x.get("avec") and setattr(self.d, "avec", x["avec"]); self.d.humeur, self.d.humeur_dossier = x.get("humeur", ""), x.get("dossier", ""); self.d.claude = x.get("claude"); self.d.plan_dabord = bool(x.get("plan")); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
 
     def garder(self):
         u = next((m["content"] for m in self.d.messages if m["role"] == "user"), None)
         if not u or self.d.prive: return                             # « sans trace » : elle n'existe que tant que GUSTAVE tourne
-        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("avec", d.avec), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
+        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("equipe", d.equipe), ("humeur", d.humeur), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
 
     def dire(self, t, **k):
         with self.c: self.brouillon = None; self.E.append(dict(k, t=t)); self.c.notify_all()
@@ -182,7 +184,8 @@ class Fil:
     def flux(self, t):
         with self.c: self.brouillon = t; self.c.notify_all()
     def moi(self, t): V = self.versions or []; self.dire("moi", texte=t, n=len(self.d.messages) - 1, **({"versions": len(V) + 1, "rang": len(V)} if V else {}))
-    def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}))
+    def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}), **({"voix": self.d.voix} if self.d.voix else {}))
+    def visuel(self, i, titre): self.dire("visuel", id=i, titre=titre)
     def enroute(self, t): self.dire("reponse", texte=t, enroute=True, **({"par": self.d.renfort} if self.d.renfort else {}))        # dit en plein travail, avant la réponse
     def outil(self, t): self.dire("outil", texte=t.split("\n")[0])
     def etat(self, t): self.dire("etat", texte=t)
@@ -266,6 +269,7 @@ def recevoir(nom, n, lire, d=None):
 # --- la porte
 class Porte(http.server.BaseHTTPRequestHandler):
     server_version, sys_version, timeout = "GUSTAVE", "", 60
+    regles = "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     def log_message(self, *_a): pass
 
     def rendre(self, code, d=None, genre="application/json; charset=utf-8", **plus):
@@ -276,7 +280,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def entetes(self, genre):
         self.send_header("Content-Type", genre); self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        self.send_header("Content-Security-Policy", self.regles)
 
     def entree(self, ecrit=False):
         """Adresse de la liaison privée (ou ce PC) : un site piégé qui ferait pointer son nom ici est refusé. Une page d'ailleurs ne peut rien envoyer."""
@@ -303,9 +307,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.entree(): return
         u = urllib.parse.urlsplit(self.path); q = dict(urllib.parse.parse_qsl(u.query))
-        if u.path in FICHIERS:
-            f = os.path.join(PAGES, FICHIERS[u.path])
-            try: return self.rendre(200, open(f, "rb").read(), "application/manifest+json" if f.endswith("manifest") else mimetypes.guess_type(f)[0] + ("; charset=utf-8" if not f.endswith("png") else ""))
+        if u.path in FICHIERS or VOIX.fullmatch(u.path):
+            f = os.path.join(PAGES, FICHIERS[u.path]) if u.path in FICHIERS else os.path.join(PAGES, "voix", VOIX.fullmatch(u.path).group(1))
+            try: return self.rendre(200, open(f, "rb").read(), "application/manifest+json" if f.endswith("manifest") else mimetypes.guess_type(f)[0] + ("; charset=utf-8" if not f.endswith(("png", "mp3")) else ""))
             except OSError: return self.rendre(404)
         a = self.lie()
         if not a: return
@@ -330,6 +334,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import effort
             return self.rendre(200, effort.panneau())
         if u.path in ("/api/competences", "/api/competence"): return self.competences(u.path, q)
+        if u.path == "/api/visuel":                                   # une page créée par GUSTAVE : isolée, sans réseau (visuels.py)
+            from . import visuels
+            x = visuels.servir(q.get("id"), q.get("v", -1)) if a.get("genre") != "invite" else None
+            if not x: return self.rendre(404, "<!doctype html><meta charset=utf-8><p>Cette page n'est plus là.".encode(), "text/html; charset=utf-8")
+            self.regles = visuels.REGLES; return self.rendre(200, x[0], "text/html; charset=utf-8", **({"Content_Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(x[1])} if "garder" in q else {}))
         if u.path == "/api/ecran": return self.ecran(q)
         if u.path == "/api/ecrans":
             try: ecran.permis(); return self.rendre(200, {"mode": ecran.mode(), "sorties": ecran.sorties()})
@@ -422,7 +431,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def image(self, f, q):
         """Seulement une image que GUSTAVE a annoncée dans cette conversation, jamais un chemin venu de la page."""
-        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else registre.MONTRE.match(f.d.messages[1 + n]["content"]).group(1); t = os.path.getsize(p); g = GENRES[p.rsplit(".", 1)[1].lower()]; o = open(p, "rb")
+        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else f.d.messages[1 + n]["images"][int(q["k"])] if "k" in q else registre.MONTRE.match(f.d.messages[1 + n]["content"]).group(1); t = os.path.getsize(p); g = GENRES[p.rsplit(".", 1)[1].lower()]; o = open(p, "rb")
         except (ValueError, KeyError, IndexError, AttributeError, TypeError, OSError): return self.rendre(404)
         with o:                                                       # un téléphone lit une vidéo par morceaux (Range)
             m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "")); a = int(m.group(1)) if m else 0; z = min(int(m.group(2)) if m and m.group(2) else t - 1, t - 1)
@@ -537,7 +546,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/demander":
             f = _fils.get(cid); A.noter(self.nom_appareil, "Demande", "" if c.get("prive") or f and f.d.prive else str(c.get("texte") or "")); return self.demander(cid, c)
-        if u.path == "/api/conversation" and c.get("faire") == "defaut": G.regler(avec=c.get("valeur") if c.get("valeur") in ("claude", "auto") else ""); return self.rendre(200)
+        if u.path == "/api/conversation" and c.get("faire") == "defaut": return self.rendre(200)         # d'une ancienne page : la liste générale se règle désormais dans les réglages, sur le PC
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/arreter": f.file.clear(); f.d.arret.arreter(); return self.rendre(200)
@@ -562,7 +571,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             elif q == "effacer": fils.effacer(f); return self.rendre(200)
             elif q == "reprendre":
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
-                t = fils.reprendre(f, n, str(c.get("texte") or "")); f.d.force = "claude" if c.get("par") == "claude" else ""; f.demander(t)          # « Avec Claude » : pour cette question seulement
+                t = fils.reprendre(f, n, str(c.get("texte") or "")); f.d.force = c["par"] if c.get("par") in ("claude", "chatgpt", "gemini", "hybride", "gustave") else ""; f.demander(t)          # « Avec Claude » : pour cette question seulement
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(200, {"id": f.id, "mode": fils.etat(f), "titre": f.titre})
@@ -653,7 +662,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             if not invite and not cid:
                 from . import fils
-                try: fils.regler(f, {k: c[k] for k in ("avec", "plan", "prive") if k in c})
+                try: fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})

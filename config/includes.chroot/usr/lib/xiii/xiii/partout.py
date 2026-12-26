@@ -10,7 +10,7 @@ from . import arriere as RE, competences as K, config, gustave as G, modeles as 
 
 TOUS, MAXI, EXT = 60, 80 << 20, ".gustave-pc"
 QUOI = {"competences": "cer", "memoire": "m", "modeles": "g", "reglages": "s"}           # c fichiers, e états, r corrections ; m mémoire ; g modèles ; s réglages
-REGLAGES = {"effort": ("auto", "faible", "moyen", "fort", "maximum"), "consigne": str, "web": ("auto", "demande", "non"), "avec": ("", "claude", "auto"), "auto_reserve": (50, 65, 80, 95), "claude_modele": ("opus", "sonnet", "haiku"), "apprendre": bool}          # ce qui est un goût de la personne ; jamais les droits, les dossiers interdits ni l'accès à distance, propres à chaque PC
+REGLAGES = {"effort": ("auto", "faible", "moyen", "fort", "maximum"), "consigne": str, "web": ("auto", "demande", "non"), "avec": ("", "claude", "auto"), "auto_reserve": (50, 65, 80, 95), "claude_modele": ("opus", "sonnet", "haiku"), "apprendre": bool, "equipe": list, "equipe_perso": ("demander", "ici", "libre"), "hybride": dict, "agents": list, "personnalite": str, "personnalite_texte": str, "visi": dict}          # ce qui est un goût de la personne ; jamais les droits, les dossiers interdits ni l'accès à distance, propres à chaque PC
 CHOIX = ("code", "reflechir", "ecrire", "traduire", "voir", "dessiner", "filmer")
 INTERDIT = re.compile(r'[<>:"\\|?*\x00-\x1f]|(?:^|/)\.{1,2}(?:/|$)|(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|/|$)|[. ](?:/|$)', re.I)
 _etats = {}; _seul = threading.RLock()
@@ -53,7 +53,7 @@ def ici():
     if r["reglages"]: x = G.reglage(); R.update({"s/" + k: x[k] for k, V in REGLAGES.items() if k in x and x[k] is not None and _permis(k, x[k])})
     return R
 
-def _permis(k, v): V = REGLAGES.get(k); return isinstance(v, V) and len(str(v)) < 6000 if isinstance(V, type) else V is not None and v in V
+def _permis(k, v): V = REGLAGES.get(k); return isinstance(v, V) and len(str(v)) < (200000 if k == "agents" else 6000) if isinstance(V, type) else V is not None and v in V
 def relever(d, maintenant=None):
     """Note dans le registre ce qui a changé ici. Rend vrai si quelque chose a bougé."""
     a = ici(); I = d["items"]; n = maintenant or time.time(); neuf = not d["id"]; bouge = False; attente = d.get("disparues", 0)

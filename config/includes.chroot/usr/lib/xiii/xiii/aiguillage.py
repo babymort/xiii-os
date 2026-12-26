@@ -1,6 +1,6 @@
-# OS XIII — « Auto » : qui répond, GUSTAVE ou Claude (ID1). Le simple reste sur ce PC, le difficile part chez Claude, et la limite de l'abonnement dure plus longtemps.
-#   choisir(d, texte) → (« claude » ou « ici », raison à montrer ou « », modèle de Claude ou « »)
-#   secours(d, texte, faible)   GUSTAVE a répondu qu'il ne savait pas : Claude reprend la question, ou None
+# OS XIII — peser une demande (ID1) : est-elle simple, difficile, et que reste-t-il de la limite de Claude ? equipe.py s'en sert pour choisir dans la liste de la personne.
+#   poids(d, texte) → (difficulté de 0 à 4, raison à montrer ou « »)
+#   tension()                   à quel point il faut ménager la limite de Claude : 0 à 3
 #   jauge()                     ce qui est déjà consommé de la limite, d'après la dernière réponse de Claude
 # Aucun modèle n'est appelé pour décider : quelques règles, lisibles ici, et le même choix à chaque fois. Ce qui est personnel ne part jamais tout seul.
 # Application développée par Matthieu Lamotte.
@@ -65,24 +65,3 @@ def poids(d, texte):
         L = K.choisir(texte, 1)
         if L and L[0]["origine"] == "apprise": return 0, ""           # il a déjà appris de Claude comment faire (apprendre.py)
     return x, raison
-
-def _permis(d): return RF.reglage()["plafond"] == 0 or RF.aujourdhui() < RF.reglage()["plafond"]
-def choisir(d, texte):
-    from . import avec_claude as AC
-    p = plat(texte); A = [m for m in d.messages[1:-1] if m["role"] == "assistant" and m.get("content")]; vif = A and A[-1].get("renfort") == "claude"
-    if INTIME.search(p): return "ici", "", ""                          # une confidence reste entre elle et ce PC (conduite.py), sans commentaire
-    if RF.PERSO.search(p): x = poids(d, texte)[0]; return "ici", "C'est personnel : ta question reste sur ce PC" if x > 1 or vif else "", ""
-    x, raison = poids(d, texte)
-    if vif and x < 2 and RF.SUITE.match(p) and not GESTE.match(p) and not QUESTION_PC.search(p): x, raison = 2, "La suite de sa réponse"          # il a tout en tête : le lui redemander coûte peu
-    if not x: return "ici", "", ""
-    t = tension(); seuil = _force(G.lire_etat().get("actif"))
-    if t == 3 and x >= max(seuil, 2): return "ici", "Tu as consommé %d %% de ta limite Claude : je garde le reste pour toi et je réponds" % round(100 * max(j["part"] for j in jauge())), ""
-    if x < seuil + (min(t, 2) if x < 3 else 0): return "ici", "", ""
-    if not _permis(d): return "ici", "Tu as atteint ton plafond de %d questions aujourd'hui : je réponds" % RF.reglage()["plafond"], ""
-    m = AC.modele(); return "claude", raison, "sonnet" if m == "opus" and (x < 2 or t) and x < 3 else m
-
-def secours(d, texte, faible):
-    """En Auto, GUSTAVE dit qu'il ne sait pas, ou n'est pas sûr : Claude reprend, sauf si c'est personnel ou si la réserve est atteinte."""
-    from . import avec_claude as AC
-    if d.avec != "auto" or not RF.IGNORE.search(plat(faible)) or RF.PERSO.search(plat(texte)) or tension() > 1 or not _permis(d) or not AC.possible() or RF.repos("claude") or d.arret.is_set(): return None
-    d.force = "claude"; return AC.tenter(d, texte)

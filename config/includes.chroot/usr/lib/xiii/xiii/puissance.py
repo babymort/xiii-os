@@ -5,7 +5,7 @@
 # Pourquoi c'est possible : pour écrire un mot, la machine relit tout le modèle. Vitesse × poids reste donc à peu près constant sur un PC donné.
 # Jamais de changement sans accord : GUSTAVE propose, la personne choisit. Application développée par Matthieu Lamotte.
 import json, re, sys, threading, time, urllib.request
-from . import gustave as G
+from . import gustave as G, vitesse
 
 CONFORT, PATIENCE = (7, 40), (2.5, 12)                                # (écrits, lus) par seconde. Confort : le texte arrive plus vite qu'on ne le lit. Patience : supportable, on attend
 MOTS = .7                                                              # un mot-machine vaut environ 0,7 mot français
@@ -35,8 +35,8 @@ def _question():
     """Un texte jamais vu : le moteur ne peut pas repartir de ce qu'il a déjà lu."""
     import secrets
     return "Note %s. " % secrets.token_hex(6) + "Le tournage commence mardi à Lyon, avec trois caméras, un son direct et une lumière douce. L'équipe arrive à huit heures, le repas est à midi trente et la journée finit à dix-neuf heures. " * 9 + "\nRaconte cette journée en détail :"
-def _passage(delai):
-    q = urllib.request.Request("http://127.0.0.1:%d/completion" % G.PORT, json.dumps({"prompt": _question(), "n_predict": 72, "cache_prompt": False, "ignore_eos": True, "temperature": .7}).encode(), G.entetes())
+def _passage(delai, port=0, n=72):
+    q = urllib.request.Request("http://127.0.0.1:%d/completion" % (port or G.PORT), json.dumps({"prompt": _question(), "n_predict": n, "cache_prompt": False, "ignore_eos": True, "temperature": .7}).encode(), G.entetes())
     with urllib.request.urlopen(q, timeout=delai) as r: t = json.load(r)["timings"]
     return float(t["prompt_per_second"]), float(t["predicted_per_second"])
 
@@ -47,7 +47,7 @@ def mesurer():
         _e.update(etape="encours", dit="GUSTAVE lit et écrit un texte d'essai. Une vingtaine de secondes, plus sur un vieux PC.")
         e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); t0 = time.time()
         while G.occupe() and time.time() - t0 < 120: time.sleep(1)    # une réponse en cours fausserait tout
-        if not p or not G.pret(): raise ValueError("Le modèle n'est pas prêt. Réessaie quand GUSTAVE répond.")
+        if not p or not G.eveille(): raise ValueError("Le modèle n'est pas prêt. Réessaie quand GUSTAVE répond.")
         try: l, v = _passage(600)
         except (OSError, ValueError, KeyError, TypeError) as x: raise ValueError("La mesure n'a pas abouti : %s" % x) from x
         if l <= 0 or v <= 0: raise ValueError("La mesure n'a rien donné. Réessaie.")
@@ -66,7 +66,7 @@ def _sans_bruit(f):
 def bases(): return [p for p in G.PALIERS if p[0] != "essai"]
 def ideal(m=None, x=None):
     """Le plus capable qui reste confortable ici. Sans mesure : le choix d'après la mémoire et la carte graphique."""
-    m = m or G.materiel(); bon = [p for p in bases() if G.tient(p, m) and (v := prevoir(p, m, x)) and v[1] >= CONFORT[0] and v[0] >= CONFORT[1]]
+    m = m or G.materiel(); bon = [p for p in bases() if G.tient(p, m) and (v := prevoir(p, m, x)) and v[1] >= CONFORT[0] and v[0] >= CONFORT[1] and (p[4] < 5 or vitesse.attente(*v) <= 25)]          # sans ses guides, un grand modèle relit beaucoup de consignes
     if (lue() if x is None else x): return (bon[-1] if bon else bases()[0])[0]
     return G.choisir(m)
 
@@ -102,6 +102,6 @@ def au_besoin():
         time.sleep(45)
         for _ in range(60):
             if lue(): return
-            if G.lire_etat().get("etape") == "pret" and G.pret() and not G.occupe(): return _sans_bruit(mesurer)
+            if G.lire_etat().get("etape") == "pret" and G.repond() and not G.occupe(): return _sans_bruit(mesurer)
             time.sleep(30)
     if not lue(): threading.Thread(target=attendre, daemon=True).start()

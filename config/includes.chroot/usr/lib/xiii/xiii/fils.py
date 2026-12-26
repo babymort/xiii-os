@@ -25,20 +25,21 @@ def chercher(q, n=40):
 
 QUI = ("", "claude", "auto")
 def defaut():
-    """Qui répond dans une conversation neuve."""
-    from . import avec_claude as AC
-    v = G.reglage().get("avec"); return v if v in QUI and v and AC.possible() else ""
+    """Qui répond dans une conversation neuve, dit avec l'ancien mot (téléphone, versions d'avant)."""
+    from . import equipe
+    return equipe.avec()
 
 def etat(f=None):
     """Ce que la page montre de la conversation : qui y répond, et comment."""
-    from . import aiguillage as AG, avec_claude as AC, renfort as RF
+    from . import aiguillage as AG, avec_claude as AC, equipe, renfort as RF
     r = RF.repos("claude") if AC.possible() else 0; d = f.d if f else None
-    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": defaut(), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "avec": d.avec if d else "", "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
+    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": defaut(), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "avec": d.avec if d else defaut(), "equipe": equipe.montrer(d), "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
 
 def regler(f, c):
-    from . import avec_claude as AC
+    from . import avec_claude as AC, equipe
     d = f.d
-    if "avec" in c:
+    if "equipe" in c: equipe.regler(c["equipe"] or [], d)              # la liste de cette conversation ; vide : elle reprend les réglages
+    elif "avec" in c:
         if c["avec"] in ("claude", "auto") and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Claude, Gemini et ChatGPT")
         d.avec = c["avec"] if c["avec"] in QUI else ""
     if "plan" in c: d.plan_dabord = c["plan"] is True

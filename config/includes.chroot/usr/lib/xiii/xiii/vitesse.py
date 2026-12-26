@@ -1,0 +1,216 @@
+# OS XIII — la vitesse de GUSTAVE sur ce PC (OP) : le moteur qui convient, ses réglages essayés un à un, et la mémoire rendue quand il ne sert pas.
+#   options(p, exe, aide, m)      ce qu'on ajoute à la commande du moteur pour ce modèle, d'après l'essai fait ici, sinon d'après le matériel
+#   lancer() / regler()           l'essai : le même texte lu et écrit avec chaque réglage, le plus rapide est gardé. GUSTAVE ne répond pas pendant ce temps ; une question l'interrompt
+#   doit_dormir()                 raison de rendre la mémoire tout de suite, ou « » : rien demandé depuis un moment, un jeu en plein écran, un spécialiste qui a besoin de la carte
+# Rien n'est supposé : une carte de 2017 va plus vite en Vulkan, une carte récente en CUDA. On mesure, ici, avec le modèle de la personne.
+# Application développée par Matthieu Lamotte.
+import functools, glob, json, os, re, struct, subprocess, sys, threading, time, urllib.error, urllib.request
+from . import gustave as G
+
+PORT = 8020                                                            # l'essai a sa propre porte : rien d'autre ne s'y adresse
+REPOS = {"2": "2 minutes", "5": "5 minutes", "10": "10 minutes", "30": "30 minutes", "0": "Jamais"}
+GPU_NVIDIA = re.compile(r"\b(?:RTX|GTX 16\d\d|Quadro RTX|RTX A\d{4}|T\d00|A\d000|L4)\b", re.I)      # avant ces cartes, CUDA est parfois plus lent que Vulkan : inutile de le télécharger
+
+# ---------------------------------------------------------------- le matériel, plus en détail
+@functools.lru_cache(1)
+def vifs():
+    """Les cœurs rapides. Sur un processeur à deux sortes de cœurs, les petits font attendre les grands."""
+    if sys.platform == "win32":
+        import gustave_windows as W
+        return getattr(W, "coeurs_vifs", W.coeurs)()
+    try:
+        n = 0
+        for x in open("/sys/devices/cpu_core/cpus").read().strip().split(","): a, _t, b = x.partition("-"); n += int(b or a) - int(a) + 1
+        s = len(open("/sys/devices/system/cpu/cpu0/topology/thread_siblings_list").read().replace("-", ",").split(",")); return max(1, n // max(1, s))
+    except (OSError, ValueError): return G.materiel()["coeurs"]
+
+@functools.lru_cache(1)
+def cuda():
+    """La version de CUDA que sait servir le pilote de la carte NVIDIA, ou 0."""
+    try: t = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=15).stdout
+    except (OSError, subprocess.SubprocessError): return 0
+    m = re.search(r"CUDA[^\d|]*(\d+\.\d+)", t); return float(m.group(1)) if m else 0
+def nvidia(): return sys.platform == "win32" and bool(GPU_NVIDIA.search(G.materiel()["gpu"])) and cuda() >= 12
+
+def entete_gguf(f):
+    """Quelques lignes de la fiche d'un modèle, lues dans son fichier : {clé: nombre ou texte}. Les listes sont sautées."""
+    T = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}; R = {}
+    with open(f, "rb") as s:
+        lire = lambda c: struct.unpack("<" + c, s.read(struct.calcsize("<" + c)))[0]
+        def texte(): n = lire("Q"); return s.read(n).decode("utf-8", "replace") if n < 1 << 26 else s.seek(n, 1) and ""
+        if s.read(4) != b"GGUF": return R
+        lire("I"); lire("Q"); n = lire("Q")
+        def valeur(t):
+            if t == 8: return texte()
+            if t != 9: return lire(T[t])
+            e, k = lire("I"), lire("Q")
+            if e == 8 or e == 9:
+                for _ in range(k): valeur(e)
+            else: s.seek(k * struct.calcsize("<" + T[e]), 1)
+        for _ in range(min(n, 200)):
+            k = texte(); t = lire("I")
+            if k.startswith("tokenizer."): break                       # la suite est longue, et n'apprend rien ici
+            v = valeur(t)
+            if v is not None: R[k] = v
+    return R
+def anticipe(p):
+    """Ce modèle sait deviner plusieurs mots d'avance (une tête « MTP » est dans son fichier) : il écrit alors bien plus vite."""
+    try: return any(k.endswith("nextn_predict_layers") and v for k, v in entete_gguf(G.modele_local(p)).items())
+    except (OSError, struct.error, KeyError, ValueError): return False
+
+# ---------------------------------------------------------------- les réglages du moteur
+def experts(p): return bool(re.search(r"-A\d+(?:\.\d+)?B", p[2] + " " + p[3], re.I))
+def tout_en_carte(p, m): return m["vram"] >= p[4] + 1.5
+def signature(): from . import puissance; return puissance.signature().rsplit("|", 1)[0]
+def profil(k):
+    x = (G.lire_etat().get("profils") or {}).get(k); return x if x and x.get("pc") == signature() else {}
+def moteurs():
+    """{nom: programme} des moteurs présents."""
+    R = {}
+    for n, d in (("base", None), ("cuda", os.path.join(G.DOSSIER, "moteur-cuda"))):
+        e = G.serveur_llama() if d is None else next(iter(glob.glob(d + "/**/llama-server" + (".exe" if G.WINDOWS else ""), recursive=True)), None)
+        if e: R[n] = e
+    return R
+def moteur_de(k):
+    """Le programme à lancer pour ce modèle : le plus rapide à l'essai, s'il est toujours là."""
+    M = moteurs(); return M.get(profil(k).get("moteur") or ("cuda" if G.reglage().get("moteur") == "cuda" else "base")) or M.get("base")
+
+def defaut(p, m=None):
+    """Sans essai : des réglages prudents, justes sur la plupart des PC."""
+    m = m or G.materiel(); carte = m["vram"] >= 2
+    return {"lot": 2048 if carte and experts(p) and not tout_en_carte(p, m) else 1024 if carte else 512, "fils": vifs(), "devine": 0}
+
+def options(p, exe, aide, m=None, x=None):
+    """x : le réglage à essayer. Sinon celui qui a gagné, sinon le réglage prudent."""
+    m = m or G.materiel(); d = dict(defaut(p, m), **(x if x is not None else {k: v for k, v in profil(p[0]).items() if k in ("lot", "fils", "devine")})); C = []; carte = G.moteur_vulkan(exe)
+    C += ["--threads", str(max(1, d["fils"])), "--threads-batch", str(max(d["fils"], m["coeurs"] if not carte else d["fils"]))]
+    if "--ubatch-size" in aide: C += ["-b", str(max(2048, d["lot"])), "-ub", str(d["lot"])]
+    if carte and G.WINDOWS:                                          # sous Windows, le moteur garde sinon une seconde copie du modèle en mémoire vive, même quand la carte l'a déjà
+        if "--load-mode" in aide: C += ["--load-mode", "none"]
+        elif "--no-mmap" in aide: C += ["--no-mmap"]
+    if not carte and re.search(r"low\s*\(-1\)", aide): C += ["--prio", "-1"]          # tout sur le processeur : le bureau, la souris et la vidéo passent avant
+    if d["devine"] and "draft-mtp" in aide and anticipe(p): C += ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(d["devine"])]
+    return C
+
+# ---------------------------------------------------------------- le moteur NVIDIA, à la demande
+def installer_cuda(suivre=None):
+    """Le moteur CUDA de llama.cpp et ses bibliothèques, depuis la page officielle des versions. Sous Windows seulement."""
+    import shutil, zipfile
+    q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"}); v = cuda(); choix = None
+    for r in json.load(urllib.request.urlopen(q, timeout=30)):
+        A = {}
+        for a in r.get("assets", []):
+            m = re.search(r"(cudart-)?llama-(?:.*-)?bin-win-cuda-(\d+\.\d+)-x64\.zip$", a["name"])
+            if m and float(m.group(2)) <= v: A.setdefault(float(m.group(2)), {})["bibli" if m.group(1) else "moteur"] = a
+        P = [k for k, x in A.items() if len(x) == 2]
+        if P: choix = A[max(P)]; break
+    if not choix: raise OSError("Aucun moteur NVIDIA pour ce pilote")
+    d = os.path.join(G.DOSSIER, "moteur-cuda"); neuf = d + ".neuf"; shutil.rmtree(neuf, ignore_errors=True); os.makedirs(neuf); L = [choix["moteur"], choix["bibli"]]; tout = sum(a["size"] for a in L); fait = 0
+    for a in L:
+        z = os.path.join(G.DOSSIER, a["name"]); G.telecharger(a["browser_download_url"], z, "", a["size"] / 1073741824, lambda f, _t, b=fait: suivre and suivre(b + f, tout)); G.verifier(z, a.get("digest")); fait += a["size"]
+        with zipfile.ZipFile(z) as x: x.extractall(neuf)
+        os.remove(z)
+    shutil.rmtree(d, ignore_errors=True); os.replace(neuf, d)
+
+# ---------------------------------------------------------------- l'essai
+_e = {"etape": "", "dit": "", "part": 0.0}; _un = threading.Lock(); pause = threading.Event(); libre = threading.Event(); assez = threading.Event()
+def en_cours(): return _e["etape"] == "encours"
+def etat(): return dict(_e)
+LIRE, ECRIRE = 1200, 250                                              # ce que demande une question ordinaire : les consignes et la question, puis une réponse
+def attente(l, v): return LIRE / max(.1, l) + ECRIRE / max(.1, v)
+
+def _sante():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/health" % PORT, timeout=2) as r: return r.status == 200
+    except Exception: return False
+def _essayer(p, exe, x):
+    """(lus, écrits) par seconde avec ce réglage, ou None s'il ne démarre pas."""
+    from . import puissance as PU
+    c, env, _ctx, _pl = G.commande(p, exe, port=PORT, x=x); pr = subprocess.Popen(c, env=env, stdout=open(os.path.join(G.DOSSIER, "essai.log"), "w"), stderr=subprocess.STDOUT, preexec_fn=G.avec_parent); fin = time.time() + max(120, p[4] * 15)
+    try:
+        while pr.poll() is None and time.time() < fin and not assez.is_set() and not _sante(): time.sleep(.2)
+        if pr.poll() is not None or assez.is_set() or not _sante(): return None
+        PU._passage(300, PORT, 24)                                     # le premier passage prépare la carte : il ne compte pas
+        return None if assez.is_set() else PU._passage(300, PORT)
+    except (OSError, ValueError, KeyError, TypeError): return None
+    finally: G.arreter(pr)
+
+def etapes(p, m, M):
+    """[(ce qu'on dit, [réglages à comparer au meilleur connu])] : une chose à la fois."""
+    carte = any(G.moteur_vulkan(e) for e in M.values()); d = defaut(p, m); E = []
+    if len(M) > 1: E.append(("le moteur", [{"moteur": n} for n in M]))
+    E.append(("la lecture", [{"lot": n} for n in ((512, 1024, 2048) if carte else (256, 512, 1024)) if n != d["lot"]]))
+    if not carte or not tout_en_carte(p, m): E.append(("le processeur", [{"fils": n} for n in dict.fromkeys((max(1, vifs() - 1), m["coeurs"], max(1, (os.cpu_count() or 2) - 1))) if n != d["fils"]]))
+    if anticipe(p): E.append(("l'écriture à l'avance", [{"devine": 2}, {"devine": 4}]))
+    return E
+
+def regler(essayer=None):
+    """Essaie, garde le plus rapide. Rend le profil retenu. Lève ValueError avec une phrase à montrer."""
+    if not _un.acquire(blocking=False): raise ValueError("L'essai est déjà en cours.")
+    p = None; essayer = essayer or _essayer; t0 = time.time(); assez.clear()
+    try:
+        _e.update(etape="encours", dit="GUSTAVE se prépare à s'essayer.", part=0.0); e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")) or G.palier(); m = G.materiel()
+        if not os.path.exists(G.modele_local(p)): raise ValueError("Le modèle n'est pas encore installé.")
+        if nvidia() and "cuda" not in moteurs() and G.reglage().get("moteur") != "base":
+            try: installer_cuda(lambda a, b: _e.update(dit="Téléchargement du moteur NVIDIA, %d %%." % (100 * a / max(1, b)), part=.3 * a / max(1, b)))
+            except OSError as x: print("vitesse :", x, file=sys.stderr)          # sans lui, on compare ce qui est là
+        if assez.is_set(): raise ValueError("Essai arrêté.")
+        libre.clear(); pause.set()                                     # la carte doit être libre : le modèle de tous les jours se retire
+        if not libre.wait(200): raise ValueError("GUSTAVE est occupé. Réessaie quand il a fini.")
+        M = moteurs(); E = etapes(p, m, M); n = 1 + sum(len(v) for _d, v in E); fait = 0
+        def un(x, quoi):
+            nonlocal fait
+            if assez.is_set(): raise ValueError("Essai arrêté : tu avais une question.")
+            _e.update(dit="Essai %d sur %d : %s." % (fait + 1, n, quoi), part=.3 + .7 * fait / n); r = essayer(p, M[x.get("moteur") or "base"], {k: v for k, v in x.items() if k != "moteur"}); fait += 1; return r
+        mieux = {"moteur": "base", **defaut(p, m)}; r0 = r = un(mieux, "les réglages d'origine")
+        for quoi, V in E:
+            for v in V:
+                if v.get("moteur") == mieux["moteur"] and r: fait += 1; continue
+                if time.time() - t0 > 900: break                       # un vieux PC : un quart d'heure suffit
+                x = dict(mieux, **v); y = un(x, quoi)
+                if y and (not r or attente(*y) < .97 * attente(*r)): mieux, r = x, y          # moins de 3 % : c'est du bruit, on garde le plus simple
+        if not r: raise ValueError("Aucun réglage n'a marché : %s." % (G.pourquoi("essai.log") or "le moteur ne démarre pas"))
+        x = dict(mieux, pc=signature(), l=round(r[0], 1), v=round(r[1], 1), avant=[round(a, 1) for a in r0] if r0 else None, t=time.time(), essais=fait)
+        G.ecrire_etat(profils=dict(G.lire_etat().get("profils") or {}, **{p[0]: x})); _e.update(etape="fini", dit=bilan(x), part=1.0); return x
+    except ValueError as x: _e.update(etape="rate", dit=str(x)); raise
+    finally: pause.clear(); _un.release()
+def bilan(x):
+    if not x: return ""
+    a = x.get("avant"); n = max(1, round(attente(x["l"], x["v"]))); v = max(1, round(attente(*a))) if a else n; t = "Une réponse ordinaire arrive en %d seconde%s environ" % (n, "s" * (n > 1))
+    return t + (", au lieu de %d." % v if v > n else ". Les réglages d'origine étaient déjà les bons.")
+def _sans_bruit():
+    from . import avis
+    try: x = regler(); avis.dire("GUSTAVE est réglé pour ce PC", bilan(x), "bien", "vitesse", "vitesse")
+    except ValueError as e: print("vitesse :", e, file=sys.stderr); avis.dire("L'essai n'est pas allé au bout", str(e), "alerte", "vitesse", "vitesse")
+    except Exception as e: _e.update(etape="rate", dit="L'essai s'est arrêté : %s" % str(e)[:160]); print("vitesse :", e, file=sys.stderr)
+def lancer(): 
+    if en_cours(): raise ValueError("L'essai est déjà en cours.")
+    _e.update(etape="encours", dit="GUSTAVE se prépare à s'essayer.", part=0.0); threading.Thread(target=_sans_bruit, daemon=True).start()
+def interrompre():
+    """Une vraie question arrive : elle passe avant l'essai."""
+    if en_cours(): assez.set()
+
+# ---------------------------------------------------------------- rendre la mémoire
+def repos(): v = str(G.reglage().get("repos", "10")); return int(v) * 60 if v in REPOS else 600
+@functools.lru_cache(1)
+def _shell():
+    import ctypes
+    return ctypes.windll.shell32
+def jeu():
+    """Un jeu ou un logiciel 3D occupe tout l'écran (Windows le dit)."""
+    if sys.platform != "win32" or G.reglage().get("mode_jeu") is False: return False
+    import ctypes
+    v = ctypes.c_int(0)
+    try: return _shell().SHQueryUserNotificationState(ctypes.byref(v)) == 0 and v.value == 3
+    except (OSError, AttributeError): return False
+def doit_dormir():
+    n = time.time() - G.dernier_service()
+    if pause.is_set(): return "essai"
+    if G.cede() and n > 1: return "place"
+    if repos() and n > repos(): return "repos"
+    return "jeu" if n > 20 and jeu() else ""
+
+# ---------------------------------------------------------------- pour la fenêtre
+def conseil():
+    """À proposer une fois : ce PC a une carte graphique ou un modèle lourd, et n'a jamais été réglé."""
+    e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); return bool(p and e.get("etape") in ("pret", "repos") and not profil(p[0]) and not en_cours() and G.reglage().get("vitesse_vue") != signature())

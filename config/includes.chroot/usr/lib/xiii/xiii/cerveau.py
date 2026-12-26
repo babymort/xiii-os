@@ -148,13 +148,14 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
 
 def pour_moteur(messages, ctx=8192, fixe=18500):
     """Ce qu'on envoie vraiment : la date devant la première question de chaque jour, les vieux résultats raccourcis, et le tout tient en mémoire."""
-    L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1)
+    L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1); ton = max((i for i, m in enumerate(messages) if m.get("ton")), default=-1)
     for i, m in enumerate(messages):
         c = m.get("content") or ""
         if m["role"] == "tool" and i < n - 6 and len(c) > 400: c = c[:400] + " […]"
         if m["role"] == "user" and m.get("jour"): c = "[%s]\n%s" % (m["jour"], c)
         if i == joint: c += "\n\n" + m["contexte"]                   # seulement le plus récent : les anciens états du programme n'aident plus
         if i == savoir: c = m["savoir"] + "\n\n" + c                 # de même pour le savoir-faire joint
+        if i == ton: c += "\n\n" + m["ton"]
         if L and m["role"] == L[-1]["role"] == "assistant" and not m.get("tool_calls") and not L[-1].get("tool_calls"): L[-1]["content"] += "\n\n" + c; continue          # Claude parle parfois en plusieurs fois
         L.append(dict({k: v for k, v in m.items() if k in ("role", "tool_calls", "tool_call_id")}, content=c))
     place = max(2500, int((ctx - 1500 - fixe / 3.2) * 2.8))          # environ 2,8 caractères par mot-machine en français ; fixe : consignes et outils, puis 1500 pour la réponse
@@ -205,7 +206,8 @@ class Dialogue:
     metier = ""                                                       # le spécialiste qui vient de répondre (moteurs.py)
     effort = ""; niveau = "faible"; reflechi = 0.0                    # le niveau choisi pour cette conversation, celui de la demande en cours, et le temps passé à réfléchir
     comp = comp_avant = retour = None; retours_dits = frozenset()    # la compétence dont vient de servir la réponse, et la correction proposée (GA3)
-    avec = ""; claude = None; relais = ""; entame = ()                          # « claude » : il tient cette conversation (avec_claude.py) ; son fil ; où il en était s'il a été coupé
+    equipe = None; claude = None; relais = ""; entame = (); force = modele_force = ""        # la liste d'IA propre à cette conversation (equipe.py) ; le fil de Claude ; où il en était s'il a été coupé ; l'IA voulue pour cette question seulement
+    voix = vues = images = (); humeur = humeur_dossier = ""                   # ce que chaque IA a répondu, quand elles étaient plusieurs ; les pages créées (visuels.py) ; la personnalité choisie en Auto
     plan = (); plan_dabord = plan_ok = prive = False; choix = ()     # le plan en cours, et si la personne veut l'accepter avant tout changement ; conversation sans trace ; les choix touchés
     prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
@@ -216,6 +218,16 @@ class Dialogue:
         from . import majordome, codeur
         self.guides = (majordome.Majordome(self), codeur.Codeur(self))
         self.messages = [{"role": "system", "content": self.consignes()}]; self.toujours = self.renfort_ok = self.danger = False; self.renfort = ""; self.renfort_non = 0
+
+    @property
+    def avec(self):
+        """L'ancien mot pour dire qui répond : « », « auto » ou « claude ». Le téléphone et les anciennes conversations l'emploient encore."""
+        from . import equipe
+        return equipe.avec(self)
+    @avec.setter
+    def avec(self, v):
+        from . import equipe
+        equipe.d_avec(v, self)
 
     # --- quel modèle réfléchit : le nôtre, celui d'un autre PC de la maison, ou une IA en ligne
     def cerveau(self):
@@ -243,7 +255,7 @@ class Dialogue:
         """Le PC emprunté a lâché : on continue avec notre modèle, s'il est prêt."""
         from . import emprunt, gustave as G
         emprunt.ecarter(self.prete); self.prete = None; self.prete_dit = ""
-        if not G.pret(): raise RuntimeError("%s, et le modèle de ce PC n'est pas prêt. Réessaie dans un instant." % e)
+        if not G.eveille(): raise RuntimeError("%s, et le modèle de ce PC n'est pas prêt. Réessaie dans un instant." % e)
         self.ecran.outil("%s : je continue sur ce PC" % e)
 
     def appeler(self, L, outils=None, rattraper=True, flux=True, **o):
@@ -275,18 +287,27 @@ class Dialogue:
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
-        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0], ARRET[0] = self.ecran.etat, self.arret; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None; self.plan = []; self.plan_ok = False; self.choix = []; self.relais = ""
+        self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0], ARRET[0] = self.ecran.etat, self.arret; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None; self.plan = []; self.plan_ok = False; self.choix = []; self.relais = ""; self.voix = []; self.vues = []; self.images = []
         x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout
         if x: self.danger = self.danger or x[0] == "suicide"; return self.finir(x[1])
         if any(o[0] == "retenir" for o in self.outils):
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
-        if self.avec or getattr(self, "force", ""):                  # Claude tient cette conversation ; s'il ne peut pas, la suite se fait ici, avec ce qu'il avait commencé
-            from . import avec_claude
-            r = avec_claude.tenter(self, texte)
+        from . import personnalite, renfort
+        t = personnalite.ton(self, texte)
+        if t: self.messages[-1]["ton"] = t
+        if any(o[0] == "retenir" for o in self.outils):              # le GUSTAVE de la personne : son équipe d'IA et ses agents
+            from . import agents, equipe, moniteur
+            if personnalite.prevenir(texte): self.ecran.outil(personnalite.prevenir(texte))
+            if not self.force:
+                r = moniteur.repondre(texte)                         # « pourquoi tu prends autant de mémoire ? » : des mesures, pas une supposition
+                if r is None: r = renfort.explicite(self, texte)     # « demande à Claude… »
+                if r is None: r = agents.mener(self, texte)
+                if r is not None: return self.finir(r)
+            r = equipe.mener(self, texte)
             if r is not None: return self.finir(r)
-            if self.relais: contexte = (contexte + "\n\n" + self.relais).strip(); self.messages[-1]["contexte"] = contexte
+            if self.relais: contexte = (contexte + "\n\n" + self.relais).strip(); self.messages[-1]["contexte"] = contexte          # Claude a été coupé : la suite se fait ici, avec ce qu'il avait commencé
         if self.dossier:                                             # un projet Git : GUSTAVE y travaille avec les outils du projet
             from . import chantier
             try: r = chantier.repondre(self, texte)
@@ -297,20 +318,20 @@ class Dialogue:
             from . import competences as K
             try: K.corriger(*retour[:2]); return self.finir("C'est retenu pour « %s ». Tu peux l'effacer dans la page « Compétences »." % retour[2])
             except (ValueError, OSError) as e: return self.finir("Ça n'a pas marché : %s." % e)
-        from . import alpha, moteurs, renfort
+        from . import alpha, moteurs
         r = moteurs.jointes(self, texte)                             # une photo jointe et une question dessus
         if r is not None: return self.finir(r)
         guide = next((g for g in self.guides if g.convient()), None)
-        r = renfort.explicite(self, texte)                           # « demande à Claude… »
-        if r is None and not guide: r = probleme.repondre(self, texte)          # un énoncé chiffré : le modèle pose les calculs, le programme les fait
+        if not guide: r = probleme.repondre(self, texte)          # un énoncé chiffré : le modèle pose les calculs, le programme les fait
         if r is None and not guide: r = alpha.au_besoin(self, texte, contexte)          # l'équipe, si ALPHA est allumé
         if r is None and not guide: r = moteurs.au_besoin(self, texte, contexte)        # le spécialiste choisi pour ce métier dans « mon GUSTAVE »
-        if r is None and not guide and not CE_PC.search(texte): r = renfort.au_besoin(self, texte)        # avec un guide, il ne le fait qu'une fois sûr que ce n'est pas une action
         if r is not None: return self.finir(r)
         if self.moteur()[1] == "gustave": self.emprunter(); guide = next((g for g in self.guides if g.convient()), None)
         if guide and self.relais and self.entame:
             from . import avec_claude
             return self.finir(avec_claude.point(self))
+        from . import visuels
+        if visuels.voulue(texte) and self.petit() and any(o[0] == "creer_page" for o in self.outils): return self.finir(self.page_simple(texte, contexte))
         if guide:                                                    # petit modèle : le code comprend et agit, le modèle ne fait que classer, discuter ou écrire le programme
             return self.guider(guide, texte, contexte)
         if len(self.messages) == 2 and self.cerveau()[1] == "gustave":
@@ -330,9 +351,8 @@ class Dialogue:
                 m = self.tour()
             if self.arret.is_set(): break
             self.messages.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
-            if m.get("content") and not m.get("tool_calls") and self.avec == "auto":
-                from . import aiguillage
-                self.messages.pop(); r = aiguillage.secours(self, texte, m["content"])          # il ne sait pas : Claude reprend la question
+            if m.get("content") and not m.get("tool_calls") and renfort.IGNORE.search(plat(m["content"])):
+                self.messages.pop(); r = renfort.au_besoin(self, texte, m["content"])          # il ne sait pas : la suite de la liste reprend la question
                 if r is not None: return self.finir(r)
                 self.messages.append({k: v for k, v in m.items() if k in ("role", "content")})
             if m.get("content"):
@@ -348,6 +368,14 @@ class Dialogue:
             if max(faits.values(), default=0) > 4: break             # il relance sans fin la même action
         if self.arret.is_set(): self.ecran.etat("Arrêté")
         else: self.ecran.reponse("Je m'arrête là : je refais la même action sans avancer. Le détail est au-dessus.")
+
+    def page_simple(self, texte, contexte=""):
+        """Un petit modèle écrit mal une page, mais bien un texte : il écrit le contenu, GUSTAVE fait la mise en page."""
+        from . import visuels
+        r = self.appeler([{"role": "system", "content": conduite.PETITE}, {"role": "user", "content": (contexte[:3000] + "\n\n" if contexte else "") + texte + "\n\n(Écris seulement le contenu, en texte simple : un titre court sur la première ligne, puis des parties qui commencent par « ## ». Pour comparer ou donner des chiffres, un tableau avec des « | ». Pour des étapes, une liste numérotée.)"}], None, max_tokens=1400).get("content") or ""
+        if self.arret.is_set() or not r.strip(): return "Je n'ai pas réussi à écrire cette page."
+        L = r.strip().split("\n"); titre = re.sub(r"^[#*\s]+|[*\s]+$", "", L[0])[:80] or "Page"; i = visuels.depuis_texte(titre, "\n".join(L[1:]) if len(L) > 1 else r); self.montrer_visuel(i, titre)
+        return "Voilà la page « %s ». Vérifie les chiffres : je les ai écrits de tête." % titre if re.search(r"\d", r) else "Voilà la page « %s »." % titre
 
     def guider(self, guide, texte, contexte):
         r = guide.repondre(texte, contexte)
@@ -399,7 +427,14 @@ class Dialogue:
 
     def traces(self):
         """Le plan suivi et les choix touchés restent avec la réponse, pour qui rouvre la conversation."""
-        self.messages[-1].update(**({"plan": list(self.plan)} if self.plan else {}), **({"choix": [list(x) for x in self.choix]} if self.choix else {}))
+        self.messages[-1].update(**({"plan": list(self.plan)} if self.plan else {}), **({"choix": [list(x) for x in self.choix]} if self.choix else {}), **({"voix": list(self.voix)} if self.voix else {}), **({"vues": list(self.vues)} if self.vues else {}), **({"images": list(self.images)} if self.images else {}))
+
+    def montrer_visuel(self, i, titre):
+        """Une page créée (visuels.py) : la fenêtre l'ouvre à côté de la conversation."""
+        self.vues = [x for x in self.vues if x["id"] != i] + [{"id": i, "titre": titre}]; f = getattr(self.ecran, "visuel", None); f and f(i, titre)
+    def montrer_image(self, f):
+        """Une image faite pour cette réponse, par n'importe quelle IA."""
+        self.images = [*self.images, f]; self.ecran.resultat("creer_image", "Image créée : " + f)
 
     def proposer(self):
         """Un guide attend une réponse parmi une liste, ou un oui : la page en fait des boutons."""
@@ -466,5 +501,9 @@ class Dialogue:
         res = J.executer(o, args, phrase, self.ecran.autoriser if self.a_confirmer(o, args) else None, self.ecran.outil, self.lot)[0]
         if res is None: return "L'utilisateur a refusé cette action. N'insiste pas."
         self.ecran.resultat(f["name"], res)
+        if f["name"] == "creer_page":
+            from . import visuels
+            m = visuels.CREEE.match(res)
+            if m: self.montrer_visuel(m.group(2), m.group(1)); return res + ". Elle est affichée à côté. Pour la changer, rappelle creer_page avec remplace=%s." % m.group(2)
         if f["name"] in ("chercher_fichiers", "lister_dossier", "lire_fichier", "consulter") and (f["name"], res) in self.vus: self.redites += 1; return "Même résultat que tout à l'heure : avance avec ce que tu as déjà."      # il cherche en variant les mots
         self.vus.add((f["name"], res)); return res

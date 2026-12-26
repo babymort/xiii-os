@@ -818,7 +818,7 @@ def moteur():
     if T420:                                                         # sans AVX2, deux cœurs, 8 Go : le PC le plus modeste de Matthieu
         banc = "/tmp/banc-moteur"; shutil.rmtree(banc, ignore_errors=True); shutil.copytree(os.path.dirname(G.serveur_llama()), banc, symlinks=True); L = glob.glob(banc + "/libggml-cpu-*.so")
         if any("sandybridge" in x for x in L): [os.remove(x) for x in L if "sandybridge" not in x]
-        G.serveur_llama = lambda: banc + "/llama-server"; G.vulkan = lambda: False; os.cpu_count = lambda: 3
+        G.serveur_llama = lambda *a: banc + "/llama-server"; G.vulkan = lambda: False; os.cpu_count = lambda: 3
         G.materiel = lambda: {"ram": 7.6, "avx2": False, "vram": 0, "gpu": "", "coeurs": 2}
     pr = G.demarrer(p)
     if not pr: print("\n".join(open(MODELES + "/moteur.log").read().splitlines()[-15:])); sys.exit("le moteur ne démarre pas")

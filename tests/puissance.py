@@ -19,7 +19,7 @@ class Moteur(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.rendre([] if self.path == "/slots" else {"status": "ok"})
     def do_POST(self): vu.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])))); self.rendre({"timings": {"prompt_per_second": VIT["l"], "predicted_per_second": VIT["v"]}})
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Moteur); G.PORT = s.server_port; threading.Thread(target=s.serve_forever, daemon=True).start()
-PC = {}; G.materiel = lambda: PC; G.serveur_llama = lambda: ""; carte = [False]; G.moteur_vulkan = lambda _e: carte[0]; chauffe = []; G.chauffer = lambda *a: chauffe.append(1)
+PC = {}; G.materiel = lambda: PC; G.serveur_llama = lambda *a: ""; carte = [False]; G.moteur_vulkan = lambda _e: carte[0]; chauffe = []; G.chauffer = lambda *a: chauffe.append(1)
 def pc(ram, avx2=True, vram=0, gpu="", coeurs=4): PC.clear(); PC.update(ram=ram, avx2=avx2, vram=vram, gpu=gpu, coeurs=coeurs); carte[0] = vram > 0; G.ecrire_etat(puissance={}, vitesses={}); G.regler(puissance_vue=0, palier="auto")
 def tourne(k): G.ecrire_etat(etape="pret", actif=k, nom=G.PAR_CLE[k][1], palier=k)
 

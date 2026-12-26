@@ -11,10 +11,10 @@ from .francais import plat
 NIVEAUX = {"auto": ("Auto", "GUSTAVE choisit selon la question."),
            "faible": ("Faible", "Répond tout de suite. Pour les questions simples."),
            "moyen": ("Moyen", "Réfléchit un peu quand la question le demande."),
-           "fort": ("Fort", "Réfléchit d'abord, puis relit sa réponse."),
+           "fort": ("Fort", "Réfléchit une demi-minute au plus, puis relit sa réponse."),
            "maximum": ("Maximum", "Prend tout son temps : plusieurs pistes, puis une relecture par un autre modèle.")}
 ORDRE = ("faible", "moyen", "fort", "maximum")
-SECONDES = {"faible": 0, "moyen": 20, "fort": 90, "maximum": 900}      # de réflexion avant de répondre, au plus
+SECONDES = {"faible": 0, "moyen": 6, "fort": 45, "maximum": 600}      # de réflexion avant de répondre, au plus. Jusqu'au 26/12 : 20 et 90, et chaque question un peu longue attendait vingt secondes sans un mot
 SANS = ("mini",)        # mesuré le 25/12, trois fois de suite : en réfléchissant, ce modèle trouve moins de bonnes réponses (0 contre 1, 2 contre 3, 4 contre 6), et met deux fois plus de temps
 PLAFOND = {"faible": 0, "moyen": 1500, "fort": 6000, "maximum": 24000}        # en mots-machine, même sur un PC très rapide
 TOURS = {"faible": 8, "moyen": 16, "fort": 30, "maximum": 60}         # allers-retours avec les outils
@@ -45,6 +45,7 @@ def dit(texte):
     p = plat(texte); return "maximum" if BEAUCOUP.search(p) else "fort" if BIEN.search(p) else "faible" if VITE.search(p) else ""
 
 ENIGME = re.compile(r"\b(?:si|sachant)\b.*\d.*\bcombien\b|\b(?:combien (?:de|d'|en|y a|reste|faut)\b.*\b(?:si|sachant|chacun|chaque|reste|total)\b|enigme|probleme (?:de|a)|sachant que|quelle est la probabilite|resou\w*|demontr\w*|prouv\w*|contradiction|logiquement|optimis\w*|pourquoi .* (?:alors que|malgre)|quel est le meilleur (?:choix|moyen))\b", re.S)
+PENSER = re.compile(r"\b(?:pourquoi|comment|expliqu\w*|compar\w*|differences?|conseil\w*|idees?|choisir|lequel|laquelle|mieux|vaut[- ]il|faut[- ]il|penses?|avis|calcul\w*|combien .* (?:pour|par|avec)|organis\w*|prepar\w*|planning|plan)\b")
 def juger(texte):
     """Auto : simple, ordinaire ou difficile. Jamais « maximum » de lui-même : c'est long, la personne le demande."""
     from . import cerveau as C, moteurs, renfort as RF
@@ -52,7 +53,7 @@ def juger(texte):
     if C.POLITESSE.fullmatch(texte.strip()) or n < 5: return "faible"
     if RF.DIFFICILE.search(p) or ENIGME.search(p) or len(texte) > 900: return "fort"
     if moteurs.CODE.search(p): return "fort" if n > 25 else "moyen"
-    return "faible" if n < 9 and not re.search(r"\b(?:pourquoi|comment|explique|compare|difference)\b", p) else "moyen"
+    return "moyen" if PENSER.search(p) or n > 40 else "faible"
 def pour(d, texte):
     """(niveau, « dit » | « choisi » | « auto »)"""
     x = dit(texte)
@@ -79,7 +80,7 @@ def budget(n, p=None, ctx=8192, m=None):
     """Mots-machine de réflexion permis à ce niveau, sur ce PC. 0 : il répond directement (moins de 256 ne servirait à rien)."""
     from . import gustave as G
     if (p or G.PAR_CLE.get(G.lire_etat().get("actif")) or G.palier())[0] in SANS: return 0
-    b = int(min(SECONDES[n] * vitesse(p, m), PLAFOND[n], ctx // 2 - 600)); return b if b >= 256 else 0
+    b = int(min(SECONDES[n] * vitesse(p, m), PLAFOND[n], ctx // 2 - 600)); return b if b >= 256 else 256 if n in ("fort", "maximum") and b >= 100 else 0
 def moteur(n, p=None, ctx=8192, m=None):
     """Ce qu'on ajoute à la demande faite au moteur local."""
     b = budget(n, p, ctx, m)

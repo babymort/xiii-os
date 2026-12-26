@@ -216,6 +216,8 @@ class Majordome:
 
     def modele(self, consignes, messages, flux=True, **plus):
         from . import gustave as G
+        t = self.d.messages[-1].get("ton") if consignes is DISCUTER else ""
+        if t and messages and messages[-1]["role"] == "user": messages = messages[:-1] + [dict(messages[-1], content=messages[-1]["content"] + "\n\n" + t)]
         m = self.d.appeler([{"role": "system", "content": consignes + ME.dite() if consignes is DISCUTER else consignes}] + (EXEMPLES if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
         return m.get("content") or ""
 

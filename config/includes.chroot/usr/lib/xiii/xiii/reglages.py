@@ -1,5 +1,5 @@
 # OS XIII — tous les réglages de GUSTAVE, dans sa propre fenêtre : la même page sous OS XIII et sous Windows. Les Paramètres du système n'en gardent aucun.
-#   liste()               les rubriques, dans l'ordre
+#   groupes()             les trois colonnes : rubriques, sous-menus, puis la page. liste() : tous les sous-menus à plat
 #   panneau("memoire")    une rubrique, décrite en lignes que la page sait dessiner. « rubrique/etape » : une étape d'un parcours (associer un appareil, inviter)
 #   ordonner(c)           ce que la page demande : {s: rubrique, f: "verbe:quoi", v: valeur, champs: {…}}. Rend une phrase, une adresse à ouvrir, et la rubrique à jour
 # Servi par page_locale.py seulement : jamais depuis un téléphone. Aucun texte n'est du HTML. Lève ValueError avec une phrase à montrer.
@@ -44,9 +44,19 @@ def suivi(cle):
     return e
 
 # ---------------------------------------------------------------- les rubriques
+GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
+           ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("avis", "pc"))]
+def groupes():
+    L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
+def _perso():
+    from . import apparence as AP, avis as AV, equipe as EQ, parole as PA, personnalite as PE, visuels as VI
+    v = PA.reglage()["voix"]; n = AV.liste()["neufs"]; h = EQ.hybride(); from . import agents as AT
+    A = [a for a in AT.liste() if a["on"]]; k = PE.choisie(); return [("personnalite", "Personnalité", {"auto": "Auto, selon le projet.", "perso": "La tienne."}.get(k) or PE.P[k][0] + ".", "", "personnalite"), ("visi", "Visi", "%s." % AP.FIGURES[AP.visi()["figure"]] if AP.visi()["place"] != "non" else "Caché.", "", "visi"),
+        ("voix", "Voix", "%s." % PA.PAR_ID[v][1] if v in PA.PAR_ID else "Aucune pour l'instant.", "", "voix"), ("theme", "Thème", AP.MODES[AP.theme()["mode"]] + ".", "", "theme"), ("equipe", "Priorités", EQ.resume() + ".", "", "equipe"), ("hybride", "Réponse hybride", EQ.MODES[h["mode"]][0] + "." if h["on"] else "Éteinte.", "", "hybride"),
+        ("agents", "Agents", "%d agent%s." % (len(A), "s" * (len(A) > 1)) if A else "Aucun pour l'instant.", "", "agents"), ("moniteur", "Surveillance", "Ce que consomment ce PC et GUSTAVE.", "", "moniteur"), ("visuels", "Pages créées", "%d." % len(VI.liste()) if VI.liste() else "Aucune pour l'instant.", "", "visuels"), ("avis", "Notifications", "%d à lire." % n if n else "Tout est lu.", "", "avis")]
 def liste():
-    """[{id, nom, dit, vers}] : « vers » ouvre une page déjà faite de la fenêtre."""
-    e = G.lire_etat(); from . import effort, renfort as RF, travaux
+    """[{id, nom, dit, vers, page}] : « vers » ouvre une page déjà faite de la fenêtre, « page » une page que la fenêtre dessine elle-même, à partir de /api/plus."""
+    e = G.lire_etat(); from . import effort, renfort as RF, travaux, vitesse as VT
     R = [("modele", "Modèle", G.message_etat() if e.get("etape") != "pret" else "%s répond en ce moment." % e.get("nom", ""), ""), ("effort", "Réflexion, ALPHA et consigne générale", "Réflexion %s." % effort.nom(effort.choisi()).lower(), "effort"),
          ("grandes", "Claude, Gemini et ChatGPT", ("Reliés : %s." if len(RF.actives()) > 1 else "Relié : %s.") % enumerer([RF.IA[k][0] for k in RF.actives()]) if RF.actives() else "Avec ton compte, sans clé ni crédits.", "grandes"),
          ("comps", "Compétences", "Ce que GUSTAVE sait faire, et les tiennes à ajouter.", "comps"), ("memoire", "Mémoire", "Ce qu'il retient de toi.", ""), ("internet", "Internet", "Quand il a le droit de chercher.", ""),
@@ -54,8 +64,9 @@ def liste():
          ("commun", "Mon GUSTAVE partout", "Les mêmes conversations et réglages sur tes PC, et ton téléphone, par ton compte Google." if not G.reglage().get("commun") else "Relié par ton compte Google.", ""),
          ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
     if OS: R += [("distance", "Téléphone et accès à distance", "Lui parler de partout, par une liaison privée.", "")]
-    R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Ce PC", "Laisser travailler, relancer, vérifier.", "")]
-    return [dict(zip(("id", "nom", "dit", "vers"), x)) for x in R]
+    R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Entretien", "Laisser travailler, relancer, vérifier.", ""),
+          ("melange", "Un modèle par métier", "Code, écriture, images, vidéos.", "melange"), ("vitesse", "Vitesse et mémoire", "Réglé pour ce PC." if VT.profil(e.get("actif")) else "Pas encore réglé pour ce PC.", ""), ("dossiers", "Emplacements", "Où vivent les modèles et ce qu'il apprend.", ""), ("sujets", "Sujets sensibles", "Parle de tout." if G.reglage().get("sans_filtre") is True else "Prudent.", "")] + _perso()
+    return [dict(zip(("id", "nom", "dit", "vers", "page"), (*x, "", "")[:5])) for x in R]
 
 def panneau(s):
     r, _b, etape = str(s).partition("/"); f = RUBRIQUES.get(r)
@@ -85,6 +96,32 @@ def _modele(e_=""):
     k = [k for k in C.en_ligne() if k != C.choix()]
     if k or IC.openjarvis_installe() and C.choix() != "openjarvis": L += [titre("Répondre avec une clé payante"), texte("Tous tes messages partent chez l'éditeur, facturés à l'usage. Pour ton abonnement, va dans « Claude, Gemini et ChatGPT ».")] + [ligne(C.EN_LIGNE[i][0], "", bouton("Utiliser", "cerveau:" + i)) for i in k] + ([ligne("OpenJarvis", "Sur ce PC, sans Internet.", bouton("Utiliser", "cerveau:openjarvis"))] if IC.openjarvis_installe() and C.choix() != "openjarvis" else [])
     return {"L": L + [texte("Ce PC : %.0f Go de mémoire%s." % (m["ram"], ", carte graphique %s de %.0f Go" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée"))], "suivre": 2 if enc or e.get("etape") == "demarrage" or x.get("etat") == "encours" else 6}
+
+def _vitesse(_e=""):
+    from . import vitesse as V
+    e = V.etat(); k = G.lire_etat().get("actif"); p = G.PAR_CLE.get(k); x = V.profil(k); enc = V.en_cours(); m = G.materiel(); r = str(G.reglage().get("repos", "10")); M = V.moteurs(); mo = G.reglage().get("moteur", "auto")
+    L = [{"t": "etat", "nom": "GUSTAVE s'essaie" if enc else "Réglé pour ce PC" if x else "Pas encore réglé pour ce PC", "dit": e["dit"] if enc or e["etape"] == "rate" else V.bilan(x) if x else "Il essaie son moteur de plusieurs façons, avec ton modèle, et garde la plus rapide. Trois à quinze minutes. Une question l'interrompt.", "part": e["part"] if enc else None}]
+    L.append(ligne("Régler GUSTAVE pour ce PC", "À refaire après un changement de carte graphique, de pilote ou de modèle." + (" Le moteur NVIDIA, environ 1 Go, se télécharge s'il manque." if V.nvidia() and "cuda" not in M and not enc else ""), bouton("Arrêter", "stop") if enc else bouton("Refaire" if x else "Lancer", "regler", not x)))
+    if x: L.append(ligne("Le réglage gardé", "Moteur %s. Lecture par lots de %d, %d cœur%s. %d mots-machine lus et %d écrits par seconde%s." % ("NVIDIA (CUDA)" if x["moteur"] == "cuda" else "Vulkan" if G.moteur_vulkan(M.get("base")) else "processeur", x["lot"], x["fils"], "s" * (x["fils"] > 1), x["l"], x["v"], ". Avant : %d et %d" % tuple(x["avant"]) if x.get("avant") else ""), bouton("Oublier", "oublier")))
+    if V.nvidia(): L.append(ligne("Moteur", "Vulkan marche partout. CUDA est celui de NVIDIA. L'essai les compare tous les deux.", choix(mo, (("auto", "Le plus rapide à l'essai"), ("base", "Vulkan seulement"), ("cuda", "NVIDIA (CUDA)")), "moteur")))
+    L += [titre("Quand il ne sert pas"), ligne("Rendre la mémoire après", "Son modèle occupe la mémoire vive et la carte graphique même sans rien dire. Il les rend, puis revient en quelques secondes dès que tu commences à écrire.", choix(r if r in V.REPOS else "10", V.REPOS.items(), "repos"))]
+    if sys.platform == "win32": L.append(ligne("Se retirer pendant un jeu", "Un jeu ou un logiciel 3D en plein écran : GUSTAVE laisse toute la carte graphique.", bascule(G.reglage().get("mode_jeu") is not False, "jeu")))
+    if p and m["vram"] and p[4] > m["vram"] - 1: L.append(texte("« %s » pèse %s, et ta carte graphique a %.0f Go. Une partie passe par la mémoire vive, ce qui le ralentit beaucoup. Un modèle qui tient dans la carte ira plusieurs fois plus vite." % (p[1], G.go(p[4]), m["vram"]), True)); L.append(ligne("Choisir un modèle plus vif", "", bouton("Voir", "etape:modele/puissance")))
+    return {"L": L, "suivre": 2 if enc else 0}
+
+def _dossiers(_e=""):
+    from . import emplacements as EM
+    d = EM.panneau(); e = d["etat"]; enc = e["etape"] == "encours"; L = [texte("Choisis un autre disque pour ce qui pèse lourd. GUSTAVE copie, vérifie, puis efface l'ancien. Il répond pendant ce temps.")]
+    if e["dit"]: L.append({"t": "etat", "nom": "Déplacement", "dit": e["dit"], "part": e["part"] if enc else None})
+    for x in d["L"]:
+        L += [titre(x["nom"]), ligne(court(x["dossier"]), "Ce disque n'est pas branché : rebranche-le, ou choisis un autre dossier." if x["absent"] else "%s utilisés%s." % (G.go(x["go"]) if x["go"] >= .1 else "Moins de 100 Mo", ", %s libres sur ce disque" % G.go(x["libre"]) if x["libre"] is not None else ""), bouton("Ouvrir", "ouvrir:" + x["id"]), bouton("Remettre à l'origine", "origine:" + x["id"]) if x["choisi"] and not enc else None)]
+        if not enc: L.append(form("deplacer:" + x["id"], "Déplacer ici", champ("dossier", "Nouveau dossier", "dossier", ex="D:\\GUSTAVE" if G.WINDOWS else "/media/disque/GUSTAVE"), fort=False))
+    return {"L": L + [texte("Pour changer aussi le dossier du programme, relance l'installateur : il propose l'emplacement.")] if G.WINDOWS else L, "suivre": 1 if enc else 0}
+
+def _sujets(_e=""):
+    from . import personnalite as PE
+    on = PE.sans_filtre(); return [ligne("Parler de tout", "La mort, le corps, la sexualité, la santé mentale, les drogues, la politique, la violence dans une fiction : GUSTAVE répond franchement, sans morale ni refus par principe. Un rappel s'affiche à chaque sujet sensible." if not on else "Il parle de tout, franchement. Un rappel s'affiche à chaque sujet sensible.", bouton("Revenir à prudent", "prudent") if on else bouton("Activer", "franc", False, "Tu confirmes avoir 18 ans ou plus ? GUSTAVE parlera de sujets adultes ou durs sans filtre. Il peut se tromper : vérifie ce qui compte.")),
+        titre("Ce qui ne change pas"), texte("Pas d'images de nu ni de scènes sexuelles, pas de visage d'une personne réelle modifié. Pas de mode d'emploi pour blesser quelqu'un, fabriquer une arme ou une drogue, ou pirater. Rien de sexuel sur un mineur. Si quelqu'un est en danger, il donne d'abord les numéros d'urgence.")]
 
 def _memoire(_e=""):
     from . import apprendre as AP, souvenirs as M
@@ -223,10 +260,10 @@ def _pc(_e=""):
         if on:
             r = PO.rallume(); L.append(ligne("Après une coupure de courant", ("Ce PC se rallume tout seul." if r else "Au démarrage du PC, ouvre les réglages de la carte mère (BIOS) et active « Power on after power loss » ou « Restore on AC ».") + (" Le disque est chiffré : il attendra ta phrase secrète avant de reprendre." if PO.chiffre() else "")))
             for y in PO.lire().get("alertes", [])[-1:]: L.append(ligne(y["titre"], "%s : %s" % (quand(y["t"]), y["texte"])))
-    p = os.path.join(G.DOSSIER, "modeles"); n = sum(os.path.getsize(os.path.join(p, f)) for f in os.listdir(p)) / 1e9 if os.path.isdir(p) else 0
+    p = G.dossier_modeles(); n = sum(os.path.getsize(os.path.join(p, f)) for f in os.listdir(p)) / 1e9 if os.path.isdir(p) else 0
     return {"L": L + [ligne("Place prise par les modèles", G.go(n), aller("Voir", "melange")), ligne("Moteur", G.lire_etat().get("moteur") or "Livré avec le système", bouton("Mettre à jour", "moteur"))] + ([texte(suivi("moteur")["dit"], suivi("moteur")["etat"] == "rate")] if suivi("moteur") else []), "suivre": 3 if "encours" in (x.get("etat"), suivi("moteur").get("etat")) else 0}
 
-RUBRIQUES = {"modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
+RUBRIQUES = {"vitesse": _vitesse, "dossiers": _dossiers, "sujets": _sujets, "modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
 
 # ---------------------------------------------------------------- ce que la page demande
 def guetter():
@@ -340,7 +377,14 @@ def _maintenant(CO, *_a):
 def _conversations(CO, _q, v, _k): CO.noter(conversations=bool(v), rev=0); return ""
 def _palier(MO, q, *_a):
     MO.choisir("discuter", q); return "« %s » arrive. L'actuel répond en attendant." % MO.nommer(q)
-GESTES = {("modele", "mesurer"): _mod("puissance", lambda P, *_a: P.lancer() or {"vers": "modele/puissance"}), ("modele", "palier"): _mod("moteurs", _palier), ("modele", "proposition"): _mod("puissance", lambda P, _q, v, _k: P.repondre(bool(v)) or ""), ("modele", "relancer"): _relancer, ("modele", "essayer"): _essayer, ("modele", "local"): lambda *_a: _cerveau(""), ("modele", "cerveau"): _cerveau, ("pc", "moteur"): lambda *_a: lancer("moteur", lambda _e: (G.installer_moteur(), G.regler(relance=time.time()), "Moteur à jour, GUSTAVE redémarre.")[2], "Téléchargement du moteur.") or "",
+def _regler_vitesse(V, *_a): V.lancer(); return ""
+def _deplacer(EM, q, _v, K): p = EM.deplacer(q, K.get("dossier", "")); return "C'est parti vers %s." % court(p)
+def _origine(EM, q, *_a): return "C'est parti vers %s." % court(EM.deplacer(q, EM.origine(q)))
+GESTES = {("vitesse", "regler"): _mod("vitesse", _regler_vitesse), ("vitesse", "stop"): _mod("vitesse", lambda V, *_a: V.interrompre() or "Essai arrêté."), ("vitesse", "oublier"): _mod("vitesse", lambda V, *_a: (G.ecrire_etat(profils={k: v for k, v in (G.lire_etat().get("profils") or {}).items() if k != G.lire_etat().get("actif")}), G.regler(relance=time.time())) and "Réglages d'origine."),
+          ("vitesse", "repos"): _mod("vitesse", lambda V, _q, v, _k: G.regler(repos=_parmi(v, V.REPOS)) or ""), ("vitesse", "jeu"): lambda _q, v, _k: G.regler(mode_jeu=bool(v)) or "", ("vitesse", "moteur"): lambda _q, v, _k: G.regler(moteur=_parmi(v, ("auto", "base", "cuda")), relance=time.time()) or "",
+          ("vitesse", "plus-tard"): _mod("vitesse", lambda V, *_a: G.regler(vitesse_vue=V.signature()) or ""), ("dossiers", "deplacer"): _mod("emplacements", _deplacer), ("dossiers", "origine"): _mod("emplacements", _origine), ("dossiers", "ouvrir"): _mod("emplacements", lambda EM, q, *_a: (os.makedirs(EM.dossier(_parmi(q, EM.NOMS)), exist_ok=True), _ouvrir(EM.dossier(q))) and ""),
+          ("sujets", "franc"): lambda *_a: G.regler(sans_filtre=True) or "C'est activé.", ("sujets", "prudent"): lambda *_a: G.regler(sans_filtre=False) or "GUSTAVE est de nouveau prudent.",
+          ("modele", "mesurer"): _mod("puissance", lambda P, *_a: P.lancer() or {"vers": "modele/puissance"}), ("modele", "palier"): _mod("moteurs", _palier), ("modele", "proposition"): _mod("puissance", lambda P, _q, v, _k: P.repondre(bool(v)) or ""), ("modele", "relancer"): _relancer, ("modele", "essayer"): _essayer, ("modele", "local"): lambda *_a: _cerveau(""), ("modele", "cerveau"): _cerveau, ("pc", "moteur"): lambda *_a: lancer("moteur", lambda _e: (G.installer_moteur(), G.regler(relance=time.time()), "Moteur à jour, GUSTAVE redémarre.")[2], "Téléchargement du moteur.") or "",
           ("memoire", "apprendre"): lambda _q, v, _k: G.regler(apprendre=bool(v), refus_apprendre=0) or "", ("memoire", "memoire"): lambda _q, v, _k: G.regler(memoire=bool(v)) or "", ("memoire", "oublier"): _oublier, ("memoire", "oublier-tout"): _mod("souvenirs", lambda M, *_a: M.vider() or "GUSTAVE a tout oublié."), ("memoire", "fichier-memoire"): _mod("souvenirs", lambda M, *_a: _ouvrir(M.fichier()) or ""),
           ("internet", "web"): lambda _q, v, _k: G.regler(web=_parmi(v, ("auto", "demande", "non"))) or "",
           ("droits", "lecture"): lambda _q, v, _k: G.regler(lecture_seule=bool(v)) or "", ("droits", "interdire"): _mod("registre", _interdire), ("droits", "permettre"): _mod("registre", lambda J, q, *_a: J.permettre(q) or ""), ("droits", "defaire"): _mod("registre", _defaire), ("droits", "vider-journal"): _mod("registre", lambda J, *_a: J.vider() or "Journal effacé."),

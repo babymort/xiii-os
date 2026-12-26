@@ -241,6 +241,13 @@ def o_modifier_evenement(titre, debut="", annuler=False):
     a, b = dt.datetime.fromisoformat(x["debut"]), dt.datetime.fromisoformat(x["fin"]); n = dt.datetime.fromisoformat(_date(debut, True)); n = n if n.tzinfo else n.replace(tzinfo=a.tzinfo or AG.ICI)
     x.update(debut=n.isoformat(), fin=(n + (b - a)).isoformat()); AG.sauver(L); return "Rendez-vous « %s » : %s" % (x["titre"], n.strftime("le %d/%m à %H:%M"))
 
+def o_consommation():
+    from . import moniteur
+    return moniteur.o_consommation()
+def o_creer_page(titre, html, remplace=""):
+    from . import visuels
+    return visuels.o_creer_page(titre, html, remplace)
+
 def o_etat_du_pc(quoi="lenteur"):
     """batterie, disque, ip, memoire, meteo, ou lenteur (ce qui occupe le PC)."""
     if quoi == "batterie":
@@ -523,6 +530,8 @@ OUTILS = [
     ("arreter_programme", "Arrête une tâche programmée.", P_("quoi", quoi="string"), False, o_arreter_programme),
     ("revenir_en_arriere", "Remet GUSTAVE (ses modèles et ses compétences) comme il était avant. Pour « remets-toi comme hier », « annule le changement de modèle ».", P_("quand", quand={"type": "string", "description": "hier, lundi, il y a 3 jours, ou : dernier changement de modèle, dernier changement de compétence"}), "chaque", o_revenir_en_arriere),
     ("annuler_action", "Annule ce que tu as fait à la demande précédente (fichiers, tâches, rendez-vous, réglages).", P_(), False, lambda: J.annuler(J.dernier_lot())),
+    ("consommation", "Mesure ce que consomment en ce moment le processeur, la mémoire, la carte graphique, les disques, et GUSTAVE lui-même. Pour « pourquoi tu prends autant de mémoire », « qu'est-ce qui ralentit ».", P_(), False, o_consommation),
+    ("creer_page", "Crée une page à regarder à côté de la conversation : comparatif, chiffres, planning, étapes, schéma, maquette, petit outil. html : une page complète, style et script dedans, aucun lien extérieur, lisible en clair et en sombre. Une question simple se répond par écrit. remplace : l'identifiant d'une page à changer.", {"type": "object", "properties": {"titre": {"type": "string"}, "html": {"type": "string"}, "remplace": {"type": "string"}}, "required": ["titre", "html"]}, False, o_creer_page),
     ("etat_du_pc", "État de l'ordinateur : batterie, place sur le disque, adresse ip, mémoire, lenteur (ce qui l'occupe), Wi-Fi, système (version, processeur, carte graphique), mises à jour, météo.", P_("quoi", quoi=CHOIX("batterie", "disque", "ip", "memoire", "lenteur", "wifi", "systeme", "mises_a_jour", "applications", "meteo")), False, o_etat_du_pc),
     ("alimentation", "Éteint, redémarre, met en veille ou verrouille le PC.", P_("action", action=CHOIX("eteindre", "redemarrer", "veille", "verrouiller")), "chaque", o_alimentation),
     ("imprimer", "Imprime un fichier.", P_("fichier", fichier="string"), "chaque", o_imprimer),
@@ -565,7 +574,7 @@ def resume(nom, args):
             "garder_memo": "Garder dans les Mémos : %s" % a.get("texte"),
             "modifier_tache": {"fait": "Cocher la tâche « %s »", "supprimer": "Supprimer la tâche « %s »"}.get(a.get("statut"), "Modifier la tâche « %s »") % a.get("titre"),
             "modifier_evenement": "Retirer « %s » de l'agenda" % a.get("titre") if a.get("annuler") else "Déplacer « %s » : %s" % (a.get("titre"), _moment(a.get("debut"))),
-            "etat_du_pc": "Regarder l'état du PC", "imprimer": "Imprimer %s" % _ou(a.get("fichier")), "alimentation": {"eteindre": "Éteindre le PC", "redemarrer": "Redémarrer le PC", "veille": "Mettre le PC en veille", "verrouiller": "Verrouiller l'écran"}.get(a.get("action"), ""),
+            "etat_du_pc": "Regarder l'état du PC", "consommation": "Mesurer ce que consomme le PC", "creer_page": "Créer une page : %s" % a.get("titre"), "imprimer": "Imprimer %s" % _ou(a.get("fichier")), "alimentation": {"eteindre": "Éteindre le PC", "redemarrer": "Redémarrer le PC", "veille": "Mettre le PC en veille", "verrouiller": "Verrouiller l'écran"}.get(a.get("action"), ""),
             "mettre_a_la_corbeille": "Mettre à la corbeille %s" % _quoi(a.get("cible")), "executer_commande": "Lancer la commande : %s" % a.get("commande"),
             "renommer_en_lot": apercu_renommage(a) if nom == "renommer_en_lot" else "",
             "lister_dossier": "Regarder dans %s" % _ou(a.get("dossier")), "lire_fichier": "Lire %s" % _ou(a.get("fichier")),

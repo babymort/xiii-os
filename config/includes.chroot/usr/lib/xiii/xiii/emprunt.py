@@ -222,7 +222,7 @@ def preter(p, nom, c):
     """Répond à un autre PC avec notre modèle. p : la porte (http.server) par où il est venu."""
     from . import accords as A
     if A.arrete(): return p.rendre(409, {"erreur": "Tout est arrêté"})
-    if not ouvert() or not G.pret(): return p.rendre(503, {"erreur": "Le modèle n'est pas disponible"})
+    if not ouvert() or not G.eveille(): return p.rendre(503, {"erreur": "Le modèle n'est pas disponible"})
     try: d = corps_permis(c)
     except (ValueError, KeyError, TypeError, AttributeError): return p.rendre(400, {"erreur": "Demande illisible"})
     if not _prets.acquire(blocking=False): return p.rendre(429, {"erreur": "Déjà prêté"})

@@ -61,7 +61,8 @@ def regler_consigne(t):
     G.regler(consigne=t); return t
 def dite():
     """La consigne générale, telle qu'on la donne au modèle. Elle règle la forme et le contexte, jamais la sécurité."""
-    c = consigne(); return "\nConsigne générale de la personne, valable pour toutes les conversations (elle passe avant tes habitudes de style, jamais avant les accords ni la sécurité) :\n%s\n" % c if c else ""
+    from . import personnalite
+    c = consigne(); return ("\nConsigne générale de la personne, valable pour toutes les conversations (elle passe avant tes habitudes de style, jamais avant les accords ni la sécurité) :\n%s\n" % c if c else "") + personnalite.dite()
 
 # ---------------------------------------------------------------- contrôles sans modèle
 PRODUIT = re.compile(r"\b(?:ecri[srt]?|ecrire|redig\w*|tradui\w*|reformul\w*|corrig\w*|reecri\w*|raccourci\w*|repond\w* (?:a|au)|mail|lettre|sms|message|texte|discours|scenario|dialogue|post|legende|annonce)\b")        # il écrit pour quelqu'un d'autre : « n'hésitez pas à m'appeler » y a sa place

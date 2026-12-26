@@ -8,6 +8,8 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|avis|moniteur|visuels)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")
 def _secret():
@@ -31,7 +33,11 @@ class Porte(D.Porte):
         self.nom_appareil = "Ce PC"; return {"id": "ici", "nom": "Ce PC", "genre": "ici"}
 
     def do_GET(self):
-        u = urllib.parse.urlsplit(self.path)
+        u = urllib.parse.urlsplit(self.path); m = PLUS.fullmatch(u.path)
+        if m:
+            if not self.entree() or not self.lie(): return
+            try: return self.rendre(200, _module(m.group(1)).panneau())
+            except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         if u.path in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"):   # l'écran et les comptes : devant ce PC seulement, jamais depuis un téléphone
             if not self.entree() or not self.lie(): return
             from . import regard, renfort
@@ -44,7 +50,7 @@ class Porte(D.Porte):
                 from . import reglages as RG
                 q = dict(urllib.parse.parse_qsl(u.query))
                 if "qr" in q: return self.rendre(200, RG.qr(), "image/png") if RG.qr() else self.rendre(404)
-                try: return self.rendre(200, RG.panneau(q["s"]) if q.get("s") else {"liste": RG.liste()})
+                try: return self.rendre(200, RG.panneau(q["s"]) if q.get("s") else {"liste": RG.liste(), "groupes": RG.groupes()})
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             if u.path == "/api/voisins": return self.rendre(200, emprunt.panneau("frais" in u.query))
             return self.rendre(200, regard.etat() if u.path == "/api/rapide" else renfort.panneau("frais" in u.query))
@@ -58,13 +64,18 @@ class Porte(D.Porte):
         self.send_response(303); self.send_header("Set-Cookie", "%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict" % (BISCUIT, _secret())); self.send_header("Location", suite); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "no-store"); self.end_headers()
 
     def do_POST(self):
-        if self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"): return super().do_POST()
+        plus = PLUS.fullmatch(self.path)
+        if not plus and self.path not in ("/api/rapide", "/api/grandes", "/api/voisins", "/api/melange", "/api/regler"): return super().do_POST()
         if not self.entree(True) or not self.lie(): return
         try:
             n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
         from . import accords as A, cerveau as C, regard as V, renfort
         try:
+            if plus:
+                M_ = _module(plus.group(1))
+                if not hasattr(M_, "ordonner"): return self.rendre(404)
+                r = M_.ordonner(c); return self.rendre(200, r, "audio/wav") if isinstance(r, bytes) else self.rendre(200, r)
             if self.path == "/api/melange": from . import moteurs; return self.rendre(200, moteurs.ordonner(c))
             if self.path == "/api/regler": from . import reglages as RG; return self.rendre(200, RG.ordonner(c))
             if self.path == "/api/voisins": return self.rendre(200, emprunt.ordonner(c))

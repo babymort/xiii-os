@@ -101,7 +101,7 @@ def poser_page():
 def _lire_conv(i):
     try: d = json.load(open(os.path.join(HISTO, i + ".json"), encoding="utf-8")); return d if isinstance(d.get("messages"), list) else None
     except (OSError, ValueError, AttributeError): return None
-def _marque(d): return hashlib.sha256(json.dumps([d.get("titre", ""), d["messages"], d.get("avec", "")], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
+def _marque(d): return hashlib.sha256(json.dumps([d.get("titre", ""), d["messages"], d.get("avec", ""), d.get("equipe") or ""], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
 _vues = {}
 def _ici():
     """{id: marque} des conversations de ce PC. Une tâche programmée garde les siennes."""

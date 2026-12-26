@@ -25,6 +25,12 @@ TAILLES = {"carre": (512, 512), "paysage": (768, 512), "portrait": (512, 768)}
 FORCE = .72                                                             # ce qu'on laisse changer en redessinant : assez pour passer à la nuit, pas assez pour perdre la composition
 REFUS = re.compile(r"\b(nude|naked|nudity|nsfw|porn\w*|topless|erotic\w*|hentai|lingerie|sexual\w*|sexy|undress\w*)\b", re.I)
 
+_NU = re.compile(r"\b(?:nue?s?|nudite|denude\w*|deshabill\w*|seins?|topless|porno\w*|erotique\w*|sexuel\w*|sexy|lingerie|hentai)\b")
+def refus(t):
+    """La phrase à dire si cette image ne se fait pas, sinon « ». La même règle ici et chez les autres IA, quels que soient les réglages."""
+    from .francais import plat
+    return "Je ne crée pas d'images de nu ni sexuelles" if REFUS.search(t) or _NU.search(re.sub(r"\b(?:pieds?|mains?|oeil|arbres?|murs?) nue?s?\b", " ", plat(t))) else ""
+
 def choisir():
     k = G.reglage().get("images", "auto"); m = G.materiel()
     if k in MODELES and avis(k).startswith("Trop"): k = "auto"
@@ -138,6 +144,14 @@ def _taille(f):
     with open(f, "rb") as o: b = o.read(24)
     if b[:8] != b"\x89PNG\r\n\x1a\n": raise ValueError("ce dessin n'est plus au format d'origine")
     l, h = struct.unpack("!2I", b[16:24]); k = min(1, 1216 / max(l, h)); return tuple(max(256, round(x * k / 64) * 64) for x in (l, h))
+
+def ranger(f, demande, dossier=None):
+    """Copie une image créée par une autre IA dans Images › GUSTAVE. Elle n'est pas notée comme un dessin d'ici : seul son auteur la redessine."""
+    import shutil
+    d = dossier or rangement(); os.makedirs(d, exist_ok=True); e = os.path.splitext(f)[1].lower(); nom_ = re.sub(r"[^\w]+", " ", demande).strip()[:40] or "image"
+    p = os.path.join(d, "%s %s%s" % (datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S"), nom_, e)); k = 2
+    while os.path.exists(p): p = os.path.join(d, "%s %s (%d)%s" % (datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S"), nom_, k, e)); k += 1
+    shutil.copyfile(f, p); return p
 
 def creer(description, format="carre", dire=lambda t: None, dossier=None, modele=None, source=None, demande="", arret=None):
     """Dessine l'image et rend son chemin (Images › GUSTAVE). source : un dessin de GUSTAVE dont on repart, avec ce qu'il faut changer."""

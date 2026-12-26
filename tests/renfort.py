@@ -7,7 +7,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "distance.py"
 sys.stdout = _dits; rates.clear()
 import json, time, threading
 from xiii import renfort as RF, cerveau as C, registre as J, boitier as B
-def dire(ok, t): print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE, renfort : " + t, flush=True); ok or rates.append(t)
+def dire(ok, t, *d): ok or print(d); print(("OK        " if ok else "ÉCHEC     ") + "GUSTAVE, renfort : " + t, flush=True); ok or rates.append(t)
 
 os.makedirs(M + "/bin", exist_ok=True); os.environ["PATH"] = M + "/bin:" + os.environ["PATH"]
 def faux(nom, corps):
@@ -116,12 +116,12 @@ e.d.demander("Et Gemini ?"); dire(e.R[-1] == "Réponse de Gemini." and json.load
 e = neuf(); e.d.demander("Demande à Claude si mon salaire est correct"); dire(len(e.cartes) == 1 and "personnelle" in e.cartes[0] and "salaire" in e.cartes[0], "question personnelle, même demandée exprès : montrée avant de partir")
 e = neuf(); e.d.messages += [{"role": "user", "content": "Lis mon contrat secret"}, {"role": "assistant", "content": "Voici le texte confidentiel."}]; e.d.demander("Demande à Claude de trouver un titre de film"); dire("confidentiel" not in vu("claude")[1] and "secret" not in vu("claude")[1], "le reste de la conversation ne part jamais")
 e = neuf(); e.d.demander("Compare le documentaire et la fiction pour un premier film"); dire(len(e.cartes) == 1 and e.R == ["Réponse de Claude."] and "Compare le documentaire" in e.cartes[0] and "Anthropic" in e.cartes[0], "question difficile : la carte montre ce qui part et chez qui")
-e.d.demander("Et en plus court ?"); dire("Réponse de Claude." in vu("claude")[1] and vu("claude")[1].endswith("Et en plus court ?") and "suite" in e.cartes[-1], "la suite de l'échange emporte cet échange, et lui seul")
+e.d.demander("Et en plus court ?"); dire("--resume" in vu("claude")[0] and vu("claude")[1].endswith("Et en plus court ?") and "suite" in e.cartes[-1], "la suite de l'échange lui revient, sur le même fil")
 c = len(e.cartes); e.d.demander("Raconte une blague"); dire(len(e.cartes) == c and e.R[-1] != "Réponse de Claude.", "nouveau sujet facile : GUSTAVE répond seul")
 e = neuf(); e.dit_oui = False
 for t in ("Compare le documentaire et la fiction pour un film", "Analyse le cinéma de genre en France", "Compare le plan fixe et le travelling dans un film"): e.d.demander(t)
-dire(len(e.cartes) == 2 and len(e.R) == 3 and "Claude" not in e.R[0], "refusé : GUSTAVE répond seul, et n'insiste pas après deux refus")
-e = neuf(); e.dit_oui = "toujours"; e.d.demander("Compare le documentaire et la fiction pour un film"); e.d.demander("Analyse le cinéma de genre en France"); dire(len(e.cartes) == 1 and not e.d.toujours and e.d.renfort_ok, "« ne plus demander » : pour les grandes IA seulement, pas pour les fichiers")
+dire([x.split(" à ")[1].split(" ?")[0] for x in e.cartes] == ["Claude", "Gemini"] * 2 and len(e.R) == 3 and "Claude" not in e.R[0], "refusé : la suivante de la liste est proposée, puis GUSTAVE répond ; après deux refus, plus rien n'est proposé", e.cartes, e.O, e.R)
+e = neuf(); e.dit_oui = "toujours"; e.d.demander("Compare le documentaire et la fiction pour un film"); e.d.demander("Analyse le cinéma de genre en France"); dire(len(e.cartes) == 1 and not e.d.toujours and "claude" in e.d.ia_ok, "« ne plus demander » : pour les grandes IA seulement, pas pour les fichiers")
 local[0] = "Je ne sais pas."; e = neuf(); e.d.demander("Raconte la vie des castors du Jura"); dire(len(e.cartes) == 1 and "pas sûr" in e.cartes[0] and e.R[-1] == "Réponse de Claude.", "GUSTAVE ne sait pas : il propose de demander"); local[0] = "Voilà mon avis."
 G.regler(renfort="auto"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); e.d.demander("Donne-moi une stratégie pour négocier mon salaire"); dire(len(e.cartes) == 1 and "salaire" in e.cartes[0], "automatique : sans carte, sauf pour une question personnelle")
 e = neuf(); e.d.origine = "prog-1-"; e.d.demander("Analyse le cinéma de genre en France"); dire(e.R[-1] != "Réponse de Claude.", "tâche de fond : jamais de renfort automatique")
@@ -130,7 +130,7 @@ G.regler(renfort="non"); e = neuf(); e.d.demander("Analyse le cinéma de genre e
 # --- limites
 mode("claude", "limite"); G.regler(renfort="auto"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); dire(e.R == ["Réponse de Gemini."] and RF.repos("claude"), "limite de Claude atteinte : Gemini prend le relais")
 mode("claude", "ok"); os.remove(M + "/claude.vu"); e = neuf(); e.d.demander("Demande à Claude un titre de film"); dire("repose" in e.R[-1] and "et Gemini" in e.R[-1] and not os.path.exists(M + "/claude.vu"), "Claude laissé tranquille jusqu'à l'heure dite")
-mode("agy", "limite"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); dire(e.R == ["Voilà mon avis."] and any("moi-même" in x for x in e.O), "les deux à la limite : GUSTAVE le dit et répond seul")
+mode("agy", "limite"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); dire(e.R == ["Voilà mon avis."] and any("Claude revient" in x for x in e.O), "les deux à la limite : GUSTAVE le dit et répond seul", (e.R, e.O))
 mode("agy", "ok"); RF.relier("claude"); RF.relier("gemini"); G.regler(renfort_plafond=1); e = neuf(); e.d.demander("Demande à Claude un titre de film"); dire("plafond" in e.R[-1], "plafond du jour respecté"); G.regler(renfort_plafond=0)
 
 # --- autres supports

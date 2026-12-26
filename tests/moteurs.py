@@ -82,7 +82,7 @@ dire(M.nom() == "Mon  GUSTAVE    2" and M.nommer("coder-7b") == "Qwen 2.5 Coder 
 open(os.path.join(G.DOSSIER, "modeles", "vieux.gguf"), "w").close(); G.menage(); dire(sorted(x["id"] for x in M.sur_ce_pc()) == ["coder-7b", "mini", "ministral-8b", "phi-mini", "qwen-vl-4b"] and not os.path.exists(os.path.join(G.DOSSIER, "modeles", "vieux.gguf")), "le ménage ne touche à aucun modèle connu")
 
 # --- le second moteur
-TR = os.path.join(H, "trace"); G.serveur_llama = lambda: sys.executable; G.pret = lambda *a: True; import socket
+TR = os.path.join(H, "trace"); G.serveur_llama = lambda *a: sys.executable; G.pret = lambda *a: True; import socket
 with socket.socket() as z: z.bind(("127.0.0.1", 0)); M.PORT = z.getsockname()[1]
 M.commande = lambda p, exe, vision: ([sys.executable, "-X", "utf8", os.path.abspath(__file__), "--faux-moteur", "-m", G.modele_local(p), "--port", str(M.PORT), "--trace", TR] + (["--mmproj", M.fichier_vision(p[0])] if vision else []), dict(os.environ))
 base = []; MJ.Majordome.modele = lambda s, c, m, flux=True, **k: '{"action": "discuter"}' if c is MJ.CLASSER else (base.append(m), "Réponse du modèle de base.")[1]

@@ -135,7 +135,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions": return self.rendre(404)
         try: d = question(c)
         except (ValueError, KeyError, TypeError): return self.rendre(400, {"error": {"message": "Question incorrecte"}})
-        if not G.pret(): return self.rendre(503, {"error": {"message": G.message_etat()}})
+        if not G.eveille(): return self.rendre(503, {"error": {"message": G.message_etat()}})
         if not _places.acquire(blocking=False): return self.rendre(429, {"error": {"message": "GUSTAVE répond déjà à deux questions"}})
         try: self.passer(d)
         finally: _places.release()

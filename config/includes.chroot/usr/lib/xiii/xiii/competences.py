@@ -17,10 +17,12 @@ INVITE = False                                                       # vrai dans
 
 def donnees(): return config.partage("competences")
 
+def habituel():
+    from gi.repository import GLib
+    return os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~/Documents"), "GUSTAVE", "Compétences")
 def dossier(creer=True):
     """Le dossier où l'on dépose ses compétences, le même sur OS XIII et sur Windows."""
-    from gi.repository import GLib
-    d = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~/Documents"), "GUSTAVE", "Compétences")
+    r = G.reglage().get("dossiers"); d = isinstance(r, dict) and r.get("appris") or habituel()
     if creer and not os.path.isdir(d):
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "LISEZ-MOI.txt"), "w", encoding="utf-8") as f: f.write(LISEZ)
