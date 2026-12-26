@@ -295,6 +295,7 @@ def enquete(q, maxi=3500, pages=4, dire=lambda t: None, R=None):
     if not R: return []
     dire("Je lis %s" % F.liste([site(x["url"]) for x in R[:pages]]))
     def lire(x):
+        if re.match(r"(?i)(?:plus d.informations? sur|more (?:info|results)|visiter|voir la page)\b|.* › ", x["titre"] or ""): x = dict(x, titre="")          # le titre du moteur, pas celui de la page
         try: t, b = lire_page(x["url"]); return dict(x, titre=x["titre"] or t, blocs=b)
         except Exception as e:
             if os.environ.get("GUSTAVE_BAVARD"): print("INFO      page illisible :", x["url"][:80], str(e)[:80])
@@ -353,7 +354,7 @@ def repondre(q, modele, maxi=3500, dire=lambda t: None, S=None):
     if (not t or not C) and not net: return "Je ne l'ai pas trouvé clairement. Ces pages en parlent peut-être :\n\n" + liste_sources(S), S
     if not t or not C: t = brut(S); C = [S[0]["n"]]
     from . import causette, mise_en_page
-    t = re.sub(r"(?i)(^|(?<=[.!?] ))(?:selon|d'après) (?:les (?:extraits|sources|textes)(?: fournis)?|l'extrait(?: \[\d+\])?),? (\w)", lambda m: m.group(2).upper(), t); return mise_en_page.par_source(causette.tutoyer(t), S) + "\n\n" + liste_sources(S, C), S
+    t = re.sub(r"(?i)(^|(?<=[.!?] ))(?:selon|d'après) (?:les (?:extraits|sources|textes)(?: fournis)?|l'extrait(?: \[\d+\])?),? (\w)", lambda m: m.group(2).upper(), t); return re.sub(r"(\[\d+\])(?:\s*\1)+", r"\1", mise_en_page.par_source(causette.tutoyer(t), S)) + "\n\n" + liste_sources(S, C), S
 
 # --- recherche approfondie
 PLAN = """On te donne un sujet. Écris quatre recherches courtes à taper dans un moteur de recherche, qui couvrent ensemble le sujet sous des angles différents. Réponds seulement par un objet JSON {"recherches": ["…", "…", "…", "…"]}."""

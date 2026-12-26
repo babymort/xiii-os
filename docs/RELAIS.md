@@ -5,7 +5,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 ## 26/12/2026 à 17 h 22, Claude (conversation GUSTAVE)
 
 Fait : la bulle de Visi passe par-dessus le texte et sa phase de recherche s'écrit au-dessus de sa tête (PR1, VI4) ; règles de mise en page des réponses ; conversations à renommer et épingler ; Projets par saisons, une IA par métier (PJ1 à PJ7) ; Grok et Copilot (GC9), Gemini réparé sous Linux ; PDF scannés et plans de feux (GU2) ; longues conversations rapides (OP14) ; comparatif avec T3 Code.
-Vérifié : essais locaux, page regardée en clair, en sombre et en étroit, les cinq programmes officiels installés sur trois systèmes par `grandes-ia.yml`.
+Vérifié : essais locaux, vrai Windows (dont un PDF scanné), mise en page relue avec trois vrais modèles (`mise-en-page.yml`), page regardée en clair, en sombre et en étroit, les cinq programmes officiels installés sur trois systèmes par `grandes-ia.yml`.
 Pas essayé : un vrai compte Gemini, ChatGPT, Grok ou Copilot, un projet entier avec de vraies IA, un vrai plan de feux de Matthieu, ZZ.
 À savoir : Matthieu met OS XIII de côté. L'ordre est GUSTAVE, Gustav0, puis l'intégration dans l'OS.
 Ensuite : les idées de T3 Code qu'il aura cochées.
