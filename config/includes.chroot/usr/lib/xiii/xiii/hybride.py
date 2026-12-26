@@ -6,7 +6,7 @@
 import json, re, threading, time
 from . import equipe as EQ, gustave as G, renfort as RF
 
-FORCES = {"gustave": "ce qui touche à la personne, à ses habitudes et à son ordinateur ; les parts simples", "claude": "l'analyse, le raisonnement, les textes longs, le code, la relecture", "chatgpt": "les idées, le ton, les exemples, les explications grand public", "gemini": "les faits récents, les chiffres, les sources, la recherche sur le web"}
+FORCES = {"gustave": "ce qui touche à la personne, à ses habitudes et à son ordinateur ; les parts simples", "claude": "l'analyse, le raisonnement, les textes longs, le code, la relecture", "chatgpt": "les idées, le ton, les exemples, les explications grand public", "gemini": "les faits récents, les chiffres, les sources, la recherche sur le web", "grok": "l'actualité du jour et ce qui se dit sur X", "copilot": "les questions courtes sur du code"}
 PART = {"type": "object", "properties": {"parts": {"type": "array", "minItems": 1, "maxItems": 6, "items": {"type": "object", "properties": {"ia": {"type": "string"}, "faire": {"type": "string"}}, "required": ["ia", "faire"]}}}, "required": ["parts"]}
 SYNTHESE = """La personne a demandé :
 <demande>
@@ -24,7 +24,7 @@ def synthetiseur(P):
     if v != "auto" and (v == "gustave" or v in RF.actives() and not RF.repos(v)): return v
     k = G.lire_etat().get("actif")
     if k and not G.petit(k): return "gustave"
-    return next((x for x in ("claude", "chatgpt", "gemini") if x in P and not RF.repos(x)), "gustave")
+    return next((x for x in ("claude", "chatgpt", "gemini", "grok", "copilot") if x in P and not RF.repos(x)), "gustave")
 
 def _ensemble(d, T):
     """[(ia, question)] posées en même temps. Rend [(ia, réponse)] pour celles qui ont répondu, dans l'ordre. Le modèle de ce PC et les autres ne se gênent pas."""

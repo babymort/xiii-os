@@ -356,7 +356,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/conversations":
             from . import cerveau as C, fils
             if q.get("q", "").strip(): return self.rendre(200, {"liste": [dict(x, occupe=x["id"] in _fils and _fils[x["id"]].occupe) for x in fils.chercher(q["q"][:200])]})
-            return self.rendre(200, {"liste": [{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()]})
+            return self.rendre(200, {"liste": fils.ranger([{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()])})
         f = (invites.fil(a, q["id"]) if a.get("genre") == "invite" else fil(q["id"])) if CID.fullmatch(q.get("id", "")) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/conversation":
@@ -568,7 +568,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
         """Ce qu'on fait d'une conversation : qui y répond, reprendre une question, changer de version, renommer, effacer."""
         from . import fils
         q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
-        if f.occupe: return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
+        if q == "epingler": fils.epingler(f.id, c.get("on") is True); return self.rendre(200)
+        if f.occupe and q != "renommer": return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
         try:
             f.relire()
             if q == "regler": fils.regler(f, c)
@@ -577,7 +578,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             elif q == "effacer": fils.effacer(f); return self.rendre(200)
             elif q == "reprendre":
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
-                t = fils.reprendre(f, n, str(c.get("texte") or "")); f.d.force = c["par"] if c.get("par") in ("claude", "chatgpt", "gemini", "hybride", "gustave") else ""; f.demander(t)          # « Avec Claude » : pour cette question seulement
+                t = fils.reprendre(f, n, str(c.get("texte") or "")); f.d.force = c["par"] if c.get("par") in (*RF.IA, "hybride", "gustave") else ""; f.demander(t)          # « Avec Claude » : pour cette question seulement
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(200, {"id": f.id, "mode": fils.etat(f), "titre": f.titre})

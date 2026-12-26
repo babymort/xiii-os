@@ -87,7 +87,7 @@ def raconter(M, place=60000):
     for m in reversed(M):
         c = m.get("content")
         if m["role"] not in ("user", "assistant") or not c: continue
-        t = "%s :\n%s" % ("La personne" if m["role"] == "user" else "Toi, Claude" if m.get("renfort") == "claude" else {"chatgpt": "ChatGPT", "gemini": "Gemini"}.get(m.get("renfort"), "GUSTAVE"), c if len(c) < 8000 else c[:8000] + " […]"); place -= len(t)
+        t = "%s :\n%s" % ("La personne" if m["role"] == "user" else "Toi, Claude" if m.get("renfort") == "claude" else {"chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot"}.get(m.get("renfort"), "GUSTAVE"), c if len(c) < 8000 else c[:8000] + " […]"); place -= len(t)
         if place < 0 and L: L.append("[Le début de la conversation est omis.]"); break
         if m.get("entame"): L.append("Toi, Claude, avant d'être coupé :\n" + "\n".join(m["entame"]))
         L.append(t)

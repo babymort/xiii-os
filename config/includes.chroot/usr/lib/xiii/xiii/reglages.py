@@ -58,7 +58,7 @@ def liste():
     """[{id, nom, dit, vers, page}] : « vers » ouvre une page déjà faite de la fenêtre, « page » une page que la fenêtre dessine elle-même, à partir de /api/plus."""
     e = G.lire_etat(); from . import effort, renfort as RF, travaux, vitesse as VT
     R = [("modele", "Modèle", G.message_etat() if e.get("etape") != "pret" else "%s répond en ce moment." % e.get("nom", ""), ""), ("effort", "Réflexion, ALPHA et consigne générale", "Réflexion %s." % effort.nom(effort.choisi()).lower(), "effort"),
-         ("grandes", "Claude, Gemini et ChatGPT", ("Reliés : %s." if len(RF.actives()) > 1 else "Relié : %s.") % enumerer([RF.IA[k][0] for k in RF.actives()]) if RF.actives() else "Avec ton compte, sans clé ni crédits.", "grandes"),
+         ("grandes", "Comptes d'IA", ("Reliés : %s." if len(RF.actives()) > 1 else "Relié : %s.") % enumerer([RF.IA[k][0] for k in RF.actives()]) if RF.actives() else "Avec ton compte, sans clé ni crédits.", "grandes"),
          ("comps", "Compétences", "Ce que GUSTAVE sait faire, et les tiennes à ajouter.", "comps"), ("memoire", "Mémoire", "Ce qu'il retient de toi.", ""), ("internet", "Internet", "Quand il a le droit de chercher.", ""),
          ("droits", "Droits et journal", "Lecture seule, dossiers interdits, et tout ce qu'il a fait.", ""), ("programmes", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails. »", ""),
          ("commun", "Mon GUSTAVE partout", "Les mêmes conversations et réglages sur tes PC, et ton téléphone, par ton compte Google." if not G.reglage().get("commun") else "Relié par ton compte Google.", ""),
@@ -94,7 +94,7 @@ def _modele(e_=""):
     x = suivi("essai")
     if x: L.append(texte(x["dit"], x["etat"] == "rate"))
     k = [k for k in C.en_ligne() if k != C.choix()]
-    if k or IC.openjarvis_installe() and C.choix() != "openjarvis": L += [titre("Répondre avec une clé payante"), texte("Tous tes messages partent chez l'éditeur, facturés à l'usage. Pour ton abonnement, va dans « Claude, Gemini et ChatGPT ».")] + [ligne(C.EN_LIGNE[i][0], "", bouton("Utiliser", "cerveau:" + i)) for i in k] + ([ligne("OpenJarvis", "Sur ce PC, sans Internet.", bouton("Utiliser", "cerveau:openjarvis"))] if IC.openjarvis_installe() and C.choix() != "openjarvis" else [])
+    if k or IC.openjarvis_installe() and C.choix() != "openjarvis": L += [titre("Répondre avec une clé payante"), texte("Tous tes messages partent chez l'éditeur, facturés à l'usage. Pour ton abonnement, va dans « Comptes d'IA ».")] + [ligne(C.EN_LIGNE[i][0], "", bouton("Utiliser", "cerveau:" + i)) for i in k] + ([ligne("OpenJarvis", "Sur ce PC, sans Internet.", bouton("Utiliser", "cerveau:openjarvis"))] if IC.openjarvis_installe() and C.choix() != "openjarvis" else [])
     return {"L": L + [texte("Ce PC : %.0f Go de mémoire%s." % (m["ram"], ", carte graphique %s de %.0f Go" % (m["gpu"], m["vram"]) if m["vram"] else ", sans carte graphique dédiée"))], "suivre": 2 if enc or e.get("etape") == "demarrage" or x.get("etat") == "encours" else 6}
 
 def _vitesse(_e=""):
@@ -242,7 +242,7 @@ def _logiciels(_e=""):
     r = IC.reglages(); L = [titre("Autres logiciels reliés")] + [ligne(PT.SITES.get(x["site"], x["site"]), "Peut poser des questions à GUSTAVE, sans toucher à ce PC. Associée le %s." % time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), bouton("Retirer", "oter-site:" + x["id"])) for x in PT.sites()]
     if not PT.sites(): L.append(ligne("Suite XIII", "Dans la Suite, ouvre Connexion IA puis choisis GUSTAVE : un code s'affichera ici."))
     L += [ligne("Adresse et clé de GUSTAVE", "Pour un logiciel compatible OpenAI : %s, modèle « gustave ». La clé le protège des pages web et des autres comptes de ce PC." % G.API, {"g": "copier", "nom": "Copier la clé", "f": "cle"}), titre("Clés d'API"),
-          texte("Une clé se paie à l'usage, à part de ton abonnement. Elle reste sur ce PC, lisible par toi seul. Pour ton abonnement, va plutôt dans « Claude, Gemini et ChatGPT ».")]
+          texte("Une clé se paie à l'usage, à part de ton abonnement. Elle reste sur ce PC, lisible par toi seul. Pour ton abonnement, va plutôt dans « Comptes d'IA ».")]
     for k, n, m in IC.FOURNISSEURS[1:4]:
         L += [form("cle-api:" + k, "Enregistrer", champ("cle", "Clé %s" % n, "secret", ex="Déjà enregistrée" if r["cles"].get(k) else ""), champ("modele", "Modèle", v=r["modeles"].get(k, ""), ex=m), fort=False), ligne(n, "Gratuite avec des limites ; à éviter pour des données sensibles." if k == "gemini" else "Facturée à l'usage.", {"g": "lien", "nom": "Obtenir une clé", "url": CLES[k]}, *([bouton("Tester", "tester-cle:" + k), bouton("Effacer la clé", "effacer-cle:" + k)] if r["cles"].get(k) else []))]
         x = suivi("cle-" + k)

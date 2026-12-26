@@ -9,15 +9,18 @@ import base64, os, re, sys, json, time, shutil, signal, tempfile, threading, sub
 from . import config, effort as EF, registre as J
 from .francais import plat
 
-IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex")}
+IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex"),
+      "grok": ("Grok", "xAI", "grok", "Grok Build"), "copilot": ("Copilot", "GitHub", "copilot", "Copilot CLI")}
+APPAREIL = ("grok", "copilot")                                       # la connexion se fait avec un petit code à confirmer sur la page officielle, sans rien recopier dans GUSTAVE
 PAGES = {"perplexity": ("Perplexity", "https://www.perplexity.ai/search?q="), "chatgpt": ("ChatGPT", "https://chatgpt.com/?q=")}        # sans rien relier : la question s'ouvre sur le site, avec le compte du navigateur
-OU = "GUSTAVE › Réglages › Claude, Gemini et ChatGPT"
+OU = "GUSTAVE › Réglages › Comptes d'IA"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
 PLAFOND = 40                                                         # questions par jour, réglable
-VOIENT = ("claude", "chatgpt")                                       # à qui l'on peut montrer une image
+VOIENT = ("claude", "chatgpt", "copilot")                                       # à qui l'on peut montrer une image
 SILENCE = 180                                                        # secondes sans un mot : on n'attend plus
 CONSIGNES = ("Tu réponds à une question transmise par GUSTAVE, l'assistant local d'un ordinateur. Réponds en français, en tutoyant, directement et complètement, sans te présenter. "
-             "Tu n'as accès ni aux fichiers ni à l'ordinateur : n'écris aucun fichier, ne lance aucune commande, donne tout dans ta réponse. Si un fait a pu changer, vérifie-le sur le web. Si tu n'es pas sûr, dis-le.")
+             "Tu n'as accès ni aux fichiers ni à l'ordinateur : n'écris aucun fichier, ne lance aucune commande, donne tout dans ta réponse. Si un fait a pu changer, vérifie-le sur le web. Si tu n'es pas sûr, dis-le. "
+             "Mise en page : la réponse d'abord, seule sur sa ligne. Jamais un gros bloc, une idée par paragraphe. Des étapes numérotées pour une marche à suivre, un tableau pour comparer, un point par source avec son nom en gras pour une recherche. Des titres à partir de trois parties.")
 VOIX = " Ta réponse sera lue à voix haute : trois phrases au plus, sans liste ni mise en forme."
 
 class Pas(Exception):
@@ -27,7 +30,9 @@ class Pas(Exception):
 # --- les programmes officiels
 def programme(k):
     n = IA[k][2]; L = [os.path.expanduser("~/.local/bin/" + n)]         # où l'éditeur le pose, même si le chemin des programmes ne le sait pas encore
-    if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "OpenAI", "Codex", "bin", n + ".exe")]
+    if sys.platform == "win32": L = [L[0] + ".exe", os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "OpenAI", "Codex", "bin", n + ".exe"),
+                                       os.path.expanduser("~/.grok/bin/" + n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links", n + ".exe"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", n, n + ".exe")]
+    else: L += [os.path.expanduser("~/.grok/bin/" + n), "/usr/local/bin/" + n, "/opt/homebrew/bin/" + n] + [os.path.expanduser("~/.claude/local/claude")] * (k == "claude")
     return shutil.which(n) or next((p for p in L if os.path.isfile(p) and os.access(p, os.X_OK)), None)
 
 def reglage():
@@ -48,12 +53,21 @@ def relier(k, oui=True):
 def _env(k):
     """Une clé payante posée sur ce PC pour autre chose ne doit pas passer devant le compte."""
     if k == "claude": return {n: v for n, v in os.environ.items() if n not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    return {n: v for n, v in os.environ.items() if k != "chatgpt" or n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
+    if k == "copilot": return dict({n: v for n, v in os.environ.items() if n not in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN") and not (n.startswith("COPILOT_PROVIDER_") and not ESSAI)}, COPILOT_AUTO_UPDATE="false")
+    if k == "grok": return {n: v for n, v in os.environ.items() if n != "XAI_API_KEY" or ESSAI}
+    if k == "gemini": return {n: v for n, v in os.environ.items() if n not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
+    return {n: v for n, v in os.environ.items() if n not in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL")}
+ESSAI = False                                                        # tests/grandes_ia.py : les vrais programmes face à un faux serveur
 
 def compte(k):
     """(connecté avec l'abonnement, phrase à montrer). Interroge le programme : jamais depuis l'interface directement."""
     p = programme(k)
     if not p: return False, "Pas encore installé"
+    if k == "copilot": return _compte_copilot()
+    if k == "grok":                                                  # « whoami » dit le compte, ou s'arrête en erreur
+        try: r = subprocess.run([p, "whoami"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k))
+        except (OSError, subprocess.TimeoutExpired): return False, "Grok Build ne répond pas"
+        m = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", r.stdout); return (True, "Compte Grok connecté" + (" · " + m.group(0) if m else "")) if r.returncode == 0 and "not authenticated" not in r.stdout.lower() else (False, "Pas encore connecté")
     try: r = subprocess.run({"claude": [p, "auth", "status"], "gemini": [p, "login", "--status"], "chatgpt": [p, "login", "status"]}[k], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k))
     except (OSError, subprocess.TimeoutExpired): return False, "%s ne répond pas" % IA[k][3]
     if k == "chatgpt":
@@ -67,38 +81,68 @@ def compte(k):
     if not d.get("loggedIn"): return False, "Pas encore connecté"
     return True, " · ".join(x for x in ("Abonnement %s" % str(d.get("subscriptionType")).capitalize() if d.get("subscriptionType") else "Abonnement connecté", d.get("email")) if x)
 
+def _compte_copilot():
+    """Copilot n'a pas de commande qui dit s'il est connecté : le nom du compte est dans son fichier de réglages, jamais la clé."""
+    d = os.environ.get("COPILOT_HOME") or os.path.expanduser("~/.copilot")
+    try: t = re.sub(r"(?m)^\s*//.*$", "", open(os.path.join(d, "config.json"), encoding="utf-8").read()); c = json.loads(t)
+    except (OSError, ValueError): return False, "Pas encore connecté"
+    u = c.get("lastLoggedInUser") or c.get("last_logged_in_user") or next(iter(c.get("loggedInUsers") or c.get("logged_in_users") or []), None); n = u.get("login") if isinstance(u, dict) else u if isinstance(u, str) else ""
+    return (True, "Compte GitHub connecté · %s" % n) if n else (False, "Pas encore connecté")
+
+POSES = {"claude": "https://claude.ai/install", "gemini": "https://antigravity.google/cli/install", "chatgpt": "https://chatgpt.com/codex/install", "grok": "https://x.ai/cli/install"}
+def _poser_sh(k):
+    """Linux et Mac : le script officiel de l'éditeur, pour ce compte seulement, sans droits d'administrateur. (code, ce qu'il a dit).
+    Aucune option ne lui est passée : elles changent d'une version à l'autre, et une option inconnue arrête tout (Gemini ne se posait plus, 26/12)."""
+    import ssl, urllib.request
+    d = tempfile.mkdtemp(prefix="xiii-")
+    try:
+        u = "https://gh.io/copilot-install" if k == "copilot" else POSES[k] + ".sh"
+        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "curl/8.5"}), timeout=60, context=ssl.create_default_context()) as r:          # curl n'est pas sur tous les Linux
+            if not r.geturl().startswith("https://"): return 1, "adresse refusée"
+            t = r.read(2_000_000)
+        if not t.lstrip().startswith(b"#!"): return 1, "le site a rendu une page au lieu du programme (il est peut-être fermé dans ce pays)"
+        with open(d + "/pose.sh", "wb") as f: f.write(t)
+        r = subprocess.run(["bash", d + "/pose.sh"], env=dict(os.environ, CODEX_NON_INTERACTIVE="1", PREFIX=os.path.expanduser("~/.local")), capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=1200); return r.returncode, r.stdout + r.stderr
+    except subprocess.TimeoutExpired: return 1, "le téléchargement est trop long"
+    except OSError as e: return 1, str(getattr(e, "reason", e))
+    finally: shutil.rmtree(d, ignore_errors=True)
+def _manque(dit):
+    """Ce que l'installateur reproche, en une phrase courte."""
+    L = [re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", l).strip(" ✗×⠋") for l in dit.splitlines()]; L = [l for l in L if re.search(r"(?i)error|fatal|erreur|requires?|not supported|unable|failed|refus|long|site", l)]
+    return (" Il dit : « %s »." % L[-1][:160]) if L else ""
+
 def installer(k):
     """Pose le programme officiel, depuis son éditeur. Rend « » ou la raison de l'échec."""
+    dit = ""
     if sys.platform == "win32":                                      # l'installateur de l'éditeur, pour ce compte seulement : pas de droits d'administrateur
-        try: r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s | iex"
-                                % {"claude": "https://claude.ai/install.ps1", "gemini": "https://antigravity.google/cli/install.ps1", "chatgpt": "https://chatgpt.com/codex/install.ps1"}[k]], capture_output=True, text=True, timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() != "PSMODULEPATH"}, CODEX_NON_INTERACTIVE="1")); print("renfort :", (r.stdout + r.stderr)[-1500:], file=sys.stderr); r = r.returncode
-        except (OSError, subprocess.TimeoutExpired): r = 1
-        if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
-    elif k == "claude":                                              # dépôt d'Anthropic, déjà connu de l'OS
-        r = subprocess.run(["pkexec", "sh", "-c", "apt-get update && apt-get install -y --no-install-recommends claude-code"], capture_output=True, text=True).returncode
-    else:
-        d = tempfile.mkdtemp(prefix="xiii-")
         try:
-            r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", d + "/pose.sh", "https://antigravity.google/cli/install.sh" if k == "gemini" else "https://chatgpt.com/codex/install.sh"], timeout=60).returncode or \
-                subprocess.run(["bash", d + "/pose.sh"] + (["--skip-aliases", "--skip-path"] if k == "gemini" else []), env=dict(os.environ, CODEX_NON_INTERACTIVE="1"), capture_output=True, stdin=subprocess.DEVNULL, timeout=900).returncode
-        except (OSError, subprocess.TimeoutExpired): r = 1
-        finally: shutil.rmtree(d, ignore_errors=True)
-    return "" if not r and programme(k) else "Installation impossible. Vérifiez la connexion Internet, puis réessayez."
+            if k == "copilot": c = ["winget", "install", "--id", "GitHub.Copilot", "-e", "--source", "winget", "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]
+            else: c = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm %s.ps1 | iex" % POSES[k]]
+            r = subprocess.run(c, capture_output=True, text=True, errors="replace", timeout=1200, env=dict({n: v for n, v in os.environ.items() if n.upper() != "PSMODULEPATH"}, CODEX_NON_INTERACTIVE="1")); dit = r.stdout + r.stderr; r = r.returncode
+        except (OSError, subprocess.TimeoutExpired) as e: r, dit = 1, str(e)
+        if programme(k): r = 0                                       # il signale parfois un simple avertissement comme une erreur
+    elif k == "claude" and os.path.exists(DEPOT_CLAUDE):             # OS XIII connaît déjà le dépôt d'Anthropic
+        r = subprocess.run(["pkexec", "sh", "-c", "apt-get update && apt-get install -y --no-install-recommends claude-code"], capture_output=True, text=True).returncode
+    else: r, dit = _poser_sh(k)
+    if r: print("renfort :", k, dit[-1500:], file=sys.stderr)
+    return "" if programme(k) else "L'installation de %s n'a pas abouti.%s Vérifie la connexion Internet, puis réessaie." % (IA[k][3], _manque(dit))
 
+def _entrer(k): return {"claude": ["auth", "login", "--claudeai"], "grok": ["login", "--device-auth"], "copilot": ["login", "--device-code"]}.get(k, ["login"])
 def connecter(k):
     """Ouvre la connexion officielle : la page du service dans le navigateur, et une petite fenêtre au cas où elle donne un code à recopier."""
-    cmd = '"$0" auth login --claudeai' if k == "claude" else '"$0" login'
+    cmd = '"$0" ' + " ".join(_entrer(k))
     dit = "Connexion à %s, par %s.\\nUne page s'ouvre dans votre navigateur : identifiez-vous comme d'habitude.\\nGUSTAVE ne voit ni votre mot de passe ni le code.\\n\\n" % (IA[k][0], IA[k][3])
     return subprocess.Popen(["foot", "--app-id=fr.xiii.connexion", "--title=Connexion à " + IA[k][0], "sh", "-c", 'printf "%b" "$1"; ' + cmd + ' || { printf "\\nLa connexion n\'a pas abouti. Entrée pour fermer. "; read x; }', programme(k), dit], start_new_session=True)
 
-PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|auth\.openai\.com|antigravity\.google|auth\.antigravity\.google)/[^\s\x1b\x07\"'<>]+")
+DEPOT_CLAUDE = "/etc/apt/sources.list.d/claude-code.list"
+PAGES_OFFICIELLES = re.compile(r"https://(?:claude\.ai|claude\.com|platform\.claude\.com|console\.anthropic\.com|accounts\.google\.com|auth\.openai\.com|antigravity\.google|auth\.antigravity\.google|accounts\.x\.ai|auth\.x\.ai|github\.com(?=/login/))/[^\s\x1b\x07\"'<>]+")
 class Connexion:
     """La même connexion officielle, sans terminal : le programme du service ouvre sa page dans le navigateur. S'il demande un code affiché par cette page, la personne le recopie
     dans GUSTAVE, qui le lui passe tel quel sans le garder. etat : ouvre, attend, verifie, fini, rate."""
     def __init__(self, k, fini=None):
-        self.k, self.fini, self.url, self.etat, self.dit, self.texte = k, fini, "", "ouvre", "", ""; p = programme(k)
+        self.k, self.fini, self.url, self.etat, self.dit, self.texte, self.veut, self.montre = k, fini, "", "ouvre", "", "", k == "claude", ""; p = programme(k)          # veut : un code à coller ici. montre : un code à confirmer sur la page
         if not p: self.etat, self.dit = "rate", "%s n'est pas installé" % IA[k][3]; return
-        self.p = subprocess.Popen([p, "auth", "login", "--claudeai"] if k == "claude" else [p, "login"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=_env(k))
+        self.p = subprocess.Popen([p] + _entrer(k), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=_env(k))
         threading.Thread(target=self._lire, daemon=True).start()
 
     def _lire(self):
@@ -107,22 +151,37 @@ class Connexion:
             except OSError: break
             if not b: break
             self.texte = (self.texte + b.decode("utf-8", "replace"))[-20000:]; m = PAGES_OFFICIELLES.search(self.texte)
-            if m and self.texte[m.end():m.end() + 1] and self.etat == "ouvre": self.url, self.etat = m.group(0), "attend"
+            if m and self.texte[m.end():m.end() + 1] and self.etat == "ouvre": 
+                self.url, self.etat = m.group(0), "attend"
+                if self.k in APPAREIL or "no graphical display" in self.texte: self._ouvrir()          # ici, le programme ne l'ouvre pas lui-même
+            if self.etat == "attend" and re.search(r"(?i)paste the (?:authorization )?code", self.texte): self.veut = True
+            c = re.search(r"(?m)(?:enter code |^\s*)([A-Z0-9]{4}-[A-Z0-9]{4})\b", self.texte) if self.k in APPAREIL else None
+            if c: self.montre = c.group(1)
         self._attendre()
+
+    def _ouvrir(self):
+        try: os.startfile(self.url) if sys.platform == "win32" else subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", self.url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError: pass                                         # la page de GUSTAVE montre le lien
 
     def _attendre(self):
         try: self.p.wait(900)
         except subprocess.TimeoutExpired: self.annuler()
         if self.etat == "rate": return
-        self.etat = "verifie"; ok, t = compte(self.k)
+        self.etat = "verifie"; ok, t = compte(self.k); x = self.texte
         if ok: relier(self.k)
-        self.etat, self.dit = ("fini", t) if ok else ("rate", t if t != "Pas encore connecté" else "La connexion n'a pas abouti. Recommence, et va jusqu'au bout de la page.")
+        self.etat, self.dit = ("fini", t) if ok else ("rate", t if t != "Pas encore connecté" else self._pourquoi(x))
         self.texte = ""; self.fini and self.fini(ok)
+
+    def _pourquoi(self, x):
+        if re.search(r"(?i)credential store|keyring|keychain", x) and self.k == "copilot": return "Ce PC n'a pas de trousseau pour ranger la clé de Copilot. Installe gnome-keyring (ou KWallet), puis recommence."
+        if re.search(r"(?i)invalid_grant|state mismatch|token exchange", x): return "Ce code n'est plus bon : il ne sert qu'une fois, et pour cette page seulement. Recommence, et colle le nouveau."
+        if re.search(r"(?i)subscription|not eligible|no access|plan required", x): return "%s a refusé ce compte : l'abonnement ne comprend pas %s." % (IA[self.k][0], IA[self.k][3])
+        return "La connexion n'a pas abouti. Recommence, et va jusqu'au bout de la page."
 
     def code(self, c):
         """Le code affiché par la page officielle, passé au programme officiel."""
         c = str(c).strip()
-        if self.k != "claude" or self.etat != "attend" or not re.fullmatch(r"[\w.~#/+=-]{4,2000}", c): return False
+        if not self.veut or self.etat != "attend" or not re.fullmatch(r"[\w.~#/+=%:?&-]{4,4000}", c): return False
         try: self.p.stdin.write(c.encode() + b"\n"); self.p.stdin.flush()
         except OSError: return False
         self.etat = "verifie"; return True
@@ -141,7 +200,7 @@ def panneau(frais=False):
         p = programme(k); x = _cours.get(k); c = x if isinstance(x, Connexion) else None; t = _comptes.get(k)
         if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
         R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
-                  "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": k == "claude"} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
+                  "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": c.veut, "montre": c.montre} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
     from . import aiguillage as AG, avec_claude as AC
     return dict(reglage(), jauge=AG.jauge(), reserve=AG.reserve(), modeles=AC.MODELES, modele=AC.modele(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
 
@@ -226,6 +285,10 @@ def _commande(k, p, voix, image=None, niveau="", projet="", avec=None, modele=""
     if k == "chatgpt":                                               # sans commandes, ni fichiers, ni applis reliées au compte : il ne lui reste que la recherche web
         return [p, "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--no-read-memories", "--no-subagents", "-s", "read-only", "--web-search", "live"] \
             + (["-m", modele] if modele else []) + (["-c", 'model_reasoning_effort="%s"' % EF.CODEX[niveau]] if niveau else []) + [x for f in SANS if not (dessin and f == "image_generation") for x in ("--disable", f)] + (["--enable", "image_generation"] if dessin else []) + (["--image", image] if image else []) + ["-"], lambda q: q if dessin else c + "\n\n" + q
+    if k == "grok":                                                  # le même format de messages que Claude Code. « search_tool » et « use_tool » ne voient que des outils reliés : il n'y en a aucun
+        return [p, "--prompt-file", projet, "--output-format", "streaming-messages-json", "--include-partial-messages", "--tools", "web_search", "--permission-mode", "dontAsk", "--no-memory", "--no-subagents", "--no-plan", "--system-prompt", c] + (["-m", modele] if modele else []), lambda q: ""
+    if k == "copilot":                                               # l'entrée porte la question ; aucun outil, donc ni commande ni fichier
+        return [p, "--output-format", "json", "--stream", "on", "--available-tools=web_fetch", "--allow-tool=web_fetch", "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user"] + (["--model", modele] if modele else []) + (["--attachment", image] if image else []), lambda q: c + "\n\n" + q
     s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
     return [p, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", json.dumps(s)] + (["--model", modele] if modele else []), \
         lambda q: json.dumps({"event": "user", "message": {"content": q if dessin else c + "\n\n" + q}}, ensure_ascii=False) + "\n"
@@ -262,10 +325,13 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
     d = tempfile.mkdtemp(prefix="xiii-renfort-"); vue = None
-    if image and k == "chatgpt":                                     # il ne prend une image que dans un fichier : effacé avec le dossier
+    if image and k in ("chatgpt", "copilot"):                                     # il ne prend une image que dans un fichier : effacé avec le dossier
         vue = os.path.join(d, "vue.png")
         with open(vue, "wb") as f: f.write(image)
-    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, projet, avec, modele, dessin is not None)        # dossier vide : rien à lire autour, aucune consigne de projet
+    if k == "grok":                                                  # la question passe par un fichier de ce dossier : les arguments, eux, se lisent dans la liste des processus
+        qf = os.path.join(d, "question.txt")
+        with open(qf, "w", encoding="utf-8") as f: f.write(question)
+    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, qf if k == "grok" else projet, avec, modele, dessin is not None)        # dossier vide : rien à lire autour, aucune consigne de projet
     err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
     try: p = subprocess.Popen(cmd, cwd=projet or (avec["ou"] if avec else d), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True, env=dict(_env(k), **(AVEC_ENV if avec else {})))
     except OSError as e: err.close(); shutil.rmtree(d, ignore_errors=True); raise Pas("%s ne se lance pas (%s)" % (IA[k][3], e.strerror))
@@ -305,6 +371,18 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
                     elif avec and (e.get("delta") or {}).get("type") == "thinking_delta": avec["etat"]("Claude réfléchit")
                 elif avec and t == "assistant" and not m.get("parent_tool_use_id"): _suivre_claude(m, avec); texte = "" if any(b.get("type") == "tool_use" for b in (m.get("message") or {}).get("content") or []) else texte
                 elif t == "result": fin = m
+            elif k == "grok":
+                if t == "stream_event":
+                    e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
+                    if e.get("type") == "message_start": texte = ""
+                    if x: texte += x; flux and flux(texte)
+                elif t in ("result", "error"): fin = m
+            elif k == "copilot":
+                i = m.get("data") if isinstance(m.get("data"), dict) else {}
+                if t == "assistant.message_start": texte = ""
+                elif t == "assistant.message_delta" and i.get("deltaContent"): texte += i["deltaContent"]; flux and flux(texte)
+                elif t == "assistant.message" and i.get("content"): texte = str(i["content"]); fin = m
+                elif t in ("session.error", "error"): fin = {"type": "error", "message": i.get("message") or m.get("message")}
             elif k == "chatgpt":
                 i = m.get("item") or {}
                 if i.get("type") in INTERDIT: stop = Pas("ChatGPT a voulu agir sur l'ordinateur au lieu de répondre. J'ai arrêté l'échange", time.time() + 900)
@@ -331,6 +409,13 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
     if k == "chatgpt":
         if fin and fin.get("type") == "turn.completed" and (texte.strip() or dessin): return texte.strip()
         raise _raison(k, str(((fin or {}).get("error") or {}).get("message") or (fin or {}).get("message") or "") or e)
+    if k == "grok":
+        r = str((fin or {}).get("result") or texte).strip()
+        if fin and fin.get("type") == "result" and not fin.get("is_error") and r: return r
+        raise _raison(k, str((fin or {}).get("message") or (fin or {}).get("result") or "") or e)
+    if k == "copilot":
+        if texte.strip() and (fin or {}).get("type") != "error": return texte.strip()
+        raise _raison(k, str((fin or {}).get("message") or "") or e)
     if fin and fin.get("status") in (None, "SUCCESS") and not fin.get("error") and str(fin.get("response") or texte).strip(): return str(fin.get("response") or texte).strip()
     raise _raison(k, "quota" if p.returncode == 3 else json.dumps(fin.get("error"), ensure_ascii=False) if fin and fin.get("error") else e)
 
@@ -347,10 +432,12 @@ def modeles(k):
             for x in d.get("models") or []:
                 i = str(x.get("slug") or x.get("id") or "")
                 if re.fullmatch(r"[\w.:/-]{2,80}", i) and x.get("visibility") not in ("hide", "hidden", "none"): L.append((i, str(x.get("display_name") or i)[:60]))
-        elif k == "gemini" and programme(k):
+        elif k == "copilot":                                         # les modèles changent avec l'abonnement : « auto » laisse GitHub choisir, et il n'y a pas de liste à lire
+            L.append(("auto", "Auto, choisi par GitHub"))
+        elif k in ("gemini", "grok") and programme(k):
             for l in subprocess.run([programme(k), "models"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=_env(k)).stdout.splitlines():
                 l = re.sub(r"\x1b\[[0-9;]*m", "", l).strip(" *•-\t"); i = l.split()[0] if l.split() else ""
-                if re.fullmatch(r"[a-z][\w.:/-]*-[\w.:/-]*", i): L.append((i, i))
+                if re.fullmatch(r"[a-z][\w.:/-]*-[\w.:/-]*", i): L.append((i, i.replace("grok-", "Grok ") if k == "grok" else i))
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError): pass
     _modeles[k] = (time.time(), L[:30]); return L[:30]
 
@@ -381,7 +468,7 @@ def imager(k, demande, arret=None, dire=lambda t: None, modele=""):
     return IM.ranger(L[-1][1], demande)
 
 # --- quand demander
-_Q = r"(claude|gemini|(?:chat ?)?gpt|perplexity|(?:la |une )?grande ia|une ia plus (?:puissante|forte))"
+_Q = r"(claude|gemini|(?:chat ?)?gpt|grok|copilot|perplexity|(?:la |une )?grande ia|une ia plus (?:puissante|forte))"
 EXPLICITE = re.compile(r"\W*(?:gustave\W+)?(?:(?:est-ce que )?tu peux |peux[- ]tu |j'aimerais que tu |je veux que tu )?(?:demande[rs]?|pose[rs]?(?: (?:la|cette|ma) question)?|interroge[rs]?|consulte[rs]?)(?:[- ](?:le|la|lui))?(?: donc| aussi| plutot)?(?: a| aupres de)? " + _Q + r"\b(.*)", re.S)
 AVEC = re.compile(r"\W*(?:gustave\W+)?(?:avec|via|par) " + _Q + r" ?[,:](?! ?(?:on|nous|je|j'|il|elle|c'est) )(.*)", re.S)
 ET_LUI = re.compile(r"\W*(?:et |alors |mais )?(?:(?:qu'en|que|qu'est-ce qu'en) (?:pense|dit|dirait) " + _Q + r"|" + _Q + r",? (?:il |elle |lui )?(?:en )?(?:pense|dit|dirait)[ -]?(?:t-il |il )?(?:quoi)?|(?:et|et avec) " + _Q + r")\W*")

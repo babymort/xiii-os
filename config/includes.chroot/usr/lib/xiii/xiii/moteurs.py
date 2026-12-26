@@ -26,7 +26,7 @@ REGLAGES = {"dessiner": "images", "filmer": "videos"}                  # ces deu
 def studio(metier):
     from . import images, videos
     return {"dessiner": images, "filmer": videos}.get(metier)
-COMPTES = {"claude": "Claude", "gemini": "Gemini", "chatgpt": "ChatGPT"}
+COMPTES = {"claude": "Claude", "gemini": "Gemini", "chatgpt": "ChatGPT", "grok": "Grok", "copilot": "Copilot"}
 class Pas(ValueError):
     """Une phrase à montrer."""
 
@@ -107,7 +107,7 @@ def _liste(metier, C, IM, RF):
         if metier == "voir" and not f.get("vision"): continue
         R.append({"id": k, "nom": p[1], "auteur": f.get("auteur", "Alibaba"), "dit": f.get("dit", "Réglé et essayé avec GUSTAVE."), "go": round(p[4] + (f["vision"]["octets"] / 1e9 if metier == "voir" else 0), 1), "la": present(k, metier), "avis": avis_chef(p) if metier == "chef" else avis(p, metier == "discuter"), "genre": "local", "perso": k in G.PAR_CLE.perso(), "licence": f.get("licence", "apache-2.0")})
     if metier == "discuter": return R
-    if metier != "voir": R += [{"id": "compte:" + k, "nom": nommer("compte:" + k), "dit": "Ton abonnement. La question part chez %s, avec ton accord." % RF.IA[k][1], "genre": "compte", "avis": "" if k in RF.actives() else "Pas encore relié : Réglages, « Claude, Gemini et ChatGPT »"} for k in COMPTES]
+    if metier != "voir": R += [{"id": "compte:" + k, "nom": nommer("compte:" + k), "dit": "Ton abonnement. La question part chez %s, avec ton accord." % RF.IA[k][1], "genre": "compte", "avis": "" if k in RF.actives() else "Pas encore relié : Réglages, « Comptes d'IA »"} for k in COMPTES]
     R += [{"id": "cle:" + k, "nom": nommer("cle:" + k), "dit": "Facturé à l'usage par %s, sur ta clé." % C.EN_LIGNE[k][2], "genre": "cle", "avis": ""} for k in C.en_ligne()]
     return R + [{"id": "adresse:" + i, "nom": a["nom"], "dit": a["url"], "genre": "adresse", "avis": ""} for i, a in adresses().items()]
 

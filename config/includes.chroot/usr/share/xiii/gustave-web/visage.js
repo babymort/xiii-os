@@ -75,6 +75,22 @@ function poserPicto(n) {
   const [dit, dessin, vie] = PICTOS[n], s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${dessin}</svg>`, "image/svg+xml").documentElement; p.className = "v-" + vie; p.title = dit; p.replaceChildren(s); void p.offsetWidth; p.classList.add("la");
 }
 
+/* --- ce qu'il est en train de faire, en toutes lettres au-dessus de sa tête. Le texte suit la tête, image par image ; il s'efface dès que la réponse s'écrit. --- */
+const PHASES = { reflet: "Reflet", vague: "Vague", machine: "Machine à écrire", souffle: "Souffle", points: "Trois points", fixe: "Sans animation", non: "Pas de texte" };
+let phaseT = 0;
+function poserPhase(ou, t, style) {
+  clearTimeout(phaseT); if (!t || style === "non") { ou.classList.remove("la"); ou.dataset.t = ""; return; } if (ou.dataset.t === t && ou.dataset.style === style) return; ou.dataset.t = t; ou.dataset.style = style;
+  const mots_ = t.replace(/[….]+$/, ""), s = H("span", { className: "ph-" + style }); if (calme() || style === "fixe") s.textContent = mots_;
+  else if (style === "vague") [...mots_].forEach((c, i) => { const l = H("i", { textContent: c === " " ? "\u00a0" : c }); l.style.animationDelay = i * 45 + "ms"; s.append(l); });
+  else if (style === "machine") { let n = 0; const tape = () => { if (!s.isConnected) return; s.textContent = mots_.slice(0, ++n); if (n < mots_.length) phaseT = setTimeout(tape, 34); }; phaseT = setTimeout(tape, 0); }
+  else { s.textContent = mots_; if (style === "points") s.append(H("i", { textContent: "." }), H("i", { textContent: "." }), H("i", { textContent: "." })); }
+  ou.replaceChildren(s); ou.classList.add("la");
+}
+/* La tête tourne : le texte part du même côté, monte, descend et penche avec elle. d = [droite-gauche, haut-bas, penché], en radians. */
+const tetes = new Map(); globalThis.visiTete = (moi, d) => { const e = tetes.get(moi); if (e) e.style.transform = `translate(${(d[0] * 26).toFixed(1)}px,${(-d[1] * 22).toFixed(1)}px) rotate(${(-d[2] * 34).toFixed(2)}deg)`; };
+/* La phase en cours, pas la réponse : réfléchir, chercher, lire, travailler. */
+function direPhase(t) { const e = $("viphase"); if (!e) return; const on = occupe && !oral && visiNom !== "ecrit" && visiNom !== "parole" && visiNom !== "accord" && t && !/^(?:écrit|prêt)/i.test(t); poserPhase(e, on ? t : "", allure?.visi.phase || "reflet"); $("ecrire").classList.toggle("dit-phase", !!on); }
+
 /* --- le Visi de la barre --- */
 let visi = null, visiVue = null, visiNom = "", visiArret = 0, visiVie = 0, visiGeste = 0, allure = null, dernierSigne = 0, vuSouris = 0, ecritVu = 0;
 const oeil = () => $("oeil"); let regarde = null;                       /* l'endroit qu'il regarde, dans la fenêtre */
@@ -87,15 +103,15 @@ function regarderTexte() {
   poserRegard(r.left + 4 + w % u, r.bottom - 14);
 }
 async function poserVisi() {
-  visiVue?.destroy(); visiVue = visi = null; clearTimeout(visiVie); clearTimeout(visiArret); $("visi")?.remove(); $("oeil")?.remove(); const v = allure?.visi; if (!v || v.place === "non") return logerBulles();
+  const avant = visi && visiNom !== "dodo" ? visiNom : ""; visiVue?.destroy(); visiVue = visi = null; clearTimeout(visiVie); clearTimeout(visiArret); $("visi")?.remove(); $("viphase")?.remove(); $("oeil")?.remove(); const v = allure?.visi; if (!v || v.place === "non") return logerBulles();
   try {
-    await chargerVisi(); const c = H("canvas", { ariaHidden: "true" }), b = H("button", { type: "button", id: "visi", ariaLabel: "Visi, le visage de GUSTAVE. Clique pour jouer avec lui", title: "Visi" }, c, H("span", { id: "vipicto", ariaHidden: "true" })); $("visi")?.remove(); $("ecrire").prepend(b); document.body.append(H("span", { id: "oeil", ariaHidden: "true" }));
-    visiVue = monterVisi(c, v, { framing: "face", target: { current: oeil() } }); visi = visiVue.moi; visiVue.regard = (x, y) => regarderDevant(x, y); b.onclick = toucherVisi; b.oncontextmenu = e => { if (surPc() && !RAPIDE) { e.preventDefault(); ouvrirHub("visi"); } }; visiNom = ""; logerBulles(); regarderDevant(); humeurVisi("veille"); if (!RAPIDE) setTimeout(() => gesteVisi("salut"), 600);
+    await chargerVisi(); const c = H("canvas", { ariaHidden: "true" }), b = H("button", { type: "button", id: "visi", ariaLabel: "Visi, le visage de GUSTAVE. Clique pour jouer avec lui", title: "Visi" }, c, H("span", { id: "vipicto", ariaHidden: "true" })), ph = H("span", { id: "viphase", className: "phase", ariaHidden: "true" }); $("visi")?.remove(); $("viphase")?.remove(); $("ecrire").prepend(b, ph); document.body.append(H("span", { id: "oeil", ariaHidden: "true" }));
+    visiVue = monterVisi(c, v, { framing: "face", target: { current: oeil() } }); visi = visiVue.moi; tetes.clear(); tetes.set(visi, ph); visiVue.regard = (x, y) => regarderDevant(x, y); b.onclick = toucherVisi; b.oncontextmenu = e => { if (surPc() && !RAPIDE) { e.preventDefault(); ouvrirHub("visi"); } }; visiNom = ""; logerBulles(); regarderDevant(); humeurVisi(occupe && avant && avant !== "veille" ? avant : "veille"); if (occupe) direPhase($("etat").textContent); else if (!RAPIDE) setTimeout(() => gesteVisi("salut"), 600);          // changé en pleine réponse, le nouveau reprend ce que faisait l'ancien
   } catch (x) { console.warn(x); $("visi")?.remove(); $("oeil")?.remove(); visi = visiVue = null; logerBulles(); }
 }
 /* La page dit ce qui se passe : « veille », « ecoute », « reflexion »… Le même mot deux fois ne change rien. */
 function humeurVisi(n) {
-  if (!visi || n === visiNom) return; const avant = visiNom; visiNom = n; dernierSigne = Date.now(); clearTimeout(visiArret); clearTimeout(visiVie); arreterGeste(visiVue); visiVue.marche(true); ETATSVISI[n][1](visi, visiVue); poserPicto(PICTOS[n] ? n : "");
+  if (!visi || n === visiNom) return; const avant = visiNom; visiNom = n; dernierSigne = Date.now(); clearTimeout(visiArret); clearTimeout(visiVie); arreterGeste(visiVue); visiVue.marche(true); ETATSVISI[n][1](visi, visiVue); poserPicto(PICTOS[n] ? n : ""); direPhase(occupe ? $("etat").textContent : "");
   if (n === "veille") { if (avant && avant !== "dodo") regarderDevant(); return reposer(); } if (calme()) { visiArret = setTimeout(() => visiVue?.marche(false), 900); return; }
   if (n === "ecoute") visiArret = setTimeout(() => { if (visiNom === "ecoute" && !oral) visiVue?.marche(false); }, 6000);
   if (n === "ecrit") suivreEcriture(); else if (n === "cherche" || n === "regarde") balayer(n); else if (n === "accord") regarderVers($("bulles").firstChild || $("fil").lastElementChild); else if (n === "travail" || n === "code" || n === "dessine") regarderDevant(.3, .4); else if (n === "dodo") { regarderDevant(0, .6); visiArret = setTimeout(() => visiVue?.marche(false), 3000); }
@@ -124,11 +140,13 @@ function signeVisi(t, sinon) { if (!visi || !occupe) return; const s = SIGNES.fi
 /* --- les bulles. Tout ce que GUSTAVE a à dire hors de la conversation sort de Visi ; sans lui, chaque message garde sa place d'avant. --- */
 const parBulle = () => !!visi && !oral;
 function logerBulles() {
-  const la = !!visi; document.body.classList.toggle("avec-visi", la); let b = $("bulles"); if (!b) $("ecrire").prepend(b = H("div", { id: "bulles" })); if (la) b.prepend($("attente")); else { $("fil").before($("attente")); for (const x of [...b.children]) if (x.classList.contains("accord")) poser(x); else x.remove(); }
+  const la = !!visi; document.body.classList.toggle("avec-visi", la); let b = $("bulles"); if (!b) { $("ecrire").prepend(b = H("div", { id: "bulles" })); new ResizeObserver(mesurerBulles).observe(b); } if (la) b.prepend($("attente")); else { $("fil").before($("attente")); for (const x of [...b.children]) if (x.classList.contains("accord")) poser(x); else x.remove(); }
 }
-function garderBas(f) { const l = $("fil"), bas = l.scrollHeight - l.scrollTop - l.clientHeight < 120, r = f(); if (bas) l.scrollTop = l.scrollHeight; return r; }
-function bulle(e) { garderBas(() => { $("bulles").append(e); $("bulles").scrollTop = 1e9; }); while ([...$("bulles").querySelectorAll(":scope>.message")].length > 2) $("bulles").querySelector(":scope>.message").remove(); regarderVers(e, .4); return e; }
-function oterBulle(e) { garderBas(() => e.remove()); }
+/* Le bas du fil : la fin de la réponse, avec quelques lignes d'air. La place prise par une bulle n'y compte pas : elle passe par-dessus, le texte ne bouge pas, et on peut défiler pour lire dessous. */
+let hautBulles = 0; const finFil = () => { const f = $("fil"); return f.scrollHeight - f.clientHeight - hautBulles; }, enBas = () => $("fil").scrollTop > finFil() - 120, allerBas = () => { $("fil").scrollTop = Math.max(0, finFil()); };
+function mesurerBulles() { const f = $("fil"), h = document.body.classList.contains("avec-visi") ? Math.round($("bulles")?.getBoundingClientRect().height || 0) : 0; if (h === hautBulles) return; hautBulles = h; f.style.setProperty("--bulles", h + "px"); }
+function bulle(e) { $("bulles").append(e); $("bulles").scrollTop = 1e9; while ([...$("bulles").querySelectorAll(":scope>.message")].length > 2) $("bulles").querySelector(":scope>.message").remove(); regarderVers(e, .4); return e; }
+function oterBulle(e) { e.remove(); }
 /* Une autre conversation s'ouvre : les cartes de la précédente s'en vont, les messages et les accords du PC restent. */
 function viderBulles() { $("bulles")?.querySelectorAll(":scope>.accord").forEach(x => x.remove()); }
 /* Une carte qui attend une réponse : dans une bulle s'il y a Visi, dans le fil sinon. */
@@ -137,9 +155,9 @@ function bulleMot(t) { if (!parBulle()) return; $("bulles").querySelector(".mot"
 
 /* --- le contour d'un bouton n'apparaît qu'au clavier --- */
 function brancherVisi() {
-  addEventListener("pointerdown", () => { document.documentElement.classList.add("a-la-souris"); reveillerVisi(); }, true); addEventListener("keydown", e => { if (e.key === "Tab" || e.key.startsWith("Arrow") || e.key === "Escape") document.documentElement.classList.remove("a-la-souris"); reveillerVisi(); }, true);
-  const lent = (navigator.hardwareConcurrency || 8) <= 4; addEventListener("pointermove", e => { if (!visi || lent || calme() || !allure?.visi.suivre || visiNom !== "veille" || visiVue.geste || e.pointerType !== "mouse") return; dernierSigne = Date.now(); if (e.timeStamp - vuSouris < 50) return; vuSouris = e.timeStamp; poserRegard(e.clientX, e.clientY); visiVue.marche(true); clearTimeout(visiArret); visiArret = setTimeout(() => { if (visiNom === "veille" && !visiVue?.geste) visiVue?.marche(false); }, 1500); }, { passive: true });
+  addEventListener("pointerdown", () => { document.documentElement.classList.add("a-la-souris"); }, true); addEventListener("keydown", e => { if (e.key === "Tab" || e.key.startsWith("Arrow") || e.key === "Escape") document.documentElement.classList.remove("a-la-souris"); }, true);
+  const lent = (navigator.hardwareConcurrency || 8) <= 4; addEventListener("pointermove", e => { if (!visi || lent || calme() || !allure?.visi.suivre || visiNom !== "veille" || visiVue.geste || e.pointerType !== "mouse") return; if (e.timeStamp - vuSouris < 50) return; vuSouris = e.timeStamp; poserRegard(e.clientX, e.clientY); visiVue.marche(true); clearTimeout(visiArret); visiArret = setTimeout(() => { if (visiNom === "veille" && !visiVue?.geste) visiVue?.marche(false); }, 1500); }, { passive: true });
   document.addEventListener("visibilitychange", () => { if (!visiVue) return; if (document.hidden) { visiVue.marche(false); clearTimeout(visiVie); } else if (visiNom === "veille") reposer(); else visiVue.marche(true); });
   addEventListener("dragenter", () => { if (visi && !visiVue.geste) gesteVisi("approche", true); }, { passive: true });
-  $("texte").addEventListener("input", () => { if (!visi || occupe && visiNom !== "ecoute") return; const n = $("texte").value.length, avant = ecritVu; ecritVu = n; if (!n) { if (avant > 40) setTimeout(() => gesteVisi("doute", true), 60); return; } if (visiNom === "ecoute") visiVue.marche(true); clearTimeout(visiArret); regarderTexte(); visiArret = setTimeout(() => { if (visiNom === "ecoute" && !oral) visiVue?.marche(false); }, 4000); });
+  $("texte").addEventListener("input", () => { if ($("texte").value) reveillerVisi(); if (!visi || occupe && visiNom !== "ecoute") return; const n = $("texte").value.length, avant = ecritVu; ecritVu = n; if (!n) { if (avant > 40) setTimeout(() => gesteVisi("doute", true), 60); return; } if (visiNom === "ecoute") visiVue.marche(true); clearTimeout(visiArret); regarderTexte(); visiArret = setTimeout(() => { if (visiNom === "ecoute" && !oral) visiVue?.marche(false); }, 4000); });
 }

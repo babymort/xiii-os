@@ -39,7 +39,7 @@ class PagesSuite:
         from . import claude as CL, gustave as G
         demo = S.DEMO
         e = G.lire_etat()
-        c.append(reglage("sparkles", "GUSTAVE", "Tous ses réglages sont dans sa fenêtre : modèle, réflexion, Claude, Gemini et ChatGPT, mémoire, téléphone" + (". Prêt : %s" % e.get("nom", "") if e.get("etape") == "pret" else ""), clic=lambda: S.detacher(["xiii-gustave", "reglages"])))
+        c.append(reglage("sparkles", "GUSTAVE", "Tous ses réglages sont dans sa fenêtre : modèle, réflexion, comptes d'IA, mémoire, téléphone" + (". Prêt : %s" % e.get("nom", "") if e.get("etape") == "pret" else ""), clic=lambda: S.detacher(["xiii-gustave", "reglages"])))
         c.append(groupe_titre("Claude"))
         vd = "5.11492.5" if demo else CL.version_paquet("claude-desktop")
         vc = "2.1.311" if demo else (CL.version_code() if CL.code_installe() else None)

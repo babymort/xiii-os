@@ -90,7 +90,7 @@ def _faire(d, a, t, texte, avant):
     k = t["ia"]
     if k != "gustave" and (k not in RF.actives() or RF.repos(k)): d.ecran.outil("%s : %s n'est pas disponible, GUSTAVE s'en charge" % (t["nom"], EQ.NOMS[k])); k = "gustave"
     if t["genre"] == "image":
-        L = [k] + [x for x in ("chatgpt", "gemini") if x != k and x in RF.actives() and not RF.repos(x)] + (["gustave"] if k != "gustave" else [])
+        L = [k] + [x for x in ("chatgpt", "gemini", "claude", "grok") if x != k and x in RF.actives() and not RF.repos(x)] + (["gustave"] if k != "gustave" else [])
         for x in L:
             if d.arret.is_set(): return None
             try: return {"image": _image(d, t if x == t["ia"] else dict(t, modele=""), texte, avant, x), "par": x}

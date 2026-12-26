@@ -40,7 +40,7 @@ def regler(f, c):
     d = f.d
     if "equipe" in c: equipe.regler(c["equipe"] or [], d)              # la liste de cette conversation ; vide : elle reprend les réglages
     elif "avec" in c:
-        if c["avec"] in ("claude", "auto") and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Claude, Gemini et ChatGPT")
+        if c["avec"] in ("claude", "auto") and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Comptes d'IA")
         d.avec = c["avec"] if c["avec"] in QUI else ""
     if "plan" in c: d.plan_dabord = c["plan"] is True
     if c.get("prive") is True and len(d.messages) == 1: d.prive = True          # se choisit au début : ce qui est déjà gardé ne s'efface pas en route
@@ -77,7 +77,28 @@ def version(f, n, rang):
 def renommer(f, titre):
     t = re.sub(r"\s+", " ", str(titre or "")).strip()[:80]
     if not t: raise ValueError("Donne un nom à cette conversation")
-    f.titre = t; f.garder()
+    f.titre = t
+    if f.occupe: return                                              # il répond : le nom sera gardé avec la réponse
+    m = os.path.getmtime(f.fichier) if os.path.exists(f.fichier) else 0; f.garder()
+    if m and os.path.exists(f.fichier): os.utime(f.fichier, (m, m)); f.lu = os.stat(f.fichier).st_mtime_ns          # un nouveau nom ne la fait pas remonter dans la liste
+
+def _epingles(): return os.path.join(G.DOSSIER, "epingles.json")
+def epinglees():
+    try: L = json.load(open(_epingles(), encoding="utf-8")); return [x for x in L if isinstance(x, str)] if isinstance(L, list) else []
+    except (OSError, ValueError): return []
+def epingler(i, on):
+    """En haut de la liste, dans l'ordre où elles ont été épinglées."""
+    L = [x for x in epinglees() if x != i]; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_epingles(), L + [i] if on else L)
+def ranger(L):
+    """La liste des conversations, les épinglées devant. Une épinglée trop ancienne pour les cent dernières est relue."""
+    from .cerveau import HISTO
+    E = epinglees(); la = {x["id"]: x for x in L}
+    for i in E:
+        if i in la or not re.fullmatch(r"[\w-]{1,40}", i): continue
+        p = os.path.join(HISTO, i + ".json")
+        try: la[i] = {"id": i, "titre": json.load(open(p, encoding="utf-8")).get("titre", "Conversation"), "date": int(os.path.getmtime(p)), "occupe": False}
+        except (OSError, ValueError, AttributeError): pass
+    return [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]
 
 def effacer(f):
     """La conversation, et le fil que Claude Code en gardait sur ce PC."""
@@ -86,4 +107,5 @@ def effacer(f):
     if re.fullmatch(r"[0-9a-f-]{36}", c):
         for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)
     if os.path.exists(f.fichier): os.remove(f.fichier)
+    if f.id in epinglees(): epingler(f.id, False)
     with D._verrou: D._fils.pop(f.id, None)

@@ -10,9 +10,9 @@ import re, threading
 from . import aiguillage as AG, gustave as G, renfort as RF
 from .francais import plat
 
-NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "hybride": "Hybride"}
-CHEZ = {"claude": "Anthropic", "chatgpt": "OpenAI", "gemini": "Google"}
-FORT = {"gustave": "Agit sur ton PC, connaît tes fichiers. Rien ne sort.", "claude": "Longues analyses, textes, code. Se sert des outils de GUSTAVE.", "chatgpt": "Polyvalent, crée des images. Ne touche pas à ton PC.", "gemini": "Recherche et actualité, crée des images. Ne touche pas à ton PC.", "hybride": "Plusieurs IA pour une seule réponse."}
+NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot", "hybride": "Hybride"}
+CHEZ = {"claude": "Anthropic", "chatgpt": "OpenAI", "gemini": "Google", "grok": "xAI", "copilot": "GitHub"}
+FORT = {"gustave": "Agit sur ton PC, connaît tes fichiers. Rien ne sort.", "claude": "Longues analyses, textes, code. Se sert des outils de GUSTAVE.", "chatgpt": "Polyvalent, crée des images. Ne touche pas à ton PC.", "gemini": "Recherche et actualité, crée des images. Ne touche pas à ton PC.", "grok": "Actualité et ce qui se dit sur X. Ne touche pas à ton PC.", "copilot": "Code et questions courtes, avec un compte GitHub. Ne touche pas à ton PC.", "hybride": "Plusieurs IA pour une seule réponse."}
 PASSES = ("auto", "demander"); PERSO = {"demander": "Me demander avant", "ici": "Garder sur ce PC", "libre": "Comme les autres"}
 MODES = {"addition": ("Addition", "Toutes reçoivent la question entière. GUSTAVE réunit leurs réponses en une seule."), "sequence": ("Séquençage", "La question est découpée. Chaque IA traite la part qui lui va le mieux, puis tout est assemblé.")}
 
@@ -251,7 +251,7 @@ def ordonner(c):
     if f == "liste": regler(c.get("liste"))
     elif f == "hybride": regler_hybride(c)
     elif f == "perso" and c.get("valeur") in PERSO: G.regler(equipe_perso=c["valeur"])
-    elif f == "modele" and c.get("ia") in ("chatgpt", "gemini", "claude"):
+    elif f == "modele" and c.get("ia") in RF.IA:
         k, v = c["ia"], str(c.get("valeur") or "")
         if v and v not in [i for i, _n in modeles(k)]: raise ValueError("Ce modèle n'est plus proposé.")
         G.regler(**({"claude_modele": v or "opus"} if k == "claude" else {"ia_modeles": dict(G.reglage().get("ia_modeles") or {}, **{k: v})}))

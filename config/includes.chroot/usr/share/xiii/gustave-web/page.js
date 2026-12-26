@@ -10,7 +10,7 @@ async function api(u, d) {
   const r = await fetch(voie(u), d === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => { throw Object.assign(Error("Le PC ne répond pas"), { coupe: true }); }), j = await r.json().catch(() => ({}));
   if (r.status === 401) { porte(j.ici); throw Error(""); } if (r.status === 423) { fermer(j); throw Error(""); } if (!r.ok) throw Error(j.erreur || "Le PC ne répond pas"); return j;
 }
-const etat = t => { $("etat").textContent = t; };
+const etat = t => { $("etat").textContent = t; if (typeof direPhase === "function") direPhase(t); };
 
 /* --- association --- */
 function porte(ici) { if (ici) { $("fporte").replaceChildren(H("h1", { textContent: "GUSTAVE" }), H("p", { textContent: "Cette fenêtre n'est plus reliée. Ferme-la, puis ouvre GUSTAVE depuis son icône." })); $("tout").hidden = $("verrou").hidden = true; $("porte").hidden = false; return; } $("tout").hidden = $("verrou").hidden = true; $("reglages").close(); $("porte").hidden = false; const u = navigator.userAgent; if (!$("nom").value) $("nom").value = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Téléphone Android" : /Windows/.test(u) ? "PC Windows" : /Mac/.test(u) ? "Mac" : "Ordinateur"; }
@@ -30,44 +30,65 @@ function fermer(j) {
 }
 async function entrer(f) { $("vrefus").textContent = ""; try { await f(); $("verrou").hidden = true; $("vcode").value = ""; demarrer(); } catch (x) { $("vrefus").textContent = x.name === "NotAllowedError" ? "Annulé. Tapez le code." : x.message; $("vcode").value = ""; } }
 $("fverrou").onsubmit = e => { e.preventDefault(); const code = $("vcode").value; entrer(() => api(serrure.code ? "/api/ouvrir" : "/api/code", { code })); };
-$("empreinte").onclick = () => entrer(async () => {
+$("empreinte").onclick = async () => entrer(async () => {
   const { defi } = await api("/api/defi", {}), c = await navigator.credentials.get({ publicKey: { challenge: un64(defi), userVerification: "required", allowCredentials: serrure.empreinte.map(id => ({ type: "public-key", id: un64(id), transports: ["internal"] })) } });
   await api("/api/ouvrir", { cle: c.id, client: b64(c.response.clientDataJSON), donnees: b64(c.response.authenticatorData), signature: b64(c.response.signature) });
 });
-async function partir(q) { if (!confirm(q)) return; await api("/api/quitter", {}).catch(() => {}); location.reload(); }
+async function partir(q) { if (!await sur(q)) return; await api("/api/quitter", {}).catch(() => {}); location.reload(); }
 $("oubli").onclick = () => partir("Retirer cet appareil ? Tu l'associeras de nouveau avec un code affiché par le PC, et tu choisiras un autre code d'ouverture.");
 /* Page laissée ouverte sans y toucher : elle se referme, comme sur le PC. */
 const toucher = () => { clearTimeout(veille); veille = setTimeout(() => { if (!$("tout").hidden && !occupe) api("/api/verrouiller", {}).then(pc).catch(() => {}); else toucher(); }, 6e5); }; for (const e of ["pointerdown", "keydown"]) addEventListener(e, toucher, { passive: true }); toucher();
 
-/* --- texte simple vers éléments --- */
+/* --- texte simple vers éléments : gras, italique, code, liens, titres, listes dans les listes, cases, citations, tableaux --- */
 function enLigne(p, t) {
-  for (const [i, x] of t.split(/(\*\*.+?\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)>\]]+)/).entries()) {
+  for (const [i, x] of t.split(/(\*\*.+?\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)>\]]+|(?<![\w*])\*[^\s*][^*\n]*[^\s*]\*(?![\w*]))/).entries()) {
     if (!x) continue; if (!(i % 2)) { p.append(x); continue; }
-    const l = x.match(/^\[(.+)\]\((.+)\)$/); if (x.startsWith("**")) p.append(H("b", { textContent: x.slice(2, -2) })); else if (x.startsWith("`")) p.append(H("code", { textContent: x.slice(1, -1) }));
+    const l = x.match(/^\[(.+)\]\((.+)\)$/); if (x.startsWith("**")) p.append(enLigne(H("b"), x.slice(2, -2))); else if (x.startsWith("*")) p.append(H("em", { textContent: x.slice(1, -1) })); else if (x.startsWith("`")) p.append(H("code", { textContent: x.slice(1, -1) }));
     else p.append(H("a", { href: l ? l[2] : x, target: "_blank", rel: "noopener noreferrer", textContent: l ? l[1] : x }));
   } return p;
 }
-function mise(t) {
-  const v = H("div", { className: "rep" }); t.split(/```[\w+#.-]*\n?/).forEach((bloc, i) => {
-    if (!bloc.trim()) return; if (i % 2) { v.append(H("pre", { textContent: bloc.trimEnd() })); return; }
-    let liste = null, para = null; for (const l of bloc.split("\n")) {
-      const m = l.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.+)/), h = l.match(/^#{1,6}\s+(.+)/);
-      if (m) { para = null; const g = m[1] ? "OL" : "UL"; if (!liste || liste.tagName !== g) { liste = v.appendChild(H(g)); if (m[1]) liste.start = +m[1]; } liste.append(enLigne(H("li"), m[2])); continue; }
-      if (/^\s*\|.*\|\s*$/.test(l)) { liste = null; if (/^[\s|:-]+$/.test(l)) continue; if (!para || para.tagName !== "TABLE") para = v.appendChild(H("table")); para.append(H("tr", {}, ...l.trim().slice(1, -1).split("|").map(c => enLigne(H("td"), c.trim())))); continue; }
-      liste = null; if (!l.trim()) { para = null; continue; } if (h) { para = null; v.append(enLigne(H("h3"), h[1])); continue; }
-      if (para && para.tagName === "P") para.append(H("br")); else para = v.appendChild(H("p")); enLigne(para, l);
-    }
-  }); return v;
+/* Une réponse, coupée en morceaux qui ne changeront plus : pendant qu'elle s'écrit, seul le dernier est redessiné. */
+function morceaux(t) {
+  const R = []; let m = [], code = false; const fin = () => { if (m.length) R.push(m.join("\n")); m = []; }, sorte = l => /^\s*(?:[-*•]|\d+[.)])\s/.test(l) ? "liste" : /^\s*\|/.test(l) ? "table" : /^\s*>/.test(l) ? "cite" : /^#{1,6}\s/.test(l) ? "titre" : "texte"; let avant = "";
+  for (const l of t.split("\n")) {
+    if (/^\s*```/.test(l)) { if (!code) fin(); m.push(l); if (code) fin(); code = !code; avant = ""; continue; } if (code) { m.push(l); continue; }
+    if (!l.trim()) { if (avant !== "liste") { fin(); avant = ""; } else m.push(l); continue; } const s = sorte(l), suite = avant === "liste" && s === "texte" && /^\s{2,}/.test(l);
+    if (!suite && (s !== avant || s === "titre")) fin(); m.push(l); if (!suite) avant = s;
+  } fin(); return R;
 }
+function dessinerMorceau(b) {
+  const L = b.split("\n"), l0 = L.find(l => l.trim()) || ""; if (/^\s*```/.test(l0)) return H("pre", { textContent: L.slice(1, /^\s*```\s*$/.test(L[L.length - 1]) && L.length > 1 ? -1 : undefined).join("\n").trimEnd() });
+  const h = l0.match(/^(#{1,6})\s+(.+)/); if (h) return enLigne(H(h[1].length < 3 ? "h3" : "h4"), h[2].replace(/\s*#+$/, "").replace(/^\*\*(.+)\*\*$/, "$1")); if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(l0)) return H("hr");
+  if (/^\s*>/.test(l0)) return enLigne(H("blockquote"), L.map(l => l.replace(/^\s*>\s?/, "")).join(" "));
+  if (/^\s*\|/.test(l0)) {
+    const T = L.filter(l => l.trim()).map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim())), i = T.findIndex(r => r.every(c => /^:?-{2,}:?$/.test(c))), nb = c => /^[-+]?[\d\s.,]+(?:\s?(?:€|%|[a-zA-Z]{1,4}))?$/.test(c), tete = i === 1 ? T[0] : null, C = T.filter((r, k) => k !== i && !(tete && !k)), t = H("table"); if (i < 0 && !C.length) return H("p");
+    if (tete) t.append(H("thead", {}, H("tr", {}, ...tete.map(c => enLigne(H("th", { scope: "col" }), c))))); t.append(H("tbody", {}, ...C.map(r => H("tr", {}, ...r.map(c => { const d = enLigne(H("td"), c); if (nb(c)) d.className = "nb"; return d; }))))); return H("div", { className: "tableau", tabIndex: 0, role: "region", ariaLabel: "Tableau" }, t);
+  }
+  if (/^\s*(?:[-*•]|\d+[.)])\s/.test(l0)) {
+    const pile = []; let racine = null, li = null; for (const l of L) {
+      if (!l.trim()) continue; const m = l.match(/^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)/); if (!m) { if (li) { li.append(" "); enLigne(li, l.trim()); } continue; } const p = m[1].replace(/\t/g, "    ").length, tag = m[2] ? "OL" : "UL"; while (pile.length && p < pile[pile.length - 1].p) pile.pop(); let c = pile[pile.length - 1];
+      if (!c || p > c.p + 1 && li) { const e = H(tag); if (m[2]) e.start = +m[2]; c ? li.append(e) : racine = e; pile.push(c = { p, e }); } const k = m[3].match(/^\[([ xX])\]\s+(.*)/); li = H("li"); if (k) { li.className = "afaire" + (k[1] === " " ? "" : " faite"); li.append(H("span", { className: "pcoche", role: "img", ariaLabel: k[1] === " " ? "À faire" : "Fait" })); } enLigne(li, k ? k[2] : m[3]); c.e.append(li);
+    } return racine;
+  }
+  const p = H("p"); L.forEach((l, i) => { if (i) p.append(H("br")); enLigne(p, l); }); return p;
+}
+function mise(t) { return H("div", { className: "rep" }, ...morceaux(t).map(dessinerMorceau)); }
+/* La réponse arrive : les morceaux finis restent en place, le dernier se met à jour. Dix fois par seconde au plus, le reste attend l'image suivante. */
+function ecrireVif(ou, t) {
+  ou.vif = t; if (ou.image) return; const faire = () => { ou.image = 0; const M = morceaux(ou.vif), V = ou.vus ||= []; for (let i = 0; i < M.length; i++) if (V[i] !== M[i]) { const e = dessinerMorceau(i === M.length - 1 ? clore(M[i]) : M[i]); ou.children[i] ? ou.children[i].replaceWith(e) : ou.append(e); V[i] = M[i]; } while (ou.children.length > M.length) ou.lastChild.remove(); V.length = M.length; if (ou.suit) allerBas(); };
+  ou.suit = enBas(); if (Date.now() - (ou.avant || 0) > 90) { ou.avant = Date.now(); faire(); } else ou.image = setTimeout(() => { ou.suit = enBas(); ou.avant = Date.now(); faire(); }, 90);
+}
+/* « Il coûte **4 200 » : le gras se voit déjà, sans ses étoiles. */
+const clore = b => { const l = b.slice(b.lastIndexOf("\n") + 1); return (l.match(/\*\*/g) || []).length % 2 ? /\*\*\s*$/.test(b) ? b.replace(/\*\*\s*$/, "") : b + "**" : (l.match(/`/g) || []).length % 2 && !/^\s*```/.test(b) ? b + "`" : b; };
 
 /* --- le fil --- */
-function poser(e) { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; f.querySelector(".vide")?.remove(); f.append(e); if (bas) f.scrollTop = f.scrollHeight; return e; }
+function poser(e) { const f = $("fil"), bas = enBas(); f.querySelector(".vide")?.remove(); f.append(e); if (bas) allerBas(); return e; }
 function montrer(e) {
   oralVu(e);
-  if (e.t === "flux") { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; if (!brouillon) brouillon = poser(H("div", { className: "rep" }, H("p"))); brouillon.firstChild.textContent = e.texte; if (bas) f.scrollTop = f.scrollHeight; humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
+  if (e.t === "flux") { const bas = enBas(); if (!brouillon) brouillon = poser(H("div", { className: "rep" })); ecrireVif(brouillon, e.texte); if (bas) allerBas(); humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
   if (brouillon) { brouillon.remove(); brouillon = null; }
   if (e.t !== "rapides") $("fil").querySelector(".rapides")?.remove();
-  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; $("fil").scrollTop = 1e9; if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
+  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; allerBas(); if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
   else if (e.t === "reponse") poser(reponseVue(e)); else if (e.t === "plan") montrerPlan(e.etapes); else if (e.t === "options") montrerOptions(e); else if (e.t === "choisi") choisi(e);
   else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "visuel") visuelVu(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); signeVisi(e.texte, "travail"); } else if (e.t === "etat") { etat(e.texte); signeVisi(e.texte); }
   else if (e.t === "video") poser(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }));
@@ -94,7 +115,7 @@ function conseilPuissance(p) {
   const b = H("div", { className: "accord" }, H("div", {}, H("b", { textContent: p.mieux ? "Ton PC peut faire mieux" : "Un modèle plus vif irait mieux à ton PC" }), H("p", { className: "second", textContent: p.dit })), H("div", { className: "b" }, H("button", { textContent: "Garder l'actuel", onclick: dire(false) }), H("button", { className: "fort", textContent: `Passer à « ${p.nom} » (${String(p.go).replace(".", ",")} Go)`, onclick: dire(true) }))); return b;
 }
 async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); } catch (x) { etat(x.message); } fermerVolet(); pc(); }
-$("arret").onclick = () => { if ($("arret").dataset.on) return arreter(false); if (confirm("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
+$("arret").onclick = async () => { if ($("arret").dataset.on) return arreter(false); if (await sur("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
 function occuper(on) { occupe = on; document.body.classList.toggle("occupe", on); taille(); }
 let gentil = false;                                                    /* il vient d'être remercié */
 function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); humeurVisi("veille"); if (!oral) { gesteVisi(gentil ? "calin" : "oui", true, gentil ? "coeur" : "fini"); finLue(); } gentil = false; }
@@ -111,7 +132,7 @@ const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce
 function neuve() { quitterPrive(); viderBulles(); mode = { ...mode, avec: mode.defaut, plan: false, prive: false, liste: null }; fermerVisuel(); if (local) lireEquipe(); dessinerMode(); titre = ""; flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
   if (id !== ici) quitterPrive(); viderBulles();   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
-  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
+  ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } c.messages.forEach(montrer); allerBas(); fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
   t = (t ?? $("texte").value).trim(); if (occupe && t && !joints.length && !RAPIDE) {                             /* pendant qu'il répond : la suite attend son tour, dans la même conversation */
@@ -121,7 +142,7 @@ async function envoyer(t) {
   gentil = /\b(?:merci|bravo|t'es (?:le meilleur|génial|top)|je t'adore|bien joué)\b/i.test(t); occuper(true); humeurVisi("reflexion"); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), oral: oral ? true : undefined, dossier: ici ? undefined : lieu, ...(ici ? {} : { ...(mode.liste ? { equipe: mode.liste } : {}), plan: mode.plan, prive: mode.prive }) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); humeurVisi("veille"); if (x.message) avertir({ titre: "Ta demande n'est pas partie", texte: x.message, genre: "erreur", vers: /modèle|téléchargement|démar/i.test(x.message) ? "modele" : "" }); }
 }
 $("ecrire").onsubmit = e => { e.preventDefault(); envoyer(); };
-$("texte").addEventListener("focus", () => reveiller()); const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); document.body.classList.toggle("rien-ecrit", !t.value.trim() && !joints.length); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Envoyer à la suite" : "Arrêter"; };
+const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); document.body.classList.toggle("rien-ecrit", !t.value.trim() && !joints.length); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Envoyer à la suite" : "Arrêter"; };
 $("texte").oninput = () => { taille(); reveiller(); if (!occupe) humeurVisi($("texte").value ? "ecoute" : "veille"); }; $("texte").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); envoyer(); } };
 
 /* --- fichiers joints --- */
@@ -149,7 +170,7 @@ $("choisirlieu").onclick = async () => { await montrerLieux(lieu); if (!vueLieu)
 
 /* --- qui répond, plan d'abord, sans trace ; reprendre une question ; plan coché et choix à toucher --- */
 let planVu = null;
-const NOMS_IA = { claude: "Claude", gemini: "Gemini", chatgpt: "ChatGPT", hybride: "Hybride", agent: "Agent" }, IAS = ["claude", "gemini", "chatgpt"], conversation = d => api("/api/conversation", { id: ici, ...d });
+const NOMS_IA = { claude: "Claude", gemini: "Gemini", chatgpt: "ChatGPT", grok: "Grok", copilot: "Copilot", hybride: "Hybride", agent: "Agent" }, IAS = ["claude", "gemini", "chatgpt", "grok", "copilot"], conversation = d => api("/api/conversation", { id: ici, ...d });
 const pct = x => Math.round(100 * x) + "\u00a0%", plein = () => Math.max(0, ...mode.jauge.map(x => x.part));
 /* La jauge de l'abonnement : ce que Claude a annoncé avec sa dernière réponse. */
 function jauges(L, r) { return L.length ? L.map(x => H("div", {}, H("span", {}, H("span", { textContent: x.nom }), H("span", { textContent: pct(x.part) })), H("progress", { max: 1, value: x.part, ariaLabel: `${x.nom}, limite de Claude consommée` }), H("small", { textContent: (x.revient ? "Revient à zéro " + (x.revient.startsWith("le ") ? x.revient : "à " + x.revient) + "." : "Repartie de zéro.") + (x.part * 100 >= r ? " Réserve atteinte." : x.avance > .1 ? " Tu vas plus vite que d'habitude." : "") }))) : [H("small", { textContent: "Ta limite Claude s'affiche ici après sa première réponse." })]; }
@@ -163,7 +184,7 @@ async function changerMode(d) { $("moerreur").textContent = ""; if (ici && !occu
 $("ouvrirmode").onclick = () => { $("moerreur").textContent = ""; $("mode").showModal(); dessinerMode(); pc(); };
 $("moplan").onchange = () => changerMode({ plan: $("moplan").checked }); $("moprive").onchange = () => changerMode({ prive: $("moprive").checked }); $("morelier").onclick = () => { $("mode").close(); ouvrirHub("grandes"); };
 $("fnom").onsubmit = async e => { e.preventDefault(); try { titre = (await conversation({ faire: "renommer", titre: $("monom").value })).titre; lister(); $("mode").close(); } catch (x) { $("moerreur").textContent = x.message; } };
-$("moeffacer").onclick = async () => { if (!confirm("Effacer cette conversation ? Elle ne pourra pas être retrouvée.")) return; try { await conversation({ faire: "effacer" }); ici = null; $("mode").close(); neuve(); lister(); } catch (x) { $("moerreur").textContent = x.message; } };
+$("moeffacer").onclick = async () => { if (!await sur("Effacer cette conversation ? Elle ne pourra pas être retrouvée.")) return; try { await conversation({ faire: "effacer" }); ici = null; $("mode").close(); neuve(); lister(); } catch (x) { $("moerreur").textContent = x.message; } };
 function quitterPrive() { if (ici && mode.prive && !occupe) conversation({ faire: "effacer" }).catch(() => {}); }
 const petit = (t, f, plus = {}) => H("button", { type: "button", className: "petit", textContent: t, onclick: f, ...plus });
 function sousQuestion(e) {
@@ -239,7 +260,7 @@ async function ouvrirComp(c) {
 }
 const tenterComp = f => async e => { e?.preventDefault(); $("coerreur").textContent = ""; try { await f(); $("comp").close(); await lireComps(); } catch (x) { $("coerreur").textContent = x.message; } };
 $("fcomp").onsubmit = tenterComp(() => faireComp("ecrire", ouverte ? { c: ouverte.id, texte: $("cotexte").value } : { nom: $("conom").value || "Compétence", declencheurs: $("cowhen").value || $("conom").value, texte: $("cotexte").value }));
-$("cotoujours").onclick = tenterComp(() => faireComp(ouverte.alerte ? "relue" : ouverte.toujours ? "parfois" : "toujours", { c: ouverte.id })); $("coeffacer").onclick = tenterComp(async () => { if (!confirm(`Mettre « ${ouverte.titre} » à la corbeille ?`)) return; await faireComp("effacer", { c: ouverte.id }); });
+$("cotoujours").onclick = tenterComp(() => faireComp(ouverte.alerte ? "relue" : ouverte.toujours ? "parfois" : "toujours", { c: ouverte.id })); $("coeffacer").onclick = tenterComp(async () => { if (!await sur(`Mettre « ${ouverte.titre} » à la corbeille ?`)) return; await faireComp("effacer", { c: ouverte.id }); });
 async function ajouterComp(source) { $("cerreur").textContent = ""; $("cdit").textContent = "Ajout en cours"; try { const r = await faireComp("ajouter", { source }), n = r.ajoutees.length; $("cdit").textContent = `${n > 1 ? n + " compétences ajoutées" : "Ajoutée"} : ${r.ajoutees.slice(0, 5).join(", ")}${n > 5 ? "…" : ""}` + (r.alertes ? ". À relire avant de s'en servir." : ""); await lireComps(); } catch (x) { $("cdit").textContent = ""; $("cerreur").textContent = x.message; } }
 async function fichiersComp(L) { for (const f of L) { try { const r = await fetch(voie("/api/fichier?nom=" + encodeURIComponent(f.name)), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), d = await r.json(); if (!r.ok) throw Error(d.erreur); await ajouterComp(d.chemin); } catch (x) { $("cerreur").textContent = x.message; } } }
 $("ouvrircomp").onclick = async () => { fermerVolet(); $("cdit").textContent = $("cerreur").textContent = $("cchercher").value = ""; try { await lireComps(); $("comps").showModal(); } catch (x) { etat(x.message); } };
@@ -263,8 +284,24 @@ $("parler").onclick = async () => {
 };
 
 /* --- liste et état --- */
-async function lister() { const q = $("chercher").value.trim(), r = await api("/api/conversations" + (q ? "?q=" + encodeURIComponent(q) : "")).catch(() => null); if (!r || q !== $("chercher").value.trim()) return; if (q && !r.liste.length) { $("liste").replaceChildren(H("p", { className: "second rien", textContent: "Aucune conversation n'en parle." })); return; } $("liste").replaceChildren(...r.liste.map(c => { const b = H("button", { onclick: () => ouvrir(c.id) }, H("span", { textContent: c.titre }), c.extrait ? H("small", { className: "extrait", textContent: c.extrait }) : null, H("small", { textContent: c.occupe ? "En cours" : new Date(c.date * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })); b.dataset.id = c.id; return b; })); marquer(); }
-function marquer() { for (const b of $("liste").children) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+async function lister() {
+  const q = $("chercher").value.trim(), r = await api("/api/conversations" + (q ? "?q=" + encodeURIComponent(q) : "")).catch(() => null); if (!r || q !== $("chercher").value.trim() || $("liste").querySelector("input")) return; if (q && !r.liste.length) { $("liste").replaceChildren(H("p", { className: "second rien", textContent: "Aucune conversation n'en parle." })); return; }
+  const rang = c => {
+    const b = H("button", { type: "button", title: c.titre, onclick: () => ouvrir(c.id), ondblclick: e => { e.preventDefault(); nommerIci(l, c); } }, H("span", { textContent: c.titre }), c.occupe ? H("i", { className: "vit", role: "img", ariaLabel: "En cours" }) : null, c.extrait ? H("small", { className: "extrait", textContent: c.extrait }) : null);
+    const l = H("div", { className: "conv" }, b, H("button", { type: "button", className: "rond trois", ariaLabel: "Que faire de « " + c.titre + " »", ariaHasPopup: "menu", onclick: e => menuConv(e.currentTarget, l, c) }, ic("trois"))); l.dataset.id = c.id; l.oncontextmenu = e => { e.preventDefault(); menuConv(l, l, c, e); }; return l;
+  }, E = r.liste.filter(c => c.epingle && !q), A = r.liste.filter(c => !c.epingle || q);
+  $("liste").replaceChildren(...E.length ? [H("h3", { textContent: "Épinglées" }), ...E.map(rang), A.length ? H("h3", { textContent: "Récentes" }) : ""] : [], ...A.map(rang)); marquer();
+}
+/* Renommer sur place : Entrée garde, Échap laisse. */
+function nommerIci(l, c) {
+  const e = H("input", { value: c.titre, maxLength: 80, ariaLabel: "Nom de la conversation" }); let fait = false; const fin = async garder => { if (fait) return; fait = true; const n = e.value.trim(); e.remove(); l.classList.remove("nomme"); if (garder && n && n !== c.titre) try { await api("/api/conversation", { id: c.id, faire: "renommer", titre: n }); if (c.id === ici) titre = n; } catch (x) { etat(x.message); } lister(); };
+  l.classList.add("nomme"); l.append(e); e.focus(); e.select(); e.onblur = () => fin(true); e.onkeydown = x => { x.stopPropagation(); if (x.key === "Enter") fin(true); else if (x.key === "Escape") fin(false); };
+}
+function menuConv(ancre, l, c, clic) {
+  menuIci(ancre, [["crayon", "Renommer", () => nommerIci(l, c)], ["punaise", c.epingle ? "Ne plus épingler" : "Épingler en haut", async () => { try { await api("/api/conversation", { id: c.id, faire: "epingler", on: !c.epingle }); } catch (x) { etat(x.message); } lister(); }], null,
+    ["corbeille", "Effacer", async () => { if (!await sur(`Effacer « ${c.titre} » ? La conversation ne pourra pas être retrouvée.`)) return; try { await api("/api/conversation", { id: c.id, faire: "effacer" }); if (c.id === ici) { ici = null; neuve(); } } catch (x) { etat(x.message); } lister(); }, true]], clic);
+}
+function marquer() { for (const b of $("liste").querySelectorAll(".conv")) if (b.dataset.id === ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
 async function pc() { try { const e = await api("/api/etat"); suivreVersion(e.version); attente(e); $("pc").textContent = RAPIDE ? "GUSTAVE" : e.pc; $("ntravaux").textContent = e.travaux || ""; if (e.mode) { mode = { ...mode, ...(ici || mode.liste ? {} : { equipe: e.mode.equipe }), claude: e.mode.claude, claude_modele: e.mode.claude_modele, revient: e.mode.revient, jauge: e.mode.jauge || [], reserve: e.mode.reserve || 80, ...(mode.defaut !== e.mode.defaut && !ici ? { avec: e.mode.defaut } : {}), defaut: e.mode.defaut }; dessinerMode(); } $("parler").hidden = !e.voix; document.body.classList.toggle("avec-oral", !!e.voix && !e.invite); oralVoix = !!e.oral; $("ouvrirecran").hidden = !e.ecran || e.ecran === "non"; commeInvite(e.invite); if (e.courrier) preparerCourrier(e.courrier).catch(() => {}); if ($("travaux").open) travaux(); if (!occupe) { const un = mode.equipe?.liste.find(x => x.on); etat(un && un.id !== "gustave" && un.id !== "hybride" ? (un.repos ? `${un.nom} revient ${un.repos.startsWith("le ") ? un.repos : "à " + un.repos}, la suite de ta liste répond` : `${un.nom} ${un.modele}`.trim() + ", avec ton abonnement") : e.pret ? "Prêt" + (e.modele ? ", modèle " + e.modele : "") : e.message); } } catch (x) { if (x.coupe) couper(); if (!occupe) etat(x.message && x.coupe ? "Le PC ne répond pas" : x.message); } }
 /* Un invité (GD8) n'a que son projet : pas d'autre PC, pas de travaux, pas d'écran. */
 let invite = null; function commeInvite(i) { const neuf = JSON.stringify(i || null) !== JSON.stringify(invite); invite = i || null; document.body.classList.toggle("invite", !!i); if (!i || !neuf) return; $("ouvrirreglages").textContent = "Quitter ce projet"; $("joindre").hidden = i.role !== "demander"; if ($("fil").querySelector(".vide")) neuve(); }
@@ -464,11 +501,11 @@ async function dessinerMelange(r) {
     $("mpropose").replaceChildren(H("section", { className: "grande" }, H("ul", {}, ...p.choix.map(c => H("li", { textContent: `${c.metier} : ${c.nom}` }))), H("p", { className: "second", textContent: p.go ? `${goDit(p.go)} à télécharger. Le modèle de base ne change pas.` : "Tout est déjà là. Le modèle de base ne change pas." }), H("button", { className: "fort", textContent: "Prendre ce mélange", onclick: mtente("merreur", async () => { const n = await melange({ faire: "appliquer", valeur: s.id }); $("mpropose").replaceChildren(); await dessinerMelange(n); }) }))); }) })));
   const c = r.copie; $("mcopiedit").textContent = !c ? "" : c.erreur ? c.erreur : c.fini ? "Copié dans " + c.fini : `Copie en cours, ${Math.floor(100 * c.fait / Math.max(1, c.total))} %`; $("mcopie").disabled = !!c && !c.fini && !c.erreur;
   $("ltrouves").replaceChildren(...r.trouves.map(t => fichem(t.nom, [t.modeles ? "Avec ses modèles" : "Sans ses modèles, à télécharger"], H("button", { textContent: "Regarder", onclick: mtente("merreur", () => recevoir({ fichier: t.fichier })) }))));
-  $("lsurpc").replaceChildren(...r.sur_ce_pc.map(x => fichem(x.nom, [goDit(x.go) + (x.sert ? ", utilisé" : "")], !x.sert && H("button", { textContent: "Effacer", ariaLabel: "Effacer " + x.nom, onclick: mtente("merreur", async () => { if (confirm(`Effacer ${x.nom} (${goDit(x.go)}) de ce PC ? Il se retélécharge si tu le reprends.`)) await dessinerMelange(await melange({ faire: "effacer", valeur: x.id })); }) }))));
+  $("lsurpc").replaceChildren(...r.sur_ce_pc.map(x => fichem(x.nom, [goDit(x.go) + (x.sert ? ", utilisé" : "")], !x.sert && H("button", { textContent: "Effacer", ariaLabel: "Effacer " + x.nom, onclick: mtente("merreur", async () => { if (await sur(`Effacer ${x.nom} (${goDit(x.go)}) de ce PC ? Il se retélécharge si tu le reprends.`)) await dessinerMelange(await melange({ faire: "effacer", valeur: x.id })); }) }))));
 }
 $("ouvrirmelange").onclick = async () => { fermerVolet(); $("merreur").textContent = ""; $("mpropose").replaceChildren(); mvu = ""; $("melange").showModal(); try { await dessinerMelange(); await dessinerPoints(); await dessinerPartout(); await dessinerVeille(); } catch (x) { $("merreur").textContent = x.message; } };
 /* revenir en arrière */
-async function dessinerPoints() { const { points } = await melange({ faire: "points" }); $("lpoints").replaceChildren(...points.length ? points.map(p => { const b = H("button", { textContent: "Annuler", ariaLabel: "Revenir avant : " + p.dit.join(", ") }); b.onclick = mtente("merreur", async () => { const { dit } = await melange({ faire: "apercu", valeur: p.id }); if (!dit.length) throw Error("GUSTAVE est déjà comme à ce moment-là."); if (!confirm("GUSTAVE redevient comme avant ce changement :\n\n" + dit.join("\n"))) return; await melange({ faire: "revenir", valeur: p.id }); mvu = ""; await dessinerMelange(); await dessinerPoints(); });
+async function dessinerPoints() { const { points } = await melange({ faire: "points" }); $("lpoints").replaceChildren(...points.length ? points.map(p => { const b = H("button", { textContent: "Annuler", ariaLabel: "Revenir avant : " + p.dit.join(", ") }); b.onclick = mtente("merreur", async () => { const { dit } = await melange({ faire: "apercu", valeur: p.id }); if (!dit.length) throw Error("GUSTAVE est déjà comme à ce moment-là."); if (!await sur("GUSTAVE redevient comme avant ce changement :\n\n" + dit.join("\n"))) return; await melange({ faire: "revenir", valeur: p.id }); mvu = ""; await dessinerMelange(); await dessinerPoints(); });
   return fichem(new Date(p.t * 1000).toLocaleString("fr", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }), p.dit.slice(0, 4), b); }) : [H("p", { className: "second", textContent: "Aucun changement pour l'instant." })]); }
 /* banc d'essai */
 let bsuivi = 0, bquestions = [], bn = 0, bliste = [], bcomp = null, bchoisi = false, bvu = "";
@@ -516,7 +553,7 @@ async function dessinerPartout(r) { r ||= await partout(); $("poactif").checked 
   $("poecarts").replaceChildren(...r.ecarts.map(t => H("li", { textContent: t }))); $("podit").textContent = r.recu ? `Dernière réception : ${r.recu.n} changement${r.recu.n > 1 ? "s" : ""} de ${r.recu.nom}, ${poheure(r.recu.t)}.` : ""; }
 for (const q of ["actif", "competences", "memoire", "modeles"]) $("po" + q).onchange = potente(c => ({ quoi: q, valeur: c.checked }));
 $("pomaintenant").onclick = potente({ quoi: "maintenant" }); $("poremettre").onclick = potente({ quoi: "disparues", valeur: "remettre" });
-$("poretirer").onclick = e => { if (confirm("Retirer ces compétences de tous tes PC ? Elles restent dans « Revenir en arrière ».")) potente({ quoi: "disparues", valeur: "retirer" })(e); };
+$("poretirer").onclick = async e => { if (await sur("Retirer ces compétences de tous tes PC ? Elles restent dans « Revenir en arrière ».")) potente({ quoi: "disparues", valeur: "retirer" })(e); };
 $("podossier").onsubmit = potente(() => ({ quoi: "dossier", valeur: $("pochemin").value }));
 $("mnom").onchange = mtente("merreur", async () => dessinerMelange(await melange({ faire: "nommer", valeur: $("mnom").value })));
 async function ouvrirMetier(m) { mquoi = m; $("metitre").textContent = m.nom; $("medit").textContent = m.dit; $("meerreur").textContent = $("hfdit").textContent = $("hfq").value = ""; $("lhf").replaceChildren(); $("meplus").hidden = m.id === "dessiner"; $("meadresse").hidden = m.id === "discuter"; $("lmodeles").replaceChildren(H("p", { textContent: "Lecture de la liste" })); if (!$("metier").open) $("metier").showModal(); await listerModeles(); }
@@ -559,7 +596,7 @@ async function dessinerGrandes(r) {
     const B = [], dit = x.installation ? `Installation de ${x.programme}. Une à trois minutes.` : x.erreur ? x.erreur : c && c.etat !== "fini" ? { ouvre: "La page officielle s'ouvre dans ton navigateur", attend: "Termine la connexion dans ton navigateur", verifie: "Vérification", rate: c.dit }[c.etat] : !x.installe ? `Il faut d'abord ${x.programme}, le programme officiel. Il s'installe tout seul.` : !x.connecte ? (x.dit && x.dit !== "Pas encore connecté" ? x.dit : "Pas encore connecté") : x.dit + (x.repos ? `. Limite atteinte, de retour ${x.repos}` : "");
     if (x.installation) ; else if (!x.installe) B.push(faire("installer", x.erreur ? "Réessayer" : "Installer")); else if (c && ["ouvre", "attend", "verifie"].includes(c.etat)) B.push(faire("annuler", "Annuler")); else if (!x.connecte) B.push(faire("connecter", c?.etat === "rate" ? "Recommencer" : "Se connecter", true)); else if (x.relie) B.push(faire("retirer", "Ne plus utiliser")); else B.push(faire("relier", "Utiliser", true));
         const vieux = $("gcode-" + x.ia), plus = c?.etat === "attend" ? H("form", { className: "gcode", onsubmit: async e => { e.preventDefault(); $("gerreur").textContent = ""; try { await dessinerGrandes(await grande({ faire: "code", ia: x.ia, valeur: $("gcode-" + x.ia).value })); } catch (y) { $("gerreur").textContent = y.message; } } },
-      H("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", textContent: "La page ne s'est pas ouverte ?" }), ...c.code ? [H("label", { htmlFor: "gcode-" + x.ia, textContent: "Si la page affiche un code, colle-le ici" }), H("div", { className: "paire" }, H("input", { id: "gcode-" + x.ia, autocomplete: "off", spellcheck: false, value: vieux?.value || "", required: true }), H("button", { textContent: "Valider" }))] : []) : null;
+      H("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", textContent: "La page ne s'est pas ouverte ?" }), ...c.montre ? [H("p", { className: "second", textContent: "Vérifie que la page montre ce code, ou recopie-le là-bas :" }), H("p", { className: "codegh", textContent: c.montre })] : [], ...c.code ? [H("label", { htmlFor: "gcode-" + x.ia, textContent: "Si la page affiche un code, ou reste blanche, colle ici ce code ou son adresse" }), H("div", { className: "paire" }, H("input", { id: "gcode-" + x.ia, autocomplete: "off", spellcheck: false, value: vieux?.value || "", required: true }), H("button", { textContent: "Valider" }))] : []) : null;
     return H("section", { className: "grande" }, H("div", { className: "choix" }, H("div", {}, H("b", { textContent: x.nom }), H("p", { textContent: dit })), H("div", { className: "paire" }, ...B)), plus);
   }));
   $("greglages").hidden = !r.ia.some(x => x.relie && x.connecte); $("gplafond").value = r.plafond; $("gmodele").replaceChildren(...Object.entries(r.modeles).map(([k, [n, d]]) => H("option", { value: k, textContent: `${n}. ${d}` }))); $("gmodele").value = r.modele; $("greserve").value = r.reserve; $("gjauge").replaceChildren(...jauges(r.jauge, r.reserve)); $("gcompte").textContent = r.aujourdhui ? `Aujourd'hui : ${r.aujourdhui} question${r.aujourdhui > 1 ? "s" : ""}` : "";
@@ -614,7 +651,7 @@ function dessinerGeste(a, nom) {
   if (a.g === "choix") { const e = H("select", { ariaLabel: nom, onchange: () => reglerHub(f, e.value) }, ...a.options.map(([k, n]) => H("option", { value: k, textContent: n }))); e.value = a.v; return poser(e); }
   if (a.g === "lien") return poser(H("a", { className: "bouton", href: a.url, target: "_blank", rel: "noopener noreferrer", textContent: a.nom, ariaLabel: a.nom + " : " + nom }));
   if (a.g === "aller") return poser(H("button", { textContent: a.nom, ariaLabel: a.nom + " : " + nom, onclick: async () => { const [q, id] = a.vers.split(":"); if (q === "conversation") { $("hub").close(); return ouvrir(id); } if (q === "rub") return montrerRub(id); if (q === "metier") { try { const m = (await api("/api/melange")).metiers.find(x => x.id === id); if (m) await ouvrirMetier(m); } catch (x) { hdire(x.message, true); } return; } hliste.some(x => x.id === q) ? montrerRub(q) : $(VERS[q]).click(); } }));
-  return poser(H("button", { className: a.fort ? "fort" : "", textContent: a.nom, ariaLabel: nom ? a.nom + " : " + nom : a.nom, onclick: async e => { if (a.sur && !confirm(a.sur)) return; e.target.disabled = true; if (!await reglerHub(f)) e.target.disabled = false; } }));
+  return poser(H("button", { className: a.fort ? "fort" : "", textContent: a.nom, ariaLabel: nom ? a.nom + " : " + nom : a.nom, onclick: async e => { if (a.sur && !await sur(a.sur)) return; e.target.disabled = true; if (!await reglerHub(f)) e.target.disabled = false; } }));
 }
 function dessinerLigne(x) {
   if (x.t === "titre") return H("h4", { textContent: x.dit }); if (x.t === "texte") return H("p", { className: x.alerte ? "erreur" : "second", textContent: x.dit });

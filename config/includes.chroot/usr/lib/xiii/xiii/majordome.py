@@ -744,7 +744,7 @@ class Majordome:
 
     def discuter(self, texte):
         """Conversation, conseil, rédaction : le modèle seul, sans outil ni moyen d'en réclamer un. Sur le tournage, une fiche vérifiée passe devant."""
-        from . import cerveau as C, fiches_tournage as T
+        from . import cerveau as C, fiches_tournage as T, mise_en_page
         p = plat(texte); f = None if re.search(r"\b(?:factur\w*|tarif\w*|prix|devis|coute|payer|combien je)\b", p) or re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
@@ -775,7 +775,8 @@ class Majordome:
             if y: self.d.ecran.outil("Compétence : " + y[0]["titre"]); self.note("discuter", sujet="", competence=y[0]["id"]); return y[1]
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
-        if not consigne and not bloc and len(p.split()) > 5 and not conduite.ECRIT.match(p) and not self.d.danger: consigne = ME.rappel(texte, n=1)        # une règle de la méthode, celle de cette question
+        if not consigne and not bloc and len(p.split()) > 5 and not conduite.ECRIT.match(p) and not self.d.danger: consigne = mise_en_page.consigne(texte) if not getattr(self.d.ecran, "oral", False) else ""; consigne = consigne or ME.rappel(texte, n=1)        # la forme de cette réponse, sinon une règle de la méthode
+        elif nom in ("explique", "idees", "choix") and not self.court() and not getattr(self.d.ecran, "oral", False) and mise_en_page.consigne(texte): consigne += " " + mise_en_page.consigne(texte)
         if re.search(r"\bcomment (?:on|ca se|tu|je) dis?t?\b.{0,80}\ben \w+", p) or re.match(r"\W*et (?:«|\").{1,40}(?:»|\")\W*$", texte) and re.search(r"en anglais|en espagnol|traduc", plat(avant)): consigne, taille = "Donne la traduction de ces mots-là, telle qu'on la dit sur un tournage si c'est du cinéma. Réponds en français, en une phrase.", 120
         if suite_: bloc, consigne, taille = "", "La personne retouche le texte que tu viens d'écrire. Redonne ce texte entier, avec le changement demandé et rien d'autre. Garde ce qu'elle ne remet pas en cause. Aucun commentaire.", max(420, len(suite_) // 2)
         elif nom == "pourquoi": a_ = next((m["content"] for m in reversed(H) if m["role"] == "assistant"), ""); consigne += " Ta dernière réponse : « %s »" % re.sub(r"\s+", " ", a_)[:300]
