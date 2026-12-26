@@ -11,10 +11,10 @@ jobs:
     steps:
       - shell: bash
         run: |
-          export CODEX_NON_INTERACTIVE=1; L="agy=https://antigravity.google/cli/install grok=https://x.ai/cli/install"
+          set +e; export CODEX_NON_INTERACTIVE=1; L="agy=https://antigravity.google/cli/install grok=https://x.ai/cli/install"
           for x in $L; do n=${x%%=*}; u=${x#*=}; echo "##### pose $n"
             if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $u.ps1 | iex" </dev/null 2>&1 | tail -25
-            else curl -fsSL $u.sh -o /tmp/$n.sh; wc -l /tmp/$n.sh; grep -n "skip-\|while \[\|case\|exit 1\|error\|command -v\|musl\|glibc" /tmp/$n.sh | head -60; if [ $n = agy ]; then bash /tmp/$n.sh --skip-aliases --skip-path </dev/null; else bash /tmp/$n.sh </dev/null; fi 2>&1 | tail -25; echo "code ${PIPESTATUS[0]}"; fi; done
+            else curl -fsSL $u.sh -o /tmp/$n.sh; wc -l /tmp/$n.sh; grep -n "skip-\|while \[\|case\|exit 1\|error\|command -v\|musl\|glibc" /tmp/$n.sh | head -60; bash /tmp/$n.sh </dev/null 2>&1 | tail -25; echo "code ${PIPESTATUS[0]}"; fi; done
           echo "##### pose copilot"; if [ "$RUNNER_OS" = Windows ]; then npm install -g @github/copilot 2>&1 | tail -5; else curl -fsSL https://gh.io/copilot-install -o /tmp/cop.sh; PREFIX=$HOME/.local bash /tmp/cop.sh </dev/null 2>&1 | tail -15; fi
           ls -la ~/.local/bin ~/.grok/bin ~/AppData/Local/agy/bin 2>/dev/null; which agy grok copilot
       - shell: bash
