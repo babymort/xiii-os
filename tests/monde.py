@@ -22,6 +22,7 @@ class Ecran:
     def __getattr__(s, n): return lambda *a, **k: None
 
 if "--reel" in sys.argv:
+    os.environ["GUSTAVE_BAVARD"] = "1"
     dire(M.en_ligne(), "ce PC est en ligne")
     for q in ("Quel temps fait-il à Lyon ?", "il va pleuvoir demain à marseille ?", "météo du week-end à Lille", "Quelle temps va t'il faire aujourd'hui ?"):
         try: r = M.meteo(q)
@@ -66,7 +67,7 @@ d, e, L = dialogue(["Je ne peux pas accéder à des sites web."]); d.demander("J
 A = "Je comprends ta demande, mais je ne peux pas voir ça. Je tourne sur ton ordinateur et mes données sont limitées."
 fil = [{"role": "system", "content": ""}, {"role": "user", "content": "a"}, {"role": "assistant", "content": A}, {"role": "user", "content": "b"}]
 dire(K.redite(A, fil) == 1 and K.redite("Je comprends ta demande mais je ne peux pas voir cela.", fil) > .9 and K.redite("Avec plaisir, on fait ça demain matin.", fil) == 0 and K.redite(A, fil, "répète ?") == 0, "une redite est reconnue, sauf quand on la demande", [K.redite(A, fil), K.redite("Je comprends ta demande mais je ne peux pas voir cela.", fil)])
-d, e, L = dialogue(["Il faut une lumière douce, posée assez haut.", "Il faut une lumière douce, posée assez haut.", "Alors commence par la fenêtre, c'est gratuit."]); d.demander("comment j'éclaire mon salon ?"); d.demander("ok et si j'ai pas de lampe"); dire(e.dits[-1].startswith("Alors commence par la fenêtre") and any("Interdit de le redire" in str(x[-1]["content"]) for x in L), "il allait se répéter : il recommence autrement", [str(x[-1]["content"])[-200:] for x in L])
+d, e, L = dialogue(["Il faut une lumière douce, posée assez haut.", "Il faut une lumière douce, posée assez haut.", "Alors commence par la fenêtre, c'est gratuit."]); d.demander("comment j'éclaire mon salon ?"); d.demander("ok et si j'ai pas de lampe"); dire(e.dits[-1].startswith("Alors commence par la fenêtre") and any("idée nouvelle" in str(x[-1]["content"]) for x in L), "il allait se répéter : il recommence autrement", [str(x[-1]["content"])[-200:] for x in L])
 d, e, L = dialogue(["Il faut une lumière douce, posée assez haut."]); [d.demander(x) for x in ("comment j'éclaire mon salon ?", "ok merci", "bon, je vais tester", "et sinon ?")]; dire(len(set(e.dits)) == 4, "un modèle buté : quatre réponses, toutes différentes", e.dits)
 d, e, L = dialogue(["Pose la lampe à gauche du visage. Garde le fond sombre.", "Pose la lampe à gauche du visage. Ajoute un réflecteur en face pour déboucher les ombres du visage."]); d.demander("comment j'éclaire ?"); d.demander("et ensuite ?"); dire("réflecteur" in e.dits[-1] and len(e.dits) == 2, "une phrase reprise dans une réponse neuve ne gêne pas", e.dits)
 print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); sys.stdout.flush(); os._exit(bool(rates))

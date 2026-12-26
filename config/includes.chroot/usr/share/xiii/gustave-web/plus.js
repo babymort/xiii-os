@@ -20,10 +20,11 @@ const tete = (nom, dit) => H("div", { className: "tete" }, H("h3", { textContent
 /* --- messages en haut à droite, et la cloche --- */
 let vuAvis = -1, avisSuite = 0, tele = [];
 function avertir(a) {
-  if (typeof RAPIDE !== "undefined" && RAPIDE) return; const mal = a.genre === "erreur", oter = () => { m.classList.add("part"); setTimeout(() => m.remove(), 180); };
+  if (typeof RAPIDE !== "undefined" && RAPIDE) return; const mal = a.genre === "erreur", visage = parBulle() && !document.querySelector("dialog[open]"), oter = () => { clearTimeout(t); m.classList.add("part"); setTimeout(() => visage ? m.isConnected && oterBulle(m) : m.remove(), 180); };
   const m = H("div", { className: "message m-" + (a.genre || "info"), role: mal ? "alert" : "status" }, H("div", {}, H("b", { textContent: a.titre }), a.texte ? H("p", { textContent: a.texte }) : null, a.vers && local ? H("button", { type: "button", className: "lien", textContent: mal ? "Régler ça" : "Voir", onclick: () => { oter(); ouvrirHub(a.vers); } }) : null), H("button", { type: "button", className: "rond", ariaLabel: "Fermer ce message", onclick: oter }, S("svg", { viewBox: "0 0 24 24" }, S("path", { d: "M18 6 6 18M6 6l12 12" }))));
+  let t = 0; const partir_ = () => { if (visage && mal) return; t = setTimeout(oter, mal ? 14000 : 7000); }; m.onpointerenter = m.onfocusin = () => clearTimeout(t); m.onpointerleave = m.onfocusout = partir_; partir_();
+  if (visage) { bulle(m); if (visiNom === "veille" || visiNom === "dodo") reveillerVisi(); return gesteVisi(mal ? "surprise" : a.genre === "bien" ? "oui" : "penche", !mal, mal ? "erreur" : a.genre === "bien" ? "fini" : ""); }
   const boite = document.querySelector("dialog[open]") || document.body; if ($("messages").parentNode !== boite) boite.append($("messages")); $("messages").append(m); while ($("messages").childElementCount > 3) $("messages").firstChild.remove();
-  let t = 0; const partir_ = () => { t = setTimeout(oter, mal ? 14000 : 7000); }; m.onpointerenter = m.onfocusin = () => clearTimeout(t); m.onpointerleave = m.onfocusout = partir_; partir_();
 }
 async function suivreAvis() {
   clearTimeout(avisSuite); let r = null; if (!document.hidden) try { r = await plusApi("avis"); } catch { }
@@ -111,28 +112,6 @@ function jouer(u, L) {
 }
 function finLue() { if (!voixR?.auto || !voixR.voix || !local) return; const r = [...$("fil").querySelectorAll(".rep")].at(-1), b = r && [...r.querySelectorAll(".petit")].find(x => x.textContent === "Écouter"); b?.click(); }
 
-/* --- Visi, à côté de la zone de saisie. Il ne calcule rien quand il n'a rien à dire : au repos, une clignée toutes les dix secondes. --- */
-let visi = null, visiVue = null, visiActif = false, visiAttente = null, visiAvant = 0, visiNom = "", visiArret = 0, visiClin = 0, allure = null;
-function visiImage(f) { visiAttente = f; if (visiActif) requestAnimationFrame(function pas(t) { if (!visiActif || visiAttente !== f) return; if (t - visiAvant < 30) return requestAnimationFrame(pas); visiAvant = t; visiAttente = null; f(t); }); return 1; }
-function visiAnnuler() { visiAttente = null; }
-function visiMarche(on) { if (on === visiActif) return; visiActif = on; if (on && visiAttente) visiImage(visiAttente); }
-function chargerVisi() { return window.VISI ? Promise.resolve() : chargerVisi.p ||= new Promise((ok, non) => { document.head.append(H("script", { src: "/visi.js", onload: ok, onerror: () => non(Error("Visi n'a pas pu se charger")) })); }); }
-const calme = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
-const nuance = (h, vers, part) => "#" + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - part) + vers * part).toString(16).padStart(2, "0")).join("");
-/* La couleur choisie habille ses humeurs de tous les jours ; la surprise ou la colère gardent la leur, à peine teintée. */
-function creerVisi(v) { const h = allure.teintes[v.teinte], l = h && [nuance(h, 255, .55), h, nuance(h, 0, .45)], c = h && { tint: h, feelings: Object.fromEntries(["calm", "neutral", "curious", "warm", "docile"].map(n => [n, l])) }; return VISI.createVisi({ figure: v.figure, ...(v.tete ? { head: v.tete } : {}), ...(v.corps ? { body: v.corps } : {}), followPointer: false, restingMood: "calm", expressiveness: v.expressif / 100, ballWhileWorking: v.boule, ...(c ? { colours: c } : {}) }); }
-async function poserVisi() {
-  visiVue?.destroy(); visiVue = visi = null; $("visi")?.remove(); const v = allure?.visi; document.body.classList.remove("visi-gauche", "visi-dessus"); if (!v || v.place === "non" || RAPIDE) return;
-  try { await chargerVisi(); const c = H("canvas"), b = H("div", { id: "visi", ariaHidden: "true" }, c); $("ecrire").prepend(b); document.body.classList.add("visi-" + v.place); visi = creerVisi(v); visiVue = VISI.mount(c, visi, { framing: "face", target: { x: 0, y: 0 } }); visiNom = ""; humeurVisi("veille"); } catch (x) { console.warn(x); $("visi")?.remove(); visi = null; document.body.classList.remove("visi-gauche", "visi-dessus"); }
-}
-function humeurVisi(n) {
-  if (!visi || n === visiNom || n === "parole" && visiNom === "parole") return; visiNom = n; clearTimeout(visiArret); clearTimeout(visiClin); visiMarche(true);
-  if (n === "veille") { visi.idle(); visi.voice(null); visi.feel(null); visiArret = setTimeout(() => { visiMarche(false); cligner(); }, 2500); return; }
-  if (calme()) { visiArret = setTimeout(() => visiMarche(false), 900); }
-  if (n === "ecoute") { visi.listen(); visi.feel("curious", { over: .3 }); visiArret = setTimeout(() => { if (visiNom === "ecoute") visiMarche(false); }, 4000); } else if (n === "reflexion") { visi.think(); visi.feel("curious"); } else if (n === "travail") { visi.work(); visi.feel("calm"); } else { visi.speak(); visi.feel("warm", { over: .4, settleMotion: true }); }
-}
-function cligner() { if (calme() || document.hidden) return; visiClin = setTimeout(() => { if (visiNom !== "veille") return; visiMarche(true); setTimeout(() => { if (visiNom === "veille") { visiMarche(false); cligner(); } }, 1200); }, 10000); }
-
 /* --- le thème --- */
 function poserTheme(t) { const r = document.documentElement; r.dataset.mode = t.mode; r.dataset.accent = t.accent; r.dataset.taille = t.taille; try { localStorage.setItem("theme", JSON.stringify(t)); } catch { } }
 function themeGarde() { try { const t = JSON.parse(localStorage.getItem("theme")); if (t) poserTheme(t); } catch { } }
@@ -172,17 +151,18 @@ const PAGES = {
       H("form", { className: "fregle", onsubmit: e => { e.preventDefault(); envoyer_({ texte: t.value, choix: t.value.trim() ? "perso" : r.choix === "perso" ? "equilibre" : r.choix }); } }, champ("La mienne : comment doit-il parler ?", t), H("button", { textContent: "Enregistrer et l'utiliser" })));
   },
   async visi(ou, x) {
-    allure = await plusApi("apparence"); let v = { ...allure.visi }, vue = null, moi = null; const toile = H("canvas"), scene = H("div", { className: "scene" }, toile), dit = H("p", { className: "second" });
-    const monter = () => { vue?.destroy(); try { moi = creerVisi(v); vue = VISI.mount(toile, moi, { framing: "bust", target: { x: 0, y: 0 } }); visiMarche(true); } catch (y) { dit.textContent = "Visi a besoin de l'accélération graphique du navigateur."; } };
-    const garder = tenterPlus(async d => { v = { ...v, ...d }; monter(); allure = await plusApi("apparence", { visi: v }); v = { ...allure.visi }; choisir_(); sousMenu(); }), F = Object.entries(allure.figures), groupe = H("div", { className: "pastilles", role: "radiogroup", ariaLabel: "Personnage" }), teintes = H("div", { className: "teintes", role: "radiogroup", ariaLabel: "Couleur" });
+    allure = await plusApi("apparence"); let v = { ...allure.visi }, vue = null, cle = ""; const toile = H("canvas"), scene = H("div", { className: "scene" }, toile), dit = H("p", { className: "second", role: "status" }), cible = H("span", { className: "cible", ariaHidden: "true" }); scene.append(cible);
+    const monter = () => { vue?.destroy(); vue = null; const c = toile.isConnected ? scene.querySelector("canvas") : toile, n = H("canvas"); c.replaceWith(n); try { vue = monterVisi(n, v, { framing: "bust", target: { current: cible } }); vue.regard = (dx, dy) => { cible.style.transform = `translate(${dx * 160}px,${dy * 160}px)`; }; vue.marche(true); } catch (y) { dit.textContent = "Visi a besoin de l'accélération graphique du navigateur."; } };
+    const garder = tenterPlus(async d => { v = { ...v, ...d }; const k = JSON.stringify([v.figure, v.tete, v.corps, v.teinte, v.expressif, v.boule]); if (k !== cle) { cle = k; monter(); } allure = await plusApi("apparence", { visi: v }); v = { ...allure.visi }; choisir_(); sousMenu(); }), F = Object.entries(allure.figures), groupe = H("div", { className: "pastilles", role: "radiogroup", ariaLabel: "Personnage" }), teintes = H("div", { className: "teintes", role: "radiogroup", ariaLabel: "Couleur" });
     const choisir_ = () => { groupe.replaceChildren(...F.map(([k, n]) => { const b = H("button", { type: "button", role: "radio", textContent: n, onclick: () => garder({ figure: k, tete: "", corps: "" }) }); b.ariaChecked = String(k === v.figure && !v.tete && !v.corps); return b; })); teintes.replaceChildren(...Object.entries(allure.teintes).map(([k, c]) => { const b = H("button", { type: "button", role: "radio", className: "teinte", ariaLabel: k, title: k, onclick: () => garder({ teinte: k }) }, H("span")); b.firstChild.style.background = c || "conic-gradient(#f0a050,#ff6f9f,#4f8dff,#4cc38a,#f0a050)"; b.ariaChecked = String(k === v.teinte); return b; })); };
-    const jouerEtat = (n, f) => H("button", { type: "button", textContent: n, onclick: () => { if (!moi) return; f(moi); setTimeout(() => { moi.idle(); moi.feel(null); }, 3200); } });
-    ou.replaceChildren(H("div", { className: "deuxcols" }, H("div", { className: "colvisi" }, scene, H("div", { className: "pastilles" }, jouerEtat("Écoute", m => { m.listen(); m.feel("curious"); }), jouerEtat("Réfléchit", m => { m.think(); m.feel("curious"); }), jouerEtat("Travaille", m => m.work()), jouerEtat("Parle", m => { m.speak(); m.feel("warm"); })), dit),
-      H("div", { className: "colreg" }, tete(x.nom, "Le visage de GUSTAVE, à côté de la zone de saisie. Au repos il ne calcule presque rien."), champ("Où le voir", choixDe(Object.entries(allure.places), v.place, k => garder({ place: k }).then(poserVisi))), H("h4", { textContent: "Personnage" }), groupe,
-        H("div", { className: "paire2" }, champ("Tête", choixDe([["", "D'origine"], ...Object.entries(allure.tetes)], v.tete, k => garder({ tete: k }))), champ("Corps", choixDe([["", "D'origine"], ...Object.entries(allure.corps)], v.corps, k => garder({ corps: k })))), H("h4", { textContent: "Couleur" }), teintes,
-        champ("Expressivité", H("input", { type: "range", min: 0, max: 100, step: 5, value: v.expressif, onchange: e => garder({ expressif: +e.target.value }) })), lignePlus("Se met en boule quand il travaille", "", inter(v.boule, "Se met en boule quand il travaille", async on => { await garder({ boule: on }); PAGES.visi(ou, x); })))));
-    choisir_(); try { await chargerVisi(); monter(); } catch (y) { dit.textContent = y.message; }
-    const fin = new MutationObserver(() => { if (!toile.isConnected || !$("hub").open) { fin.disconnect(); vue?.destroy(); vue = null; if (visiNom === "veille") visiMarche(false); poserVisi(); } }); fin.observe(ou, { childList: true }); fin.observe($("hub"), { attributes: true, attributeFilter: ["open"] });
+    const essais = H("div", { className: "essaisvisi" }), essai = (n, nom) => H("button", { type: "button", textContent: nom, onclick: e => { if (!vue) return; essais.querySelectorAll("button").forEach(b => b.classList.toggle("joue", b === e.target)); jouerVisi(vue, n, () => { e.target.classList.remove("joue"); vue.moi.idle(); vue.moi.voice(null); vue.moi.feel(null); }); } });
+    essais.append(H("h4", { textContent: "Ce qu'il fait" }), H("div", { className: "pastilles" }, ...Object.entries(ETATSVISI).filter(([k]) => k !== "veille").map(([k, [n]]) => essai(k, n))), H("h4", { textContent: "Ses gestes" }), H("div", { className: "pastilles" }, ...Object.entries(GESTES).map(([k, [n]]) => essai(k, n))));
+    ou.replaceChildren(H("div", { className: "deuxcols" }, H("div", { className: "colvisi" }, scene, dit, essais),
+      H("div", { className: "colreg" }, tete(x.nom, "Le visage de GUSTAVE, à gauche de la zone de saisie. Clique dessus pour jouer avec lui. Au repos, il ne calcule rien."), champ("Où le voir", choixDe(Object.entries(allure.places), v.place, k => garder({ place: k }))), H("h4", { textContent: "Personnage" }), groupe,
+        H("div", { className: "paire2" }, champ("Tête", choixDe([["", "D'origine"], ...Object.entries(allure.tetes)], v.tete, k => garder({ tete: k }))), champ("Corps", choixDe([["", "D'origine"], ...Object.entries(allure.corps)], v.corps, k => garder({ corps: k })))), H("h4", { textContent: "Couleur" }), teintes, H("h4", { textContent: "Caractère" }),
+        champ("Expressivité", H("input", { type: "range", min: 0, max: 100, step: 5, value: v.expressif, onchange: e => garder({ expressif: +e.target.value }) })), lignePlus("Bouge un peu quand il n'a rien à faire", "", inter(v.vivant, "Bouge un peu quand il n'a rien à faire", on => garder({ vivant: on }))), lignePlus("Suit la souris des yeux", "", inter(v.suivre, "Suit la souris des yeux", on => garder({ suivre: on }))), lignePlus("Se met en boule quand il travaille", "", inter(v.boule, "Se met en boule quand il travaille", on => garder({ boule: on }))))));
+    choisir_(); try { await chargerVisi(); cle = JSON.stringify([v.figure, v.tete, v.corps, v.teinte, v.expressif, v.boule]); monter(); } catch (y) { dit.textContent = y.message; }
+    const fin = new MutationObserver(() => { if (!scene.isConnected || !$("hub").open) { fin.disconnect(); vue?.destroy(); vue = null; poserVisi(); } }); fin.observe(ou, { childList: true }); fin.observe($("hub"), { attributes: true, attributeFilter: ["open"] });
   },
   async voix(ou, x, r) {
     r ||= await lireVoix(); if (!r) return; const g = voixR = r.reglage, envoyer_ = tenterPlus(async d => { const n = await plusApi("parole", d); PAGES.voix(ou, x, n); sousMenu(); }); clearTimeout(PAGES.voix.t);
@@ -263,7 +243,8 @@ function brancherPlus() {
   themeGarde(); $("cloche").onclick = $("lisere").onclick = ouvrirNouvelles; $("vifermer").onclick = fermerVisuel; $("viversion").onchange = () => { $("vicadre").firstChild.src = voie(`/api/visuel?id=${vueActuelle}&v=${$("viversion").value}`); };
   $("moremettre").onclick = () => changerEquipe(null); $("mohabituel").onclick = async () => { try { await plusApi("equipe", { faire: "liste", liste: mode.equipe.liste.map(({ id, on, passe }) => ({ id, on, passe })) }); await changerEquipe(null); $("moportee").textContent = "C'est maintenant ton ordre habituel."; } catch (x) { $("moerreur").textContent = x.message; } }; $("moreglages").onclick = () => ouvrirHub("equipe");
   $("hub").addEventListener("close", () => { decrocher(); clearTimeout(PAGES.moniteur.t); clearTimeout(PAGES.voix.t); clearTimeout(PAGES.micro.t); PAGES.micro.essai = 0; lecture?.fin(); document.body.append($("messages")); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) visiMarche(false); else if (typeof local !== "undefined" && local) { suivreAvis(); if (visi && visiNom !== "veille") visiMarche(true); else cligner(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof local !== "undefined" && local) suivreAvis(); });
+  brancherVisi();
 }
 /* La fenêtre est sur le PC de GUSTAVE : tout ce qui ne se règle qu'ici s'allume. */
-function ici_() { if (RAPIDE) return; $("cloche").hidden = false; suivreAvis(); lireVoix(); if (!ici) lireEquipe(); plusApi("apparence").then(r => { allure = r; poserTheme(r.theme); poserVisi(); }, () => {}); }
+function ici_() { if (RAPIDE) { plusApi("apparence").then(r => { allure = r; poserVisi(); }, () => {}); return; } $("cloche").hidden = false; suivreAvis(); lireVoix(); if (!ici) lireEquipe(); plusApi("apparence").then(r => { allure = r; poserTheme(r.theme); poserVisi(); }, () => {}); }

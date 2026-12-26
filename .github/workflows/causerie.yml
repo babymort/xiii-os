@@ -3,7 +3,7 @@ name: Audit de GUSTAVE
 on:
   push:
     branches: [beta]
-    paths: ['tests/causerie.py', 'tests/monde.py', '.github/workflows/causerie.yml']
+    paths: ['tests/causerie.py', 'tests/causette.py', 'tests/monde.py', '.github/workflows/causerie.yml']
   workflow_dispatch:
 permissions:
   contents: read

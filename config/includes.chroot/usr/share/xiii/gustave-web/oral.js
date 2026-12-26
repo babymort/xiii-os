@@ -44,11 +44,11 @@ async function oralLire(o) {
 }
 function fermerOral(dit, garder) {
   const o = oral; if (!o) return; oral = null; o.vif = false; clearTimeout(o.fin); clearInterval(o.tenir); oralTaire(o); o.flux?.getTracks().forEach(t => t.stop()); o.ctx?.close().catch(() => {});
-  $("oral").hidden = true; document.body.classList.remove("a-voix-haute"); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); visiVue?.destroy(); visiVue = visi = null; $("ovisi").querySelector("canvas")?.remove(); humeurVisi("veille"); if (!RAPIDE && allure) poserVisi();
+  $("oral").hidden = true; document.body.classList.remove("a-voix-haute"); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); visiVue?.destroy(); visiVue = visi = null; logerBulles(); $("ovisi").querySelector("canvas")?.remove(); humeurVisi("veille"); if (allure) poserVisi();
   if (dit) { etat(dit); if (/refus|branch|sait pas|répond pas/.test(dit)) avertir({ titre: "Conversation à voix haute arrêtée", texte: dit, genre: "erreur", vers: "micro" }); } if (!garder) $("texte").focus();
 }
 async function oralVisi() {
-  const o = oral; try { if (!allure && surPc()) allure = await plusApi("apparence"); const v = allure?.visi; if (!v || v.place === "non") return; await chargerVisi(); if (oral !== o) return; visiVue?.destroy(); $("visi")?.remove(); const c = H("canvas", { ariaHidden: "true" }); $("ovisi").append(c); visi = creerVisi(v); visiVue = VISI.mount(c, visi, { framing: "face", target: { x: 0, y: 0 } }); visiNom = ""; oralEtat(o.etat, $("oetat").textContent); } catch (x) { console.warn(x); }
+  const o = oral; try { if (!allure && surPc()) allure = await plusApi("apparence"); const v = allure?.visi; if (!v || v.place === "non") return; await chargerVisi(); if (oral !== o) return; visiVue?.destroy(); $("visi")?.remove(); $("oeil")?.remove(); logerBulles(); const c = H("canvas", { ariaHidden: "true" }); $("ovisi").append(c); visiVue = monterVisi(c, v, { framing: "face", target: { x: 0, y: 0 } }); visi = visiVue.moi; visiNom = ""; oralEtat(o.etat, $("oetat").textContent); } catch (x) { console.warn(x); }
 }
 
 /* --- entendre : ce qui dépasse le bruit de la pièce est une phrase ; elle finit après un silence --- */

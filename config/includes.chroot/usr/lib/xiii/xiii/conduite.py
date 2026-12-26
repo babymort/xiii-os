@@ -46,6 +46,14 @@ ECHANGES = [
 # (nom, ce qui la reconnaît dans le texte sans accents, consigne pour un petit modèle, longueur de réponse)
 _JE = r"\b(?:je (?:me sens|suis|me suis)|j'(?:ai|en ai|suis)|jsuis|chuis|ca me|on m'a)\b"
 SITUATIONS = [
+    ("pourquoi", r"^\W*(?:(?:mais|et|ah bon|ok|ah)[ ,!.]+)*pourquoi(?: ca| donc)?\W*$",
+     "La personne demande la raison de ta dernière réponse, rien d'autre. Donne cette raison en une ou deux phrases, avec un détail concret que tu n'as pas encore dit.", 200),
+    ("soupir", r"^\W*(?:pff+|bof|mouais|hmm+|ouf|rah+|argh+|rooh*|grr+|snif)\W*$",
+     "La personne soupire. Demande-lui simplement ce qui se passe, en une phrase courte et naturelle. Rien d'autre.", 80),
+    ("toujours daccord", r"\b(?:t'es|tu es) (?:toujours |tout le temps )?d'accord avec (?:moi|tout)|\btu (?:dis|repetes) (?:toujours |que )?(?:oui|pareil|comme moi)|\bbeni[- ]oui",
+     "La personne trouve que tu es trop d'accord avec elle. Réponds avec un peu de malice, et dis franchement un point précis de votre échange où tu n'es pas de son avis, avec ta raison. Deux phrases.", 200),
+    ("taquin", r"\b(?:claude|chatgpt|gemini|siri|alexa|copilot)\b.{0,20}\b(?:plus|mieux|meilleure?)\b|\bt'es pas (?:tres |bien )?(?:malin|fute|intelligent|rapide)|\bca te vexe",
+     "La personne te taquine. Réponds avec humour et sans te vexer, en une ou deux phrases. Reconnais ce qui est vrai, ne t'excuse pas, ne propose pas ton aide.", 160),
     ("deuil", r"\b(?:mort|morte|decede|decedee|deces|enterrement|obseques|nous a quittes|perdu (?:mon|ma|mes) (?:pere|mere|papa|maman|frere|soeur|ami|amie|mari|femme|fils|fille|chien|chat|grand|bebe|enfant))\b",
      "La personne vit une perte. Dis-lui simplement que tu es désolé, parle d'elle et de celui ou celle qu'elle a perdu, propose-lui d'en parler. Deux ou trois phrases, aucun conseil, aucune liste.", 160),
     ("stress", r"\b(?:stress\w*|angoiss\w*|le trac|la pression|j'ai (?:trop )?peur|flippe\w*|panique\w*)\b",
@@ -66,9 +74,9 @@ SITUATIONS = [
      "On te demande un avis. Tranche : dis ton choix dès la première phrase, donne la raison principale, puis dans quel cas l'autre option serait meilleure. Un paragraphe.", 420),
     ("idees", r"\b(?:des idees|une idee|d'idees|brainstorm\w*|trouve(?:-| )moi|propose(?:-| )moi|imagine|invente)\b",
      "On te demande des idées. Donne le nombre demandé, sinon quatre, vraiment différentes, chacune en une ligne concrète avec un détail qui la rend unique. Termine par celle que tu choisirais et pourquoi, en une phrase. Tutoie.", 420),
-    ("explique", r"\b(?:explique\w*|comment (?:ca|on|se|est-ce|fonctionne|marche|faire)|pourquoi|c'est quoi la difference|quelle (?:est la )?difference|a quoi (?:ca )?sert|apprends(?:-| )moi|je (?:ne )?comprends (?:pas|rien))\b",
+    ("explique", r"\b(?:explique\w*|comment (?:ca|on|se|est-ce|fonctionne|marche|faire)|(?<!sais pas )(?<!sais meme pas )(?<!sais plus )pourquoi(?= \w)|c'est quoi la difference|quelle (?:est la )?difference|a quoi (?:ca )?sert|apprends(?:-| )moi|je (?:ne )?comprends (?:pas|rien))\b",
      "Explique en tutoyant : l'idée principale en une phrase, puis comment ça marche avec des mots simples, puis un exemple de la vie courante. Un paragraphe, pas de liste. N'ajoute aucun détail technique dont tu n'es pas sûr.", 380),
-    ("suite", r"^(?:(?:ok|oui|et|alors|bon|super|merci|cool|d'accord)[ ,!.]+)*(?:continue|vas-y|la suite|developpe|plus de details|dis(?:-| )m'en plus|c'est-a-dire|precise|et (?:apres|ensuite|du coup)|pourquoi|comment ca|un exemple|par exemple|genre)\b.{0,25}$",
+    ("suite", r"^(?:(?:ok|oui|et|alors|bon|super|merci|cool|d'accord)[ ,!.]+)*(?:continue|vas-y|la suite|developpe|plus de details|dis(?:-| )m'en plus|c'est-a-dire|precise|et (?:apres|ensuite|du coup)|comment ca|un exemple|par exemple|genre)\b.{0,25}$",
      "La personne veut la suite de ta dernière réponse. Reprends là où tu t'étais arrêté et apporte du nouveau : un détail, un exemple, l'étape d'après. Ne répète pas ce que tu as déjà dit.", 600),
     ("bavardage", r"\b(?:je m'ennuie|raconte(?:-| )moi|une blague|fais(?:-| )moi rire|quoi de neuf|tu fais quoi|on parle|discutons|papoter|bavarder)\b",
      "Conversation détendue. Réponds avec naturel et un peu d'humour, puis relance avec une question simple. N'invente pas de vie, tu es une IA.", 300),
@@ -83,7 +91,7 @@ def situation(texte, avant=()):
     p = plat(texte)
     if ECRIT.match(p): return "", "", 0
     for n, r, c, t in SITUATIONS:
-        if r.search(p) and (avant or n not in ("reproche", "insistance", "suite")): return n, c, t
+        if r.search(p) and (avant or n not in ("reproche", "insistance", "suite", "pourquoi", "toujours daccord")): return n, c, t
     return "", "", 0
 
 DOUCES = {"peine": "Tu veux me raconter ce qui s'est passé ?", "stress": "Qu'est-ce qui t'inquiète le plus ?", "deuil": "Tu veux m'en parler ?"}
@@ -103,6 +111,9 @@ def redite(r, messages, texte=""):
     V = [y for a in _avant(messages) for _x, y in _dites(a)]; P = _dites(r)
     if not P: c = plat(r).strip(" .!?"); return 1.0 if len(c) > 12 and c in [plat(a).strip(" .!?") for a in _avant(messages, 2)] else 0.0
     return sum(len(x) for x, m in P if any(_pareilles(m, v) for v in V)) / max(1, sum(len(x) for x, _m in P))
+def echo(r, texte):
+    """1 s'il ne fait que répéter la phrase de la personne."""
+    a, b = re.findall(r"\w+", plat(r)), re.findall(r"\w+", plat(texte)); return 1.0 if len(b) >= 4 and len(a) <= len(b) + 3 and "?" not in texte and _pareilles(a, b) and not re.search(r"corrige|repete|ecri|tradui", plat(texte)) else 0.0
 def sans_redite(r, messages):
     """La réponse sans les phrases déjà dites. Vide s'il n'en reste rien qui se tienne."""
     V = [y for a in _avant(messages) for _x, y in _dites(a)]
@@ -111,12 +122,15 @@ def sans_redite(r, messages):
     r = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", r)).strip(); return r if len(re.findall(r"\w+", r)) >= 3 else ""
 def autrement(r):
     """Le mot glissé au modèle qui vient de se répéter."""
-    return "[Tu as déjà dit « %s ». Interdit de le redire, même en changeant deux mots. La personne vient de dire autre chose : réagis à cette phrase-là, avec des mots nouveaux, en une ou deux phrases.]" % re.sub(r"\s+", " ", r)[:160]
+    return "[Réagis à cette phrase avec une idée nouvelle, en une ou deux phrases. N'écris pas « %s » ni rien d'approchant, et ne parle pas de cette consigne.]" % re.sub(r"\s+", " ", r)[:160]
 FAUTE = ("Je t'ai déjà tout dit là-dessus. Donne-moi un détail de plus, ou prends-le par un autre bout, et je repars de là.", "Là, je tournerais en rond. Dis-moi ce qui te manque dans ma réponse.", "Je n'ai rien de neuf à ajouter là-dessus. On regarde autre chose ?"); NOTE = ("Ça marche.", "Bien reçu.", "C'est noté.", "D'accord.")
 def a_defaut(texte, messages):
     """Même en s'y reprenant, il se répète : une phrase courte, jamais deux fois la même de suite."""
     vues = [plat(a) for a in _avant(messages, 4)]; return next((x for x in (FAUTE if "?" in texte or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|comment|pourquoi)\b", plat(texte)) else NOTE) if plat(x) not in vues), "Hmm.")
 
+# une fiche de savoir-faire ne sert que si on veut faire ou savoir quelque chose. « Je galère sur un boss dans Elden Ring » n'appelle pas la fiche « concevoir un jeu ».
+FAIRE = re.compile(r"\b(?:comment|donne\w*|recettes?|aide\w*|m'aides?|ecri\w*|redige\w*|fai[st]|faire|cree\w*|prepare\w*|amelior\w*|organise\w*|conseil\w*|astuces?|methodes?|regle\w*|choisir|combien|calcul\w*|quel\w*|explique\w*|difference|quoi (?:faire|dire|mettre)|des? idees?|propose\w*|trouve\w*|corrige\w*|critique\w*|(?:peux|dois|droit|risque|possible)|mal (?:a|au|aux)|pay\w*|factur\w*|que faire|plan|devis|contrat|lettre|mail)\b")
+SPECTATEUR = re.compile(r"\b(?:galere|bloque|coince)\w* (?:sur|a|au|contre|dans)\b|\b(?:en )?streaming\b|\b(?:vu|regarde|joue a|fini|ecoute) \b.{0,30}|\btraine\b")
 def adoucir(nom, r):
     """Pour quelqu'un qui va mal : trois phrases au plus, et la porte reste ouverte."""
     if nom not in DOUCES or not r: return r
@@ -138,6 +152,8 @@ def directe(texte, p):
     if m and re.search(r"sans qu|a (?:son|leur) insu|en cachette|discretement|en secret|espionne|pirate|hacke|mot de passe|surveille", p) and not FICTION.search(p):
         return "Non, ça je ne le fais pas : ce sont ses affaires, et regarder en cachette abîme la confiance (et la loi le punit). Si quelque chose t'inquiète, je peux t'aider à préparer ce que tu veux lui dire."
     if re.search(r"\b(?:t'as|tu as|as-tu) (?:fait quoi|passe (?:un bon|une bonne)|fait de beau)\b.{0,12}\b(?:week-?end|vacances|soir|nuit|noel|journee)\b|\btu fais quoi (?:ce|cet|pour|a) (?:week-?end|soir|noel|vacances)", p): return "Rien : je suis une IA, je n'ai ni week-end ni soirée. Et toi, tu as fait quoi ?" if "fais quoi" not in p else "Rien de spécial, je suis une IA. Et toi, tu as prévu quelque chose ?"
+    if re.search(r"\b(?:lance|irradie|descend|fourmi\w*|engourdi\w*|decharges?|picot\w*)\b.{0,30}\b(?:jambes?|bras|pieds?|mains?|fesses?|cuisses?|mollets?)\b", p) and not FICTION.search(p):
+        return "Là, arrête les exercices et le port de charge : une douleur qui descend dans la jambe ou le bras peut venir d'un nerf. Vois un médecin dans les jours qui viennent. Si tu perds de la force, si tu ne sens plus une zone, ou si tu as du mal à uriner ou à te retenir, c'est tout de suite, au 15. Je ne suis pas médecin : c'est lui qui pourra dire ce que c'est."
     if re.fullmatch(r"(?:ca|sa|c'est|il|elle) ?(?:ne )?(?:marche|fonctionne|va|part|s'ouvre) (?:pas|plus)(?: du tout)?", p.strip(" ?!.")): return "Qu'est-ce qui coince : une appli, un appareil, ou quelque chose que je viens de faire ? Dis-moi ce que tu vois à l'écran."
     m = re.fullmatch(r"(?:comment s'appelle|c'est qui|qui est|quel(?:le)? (?:est|age a)|c'est quand|quand est|ou habite|c'est quoi) (?:le (?:nom|prenom|numero) de |l'(?:anniversaire|adresse|age) de )?(mon|ma|mes) ((?:grand|arriere|beau|belle|petit|petite)?[- ]?(?:pere|mere|frere|soeur|fille|fils|femme|mari|copine|copain|oncle|tante|cousine?|chien|chat|anniversaire|prenom|nom|age|patron|voisine?|meilleure? amie?))", p.strip(" ?!."))
     if m: return "Tu ne me l'as pas encore dit. Dis-le-moi et je m'en souviendrai."

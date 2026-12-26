@@ -12,7 +12,7 @@ from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_
 PETITS = ("essai", "mini", "leger")
 
 # --- consignes fixes : lues une fois par PC, gardées sur le disque
-from . import conduite, methode as ME, probleme as PB
+from . import causette, conduite, methode as ME, probleme as PB
 DISCUTER = conduite.PETITE
 # un petit modèle imite mieux qu'il n'obéit : ces échanges lui donnent la longueur et le ton
 EXEMPLES = [("C'est quoi la capitale du Portugal ?", "Lisbonne."),
@@ -231,6 +231,8 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
+        if len(texte) < 160: texte = causette.lisible(texte)
+        if not J_ and causette.reprise(texte, self.fil()): return self.discuter(texte)
         x = self.g_filmer(texte) or self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes
         if x: return x
         parties = self.couper(texte); R = []
@@ -240,7 +242,7 @@ class Majordome:
             except ImportError: r = "Ça, je ne sais le faire que sous OS XIII."       # une appli du bureau, absente de l'application Windows
             if r is None and len(parties) > 1: r = self.classer(t)
             if r is None and len(J_) == 1 and len(parties) == 1 and re.search(r"\?\s*$|^(?:que|quel|quelle|qui|quoi|combien|quand|de quoi|resume)\b", plat(texte)): r = self.g_lire(J_, texte)      # une question posée avec un document porte sur lui
-            if r is None: r = self.classer(texte); R = [r]; break
+            if r is None: r = self.discuter(texte) if not J_ and causette.parle(texte, self.fil(), self.dernier.get("geste")) else self.classer(texte); R = [r]; break
             R.append(r)
             if self.attente or self.d.arret.is_set(): break
         return "\n".join(x for x in R if x)
@@ -339,9 +341,9 @@ class Majordome:
         if re.fullmatch(r"(?:mets|mettre|lance|joue)(?:[- ]moi)?(?: (?:de la|un peu de|une|du|des))? (?:musique|son|chansons?|morceaux?)", p1): return self.g_ouvrir("musique") if F.fichiers(F.connu("Musique"), "son", True) else "Il n'y a aucun morceau dans ton dossier Musique. Dis « ouvre Spotify » ou « va sur YouTube » si tu préfères écouter en ligne."
         if NON.match(p0):
             if p1 in ("annule", "annule ca", "annule tout") and self.journal: return self.g_defaire()
-            return "D'accord, je ne touche à rien."
+            return self.discuter(texte) if self.fil() and der in ("discuter", "web", "jeu") else "D'accord, je ne touche à rien."
         if re.fullmatch(r"(?:annule|defais|remets)(?: ca| tout| comme avant|(?:[- ]les)? comme (?:avant|c'etait))*(?: ce que tu (?:viens de faire|as fait))?|annule (?:le|la) (?:dernier|derniere|deplacement|renommage).*", p1) and self.journal: return self.g_defaire()
-        if OUI.match(p0) and len(p0) < 20: return "C'est déjà fait." if self.recap and der else "D'accord. Qu'est-ce que je fais ?"
+        if re.fullmatch(r"(?:%s[ ,!.]*)+" % OUI.pattern, p0.strip(" ?!.")) and len(p0) < 20: return self.discuter(texte) if self.fil() and der in ("discuter", "web", "jeu", None) else "C'est déjà fait." if self.recap and der else "D'accord. Qu'est-ce que je fais ?"
 
         if self.journal and re.search(r"\b(?:remets|remettre|rends|reviens|retrouve|restaure)\w*\b.*\b(?:anciens?|avant|origine|originaux|d'origine|precedents?)\b", p): return self.g_defaire()
         if self.journal and der in ("supprimer", "deplacer", "renommer", "ranger") and re.match(r"(?:mince|zut|oups|merde|ah|finalement|en fait|attends)?[ ,!]*(?:remets|remettre|recupere[rz]?|restaure[rz]?|rends)(?:[- ](?:le|la|les|moi))?\b", p) and len(W) < 7 and not s("dans"): return self.g_defaire()
@@ -399,18 +401,19 @@ class Majordome:
         if re.search(r"\bmises? a jour\b", p) and (q or s("cherche|verifie|y a|regarde|est-ce")) and not s("logiciel|appli"): return self.g_etat_pc("mises_a_jour")
         if s("processeur|cpu|carte graphique|gpu|version|noyau") and s("quoi|quel|quelle|mon|ma|j'ai|systeme|os xiii") and s("systeme|pc|ordi\\w*|j'ai|mon|ma|os|linux|noyau|quel|quelle") and not s("logiciel|choisir|acheter|mieux|conseil\\w*"): return self.g_etat_pc("systeme")
         if re.search(r"\bcombien\b.*\b(?:applis?|applications?|logiciels?)\b", p): return self.g_etat_pc("applications")
+        if der == "discuter" and causette.affirme(texte) and not s("pc|ordi\\w*|machine|ordinateur"): return self.discuter(texte)
         if s("rame|lag\\w*|lent|lente|ralenti\\w*|plante|freeze") and s("pc|ordi\\w*|machine|ordinateur|ca|tout|il|pourquoi"): return self.g_etat_pc("lenteur")
         if s("memoire|ram") and s("combien|reste|utilis\\w*|libre"): return self.g_etat_pc("memoire")
         if len(W) < 10 and not s("dossier|fichier|video|photo") and re.search(r"\b(?:quel temps|meteo|il (?:va )?(?:pleuvoir|pleut|neige)|il fait (?:combien|froid|chaud|beau))\b", p): return self.g_etat_pc("meteo")
         if re.search(r"\b(?:(?:mets|passe|active|mettre|passer|activer|remets).{0,14}(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:passe|mets|bascule|remets)(?:[- ]\w+)? en (?:sombre|nuit|noir|clair|mode))\b", p): return self.g_reglage("theme", "clair" if s("clair|jour") else "nuit")
         if (s(r"notif\w*|derange\w*") or re.search(r"\b(?:mode silen\w+|(?:mets|passe).* silen\w+)|^silence$", p1)) and not s("pourquoi|comment|c'est quoi") and len(W) < 12: return self.g_reglage("ne_pas_deranger", "non" if re.search(r"(?<!plus d')\b(?:remets|remettre|reactiver?|rallume|rends|desactive ne pas|enleve ne pas|retablis|a nouveau|de nouveau)", p) else "oui")
         if re.search(r"\b(?:trop fort|moins fort|baisse un peu|ca hurle)\b", p) and len(W) < 9 and not s("lumiere|luminosite|ecran"): return self.g_reglage("volume", "-20")
-        if re.search(r"\b(?:pas assez fort|trop (?:faible|bas)|j'entends (?:rien|pas|mal)|plus fort|on entend rien)\b", p) and len(W) < 10: return self.g_reglage("volume", "+20")
+        if re.search(r"\b(?:pas assez fort|trop (?:faible|bas)|j'entends (?:rien|pas|mal)|plus fort(?! (?:que|en|au|a|si)\b)|on entend rien)\b", p) and not re.search(r"\b(?:t'es|tu es|est|es|suis|sont) (?:bien |beaucoup |vraiment )?plus fort", p) and len(W) < 10: return self.g_reglage("volume", "+20")
         if s("ecran|luminosite") and re.search(r"\btrop (?:lumineux|clair|fort|brillant)|(?:eblouit|pique|mal aux yeux)", p): return self.g_reglage("luminosite", "-30")
         if s("ecran|luminosite") and re.search(r"\bplus (?:sombre|clair|lumineux|fonce)|\bmoins (?:clair|lumineux|fort|sombre)", p): return self.g_reglage("luminosite", "-20" if re.search(r"plus (?:sombre|fonce)|moins (?:clair|lumineux|fort)", p) else "+20")
         if s("ecran") and re.search(r"\b(?:au |le )?(?:min\w*|max\w*|plus bas|a fond)\b", p) and len(W) < 7: return self.g_reglage("luminosite", "100" if s("max\\w*|a fond") else "5")
         if s("ecran") and re.search(r"\btrop sombre|on voit rien|je vois rien", p): return self.g_reglage("luminosite", "+30")
-        if s("son|volume") and not s("fichiers?|enregistre\\w*|dossier|prise|ingenieur|cube") or re.fullmatch(r"(?:moins|plus) fort.*|mute|muet|chut", p1):
+        if s("son|volume") and not s("fichiers?|enregistre\\w*|dossier|prise|ingenieur|cube|barre|enceintes?|casque|micro\\w*") or re.fullmatch(r"(?:moins|plus) fort.*|mute|muet|chut", p1):
             n = re.search(r"\b(\d{1,3})\b", p)
             if s("coupe|coupes|couper|mute|muet|chut|eteins"): return self.g_reglage("volume", "0")
             if n and r(r"(?:mets|met|regle|baisse|monte|augmente|diminue|volume|son|passe|le|remets)"): return self.g_reglage("volume", n.group(1))
@@ -433,6 +436,11 @@ class Majordome:
         if x: return self.g_approfondir(x)
         m = re.search(r"https?://[^\s<>«»\"]+", o)
         if m and s("resum\\w*|lis|lire|dit|dis|tradui\\w*|expliqu\\w*|analys\\w*|parle|cherche|trouve|combien|quel\\w*|qui") and not s("ouvre|ouvrir|telecharge\\w*"): return self.g_page(m.group().rstrip(".,;:!?)"), (o[:m.start()] + o[m.end():]).strip())
+        if der == "web" and self.dernier.get("sources") and re.search(r"\b(?:plus|detail\w*|developpe|parle)\b.{0,30}\b(?:premiere?|deuxieme|seconde?|troisieme|derniere?)\b", p) and len(W) < 14:          # « dis-m'en plus sur la première » : la page elle-même
+            L_ = self.dernier["sources"]; n_ = 1 if s("deuxieme|seconde?") else 2 if s("troisieme") else -1 if s("derniere?") else 0; u_ = L_[min(n_, len(L_) - 1)][1]
+            try: r_ = self.g_page(u_, "résume cette page en trois phrases")
+            except (OSError, ValueError): r_ = None
+            if r_: return r_
         if der == "web" and r(r"(?:ouvre|montre|affiche|va)\w*\b") and s("sources?|liens?|sites?|pages?|premiere?|deuxieme|troisieme|[1-9]") and len(W) < 8:
             n = re.search(r"\b([1-9])\b", p); n = int(n.group(1)) if n else 2 if s("deuxieme|seconde?") else 3 if s("troisieme") else 0; L = self.dernier.get("sources") or []; x = next((y for y in L if y[0] == n), L[0] if L and not n else None)
             if x: return self.dire(self.suite(self.faire("ouvrir", libre=True, cible=x[1]), "J'ouvre %s." % R.site(x[1])))
@@ -737,7 +745,7 @@ class Majordome:
     def discuter(self, texte):
         """Conversation, conseil, rédaction : le modèle seul, sans outil ni moyen d'en réclamer un. Sur le tournage, une fiche vérifiée passe devant."""
         from . import cerveau as C, fiches_tournage as T
-        p = plat(texte); f = None if re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
+        p = plat(texte); f = None if re.search(r"\b(?:factur\w*|tarif\w*|prix|devis|coute|payer|combien je)\b", p) or re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
         from . import alpha, moteurs
@@ -747,7 +755,11 @@ class Majordome:
         if x is not None: self.note("discuter", sujet=""); return x
         x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
         if x is not None: self.note("discuter", sujet=""); return x
-        H = self.fil(); nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
+        H = self.fil(); suite_ = causette.reprise(texte, H)
+        if not suite_ and self.dernier.get("geste") == "web" and self.dernier.get("question") and R.mode() == "auto" and not self.d.danger and len(texte.split()) < 12 and not conduite.ECRIT.match(p) and conduite.situation(texte, H)[0] in ("", "insistance", "choix", "explique", "pourquoi") and ("?" in texte or re.match(r"\W*(?:et|contre|avec|qui|quand|ou|combien|quel\w*|depuis)\b", p) or R.soluce(self.dernier["question"]) and len(texte.split()) < 9):          # « contre qui ? » après une recherche : la question entière, puis une autre recherche
+            q_ = self.suivre(texte); r = self.g_web(q_, seul=True) if q_ else None
+            if r and "pas trouvé clairement" not in r: return r
+        nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
         o_ = conduite.oeuvre(texte) if nom not in ("reproche", "suite") else ""; doute_ = nom == "insistance" and len(avant) < 160 and re.search(r"\b(?:qui|quand|combien|capitale|annee|quel(?:le)?s?|c'est quoi|ou (?:est|se))\b", plat(avant)) and not R.A_MOI.search(plat(avant)) and not re.search(r"\d\s*[-+*x/]\s*\d", avant)
         r_ = None
         if R.utile(texte) or R.mode() == "auto" and (o_ or doute_):          # l'actualité, une œuvre qu'il inventerait, un fait mis en doute : les pages décident, pas sa mémoire
@@ -763,6 +775,10 @@ class Majordome:
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
         long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
         if not consigne and not bloc and len(p.split()) > 5 and not conduite.ECRIT.match(p) and not self.d.danger: consigne = ME.rappel(texte, n=1)        # une règle de la méthode, celle de cette question
+        if re.search(r"\bcomment (?:on|ca se|tu|je) dis?t?\b.{0,80}\ben \w+", p) or re.match(r"\W*et (?:«|\").{1,40}(?:»|\")\W*$", texte) and re.search(r"en anglais|en espagnol|traduc", plat(avant)): consigne, taille = "Donne la traduction de ces mots-là, telle qu'on la dit sur un tournage si c'est du cinéma. Réponds en français, en une phrase.", 120
+        if suite_: bloc, consigne, taille = "", "La personne retouche le texte que tu viens d'écrire. Redonne ce texte entier, avec le changement demandé et rien d'autre. Garde ce qu'elle ne remet pas en cause. Aucun commentaire.", max(420, len(suite_) // 2)
+        elif nom == "pourquoi": a_ = next((m["content"] for m in reversed(H) if m["role"] == "assistant"), ""); consigne += " Ta dernière réponse : « %s »" % re.sub(r"\s+", " ", a_)[:300]
+        elif causette.affirme(texte) and not consigne: consigne, taille = "La personne raconte ou réagit, elle ne demande rien. Réponds comme un collègue : une phrase sur ce qu'elle dit précisément, et une question seulement si elle t'intéresse vraiment. Pas d'explication, pas de conseil.", 140
         q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
@@ -771,7 +787,7 @@ class Majordome:
         if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
         r = conduite.adoucir(nom, r)
         from . import monde
-        m = re.match(r"\W*chercher\s*[:;,]\s*(.{4,200})", r or "", re.I)
+        m = re.search(r"(?:^|[.!?\n]\s*)\W*(?:CHERCHER|Chercher|chercher)\s*[:;,]\s*(.{4,200})", r or "")
         if m or monde.a_cherche(r):                                   # il réclame une recherche, ou croit ne pas y avoir accès
             if self.d.danger or nom in ("deuil", "peine", "stress"): r = ""
             elif m: x = self.g_web(m.group(1).split("\n")[0].strip(" «»\""), seul=True) if R.mode() != "non" else None; r = x or ""
@@ -781,7 +797,7 @@ class Majordome:
         r = self.d.renouveler(texte, r, lambda note, t: self.modele(DISCUTER, H + [dict(q[0], content=q[0]["content"] + "\n" + note)], temperature=t, **o))
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
-        self.note("discuter", sujet=""); r = self.d.soigner(texte, self.finir(self.honnete(texte, r))); doute = R.fragile(texte)
+        self.note("discuter", sujet=""); r = causette.tutoyer(self.d.soigner(texte, self.finir(self.honnete(texte, r))), texte); doute = R.fragile(texte)
         x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if doute and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
         if x is not None: return x
         if doute:                                          # nom, date, record : un petit modèle se trompe souvent, il le dit
@@ -805,7 +821,7 @@ class Majordome:
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""
         from . import competences as K
-        if nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage") or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p): return ""
+        if nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage", "pourquoi", "soupir", "taquin", "toujours daccord") or not conduite.FAIRE.search(p) and nom not in ("suite", "insistance", "reproche") or conduite.SPECTATEUR.search(p) or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p): return ""
         imposee = getattr(self, "imposee", None); court_ = self.court() and not imposee
         if court_ and (conduite.ECRIT.match(p) or conduite.PRODUIRE.search(p)):          # le plus petit modèle recopierait la fiche : seulement celles de la personne, qu'elle a écrites pour ça
             mien = next((x for x in K.choisir(texte, 2) if x["origine"] in ("deposee", "apprise")), None)
@@ -901,12 +917,15 @@ class Majordome:
         m = re.search(r"\bj'ai (?:bien |deja )?envoye (?:un |le |ton |ce )?(sms|texto|mail|message)\b|\bje (?:lui |t')?(?:envoie|enverrai) (?:un |le )?(sms|texto|mail|message)\b", plat(r)[:120])
         if m and len(r) < 200: return "Je n'ai rien envoyé : je prépare le texte, c'est toi qui l'envoies. Dis-moi en une phrase ce que tu veux lui dire et je te l'écris."
         if not self.PRETEND.search(plat(r)[:160]) or re.search(r"\b(?:ecri|redige|traduis|corrige|reformule|sms|mail|message|texte|phrase|histoire|dialogue)", plat(texte)): return r
-        return "D'accord." if not re.search(r"\?\s*$", texte) and not VERBE.match(DEBUT.sub("", plat(texte), 1)) and re.match(r"(?:on|j'|je|il|elle|ils|le|la|les|mon|ma|mes|c')", plat(texte)) else "Je n'ai rien fait : je n'ai pas compris ce que tu veux. Dis-moi l'action et le fichier, par exemple « copie brouillon.txt dans Documents »."
+        if causette.parle(texte, self.fil(), self.dernier.get("geste")) or not VERBE.match(DEBUT.sub("", plat(texte), 1)):          # on discutait : la phrase qui prétend avoir agi s'en va, le reste est bon
+            G = [x for x in re.split(r"(?<=[.!?…])\s+", r) if not self.PRETEND.search(plat(x))]; return " ".join(G) if G and len(" ".join(G)) > 8 else conduite.a_defaut(texte, self.d.messages)
+        return "Je n'ai rien fait : je n'ai pas compris ce que tu veux. Dis-moi l'action et le fichier, par exemple « copie brouillon.txt dans Documents »."
 
     def finir(self, r):
         """Signature au nom de l'utilisateur, et pas de phrase coupée en plein milieu."""
         prenom = MEM.prenom() or (GLib.get_real_name() or "").split(" ")[0]; prenom = prenom if prenom not in ("", "Unknown", "root") else ""
         r = re.sub(r"\[(?:ton |votre )?(?:pr[ée]nom|nom)\]|(?<=\n)Gustave(?=\W*$)", prenom or "[ton prénom]", r, flags=re.I)
+        if "CHERCHER" in r: r = " ".join(x for x in re.split(r"(?<=[.!?…»])\s+", r) if "CHERCHER" not in x) or "Je ne suis pas sûr de moi. Dis « cherche » et je regarde sur Internet."
         if len(r) > 200 and "```" not in r and not re.search(r"[.!?:»)\]*]\s*$|\n[^\n]{1,30}$", r): r = re.sub(r"(?s)([.!?])[^.!?]*$", r"\1", r)
         return r.strip()
 

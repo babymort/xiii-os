@@ -64,15 +64,15 @@ function mise(t) {
 function poser(e) { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; f.querySelector(".vide")?.remove(); f.append(e); if (bas) f.scrollTop = f.scrollHeight; return e; }
 function montrer(e) {
   oralVu(e);
-  if (e.t === "flux") { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; if (!brouillon) brouillon = poser(H("div", { className: "rep" }, H("p"))); brouillon.firstChild.textContent = e.texte; if (bas) f.scrollTop = f.scrollHeight; humeurVisi("parole"); return etat("Écrit"); }
+  if (e.t === "flux") { const f = $("fil"), bas = f.scrollHeight - f.scrollTop - f.clientHeight < 120; if (!brouillon) brouillon = poser(H("div", { className: "rep" }, H("p"))); brouillon.firstChild.textContent = e.texte; if (bas) f.scrollTop = f.scrollHeight; humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
   if (brouillon) { brouillon.remove(); brouillon = null; }
   if (e.t !== "rapides") $("fil").querySelector(".rapides")?.remove();
-  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; $("fil").scrollTop = 1e9; if (occupe) etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); }
+  if (e.t === "moi") { const m = poser(H("div", { className: "moi" }, H("div", { textContent: e.texte }), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; $("fil").scrollTop = 1e9; if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
   else if (e.t === "reponse") poser(reponseVue(e)); else if (e.t === "plan") montrerPlan(e.etapes); else if (e.t === "options") montrerOptions(e); else if (e.t === "choisi") choisi(e);
-  else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "visuel") visuelVu(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); humeurVisi("travail"); } else if (e.t === "etat") etat(e.texte);
+  else if (e.t === "rapides") poser(H("div", { className: "rapides" }, ...e.options.map(([v, n]) => H("button", { textContent: n, onclick: () => envoyer(v) })))); else if (e.t === "apprend") proposerApprendre(e); else if (e.t === "visuel") visuelVu(e); else if (e.t === "outil") { poser(H("p", { className: "outil", textContent: e.texte })); etat("Travaille"); signeVisi(e.texte, "travail"); } else if (e.t === "etat") { etat(e.texte); signeVisi(e.texte); }
   else if (e.t === "video") poser(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }));
   else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }, H("img", { alt: "Image de GUSTAVE", src: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) })));
-  else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); etat("Travaille"); }
+  else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) { c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); if (c.closest("#bulles")) poser(c); } etat("Travaille"); if (occupe) { humeurVisi("travail"); if (!e.ok) gesteVisi("triste"); } }
   else if (e.t === "fin") finir();
 }
 function fiche(e, fait) {
@@ -80,7 +80,7 @@ function fiche(e, fait) {
   const b = H("div", { className: "b" }, H("button", { textContent: "Refuser", onclick: dit(false) }), H("button", { className: "fort", textContent: "Autoriser", onclick: dit(true) }));
   return H("div", { className: "accord", id: "a" + e.n }, H("div", {}, H("b", { textContent: titre }), e.source ? H("small", { textContent: e.source }) : null), reste.join("").trim() ? H("pre", { textContent: reste.join("\n") }) : null, b);
 }
-function carte(e) { if (!$("a" + e.n)) poser(fiche(e)); etat("Attend ton accord"); }
+function carte(e) { if (!$("a" + e.n)) demanderPar(fiche(e)); etat("Attend ton accord"); }
 /* Accords venus d'ailleurs : une tâche programmée, le PC, une autre conversation. */
 let montres = "";
 function attente(e) {
@@ -96,7 +96,8 @@ function conseilPuissance(p) {
 async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); } catch (x) { etat(x.message); } fermerVolet(); pc(); }
 $("arret").onclick = () => { if ($("arret").dataset.on) return arreter(false); if (confirm("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
 function occuper(on) { occupe = on; document.body.classList.toggle("occupe", on); taille(); }
-function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); humeurVisi("veille"); if (!oral) finLue(); }
+let gentil = false;                                                    /* il vient d'être remercié */
+function finir() { flux?.close(); flux = null; occuper(false); pc(); lister(); humeurVisi("veille"); if (!oral) { gesteVisi(gentil ? "calin" : "oui", true, gentil ? "coeur" : "fini"); finLue(); } gentil = false; }
 /* Suit la réponse. Réseau coupé ou téléphone en veille : on reprend au numéro suivant, rien n'est perdu. */
 function suivre() {
   flux?.close(); clearTimeout(attend); const id = ici, s = flux = new EventSource(voie(`/api/suivre?id=${id}&depuis=${suite}`));
@@ -107,9 +108,9 @@ async function reprendre() { const id = ici; try { const c = await api("/api/con
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tout").hidden) { if (occupe) reprendre(); else pc(); } });
 
 const IDEES = ["Où en est mon agenda ?", "Résume mes messages", "Comment va ce PC ?"];
-function neuve() { quitterPrive(); mode = { ...mode, avec: mode.defaut, plan: false, prive: false, liste: null }; fermerVisuel(); if (local) lireEquipe(); dessinerMode(); titre = ""; flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
+function neuve() { quitterPrive(); viderBulles(); mode = { ...mode, avec: mode.defaut, plan: false, prive: false, liste: null }; fermerVisuel(); if (local) lireEquipe(); dessinerMode(); titre = ""; flux?.close(); flux = null; ici = null; suite = 0; brouillon = null; occuper(false); history.replaceState(0, "", lien()); if (RAPIDE) { $("fil").replaceChildren(); $("engrand").hidden = true; return; } $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: "Que veux-tu faire ?" }), H("p", { textContent: !invite ? "GUSTAVE agit sur ton PC, et demande ton accord avant de changer quelque chose." : invite.role === "demander" ? `Tu es invité sur « ${invite.projet} ». GUSTAVE en voit les fichiers et rien d'autre. Chaque changement attend l'accord du propriétaire.` : `Tu es invité sur « ${invite.projet} ». Pose tes questions sur ses fichiers ; tu ne peux rien y changer.` }), ...(invite ? ["Liste les fichiers", "Quels sont les derniers fichiers modifiés ?"] : IDEES).map(x => H("button", { textContent: x, onclick: () => envoyer(x) })))); fermerVolet(); marquer(); }
 async function ouvrir(id) {
-  if (id !== ici) quitterPrive();   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
+  if (id !== ici) quitterPrive(); viderBulles();   flux?.close(); flux = null; const c = await api("/api/conversation?id=" + id).catch(x => { etat(x.message); }); if (!c) return neuve();
   ici = id; suite = 0; brouillon = null; history.replaceState(0, "", lien(id)); $("fil").replaceChildren(); occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } c.messages.forEach(montrer); $("fil").scrollTop = 1e9; fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
@@ -117,7 +118,7 @@ async function envoyer(t) {
     try { await api("/api/demander", { id: ici, texte: t }); $("texte").value = ""; taille(); etat("Ta suite est notée"); } catch (x) { etat(x.message); } return; }
   if (RAPIDE && t && !occupe) return envoyerRapide(t);
   if (occupe) { api("/api/arreter", { id: ici }).catch(x => etat(x.message)); return; } if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");
-  occuper(true); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), oral: oral ? true : undefined, dossier: ici ? undefined : lieu, ...(ici ? {} : { ...(mode.liste ? { equipe: mode.liste } : {}), plan: mode.plan, prive: mode.prive }) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); humeurVisi("veille"); if (x.message) avertir({ titre: "Ta demande n'est pas partie", texte: x.message, genre: "erreur", vers: /modèle|téléchargement|démar/i.test(x.message) ? "modele" : "" }); }
+  gentil = /\b(?:merci|bravo|t'es (?:le meilleur|génial|top)|je t'adore|bien joué)\b/i.test(t); occuper(true); humeurVisi("reflexion"); try { if (auto && !ici && !joints.length) await choisirPc((await api("/api/pcs")).conseil, true); const r = await api("/api/demander", { id: ici, texte: t, fichiers: joints.map(j => j.chemin), oral: oral ? true : undefined, dossier: ici ? undefined : lieu, ...(ici ? {} : { ...(mode.liste ? { equipe: mode.liste } : {}), plan: mode.plan, prive: mode.prive }) }); $("texte").value = ""; taille(); joints = []; dessinerJoints(); ici = r.id; suite = 0; history.replaceState(0, "", lien(ici)); suivre(); } catch (x) { occuper(false); etat(x.message || "Le PC ne répond pas"); humeurVisi("veille"); if (x.message) avertir({ titre: "Ta demande n'est pas partie", texte: x.message, genre: "erreur", vers: /modèle|téléchargement|démar/i.test(x.message) ? "modele" : "" }); }
 }
 $("ecrire").onsubmit = e => { e.preventDefault(); envoyer(); };
 $("texte").addEventListener("focus", () => reveiller()); const taille = () => { const t = $("texte"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; document.body.classList.toggle("ajoute", occupe && !!t.value.trim()); document.body.classList.toggle("rien-ecrit", !t.value.trim() && !joints.length); $("envoyer").ariaLabel = !occupe ? "Envoyer" : t.value.trim() ? "Envoyer à la suite" : "Arrêter"; };
@@ -184,7 +185,7 @@ function reponseVue(e) {
 /* GUSTAVE apprend de Claude : la méthode est écrite par l'IA qui a répondu, relue ici, et gardée seulement si la personne le veut. */
 let apn = -1, apsuite = 0;
 function proposerApprendre(e) {
-  if (RAPIDE || invite) return; const dire = async d => { b.remove(); return conversation0("/api/apprendre", d); }, b = poser(H("div", { className: "accord apprend" }, H("div", {}, H("b", { textContent: `${e.par} a montré comment faire` }), H("p", { className: "second", textContent: "GUSTAVE peut garder sa méthode et refaire ce genre de travail seul, sans Internet." }),
+  if (RAPIDE || invite) return; const dire = async d => { b.remove(); return conversation0("/api/apprendre", d); }, b = demanderPar(H("div", { className: "accord apprend" }, H("div", {}, H("b", { textContent: `${e.par} a montré comment faire` }), H("p", { className: "second", textContent: "GUSTAVE peut garder sa méthode et refaire ce genre de travail seul, sans Internet." }),
     e.premier && local ? H("p", { className: "second" }, `Elle ira dans ${e.dossier}. `, H("button", { type: "button", className: "lien", textContent: "Changer de dossier", onclick: () => ouvrirHub("dossiers") })) : null),
     H("div", { className: "b" }, H("button", { textContent: "Non merci", onclick: async () => { const r = await dire({ faire: "refuser" }).catch(() => ({})); if (r.fini) etat("Je ne le proposerai plus. Réglages, Mémoire, pour le remettre."); } }), H("button", { className: "contour", textContent: "Voir la méthode", onclick: () => { b.remove(); apprendre(e.n); } }), H("button", { className: "fort", textContent: "Ok", ariaLabel: "Ok, garder la méthode", onclick: async () => { try { await dire({ faire: "direct", n: e.n }); etat("Je garde la méthode"); } catch (x) { avertir({ titre: "Méthode non gardée", texte: x.message, genre: "erreur" }); } } }))));
 }
@@ -569,6 +570,7 @@ async function suivreGrandes() { const r = await api("/api/grandes").catch(() =>
 $("ouvrirgrandes").onclick = async () => { $("gerreur").textContent = ""; fermerVolet(); $("grandes").showModal(); $("lgrandes").replaceChildren(H("p", { textContent: "Vérification des comptes" })); try { await dessinerGrandes(); } catch (x) { $("gerreur").textContent = x.message; } };
 for (const [i, quoi, f] of [["gplafond", "plafond", Number], ["gmodele", "modele", v => v], ["greserve", "reserve", Number]]) $(i).onchange = async e => { try { await grande({ faire: "regler", quoi, valeur: f(e.target.value) }); } catch (x) { $("gerreur").textContent = x.message; } };
 if (!RAPIDE && location.hostname === "127.0.0.1") api("/api/rapide").then(r => { local = true; $("tcomparer").hidden = false; $("ouvrircomp").hidden = $("ouvrirreglages").hidden = true; $("ouvrirhub").hidden = false; dessinerRaccourci(r.raccourci); const h = depart.match(/^#(melange|reglages(?:\.([a-z0-9]+))?)$/); ici_(); if (h) ouvrirHub(h[1] === "melange" ? "melange" : h[2]); }, () => {});
+if (RAPIDE && surPc()) ici_();
 function dessinerRaccourci(r) { $("raccourci").hidden = !r; if (!r) return; $("rchoix").replaceChildren(...Object.entries(r.choix).map(([k, n]) => H("option", { value: k, textContent: n }))); $("rchoix").value = r.choisi; $("rpris").textContent = r.libre ? "" : "Un autre programme emploie déjà ce raccourci. Choisis-en un autre."; }
 $("rchoix").onchange = async e => { try { dessinerRaccourci((await api("/api/rapide", { faire: "raccourci", valeur: e.target.value })).raccourci); } catch (x) { $("rpris").textContent = x.message; } };
 

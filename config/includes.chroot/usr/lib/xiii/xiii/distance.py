@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js"}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js"}
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
 BISCUIT = "__Host-gustave"

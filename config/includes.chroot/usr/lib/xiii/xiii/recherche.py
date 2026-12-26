@@ -46,15 +46,20 @@ def demandee(o):
 
 A_MOI = re.compile(r"\b(?:je|j'\w+|moi|mon|ma|mes|notre|nos|fichiers?|dossiers?|notes?|taches?|rdv|rendez-vous|reunions?|agenda|messages?|mails?|captures?|telecharge\w*|corbeille|disque|pc|ordi\w*|imprim\w*|tournages?|ecri\w*|redige\w*|tradui\w*|corrige\w*|imagine|invente|dessine)\b")
 FRAIS = re.compile(r"\bcombien (?:ca |ils? |elles? )?(?:cout|vaut|valent|pese)|\b(?:prix|tarif|cours) (?:actuel |moyen |neuf |d'occasion )?(?:du |de |des |d')|\bquel(?:le)?s? (?:est|sont) (?:le |la |les |l')?(?:tout |toute )?(?:derni\w+|nouve\w+|prochaine? (?:film|album|jeu|match|saison|iphone))\b|\b(?:actualites?|actus?|les nouvelles|quoi de neuf)\b.{0,12}\b(?:sur|dans|chez|du|de|des|en|cinema|jour)\b|\bque se passe[- ]t[- ]il (?:a|au|en)\b"
-                   r"|\bqui a (?:gagne|remporte)\b|\b(?:score|resultats?) (?:du|des|de l[a']) ?(?:match|finale|elections?)|\bdate de sortie\b|\bquand (?:sort|sortira|sortent)\b|\bsort(?:ira)? quand\b|\bhoraires? d'ouverture\b|\bqui est (?:le |la |l')(?:actuel\w* )?(?:president|premier ministre|premiere ministre|maire|pdg|patron|directeur|directrice|ministre|roi|reine)\b")
+                   r"|\bqui a (?:gagne|remporte)\b|\b(?:score|resultats?) (?:du|des|de l[a']) ?(?:match|finale|elections?)|\bdate de sortie\b|\bquand (?:sort|sortira|sortent)\b|\bsort(?:ira)? quand\b|\bhoraires? d'ouverture\b|\b(?:qui est|c'est qui) (?:le |la |l')(?:actuel\w* )?(?:president|premier ministre|premiere ministre|maire|pdg|patron|directeur|directrice|ministre|roi|reine)\b")
 FAIT = re.compile(r"\b(?:qui (?:a|est|etait|sont|joue)|en quelle annee|quand (?:est|a|sont)|quel(?:le)? (?:acteur|realisateur|president|groupe|chanteu\w+|record))\b")
-LA = re.compile(r"\b(?:en ce moment|actuellement|aujourd'hui|cette semaine|ce (?:soir|week-?end|mois)|hier(?: soir)?|recemment|cette annee|20(?:2[6-9]|3\d)|derniere (?:version|sortie|mise a jour)|a l'affiche|a la tele|programme (?:tele|tv)|horaires?|ouvert\w* (?:le|ce)|taux de change|en (?:euros|dollars)|adresse de|population|meilleure?s? .{3,40} pour)\b")
+LA = re.compile(r"\b(?:en ce moment|actuellement|aujourd'hui|cette semaine|ce (?:soir|week-?end|mois)|hier(?: soir)?|recemment|cette annee|20(?:2[6-9]|3\d)|derniere (?:version|sortie|mise a jour)|derni(?:er|ere)s? (?:coupe|mondial|euro|jeux olympiques|championn?\w*|finale|match|saison|episodes?|album|films?|jeu|election|grand prix|oscars?|cesars?|ballon d'or|prix)|a l'affiche|a la tele|programme (?:tele|tv)|horaires?|ouvert\w* (?:le|ce)|taux de change|en (?:euros|dollars)|adresse de|population|meilleure?s? .{3,40} pour)\b")
+FICHE = re.compile(r"(?i:\b(?:capteur|poids|autonomie|monture|r[ée]solution|d[ée]finition|sensibilit[ée]|iso|puissance|processeur|dimensions?|taille|fiche technique|caract[ée]ristiques?|consommation|dur[ée]e|port[ée]e)\b) .{0,24}\b(?:[A-Z][A-Za-z]* ?)?[A-Z]+[a-z]*[ -]?\d")          # la fiche d'un appareil précis
+JEU = re.compile(r"\b(?:(?:galere|bloque|coince)\w* (?:sur|a|au|contre|dans)|comment (?:battre|vaincre|tuer|finir|debloquer|passer|avoir)|(?:battre|vaincre) )")
+def soluce(t):
+    """Un jeu ou un boss précis : un petit modèle invente ses attaques, des joueurs les ont écrites."""
+    return bool(JEU.search(plat(t)) and re.search(r"(?<!^)(?<![.!?] )\b[A-ZÀ-Ý]\w+", t.strip()) and not re.search(r"\b(?:pc|windows|premiere|resolve|word|excel|wifi|raspberry|arduino)\b", plat(t)))
 def fragile(t):
     """Un nom, une date, un record : un petit modèle se trompe souvent dessus."""
     return bool(FAIT.search(plat(t)) and re.search(r"\s[A-ZÀ-Ý]", t[1:]))
 def utile(t):
     """Vrai si la réponse change avec le temps ou ne tient pas dans un petit modèle, et que la question ne parle pas de la personne."""
-    p = plat(t); return mode() == "auto" and len(t) < 160 and not A_MOI.search(p) and bool(FRAIS.search(p) or fragile(t) or LA.search(p) and (t.rstrip().endswith("?") or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|c'est quoi|y a|il y a)\b", p)) and not re.search(r"\b(?:tu|toi|t'as|t'es|on|nous)\b", p)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
+    p = plat(t); return mode() == "auto" and len(t) < 160 and (soluce(t) or not A_MOI.search(p)) and bool(FRAIS.search(p) or soluce(t) or FICHE.search(t) and not re.search(r"\b(?:video|photo|image|fichier|clip|rush\w*|elle|il)\b", p) or fragile(t) or LA.search(p) and (t.rstrip().endswith("?") or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|c'est quoi|y a|il y a)\b", p)) and not re.search(r"\b(?:tu|toi|t'as|t'es|on|nous)\b", p)) and "://" not in t and not re.search(r"\b(?:google|youtube|wikipedia|vimeo|github)\b", p) and demandee(t) is None and not approfondie(t)
 
 # --- le moteur de recherche
 def installer(dire=lambda t: None):
@@ -96,7 +101,7 @@ def _page_de(u, corps=None, delai=9):
     with urllib.request.urlopen(q, timeout=delai) as r: return r.read(2_000_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
 _net = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
 def _duck(q, news, periode):
-    t = _page_de("https://html.duckduckgo.com/html/", urllib.parse.urlencode({"q": q, "kl": "fr-fr", **({"df": periode[0]} if periode else {})}).encode()); R = []
+    t = _page_de("https://html.duckduckgo.com/html/", urllib.parse.urlencode({"q": q, "kl": "fr-fr", "kp": "1", **({"df": periode[0]} if periode else {})}).encode()); R = []
     for m in re.finditer(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>(.*?)(?=<a[^>]+class="result__a"|\Z)', t, re.S):
         u = html.unescape(m.group(1)); u = urllib.parse.parse_qs(urllib.parse.urlsplit(u).query).get("uddg", [u])[0]; x = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', m.group(3), re.S)
         if "duckduckgo.com" not in u: R.append({"url": u, "titre": _net(m.group(2)), "extrait": _net(x.group(1)) if x else "", "date": ""})
@@ -107,15 +112,16 @@ def _flux(u):
         c = lambda n: _net(re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", (re.search(r"<%s[^>]*>(.*?)</%s>" % (n, n), i, re.S) or [0, ""])[1], flags=re.S))
         try: j = email.utils.parsedate_to_datetime(c("pubDate")).strftime("%Y-%m-%d")
         except (TypeError, ValueError): j = ""
-        R.append({"url": html.unescape(c("link")), "titre": c("title"), "extrait": _net(c("description")), "date": j})
+        l = html.unescape(c("link")); l = urllib.parse.parse_qs(urllib.parse.urlsplit(l).query).get("url", [l])[0] if "bing.com/news/apiclick" in l else l
+        R.append({"url": l, "titre": c("title"), "extrait": _net(c("description")), "date": j})
     return R
-def _bing(q, news, periode): return _flux("https://www.bing.com/%s?" % ("news/search" if news else "search") + urllib.parse.urlencode({"q": q, "format": "rss", "setlang": "fr", "cc": "FR", "mkt": "fr-FR"}))
+def _bing(q, news, periode): return _flux("https://www.bing.com/%s?" % ("news/search" if news else "search") + urllib.parse.urlencode({"q": q, "format": "rss", "setlang": "fr", "cc": "FR", "mkt": "fr-FR", "adlt": "strict"}))
 def _mojeek(q, news, periode):
-    t = _page_de("https://www.mojeek.com/search?" + urllib.parse.urlencode({"q": q, "lb": "fr", "arc": "fr"})); R = []
+    t = _page_de("https://www.mojeek.com/search?" + urllib.parse.urlencode({"q": q, "lb": "fr", "arc": "fr", "safe": "1"})); R = []
     for m in re.finditer(r'<h2><a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a></h2>(.*?)(?=<h2>|\Z)', t, re.S): x = re.search(r'<p class="s">(.*?)</p>', m.group(3), re.S); R.append({"url": html.unescape(m.group(1)), "titre": _net(m.group(2)), "extrait": _net(x.group(1)) if x else "", "date": ""})
     return R
 def _brave(q, news, periode):
-    t = _page_de("https://search.brave.com/%s?" % ("news" if news else "search") + urllib.parse.urlencode({"q": q, "source": "web", "country": "fr"})); R = []
+    t = _page_de("https://search.brave.com/%s?" % ("news" if news else "search") + urllib.parse.urlencode({"q": q, "source": "web", "country": "fr", "safesearch": "strict"})); R = []
     for m in re.finditer(r'<a[^>]+href="(https?://(?![^"]*brave\.com)[^"]+)"[^>]*>(.*?)</a>', t, re.S):
         x = _net(m.group(2))
         if len(x) > 25 and m.group(1) not in [y["url"] for y in R]: R.append({"url": html.unescape(m.group(1)), "titre": x[:140], "extrait": x[140:500], "date": ""})
@@ -123,24 +129,28 @@ def _brave(q, news, periode):
 def _actus(q, news, periode):
     """Google Actualités : le titre et la date suffisent souvent ; ses adresses passent par lui, d'autres moteurs donnent la page."""
     return [dict(x, extrait=x["extrait"] or x["titre"]) for x in _flux("https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q, "hl": "fr", "gl": "FR", "ceid": "FR:fr"}))[:6]]
+ADULTE = re.compile(r"porn|xvideos|xnxx|xhamster|redtube|youporn|onlyfans|\bsex(?:e|y|cam)?\b|hentai|escort|casino|\bbet\b", re.I)          # un moteur en rend parfois sans qu'on lui ait rien demandé
 MOTEURS = {"DuckDuckGo": _duck, "Bing": _bing, "Brave": _brave, "Mojeek": _mojeek}
-muets = {}                                                             # moteur → jusqu'à quand le laisser tranquille : il a refusé, insister ne ferait que durcir le refus
+muets = {}; _refus = {}                                                # moteur → jusqu'à quand le laisser tranquille, et ses refus de suite : insister ne ferait que durcir le refus
 def _direct(q):
     """Les réponses de plusieurs moteurs, mêlées : une page que plusieurs donnent, et haut, passe devant."""
-    M = {n: f for n, f in {**MOTEURS, **({"Google Actualités": _actus} if q.get("news") else {})}.items() if muets.get(n, 0) < time.time()}; N = {}; X = {}
+    M = {n: f for n, f in {**MOTEURS, **({"Google Actualités": _actus} if q.get("news") else {})}.items()}; M = {n: f for n, f in M.items() if muets.get(n, 0) < time.time()} or M; N = {}; X = {}
     def un(n):
         try: r = M[n](q["q"], bool(q.get("news")), q.get("periode") or "")
         except Exception as e: r = []; print("recherche :", n, str(e)[:100])
-        if not r: muets[n] = time.time() + 600
+        _refus[n] = 0 if r else _refus.get(n, 0) + 1
+        if not r: muets[n] = time.time() + min(900, 20 * 3 ** _refus[n])
+        if os.environ.get("GUSTAVE_BAVARD"): print("INFO      %s : %d pour « %s »" % (n, len(r), q["q"]))
         return n, r
     if not M: return []
     with ThreadPoolExecutor(6) as e:
         for n, r in e.map(un, M):
             for i, x in enumerate(r[:10]):
                 u = x["url"].split("#")[0].rstrip("/")
-                if not u.startswith("http"): continue
+                if not u.startswith("http") or ADULTE.search(site(u) + " " + x["titre"]): continue
                 N[u] = N.get(u, 0) + 1 / (8 + i); y = X.setdefault(u, dict(x)); y["extrait"] = max(y["extrait"], x["extrait"], key=len); y["date"] = y["date"] or x["date"]
-    return [X[u] for u in sorted(N, key=N.get, reverse=True)][:12]
+    M = [m for m in F.mots(q["q"]) if len(m) > 2]; sur = lambda x: sum(m[:6] in plat(x["titre"] + " " + x["extrait"] + " " + x["url"]) for m in M) / max(1, len(M)); G = sorted(N, key=N.get, reverse=True); B = [u for u in G if sur(X[u]) >= .34]          # un moteur qui se méfie d'un robot rend parfois des pages sans rapport
+    return [X[u] for u in (B if not q.get("news") or B else G)][:12]
 
 def chercher_tout(Q, dire=lambda t: None):
     """Une liste de résultats par question ({q, news, periode})."""
@@ -267,6 +277,7 @@ def passages(q, S, maxi):
 
 def requete(q):
     """La question, comme on la taperait : sans « est-ce que tu peux me dire »."""
+    q = re.sub(r"(?i)[ ,]*\b(?:en ce moment|actuellement|stp|s'il te pla[iî]t|d'apr[eè]s toi)\b", "", q)          # « en ce moment » amène la météo à un moteur
     t = re.sub(r"(?i)^(?:dis[- ]moi|donne[- ]moi|est[- ]ce que|tu (?:sais|peux me dire)|c['’]est|je (?:veux|voudrais) savoir|sais[- ]tu)\s+", "", q.strip(" ?!.")); return re.sub(r"\s+", " ", t)[:200]
 def periode(q):
     p = plat(q); return "day" if re.search(r"\b(?:aujourd'hui|du jour|ce matin|ce soir)\b", p) else "week" if re.search(r"\b(?:cette semaine|hier|ces derniers jours|ce week-?end)\b", p) else "month" if re.search(r"\b(?:ce mois|dernieres? (?:nouvelles|actus?|infos)|recemment|recentes?)\b", p) else ""
@@ -316,7 +327,10 @@ def repondre(q, modele, maxi=3500, dire=lambda t: None, S=None):
     S = enquete(q, maxi, dire=dire) if S is None else S
     if not S: return "", []
     r = modele(CONSIGNE, "Question : %s\n\nExtraits :\n%s\n\nQuestion : %s" % (q, extraits(S), q), 400); t, C = verifier(r, S, q)
-    if re.search(r"pas trouve", plat(t)) and not C: return "Je ne l'ai pas trouvé clairement. %s\n\n%s" % (brut(S), liste_sources(S)), S
+    M = [m for m in F.mots(q) if len(m) > 2]; bon = lambda x: M and sum(m in plat(x) for m in M) >= .6 * len(M) and sum(c.isalpha() or c.isspace() for c in x) > .8 * len(x)          # ni un tableau de chiffres, ni une page qui parle d'autre chose
+    net = bon(S[0]["passages"][0][:420])
+    if re.search(r"pas trouve", plat(t)) and not C: return "Je ne l'ai pas trouvé clairement. %s\n\n%s" % (brut(S) if net else "Ces pages en parlent peut-être :", liste_sources(S)), S
+    if (not t or not C) and not net: return "Je ne l'ai pas trouvé clairement. Ces pages en parlent peut-être :\n\n" + liste_sources(S), S
     if not t or not C: t = brut(S); C = [S[0]["n"]]
     return t + "\n\n" + liste_sources(S, C), S
 

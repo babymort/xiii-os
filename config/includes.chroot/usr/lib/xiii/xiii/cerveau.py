@@ -298,7 +298,11 @@ class Dialogue:
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import monde
+            from . import causette, monde
+            r = causette.exact(self, texte)
+            if r is not None: return self.finir(r)
+            r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
+            if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
@@ -397,7 +401,7 @@ class Dialogue:
 
     def proposer_retour(self, texte, r):
         """La personne vient de corriger une réponse faite avec une compétence : proposer de le retenir, une fois par compétence."""
-        if not self.comp_avant or self.danger or len(texte) > 220 or self.comp_avant in self.retours_dits or not RETOUR.search(plat(texte)) or not any(o[0] == "retenir" for o in self.outils): return r
+        if not self.comp_avant or self.danger or len(texte) > 220 or self.comp_avant in self.retours_dits or not RETOUR.search(plat(texte)) or not re.search(r"\b(?:toujours|jamais|chaque fois|a l'avenir|prochaine fois|desormais|dorenavant|d'habitude|en general|je (?:prefere|veux|deteste|n'aime pas))\b", plat(texte)) or not any(o[0] == "retenir" for o in self.outils): return r
         from . import competences as K
         x = K.trouver(self.comp_avant)
         if not x or x.get("fidele"): return r
@@ -484,11 +488,11 @@ class Dialogue:
     def renouveler(self, texte, r, refaire):
         """Interdiction de dire deux fois la même chose : le modèle recommence, deux fois au plus, puis les phrases déjà dites sont retirées. refaire(note, température) → texte, ou message avec un outil."""
         for t in (.7, 1.0):
-            p = conduite.redite(r, self.messages, texte)
+            p = max(conduite.redite(r, self.messages, texte), conduite.echo(r, texte))
             if p < .4 or self.arret.is_set(): return r
             self.ecran.etat("Reformule"); n = refaire(conduite.autrement(r), t)
             if isinstance(n, dict): return n
-            if n and conduite.redite(n, self.messages, texte) < p: r = n
+            if n and max(conduite.redite(n, self.messages, texte), conduite.echo(n, texte)) < p: r = n
         return r if conduite.redite(r, self.messages, texte) < .4 else conduite.sans_redite(r, self.messages) or conduite.a_defaut(texte, self.messages)
 
     def a_confirmer(self, o, args):
