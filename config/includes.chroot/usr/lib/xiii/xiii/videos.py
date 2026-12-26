@@ -34,7 +34,7 @@ class Pas(ValueError):
 
 def nom(k): return MODELES[k]["nom"]
 def go(k): return round(sum(f[3] for f in MODELES[k]["fichiers"]) / 1e9, 1)
-def chemins(k): return [(f, os.path.join(IM.DOSSIER, os.path.basename(f[2]))) for f in MODELES[k]["fichiers"]]
+def chemins(k): return [(f, IM.ici(f[2])) for f in MODELES[k]["fichiers"]]
 def present(k): return all(os.path.exists(p) for _f, p in chemins(k))
 def avis(k):
     m = G.materiel(); x = MODELES[k]

@@ -5,10 +5,12 @@
 import os, shutil, sys, threading, time
 from . import gustave as G
 
-NOMS = {"modeles": "Modèles d'IA", "appris": "Compétences et méthodes apprises"}
+NOMS = {"modeles": "Modèles d'IA", "images": "Modèles d'images et de vidéos", "voix": "Voix", "appris": "Compétences et méthodes apprises"}
+SOUS = {"modeles": "IA GUSTAVE", "images": "Images GUSTAVE", "voix": "Voix GUSTAVE", "appris": "Savoir GUSTAVE"}          # le sous-dossier fait quand l'endroit choisi contient déjà autre chose. Sans accent : certains moteurs les lisent mal sous Windows
 def _choisis(): r = G.reglage().get("dossiers"); return r if isinstance(r, dict) else {}
 def origine(quoi):
     if quoi == "modeles": return os.environ.get("GUSTAVE_MODELES") or os.path.join(G.DOSSIER, "modeles")
+    if quoi != "appris": return os.path.join(G.DOSSIER, quoi)
     from . import competences as K
     return K.habituel()
 def dossier(quoi):
@@ -19,15 +21,21 @@ def modeles():
 def appris(): return dossier("appris")
 def absent(quoi): d = _choisis().get(quoi); return bool(d) and not os.path.isdir(d)
 def _taille(d): return sum(os.path.getsize(os.path.join(c, f)) for c, _d, fs in os.walk(d) for f in fs if os.path.exists(os.path.join(c, f))) if os.path.isdir(d) else 0
-def _fichiers(quoi): d = dossier(quoi); return [f for f in (os.listdir(d) if os.path.isdir(d) else []) if not f.endswith((".part", ".tmp", ".gustave-essai"))]
+def _fichiers(quoi): d = dossier(quoi); return [f for f in (os.listdir(d) if os.path.isdir(d) else []) if (f.endswith((".gguf", ".safetensors")) if quoi == "images" else not f.endswith((".part", ".tmp", ".gustave-essai")))]          # images : le moteur et ses notes restent chez GUSTAVE
+
+def _a_nous(quoi, p):
+    """Ce dossier est vide, ou ne contient que ce que GUSTAVE y a déjà mis (un disque gardé après une réinstallation) : on s'en sert tel quel."""
+    from . import parole as PA
+    bon = {"modeles": lambda f: f.endswith((".gguf", ".part")), "images": lambda f: f.endswith((".gguf", ".safetensors", ".part")), "voix": lambda f: f in PA.PACKS or f == "biblis", "appris": lambda f: False}[quoi]
+    return all(bon(f) for f in os.listdir(p))
 
 _e = {"etape": "", "dit": "", "part": 0.0}; _un = threading.Lock()
 def etat(): return dict(_e)
 def valide(p):
     """Le dossier demandé, prêt à servir, ou ValueError avec une phrase à montrer."""
-    p = os.path.realpath(os.path.expanduser(str(p or "").strip().strip('"')))
-    if not str(p) or len(p) < 3 or p in ("/", os.path.expanduser("~")): raise ValueError("Choisis un dossier précis, par exemple D:\\GUSTAVE." if G.WINDOWS else "Choisis un dossier précis.")
-    if any(ord(c) < 32 for c in p): raise ValueError("Ce nom de dossier n'est pas valable.")
+    if any(ord(c) < 32 for c in str(p or "")): raise ValueError("Ce nom de dossier n'est pas valable.")
+    p = os.path.expanduser(str(p or "").strip().strip('"')); entier = os.path.isabs(p); p = os.path.realpath(p) if entier else ""
+    if len(p) < 4 or p == os.path.realpath(os.path.expanduser("~")): raise ValueError("Choisis un dossier précis, par exemple D:\\GUSTAVE." if G.WINDOWS else "Choisis un dossier précis.")
     interdits = [os.environ.get("SystemRoot", "C:/Windows"), os.environ.get("ProgramFiles", "C:/Program Files")] if G.WINDOWS else ["/usr", "/etc", "/boot", "/bin", "/lib", "/proc", "/sys", "/dev"]
     if any((p + "/").lower().startswith(i.replace("\\", "/").rstrip("/").lower() + "/") for i in interdits): raise ValueError("Ce dossier appartient au système. Choisis-en un autre.")
     try:
@@ -39,8 +47,9 @@ def valide(p):
 def deplacer(quoi, vers, attendre=False):
     if quoi not in NOMS: raise ValueError("Dossier inconnu")
     p = valide(vers); de = dossier(quoi)
-    n = {"modeles": "Modèles GUSTAVE", "appris": "Compétences GUSTAVE"}[quoi]
-    if os.path.realpath(p) != os.path.realpath(origine(quoi)) and os.listdir(p) and os.path.basename(p) != n: p = os.path.join(p, n); os.makedirs(p, exist_ok=True)          # jamais mélangés avec ce qui s'y trouvait déjà
+    if os.path.realpath(p) == os.path.realpath(de): raise ValueError("C'est déjà là.")
+    n = SOUS[quoi]
+    if os.path.realpath(p) != os.path.realpath(origine(quoi)) and os.path.basename(p) != n and not _a_nous(quoi, p): p = os.path.join(p, n); os.makedirs(p, exist_ok=True)          # jamais mélangés avec ce qui s'y trouvait déjà
     if os.path.realpath(p) == os.path.realpath(de): raise ValueError("C'est déjà là.")
     if (p + "/").startswith(os.path.realpath(de) + "/"): raise ValueError("Choisis un dossier qui n'est pas dans l'ancien.")
     F = _fichiers(quoi); poids = sum(_taille(os.path.join(de, f)) if os.path.isdir(os.path.join(de, f)) else os.path.getsize(os.path.join(de, f)) for f in F); libre = shutil.disk_usage(p).free
@@ -63,7 +72,10 @@ def deplacer(quoi, vers, attendre=False):
                     os.replace(y + ".part", y)
             r = {k: v for k, v in _choisis().items() if k != quoi}; G.regler(dossiers=r if os.path.realpath(p) == os.path.realpath(origine(quoi)) else dict(r, **{quoi: p}))
             if quoi == "modeles": G.regler(relance=time.time()); time.sleep(6)          # le moteur redémarre depuis le nouveau dossier, et lâche l'ancien
-            else:
+            elif quoi == "voix":
+                from . import parole as PA
+                PA.oublier()
+            elif quoi == "appris":
                 from . import competences as K
                 K._cache.clear()
             for f in F:
@@ -75,6 +87,13 @@ def deplacer(quoi, vers, attendre=False):
         except Exception as e: _e.update(etape="rate", dit="Le déplacement s'est arrêté : %s. Rien n'est perdu, l'ancien dossier sert encore." % e); avis.dire("Déplacement interrompu", str(e), "erreur", "dossiers", cle); print("emplacements :", e, file=sys.stderr)
         finally: avis.fini(cle); _un.release()
     t = threading.Thread(target=faire, daemon=True); t.start(); attendre and t.join(); return p
+def poser(p):
+    """Choix fait dans l'installateur : tous les modèles vont dans p. Ceux qui sont déjà là y sont déplacés."""
+    for q, s in (("modeles", "Textes"), ("images", "Images"), ("voix", "Voix")):
+        try: deplacer(q, os.path.join(p, s), True)
+        except ValueError as e:
+            if "déjà là" not in str(e): raise
+    if _e["etape"] == "rate": raise OSError(_e["dit"])
 def panneau():
     L = []
     for q in NOMS:

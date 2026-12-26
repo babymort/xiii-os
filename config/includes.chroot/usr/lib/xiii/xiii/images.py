@@ -38,10 +38,13 @@ def choisir():
 
 def nom(k): return MODELES[k][0]
 def go(k): return MODELES[k][2]
-def fichiers(k): return [(o, u, os.path.join(DOSSIER, k + "-" + os.path.basename(u))) for o, u in JOINTS.get(k, {}).items()]
-def present(k): return os.path.exists(os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))) and all(os.path.exists(f) for _o, _u, f in fichiers(k))
-def poids(k): return round(sum(os.path.getsize(f) for f in [os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)) / 1e9, 1)
-def effacer(k): [os.remove(f) for f in [os.path.join(DOSSIER, os.path.basename(MODELES[k][1]))] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)]
+def ici(u):
+    """Un fichier de modèle, dans le dossier choisi par la personne (emplacements.py)."""
+    d = G.reglage().get("dossiers"); return os.path.join(isinstance(d, dict) and d.get("images") or DOSSIER, os.path.basename(u))
+def fichiers(k): return [(o, u, ici(k + "-" + os.path.basename(u))) for o, u in JOINTS.get(k, {}).items()]
+def present(k): return os.path.exists(ici(MODELES[k][1])) and all(os.path.exists(f) for _o, _u, f in fichiers(k))
+def poids(k): return round(sum(os.path.getsize(f) for f in [ici(MODELES[k][1])] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)) / 1e9, 1)
+def effacer(k): [os.remove(f) for f in [ici(MODELES[k][1])] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)]
 def avis(k):
     m = G.materiel(); go = MODELES[k][2]
     if go < 2.5: return ""
@@ -75,7 +78,7 @@ def preparer_moteur(dire=lambda t: None):
 
 def preparer(k, dire=lambda t: None):
     """Télécharge ce qui manque ; rend (moteur, modèle)."""
-    nom_, url, go_, _e, _s = MODELES[k]; modele = os.path.join(DOSSIER, os.path.basename(url)); preparer_moteur(dire)
+    nom_, url, go_, _e, _s = MODELES[k]; modele = ici(url); preparer_moteur(dire)
     def suivre(quoi): return lambda f, t: dire("Je télécharge %s, une seule fois : %d %%" % (quoi, 100 * f / t if t else 0))
     if not os.path.exists(modele): G.telecharger(url, modele, "image", go_, suivre("le modèle d'images " + nom_))
     for _o, u, f in fichiers(k):

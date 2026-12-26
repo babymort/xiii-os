@@ -39,7 +39,7 @@ def nom_de(dest):
         if os.path.basename(G.modele_local(p)) == b: return "Modèle « %s »" % p[1]
     if b.startswith(("llama-", "cudart-")): return "Moteur de GUSTAVE"
     if b.startswith("koboldcpp"): return "Moteur d'images"
-    if "images" in str(dest): return "Modèle d'images"
+    if "images" in str(dest).lower(): return "Modèle d'images"
     return b
 def avance(cle, nom, fait, total):
     with _un: _T[cle] = {"nom": nom, "fait": int(fait), "total": int(total or 0), "t": time.time()}

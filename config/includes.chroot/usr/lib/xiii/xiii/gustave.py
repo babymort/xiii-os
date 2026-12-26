@@ -280,9 +280,9 @@ def moteur_vulkan(exe):
     """Ce moteur sait employer la carte graphique (Vulkan, ou CUDA pour NVIDIA)."""
     return bool(exe) and any(glob.glob(os.path.join(os.path.dirname(exe), x + (".dll" if WINDOWS else ".so*"))) for x in (("ggml-vulkan*", "ggml-cuda*") if WINDOWS else ("libggml-vulkan*", "libggml-cuda*")))
 
-def dossier_modeles():
-    """Où vivent les modèles : le dossier de GUSTAVE, ou celui que la personne a choisi (emplacements.py)."""
-    d = reglage().get("dossiers"); return isinstance(d, dict) and d.get("modeles") or os.environ.get("GUSTAVE_MODELES") or os.path.join(DOSSIER, "modeles")
+def dossier_modeles(quoi="modeles"):
+    """Où vivent les modèles (« modeles », « images », « voix ») : le dossier de GUSTAVE, ou celui que la personne a choisi (emplacements.py)."""
+    d = reglage().get("dossiers"); return isinstance(d, dict) and d.get(quoi) or (os.environ.get("GUSTAVE_MODELES") if quoi == "modeles" else "") or os.path.join(DOSSIER, quoi)
 def modele_local(p):
     s = modeles.PARTIE.search(p[3]); return os.path.join(dossier_modeles(), os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + (s.group(0) if s else ".gguf"))
 def parties(p):
