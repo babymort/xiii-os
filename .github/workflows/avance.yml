@@ -1,0 +1,23 @@
+name: Mesure des modèles
+# Les vrais modèles et le vrai moteur, sur un processeur ordinaire : vitesse, mémoire, écriture à l'avance. Lecture seule : le résultat reste dans le journal.
+on:
+  push:
+    branches: [beta]
+    paths: ['tests/avance.py', '.github/workflows/avance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avance
+  cancel-in-progress: true
+jobs:
+  avance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        palier: ['qwen-0.8b', 'mini', 'leger', 'standard']
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgomp1 >/dev/null; lscpu | grep -i "model name\|^CPU(s)"; free -g | sed -n 2p; /usr/bin/python3 tests/avance.py --reel ${{ matrix.palier }}
