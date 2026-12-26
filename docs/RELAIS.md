@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 26/12/2026 à 13 h, Claude (conversation GUSTAVE)
+
+Fait : Visi à gauche, qui parle et réagit ; deux tours d'audit (50 conversations, trois tailles de modèle) et leurs corrections ; les nouvelles avec de vrais titres ; les disques à la manière de Steam ; les appareils de la maison. Détail dans `docs/PASSATION.md`.
+Vérifié : essais locaux, pages regardées en clair, en sombre et en largeur de téléphone, météo et recherche avec le vrai Internet sous Linux et Windows.
+Pas essayé : le tour d'un vrai réseau de maison, un déplacement entre deux vrais disques, un vrai micro, une vraie carte graphique, ZZ.
+Ensuite : lire le troisième audit, puis I4 et M6.
+
 ## 26/12/2026 à 12 h 30, Claude (conversation GUSTAVE)
 
 Fait : le micro sur le PC, la conversation à voix haute, l'appel « Gustave ! » ; l'écriture d'avance, les puces graphiques intégrées, un modèle de 0,5 Go. Commencé : Internet sous Windows, la météo, l'interdiction de se répéter, l'audit de 50 conversations.

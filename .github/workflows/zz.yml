@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:          # un nouvel envoi remplace la vérification en cours : deux résultats ne s'écrasent plus l'un l'autre
+concurrency:          # une vérification à la fois : deux résultats ne s'écrasent pas l'un l'autre. Celle qui tourne va au bout, la suivante attend
   group: zz
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   zz:
     runs-on: ubuntu-latest

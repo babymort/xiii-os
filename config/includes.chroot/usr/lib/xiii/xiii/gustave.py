@@ -285,8 +285,12 @@ def moteur_vulkan(exe):
 def dossier_modeles(quoi="modeles"):
     """Où vivent les modèles (« modeles », « images », « voix ») : le dossier de GUSTAVE, ou celui que la personne a choisi (emplacements.py)."""
     d = reglage().get("dossiers"); return isinstance(d, dict) and d.get(quoi) or (os.environ.get("GUSTAVE_MODELES") if quoi == "modeles" else "") or os.path.join(DOSSIER, quoi)
+def lieu(quoi, nom):
+    """Le chemin d'un fichier de GUSTAVE : sur le disque où il est déjà, sinon dans le dossier par défaut. « quitte » : une copie qu'on est en train de remplacer."""
+    r = reglage(); d = os.path.join(dossier_modeles(quoi), nom); q = r.get("quitte") or (); a = r.get("ailleurs"); a = a.get(quoi) or () if isinstance(a, dict) else ()
+    return next((x for x in [d] + [os.path.join(x, nom) for x in a] if x not in q and os.path.exists(x)), d)
 def modele_local(p):
-    s = modeles.PARTIE.search(p[3]); return os.path.join(dossier_modeles(), os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + (s.group(0) if s else ".gguf"))
+    s = modeles.PARTIE.search(p[3]); return lieu("modeles", os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + (s.group(0) if s else ".gguf"))
 def parties(p):
     """[(fichier du dépôt, fichier ici, octets, empreinte)] à télécharger. Le premier vient en dernier : tant qu'il manque, le modèle n'est pas là."""
     f = PAR_CLE.fiches.get(p[0], {}); ici = modele_local(p); S = [(y["fichier"], modeles.PARTIE.sub(modeles.PARTIE.search(y["fichier"]).group(0), ici), y["octets"], y["sha256"]) for y in f.get("suite", ())]

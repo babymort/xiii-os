@@ -404,7 +404,7 @@ class Majordome:
         if der == "discuter" and causette.affirme(texte) and not s("pc|ordi\\w*|machine|ordinateur"): return self.discuter(texte)
         if s("rame|lag\\w*|lent|lente|ralenti\\w*|plante|freeze") and s("pc|ordi\\w*|machine|ordinateur|ca|tout|il|pourquoi"): return self.g_etat_pc("lenteur")
         if s("memoire|ram") and s("combien|reste|utilis\\w*|libre"): return self.g_etat_pc("memoire")
-        if len(W) < 10 and not s("dossier|fichier|video|photo") and re.search(r"\b(?:quel temps|meteo|il (?:va )?(?:pleuvoir|pleut|neige)|il fait (?:combien|froid|chaud|beau))\b", p): return self.g_etat_pc("meteo")
+        if len(W) < 10 and not s("dossier|fichier|video|photo") and re.search(r"\b(?:quel temps|meteo|il (?:va )?(?:pleuvoir|pleut|neige)|il fait (?:combien|froid|chaud|beau))\b", p) and (not causette.affirme(texte) or "meteo" in p): return self.g_etat_pc("meteo")
         if re.search(r"\b(?:(?:mets|passe|active|mettre|passer|activer|remets).{0,14}(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:mode|theme) (?:sombre|nuit|noir|dark|clair|jour)|(?:passe|mets|bascule|remets)(?:[- ]\w+)? en (?:sombre|nuit|noir|clair|mode))\b", p): return self.g_reglage("theme", "clair" if s("clair|jour") else "nuit")
         if (s(r"notif\w*|derange\w*") or re.search(r"\b(?:mode silen\w+|(?:mets|passe).* silen\w+)|^silence$", p1)) and not s("pourquoi|comment|c'est quoi") and len(W) < 12: return self.g_reglage("ne_pas_deranger", "non" if re.search(r"(?<!plus d')\b(?:remets|remettre|reactiver?|rallume|rends|desactive ne pas|enleve ne pas|retablis|a nouveau|de nouveau)", p) else "oui")
         if re.search(r"\b(?:trop fort|moins fort|baisse un peu|ca hurle)\b", p) and len(W) < 9 and not s("lumiere|luminosite|ecran"): return self.g_reglage("volume", "-20")
@@ -759,6 +759,7 @@ class Majordome:
         if not suite_ and self.dernier.get("geste") == "web" and self.dernier.get("question") and R.mode() == "auto" and not self.d.danger and len(texte.split()) < 12 and not conduite.ECRIT.match(p) and conduite.situation(texte, H)[0] in ("", "insistance", "choix", "explique", "pourquoi") and ("?" in texte or re.match(r"\W*(?:et|contre|avec|qui|quand|ou|combien|quel\w*|depuis)\b", p) or R.soluce(self.dernier["question"]) and len(texte.split()) < 9):          # « contre qui ? » après une recherche : la question entière, puis une autre recherche
             q_ = self.suivre(texte); r = self.g_web(q_, seul=True) if q_ else None
             if r and "pas trouvé clairement" not in r: return r
+            if q_ and re.match(r"\W*(?:et )?(?:contre |avec |depuis )?(?:qui|quand|ou|combien|quel\w*|c'etait (?:ou|quand|qui))\b", p) and len(texte.split()) < 8: self.note("web", question=self.dernier.get("question")); return "Ça, je ne l'ai pas trouvé, et je préfère ne pas l'inventer. Pose-moi la question en entier et je cherche de nouveau."          # après une recherche, un fait inventé aurait l'air vérifié
         nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
         o_ = conduite.oeuvre(texte) if nom not in ("reproche", "suite") else ""; doute_ = nom == "insistance" and len(avant) < 160 and re.search(r"\b(?:qui|quand|combien|capitale|annee|quel(?:le)?s?|c'est quoi|ou (?:est|se))\b", plat(avant)) and not R.A_MOI.search(plat(avant)) and not re.search(r"\d\s*[-+*x/]\s*\d", avant)
         r_ = None
@@ -779,7 +780,9 @@ class Majordome:
         if suite_: bloc, consigne, taille = "", "La personne retouche le texte que tu viens d'écrire. Redonne ce texte entier, avec le changement demandé et rien d'autre. Garde ce qu'elle ne remet pas en cause. Aucun commentaire.", max(420, len(suite_) // 2)
         elif nom == "pourquoi": a_ = next((m["content"] for m in reversed(H) if m["role"] == "assistant"), ""); consigne += " Ta dernière réponse : « %s »" % re.sub(r"\s+", " ", a_)[:300]
         elif causette.affirme(texte) and not consigne: consigne, taille = "La personne raconte ou réagit, elle ne demande rien. Réponds comme un collègue : une phrase sur ce qu'elle dit précisément, et une question seulement si elle t'intéresse vraiment. Pas d'explication, pas de conseil.", 140
-        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte}]
+        if suite_: H, date, consigne = [], "", ""; texte_ = "Voici un texte :\n<<<\n%s\n>>>\n\nRéécris ce texte en entier avec ce changement : %s\nDonne seulement le nouveau texte, sans commentaire." % (suite_[:3000], texte)          # seul devant le texte, même un petit modèle le retouche ; au milieu de la conversation, il la commente
+        else: texte_ = texte
+        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte_}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
         r = self.modele(DISCUTER, H + q, temperature=.3, niveau=niveau, **o)
@@ -915,6 +918,7 @@ class Majordome:
     def honnete(self, texte, r):
         """Ici, rien n'a été fait : le modèle n'a pas le droit de dire le contraire."""
         m = re.search(r"\bj'ai (?:bien |deja )?envoye (?:un |le |ton |ce )?(sms|texto|mail|message)\b|\bje (?:lui |t')?(?:envoie|enverrai) (?:un |le )?(sms|texto|mail|message)\b", plat(r)[:120])
+        if m and len(r) < 200 and not re.search(r"\b(?:mail|sms|texto|message|ecri\w*|envoi\w*|envoy\w*|dis|preven\w*|repond\w*|demande)\b", plat(texte) + " " + plat(next((x["content"] for x in reversed(self.fil()) if x["role"] == "user"), ""))): return conduite.a_defaut(texte, self.d.messages)
         if m and len(r) < 200: return "Je n'ai rien envoyé : je prépare le texte, c'est toi qui l'envoies. Dis-moi en une phrase ce que tu veux lui dire et je te l'écris."
         if not self.PRETEND.search(plat(r)[:160]) or re.search(r"\b(?:ecri|redige|traduis|corrige|reformule|sms|mail|message|texte|phrase|histoire|dialogue)", plat(texte)): return r
         if causette.parle(texte, self.fil(), self.dernier.get("geste")) or not VERBE.match(DEBUT.sub("", plat(texte), 1)):          # on discutait : la phrase qui prétend avoir agi s'en va, le reste est bon

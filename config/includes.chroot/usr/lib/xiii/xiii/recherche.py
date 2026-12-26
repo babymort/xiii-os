@@ -92,7 +92,7 @@ def _searxng(Q):
 
 def _wikipedia(q, n=4):
     u = "https://fr.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": n, "format": "json", "utf8": 1})
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "OS-XIII/1.0 (assistant local)"}), timeout=10) as r: d = json.load(r)
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "GUSTAVE-OS-XIII/1.0 (https://github.com/babymort/xiii-os; assistant personnel)"}), timeout=10) as r: d = json.load(r)
     return [{"url": "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(x["title"].replace(" ", "_")), "titre": x["title"] + ", Wikipédia", "extrait": html.unescape(re.sub(r"<[^>]+>", "", x["snippet"])), "date": x["timestamp"][:10]} for x in d["query"]["search"]]
 
 # --- les moteurs, interrogés directement : la page que verrait un navigateur sans script, ou leur flux de nouvelles
@@ -123,8 +123,8 @@ def _mojeek(q, news, periode):
 def _brave(q, news, periode):
     t = _page_de("https://search.brave.com/%s?" % ("news" if news else "search") + urllib.parse.urlencode({"q": q, "source": "web", "country": "fr", "safesearch": "strict"})); R = []
     for m in re.finditer(r'<a[^>]+href="(https?://(?![^"]*brave\.com)[^"]+)"[^>]*>(.*?)</a>', t, re.S):
-        x = _net(m.group(2))
-        if len(x) > 25 and m.group(1) not in [y["url"] for y in R]: R.append({"url": html.unescape(m.group(1)), "titre": x[:140], "extrait": x[140:500], "date": ""})
+        x = _net(m.group(2)); s = _net(re.split(r'<a[^>]+href="https?://(?![^"]*brave\.com)', re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", t[m.end():m.end() + 6000]))[0])
+        if len(x) > 25 and m.group(1) not in [y["url"] for y in R]: R.append({"url": html.unescape(m.group(1)), "titre": x[:140], "extrait": (x[140:] + " " + s).strip()[:600], "date": ""})
     return R
 def _actus(q, news, periode):
     """Google Actualités : le titre et la date suffisent souvent ; ses adresses passent par lui, d'autres moteurs donnent la page."""
@@ -165,7 +165,7 @@ def chercher_tout(Q, dire=lambda t: None):
         if len(R[i]) < 3: R[i] = R[i] + [x for x in _direct(q) if x["url"] not in [y["url"] for y in R[i]]]
         if len(R[i]) < 3 and not q.get("news"):
             try: R[i] = R[i] + [x for x in _wikipedia(q["q"]) if x["url"] not in [y["url"] for y in R[i]]]
-            except (OSError, ValueError, KeyError): pass
+            except (OSError, ValueError, KeyError) as e: print("recherche : Wikipédia", str(e)[:100])
         vus = set(); R[i] = [x for x in R[i] if x["url"].startswith(("https://", "http://")) and not (site(x["url"]) in vus and len(R[i]) > 5) and not vus.add(site(x["url"]))]      # un site, une voix
     return R
 def chercher(q, news=False, periode="", dire=lambda t: None): return chercher_tout([{"q": q, "news": news, "periode": periode}], dire)[0]
@@ -289,7 +289,9 @@ def enquete(q, maxi=3500, pages=4, dire=lambda t: None, R=None):
     dire("Je lis %s" % F.liste([site(x["url"]) for x in R[:pages]]))
     def lire(x):
         try: t, b = lire_page(x["url"]); return dict(x, titre=x["titre"] or t, blocs=b)
-        except Exception: return dict(x, blocs=[])                    # page protégée ou en panne : son extrait suffit parfois
+        except Exception as e:
+            if os.environ.get("GUSTAVE_BAVARD"): print("INFO      page illisible :", x["url"][:80], str(e)[:80])
+            return dict(x, blocs=[], extrait=x.get("extrait") or x["titre"])                    # page protégée ou en panne : son extrait suffit parfois
     with ThreadPoolExecutor(6) as e: S = list(e.map(lire, R[:pages])) + [dict(x, blocs=[]) for x in R[pages:]]
     return [{k: v for k, v in dict(s, n=n).items() if k != "blocs"} for n, s in enumerate(passages(q, S, maxi), 1)]
 
@@ -332,7 +334,8 @@ def repondre(q, modele, maxi=3500, dire=lambda t: None, S=None):
     if re.search(r"pas trouve", plat(t)) and not C: return "Je ne l'ai pas trouvé clairement. %s\n\n%s" % (brut(S) if net else "Ces pages en parlent peut-être :", liste_sources(S)), S
     if (not t or not C) and not net: return "Je ne l'ai pas trouvé clairement. Ces pages en parlent peut-être :\n\n" + liste_sources(S), S
     if not t or not C: t = brut(S); C = [S[0]["n"]]
-    return t + "\n\n" + liste_sources(S, C), S
+    from . import causette
+    t = re.sub(r"(?i)(^|(?<=[.!?] ))(?:selon|d'après) (?:les (?:extraits|sources|textes)(?: fournis)?|l'extrait(?: \[\d+\])?),? (\w)", lambda m: m.group(2).upper(), t); return causette.tutoyer(t) + "\n\n" + liste_sources(S, C), S
 
 # --- recherche approfondie
 PLAN = """On te donne un sujet. Écris quatre recherches courtes à taper dans un moteur de recherche, qui couvrent ensemble le sujet sous des angles différents. Réponds seulement par un objet JSON {"recherches": ["…", "…", "…", "…"]}."""

@@ -22,7 +22,7 @@ PAR_ID = {v[0]: v for v in VOIX}; ESSAI = "Bonjour, je suis GUSTAVE. Ta journée
 # Versions fixées et essayées : depuis la 2.0, sherpa-onnx ne sait plus prononcer un texte pour les voix Piper (espeak-ng en a été retiré), elles restent muettes.
 BIBLIS = (("sherpa-onnx", "1.13.8"), ("sherpa-onnx-core", "1.13.8"), ("numpy", "2.5.5")); PRET = "pret-" + BIBLIS[0][1]
 
-def _d(*x): return os.path.join(G.dossier_modeles("voix"), *x)
+def _d(*x): return os.path.join(G.lieu("voix", x[0]), *x[1:]) if x else G.dossier_modeles("voix")
 def present(pack): return os.path.exists(_d(pack, "pret"))
 def reglage():
     r = G.reglage().get("voix"); r = r if isinstance(r, dict) else {}; v = str(r.get("voix") or "")

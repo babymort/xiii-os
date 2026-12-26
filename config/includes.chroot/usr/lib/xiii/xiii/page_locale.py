@@ -8,7 +8,7 @@ import hashlib, hmac, http.client, http.server, json, os, re, secrets, shutil, s
 from . import config, distance as D, emprunt, gustave as G
 
 BISCUIT = "gustave-ici"; PORT = 8016 if sys.platform == "win32" else 8019        # 8016 : la porte de Gustav0, sous OS XIII
-PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
+PLUS = re.compile(r"/api/plus/(equipe|agents|personnalite|apparence|parole|oreille|avis|moniteur|visuels|emplacements|voisinage)")          # chaque module dit ce qu'il montre (panneau) et ce qu'il accepte (ordonner)
 def _module(n): import importlib; return importlib.import_module("xiii." + n)
 _servis = {}                                                           # laissez-passer déjà employés, jusqu'à leur fin de validité
 def _f(): return os.path.join(G.DOSSIER, "page-locale")

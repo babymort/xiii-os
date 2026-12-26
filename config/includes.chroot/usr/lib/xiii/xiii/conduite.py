@@ -72,10 +72,14 @@ SITUATIONS = [
      "On te parle de toi. Tu es GUSTAVE, une IA qui tourne sur cet ordinateur, faite pour OS XIII et la Suite XIII de Matthieu Lamotte. Réponds simplement et honnêtement : tu n'as pas de corps ni de vie, et tu ne sais pas avec certitude si tu ressens quelque chose. Pas de grand discours.", 260),
     ("choix", r"\b(?:tu (?:prefer|choisir|ferais|en penses|conseill)\w*|t'en penses|a ma place|j'hesite|je (?:prends|choisis) (?:quoi|lequel|laquelle)|lequel (?:choisir|prendre)|laquelle (?:choisir|prendre)|vaut mieux|c'est (?:une )?bonne idee|ton avis|qu'est-ce que tu (?:penses|conseilles|ferais))\b",
      "On te demande un avis. Tranche : dis ton choix dès la première phrase, donne la raison principale, puis dans quel cas l'autre option serait meilleure. Un paragraphe.", 420),
-    ("idees", r"\b(?:des idees|une idee|d'idees|brainstorm\w*|trouve(?:-| )moi|propose(?:-| )moi|imagine|invente)\b",
+    ("tranche", r"\b(?:une seule (?:chose|idee|reponse|option)|le meilleur conseil|la meilleure (?:idee|option|solution)|(?:donne|dis)[- ]moi (?:juste|direct\w*|simplement) (?:le|la|un|une|quoi)|decide pour moi|tranche)\b",
+     "Elle veut une seule réponse, tout de suite, sur ce dont vous parlez depuis le début. Donne-la en une ou deux phrases concrètes. Aucune question, aucune introduction.", 160),
+    ("idees", r"\b(?:(?:sais|vois) (?:vraiment |meme |trop )*(?:pas|plus) (?:trop |vraiment )?quoi (?:offrir|faire|mettre|ecrire|filmer|cuisiner|regarder|manger|proposer)|(?:pas|plus|aucune|manque) d'idees?|en panne d'(?:idees?|inspiration)|j'en fais quoi|il manque quoi|conseille(?:-| )moi|je cherche (?:un|une|des) (?:musique|film|serie|jeu|cadeau|titre|nom|livre|recette|boss|sujet|theme)\w*|envie de (?:jouer|regarder|lire|cuisiner)|des idees|une idee|d'idees|brainstorm\w*|trouve(?:-| )moi|propose(?:-| )moi|imagine|invente)\b",
      "On te demande des idées. Donne le nombre demandé, sinon quatre, vraiment différentes, chacune en une ligne concrète avec un détail qui la rend unique. Termine par celle que tu choisirais et pourquoi, en une phrase. Tutoie.", 420),
     ("explique", r"\b(?:explique\w*|comment (?:ca|on|se|est-ce|fonctionne|marche|faire)|(?<!sais pas )(?<!sais meme pas )(?<!sais plus )pourquoi(?= \w)|c'est quoi la difference|quelle (?:est la )?difference|a quoi (?:ca )?sert|apprends(?:-| )moi|je (?:ne )?comprends (?:pas|rien))\b",
      "Explique en tutoyant : l'idée principale en une phrase, puis comment ça marche avec des mots simples, puis un exemple de la vie courante. Un paragraphe, pas de liste. N'ajoute aucun détail technique dont tu n'es pas sûr.", 380),
+    ("a toi", r"^\W*(?:(?:pas mal|ok|bien|cool|super|top|oui|ouais)[ ,!.]+)*et (?:ses|son|sa|leurs?|les?|la|l')\s?[\w' -]{3,40}\W*$",
+     "La question porte sur ce dont vous parlez depuis le début. Réponds toi-même, avec quelque chose de concret ; s'il s'agit d'inventer, invente. Ne lui renvoie pas la question.", 260),
     ("suite", r"^(?:(?:ok|oui|et|alors|bon|super|merci|cool|d'accord)[ ,!.]+)*(?:continue|vas-y|la suite|developpe|plus de details|dis(?:-| )m'en plus|c'est-a-dire|precise|et (?:apres|ensuite|du coup)|comment ca|un exemple|par exemple|genre)\b.{0,25}$",
      "La personne veut la suite de ta dernière réponse. Reprends là où tu t'étais arrêté et apporte du nouveau : un détail, un exemple, l'étape d'après. Ne répète pas ce que tu as déjà dit.", 600),
     ("bavardage", r"\b(?:je m'ennuie|raconte(?:-| )moi|une blague|fais(?:-| )moi rire|quoi de neuf|tu fais quoi|on parle|discutons|papoter|bavarder)\b",
@@ -91,7 +95,7 @@ def situation(texte, avant=()):
     p = plat(texte)
     if ECRIT.match(p): return "", "", 0
     for n, r, c, t in SITUATIONS:
-        if r.search(p) and (avant or n not in ("reproche", "insistance", "suite", "pourquoi", "toujours daccord")): return n, c, t
+        if r.search(p) and (avant or n not in ("reproche", "insistance", "suite", "pourquoi", "toujours daccord", "tranche", "a toi")): return n, c, t
     return "", "", 0
 
 DOUCES = {"peine": "Tu veux me raconter ce qui s'est passé ?", "stress": "Qu'est-ce qui t'inquiète le plus ?", "deuil": "Tu veux m'en parler ?"}

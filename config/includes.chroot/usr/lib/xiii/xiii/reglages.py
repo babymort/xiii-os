@@ -45,7 +45,7 @@ def suivi(cle):
 
 # ---------------------------------------------------------------- les rubriques
 GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "logiciels")), ("moteur", "Modèle et vitesse", ("modele", "melange", "effort", "vitesse", "moniteur", "dossiers")),
-           ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("avis", "pc"))]
+           ("savoir", "Mémoire et savoir", ("memoire", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("droits", "sujets", "programmes", "fenetre")), ("appareils", "Appareils", ("reseau", "commun", "voisins", "distance", "gustav0")), ("ce-pc", "Ce PC", ("avis", "pc"))]
 def groupes():
     L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
 def _perso():
@@ -62,10 +62,10 @@ def liste():
          ("comps", "Compétences", "Ce que GUSTAVE sait faire, et les tiennes à ajouter.", "comps"), ("memoire", "Mémoire", "Ce qu'il retient de toi.", ""), ("internet", "Internet", "Quand il a le droit de chercher.", ""),
          ("droits", "Droits et journal", "Lecture seule, dossiers interdits, et tout ce qu'il a fait.", ""), ("programmes", "Tâches programmées", "« Chaque matin à 8 h, résume mes mails. »", ""),
          ("commun", "Mon GUSTAVE partout", "Les mêmes conversations et réglages sur tes PC, et ton téléphone, par ton compte Google." if not G.reglage().get("commun") else "Relié par ton compte Google.", ""),
-         ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
+         ("reseau", "Réseau de la maison", "Box, NAS, imprimante, télé : qui est là, et y entrer.", "", "reseau"), ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
     if OS: R += [("distance", "Téléphone et accès à distance", "Lui parler de partout, par une liaison privée.", "")]
     R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Entretien", "Laisser travailler, relancer, vérifier.", ""),
-          ("melange", "Un modèle par métier", "Code, écriture, images, vidéos.", "melange"), ("vitesse", "Vitesse et mémoire", "Réglé pour ce PC." if VT.profil(e.get("actif")) else "Pas encore réglé pour ce PC.", ""), ("dossiers", "Emplacements", "Où vivent les modèles et ce qu'il apprend.", ""), ("sujets", "Sujets sensibles", "Parle de tout." if G.reglage().get("sans_filtre") is True else "Prudent.", "")] + _perso()
+          ("melange", "Un modèle par métier", "Code, écriture, images, vidéos.", "melange"), ("vitesse", "Vitesse et mémoire", "Réglé pour ce PC." if VT.profil(e.get("actif")) else "Pas encore réglé pour ce PC.", ""), ("dossiers", "Disques", "Où vivent les modèles, disque par disque.", "", "disques"), ("sujets", "Sujets sensibles", "Parle de tout." if G.reglage().get("sans_filtre") is True else "Prudent.", "")] + _perso()
     return [dict(zip(("id", "nom", "dit", "vers", "page"), (*x, "", "")[:5])) for x in R]
 
 def panneau(s):
@@ -111,7 +111,7 @@ def _vitesse(_e=""):
 
 def _dossiers(_e=""):
     from . import emplacements as EM
-    d = EM.panneau(); e = d["etat"]; enc = e["etape"] == "encours"; L = [texte("Choisis un autre disque pour ce qui pèse lourd. GUSTAVE copie, vérifie, puis efface l'ancien. Il répond pendant ce temps.")]
+    d = EM.familles(); e = d["etat"]; enc = e["etape"] == "encours"; L = [texte("Choisis un autre disque pour ce qui pèse lourd. GUSTAVE copie, vérifie, puis efface l'ancien. Il répond pendant ce temps.")]
     if e["dit"]: L.append({"t": "etat", "nom": "Déplacement", "dit": e["dit"], "part": e["part"] if enc else None})
     for x in d["L"]:
         L += [titre(x["nom"]), ligne(court(x["dossier"]), "Ce disque n'est pas branché : rebranche-le, ou choisis un autre dossier." if x["absent"] else "%s utilisés%s." % (G.go(x["go"]) if x["go"] >= .1 else "Moins de 100 Mo", ", %s libres sur ce disque" % G.go(x["libre"]) if x["libre"] is not None else ""), bouton("Ouvrir", "ouvrir:" + x["id"]), bouton("Remettre à l'origine", "origine:" + x["id"]) if x["choisi"] and not enc else None)]

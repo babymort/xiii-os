@@ -26,7 +26,7 @@ dire(r[0] == 200 and {"modele", "effort", "grandes", "comps", "memoire", "intern
 for x in r[1]["liste"]:
     if x["vers"]: continue
     if x["page"]:                                                    # dessinée par la fenêtre, à partir de son module
-        m = {"visi": "apparence", "theme": "apparence", "voix": "parole", "micro": "oreille", "hybride": "equipe"}.get(x["page"], x["page"]); p = dem("GET", "/api/plus/" + m); dire(p[0] == 200 and isinstance(p[1], dict) and "erreur" not in p[1], "Rubrique « %s »" % x["nom"], p); continue
+        m = {"visi": "apparence", "theme": "apparence", "voix": "parole", "micro": "oreille", "disques": "emplacements", "reseau": "voisinage", "hybride": "equipe"}.get(x["page"], x["page"]); p = dem("GET", "/api/plus/" + m); dire(p[0] == 200 and isinstance(p[1], dict) and "erreur" not in p[1], "Rubrique « %s »" % x["nom"], p); continue
     p = dem("GET", "/api/regler?s=" + x["id"]); ok = p[0] == 200 and p[1]["L"] and all(l["t"] in ("titre", "texte", "ligne", "form", "code", "etat") for l in p[1]["L"]); dire(ok, "Rubrique « %s »" % x["nom"], p[1])
 dire(dem("GET", "/api/regler?s=nimporte")[0] == 400 and dem("POST", "/api/regler", {"s": "memoire", "f": "nimporte"})[0] == 400 and dem("POST", "/api/regler", {"s": "memoire", "f": "web", "v": "auto"})[0] == 400, "Une demande inconnue est refusée")
 dire(dem("POST", "/api/regler", {"s": "memoire", "f": "memoire", "v": False}, Origin="https://site-piege.example")[0] == 403, "Un autre site ne peut rien régler")

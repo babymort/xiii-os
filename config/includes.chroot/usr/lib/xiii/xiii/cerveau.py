@@ -298,12 +298,13 @@ class Dialogue:
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import causette, monde
+            from . import causette, monde, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
+            if r is None: r = voisinage.repondre(self, texte)        # « quels appareils sont sur mon réseau ? », « ouvre le NAS »
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
@@ -410,7 +411,8 @@ class Dialogue:
 
     def soigner(self, texte, r, consignes=""):
         """La dernière lecture avant de rendre : formules creuses retirées, calculs refaits. Au niveau Fort, ce qui ne va pas est rendu une fois au modèle."""
-        r = methode.polir(r, texte)
+        from . import causette
+        r = causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte)
         if self.arret.is_set() or self.danger or not r: return r
         F = methode.fautes(r, texte) if self.niveau in ("fort", "maximum") else ["Le calcul « %s = %s » est faux : le résultat est %s." % x for x in methode.comptes_faux(r)] + ["Tu as répondu en anglais : réponds en français."] * methode.en_anglais(r, texte)
         if F:

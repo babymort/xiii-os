@@ -40,7 +40,7 @@ def nom(k): return MODELES[k][0]
 def go(k): return MODELES[k][2]
 def ici(u):
     """Un fichier de modèle, dans le dossier choisi par la personne (emplacements.py)."""
-    d = G.reglage().get("dossiers"); return os.path.join(isinstance(d, dict) and d.get("images") or DOSSIER, os.path.basename(u))
+    return G.lieu("images", os.path.basename(u))
 def fichiers(k): return [(o, u, ici(k + "-" + os.path.basename(u))) for o, u in JOINTS.get(k, {}).items()]
 def present(k): return os.path.exists(ici(MODELES[k][1])) and all(os.path.exists(f) for _o, _u, f in fichiers(k))
 def poids(k): return round(sum(os.path.getsize(f) for f in [ici(MODELES[k][1])] + [f for _o, _u, f in fichiers(k)] if os.path.exists(f)) / 1e9, 1)

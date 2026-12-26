@@ -201,6 +201,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Application Windows : `babymort/suite-xiii`, branche beta, dossier `gustave/`. `poste/xiii/` et `poste/partage/` viennent d'ici, ne pas les modifier là-bas. Ce qui remplace Linux est dans `poste/compat/windows/gustave_windows.py`. Le workflow « GUSTAVE » installe l'application sur un vrai Windows, télécharge le modèle, lui parle, puis la retire ; sans ça, aucune version n'est signée.
 - Essais : `tests/competences.py`, `tests/page_locale.py`, `tests/conversation.py` (vrais modèles, joué par le workflow « Épreuve de GUSTAVE » ; à relire, le jugement automatique n'attrape que les fautes nettes).
 
+
+## Visi, l'audit, les disques, le réseau (VI1 à VI3, CV2, DQ1, RS1, 26/12)
+- Visi : `gustave-web/visage.js`, chargé avant `plus.js`. Une horloge par Visi (`monterVisi`) : deux Visi ne partagent plus rien, c'était la panne du menu. États dans `ETATSVISI`, gestes dans `GESTES`, bulles par `bulle` et `demanderPar`. Dans la fenêtre rapide, il arrive après la page.
+- Ce qu'un petit modèle rate se règle sans modèle, dans `causette.py` : `exact` (répéter, l'heure, le prénom, la suite d'un calcul), `jeu` (quiz, devinettes), `reprise` (retoucher un texte : le texte part seul au modèle, avec le changement), `mesure` (pas deux questions de suite, jamais d'insulte), `tutoyer`. Les consignes par situation restent dans `conduite.SITUATIONS`. Chaque défaut trouvé garde son essai dans `tests/causette.py`.
+- Nouvelles : `monde.actus`, cinq titres de Google Actualités, « la 2 » va lire l'article. Après une recherche, une suite introuvable ne passe plus par le modèle : il inventait.
+- Audit : `tests/causerie.py`, lancé par `causerie.yml` quand ce fichier, `tests/causette.py` ou `tests/monde.py` change. Les compteurs automatiques ne voient pas tout : relire les conversations.
+- Disques : `gustave.lieu(genre, nom)` rend le chemin d'un fichier là où il est, tous disques confondus ; ne plus construire un chemin avec `dossier_modeles()` pour lire. Réglages : `dossiers` (par défaut), `ailleurs` (autres dossiers connus), `racines` (dossier choisi sur un disque), `quitte` (copies en cours d'effacement). Page : `PAGES.disques`, module `emplacements`.
+- Réseau : `voisinage.py`. Rien n'est regardé avant une demande. Adresses privées seulement, liens fabriqués ici depuis la liste, aucun mot de passe essayé. Le lecteur de pages web (`recherche._joindre`) continue de refuser le réseau local. `tests/voisinage.py` joue une maison fausse et n'interroge aucune machine ; ne pas y ajouter de vrai tour du réseau.
+
 ## Boîte XIII : fil unifié (M3)
 - Deux sources, une seule liste (`~/.local/share/xiii/boite/conversations.json`) :
   - pages officielles connectées : `/usr/share/xiii/boite-pages.js`, chargé dans un monde à part (`xiii`) de chaque page WebKit. `lister` ne touche à rien, `ouvrir` ouvre la conversation (donc la marque lue là-bas), `repondre` vérifie le destinataire, écrit, relit, puis envoie ;

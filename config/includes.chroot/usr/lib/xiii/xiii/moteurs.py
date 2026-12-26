@@ -74,7 +74,7 @@ def renommer(t): t = re.sub(r"[\x00-\x1f<>/\\:*?\"|]", " ", str(t)).strip()[:40]
 
 # --- les modèles locaux
 def fiche(k): return G.PAR_CLE.fiches.get(k, {}) if k in G.PAR_CLE else {}
-def fichier_vision(k): return os.path.join(G.dossier_modeles(), "%s.vision.gguf" % k)
+def fichier_vision(k): return G.lieu("modeles", "%s.vision.gguf" % k)
 def present(k, metier=""): p = G.PAR_CLE.get(k); return bool(p) and os.path.exists(G.modele_local(p)) and (metier != "voir" or os.path.exists(fichier_vision(k)))
 def cohabite(p, m=None):
     """Ce spécialiste tient-il à côté du modèle de base ?"""

@@ -105,6 +105,9 @@ def repondre(d, texte):
     if re.match(r"\W*(?:\w+ ){0,2}(?:il (?:fait|a fait) (?:\w+ )?(?:beau|bon|froid|chaud|moche|gris|humide|un temps)|il (?:pleut|neige|pleuvait))\b", p) and "?" not in texte or re.search(r"euro|€|\bprix\b|\bcout", p): return None          # il raconte, ou il compte
     texte = _suite(d, texte) or texte
     if demande_meteo(texte): return _dire(d, texte) if web else "Internet est coupé dans mes réglages, donc pas de météo. Tu peux le rouvrir : Réglages, Mémoire et savoir, Internet."
+    if web:
+        r = actus(d, texte)
+        if r is not None: return r
     if len(p.split()) < 16 and ACCES.search(p) and not re.search(r"\b(?:cherche|trouve|regarde|ouvre|prix|combien)\b(?! sur)", p):
         if not web: return "J'y ai accès, mais tu m'as demandé de ne pas m'en servir. Pour le rouvrir : Réglages, Mémoire et savoir, Internet."
         return "Oui, par la connexion de ce PC. Je cherche sur le web, je lis les pages et je te donne mes sources : actualité, prix, horaires, météo. Demande-moi quelque chose." if en_ligne() else "D'habitude oui, par la connexion de ce PC, mais là il n'est pas relié à Internet. Vérifie le câble ou le Wi-Fi."
@@ -115,6 +118,39 @@ def _dire(d, texte):
     except (OSError, ValueError, KeyError, IndexError): return "Le service météo ne répond pas en ce moment. Réessaie dans une minute." if en_ligne() else "Ce PC n'est pas relié à Internet, je ne peux pas voir la météo."
     m = re.search(r"\bÀ ([^,.\n]{2,40})[,.]", r); j = re.search(r"\b(?:demain|apres[- ]demain|week-? ?end|semaine|%s)\b" % "|".join(JOURS), plat(texte)); d.meteo = (sum(x["role"] == "user" for x in d.messages), m.group(1) if m else ville_dite(texte) or "", j.group() if j else "aujourd'hui")
     d.ecran.outil("Météo, d'après Open-Meteo"); return r
+
+# ---------------------------------------------------------------- les nouvelles : de vrais titres, datés, avec leur journal
+ACTU = re.compile(r"\b(?:quoi de neuf|que se passe[- ]t[- ]il|qu'est[- ]ce qui se passe|il se passe quoi|(?:les |des |quelles? )?(?:actus?|actualites?|nouvelles|infos|gros titres))\b.{0,24}\b(?:monde|france|planete|du jour|aujourd'hui|ce matin|ce soir|de la semaine|cette semaine|en ce moment|recentes?|cinema|sport|foot|jeux? ?videos?|gaming|tech|technologies?|ia|science|musique|series?|culture|economie)\b|^\W*(?:donne[- ]moi |dis[- ]moi |montre[- ]moi |c'est quoi |quelles? sont )?(?:les )?(?:actus?|actualites|infos)\W*$")
+_SUJET = re.compile(r"\b(cinema|sport|foot|jeux? ?videos?|gaming|tech|technologies?|ia|science|musique|series?|culture|economie)\b")
+_NE = {"premiere": 1, "premier": 1, "deuxieme": 2, "seconde": 2, "troisieme": 3, "quatrieme": 4, "cinquieme": 5, "derniere": 5}
+def _titres(sujet):
+    from . import recherche as R
+    u = "https://news.google.com/rss" + ("/search?" + urllib.parse.urlencode({"q": sujet + " when:4d", "hl": "fr", "gl": "FR", "ceid": "FR:fr"}) if sujet else "?hl=fr&gl=FR&ceid=FR:fr"); L = []
+    for x in R._flux(u):
+        t, _s, j = x["titre"].rpartition(" - "); t = re.sub(r"[\[\]]", "", t or x["titre"])
+        if t and not R.PIEGE.search(plat(t)) and not R.ADULTE.search(t) and plat(t) not in [plat(y["titre"]) for y in L]: L.append({"titre": t[:160], "journal": j[:40], "url": x["url"]})
+    return L[:5]
+def actus(d, texte):
+    """« Quoi de neuf dans le monde ? », « et en cinéma ? », « dis m'en plus sur la première ». None si ce n'est pas ça."""
+    p = plat(texte); n = sum(m["role"] == "user" for m in d.messages); v = getattr(d, "actus", None); v = v if v and n - v[0] <= 4 else None
+    if len(p.split()) > 14 or re.search(r"\b(?:ecri\w*|redige|mon|ma|mes)\b", p): return None
+    m = v and re.search(r"\b(?:la|le|numero|n) ?(premiere?|deuxieme|seconde|troisieme|quatrieme|cinquieme|derniere|[1-5])\b", p)
+    if m and len(p.split()) < 12:
+        i = _NE.get(m.group(1)) or int(m.group(1)); d.actus = (n, v[1])
+        if i <= len(v[1]): return _chercher(d, v[1][i - 1]["titre"]) or "Je n'ai pas trouvé d'article lisible là-dessus. Le lien du titre mène au journal."
+    s = v and re.match(r"\W*(?:ok |bon |bien |super )*et (?:en |sur |cote |pour |dans )(?:le |la |les |l')?(.{2,30}?)\W*$", p)
+    if not s and not ACTU.search(p): return None
+    s = s.group(1) if s else (_SUJET.search(p) or [0, ""])[1]; d.ecran.etat("Regarde les nouvelles")
+    try: L = _titres({"jeu video": "jeux vidéo", "jeux video": "jeux vidéo", "gaming": "jeux vidéo", "ia": "intelligence artificielle", "tech": "high-tech", "cinema": "cinéma"}.get(s, s))
+    except (OSError, ValueError): L = []
+    if not L: return None
+    d.actus = (n, L); d.ecran.outil("Titres de Google Actualités"); return "%s :\n\n%s\n\nDis « la 2 » pour que j'aille lire." % ("Côté %s, ces derniers jours" % {"cinema": "cinéma", "jeu video": "jeux vidéo", "jeux video": "jeux vidéo", "serie": "séries", "series": "séries", "economie": "économie"}.get(s, s) if s else "Les titres du moment", "\n".join("%d. [%s](%s)%s" % (i, x["titre"], x["url"], ", " + x["journal"] if x["journal"] else "") for i, x in enumerate(L, 1)))
+def _chercher(d, q):
+    from . import recherche as R
+    d.ecran.etat("Cherche sur Internet"); L = R.enquete(q, 7000 if not d.petit() else 2800)
+    if d.arret.is_set() or not L: return ""
+    d.ecran.outil("Cherché sur Internet"); R.derniere = L; R.VUES.update(x["url"] for x in L)
+    return R.repondre(q, lambda c, t, n: d.appeler([{"role": "system", "content": c}, {"role": "user", "content": t}], None, True, True, max_tokens=n).get("content") or "", S=L)[0]
 
 # ---------------------------------------------------------------- « je n'ai pas accès » : si
 SANS = re.compile(r"\bje n'ai (?:pas|aucun) (?:d')?acces (?:a |aux |en |direct)|\bje (?:ne |n')?(?:peux|sais|suis|dispose|puis)(?: \w+)? pas\b.{0,50}\b(?:internet|web|en ligne|temps reel|sites?|actualites?|meteo|navigateur|google)\b|\b(?:pas|sans) (?:de )?(?:connexion|acces) (?:a )?internet\b|\bmes (?:connaissances|donnees|informations) (?:s'arretent|sont limitees|datent|ne sont pas a jour)|\bje tourne (?:uniquement|seulement) sur\b|\b(?:consulte[rz]?|verifie[rz]?|regarde[rz]?) (?:directement )?(?:un |le |les |des )?(?:sites?|applis?|service) (?:de |officiels?|specialise|meteo|d'actualite)")
