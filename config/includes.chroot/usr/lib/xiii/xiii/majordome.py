@@ -782,7 +782,7 @@ class Majordome:
         elif causette.affirme(texte) and not consigne: consigne, taille = "La personne raconte ou réagit, elle ne demande rien. Réponds comme un collègue : une phrase sur ce qu'elle dit précisément, et une question seulement si elle t'intéresse vraiment. Pas d'explication, pas de conseil.", 140
         m = suite_ and re.fullmatch(r"(?i)\W*(?:et )?signe(?:[- ]le)?(?: de| au nom de| par)? ([A-ZÀ-Ý][\w'’-]+(?: [A-ZÀ-Ý][\w'’-]+)?)\W*", texte.strip())
         if m:                                                         # la signature se pose sans modèle
-            self.note("discuter", sujet=""); s_ = suite_.rstrip(); r = re.sub(r"\[(?:ton |votre |mon )?(?:pr[ée]nom|nom|signature)[^\]]*\]", m.group(1), s_, flags=re.I); return r if r != s_ else s_ + "\n\n" + m.group(1)
+            self.note("discuter", sujet=""); s_ = suite_.rstrip(); r = re.sub(r"\[(?:ton |votre |mon )?(?:pr[ée]nom|nom|signature)[^\]]*\]", m.group(1), s_, flags=re.I); return r if r != s_ or plat(s_).endswith(plat(m.group(1))) else s_ + "\n\n" + m.group(1)
         if suite_: H, date, consigne = [], "", ""; texte_ = "Voici un texte :\n<<<\n%s\n>>>\n\nRéécris ce texte en entier avec ce changement : %s\nDonne seulement le nouveau texte, sans commentaire." % (suite_[:3000], texte)          # seul devant le texte, même un petit modèle le retouche ; au milieu de la conversation, il la commente
         else: texte_ = texte
         m = suite_ and re.search(r"\b(un|une|deux|trois|quatre|cinq|d')\s?autres?\b", p)

@@ -63,6 +63,7 @@ def refus(*a):
     try: EM.lier(*a); return ""
     except ValueError as e: return str(e)
 
+dire([EM.rang(k) for k in ("essai", "micro", "mini", "leger", "standard", "puissant")] == [0, 0, 1, 2, 3, 4] and EM.cle_du_rang(3) == "standard" and EM.cle_du_rang(99) == "puissant", "les rangs ne bougent pas quand un tout petit modèle s'ajoute")
 # --- certificat fait sans openssl
 c, k = certificat.fabriquer(); open(M + "/c", "w").write(c); open(M + "/k", "w").write(k); import ssl; ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(M + "/c", M + "/k"); dire(True, "certificat fabriqué sans openssl, accepté pour servir")
 

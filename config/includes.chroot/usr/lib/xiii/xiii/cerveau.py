@@ -240,8 +240,8 @@ class Dialogue:
         from . import gustave as G
         return self.prete["ctx"] if self.prete else G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
     def palier(self):
-        from . import gustave as G
-        return self.prete.get("cle") or G.PALIERS[min(self.prete.get("rang", 9), len(G.PALIERS) - 1)][0] if self.prete else G.lire_etat().get("actif") or G.palier()[0]
+        from . import emprunt, gustave as G
+        return self.prete.get("cle") or emprunt.cle_du_rang(self.prete.get("rang", 9)) if self.prete else G.lire_etat().get("actif") or G.palier()[0]
     def petit(self):
         """Un petit modèle local ou emprunté : il lui faut les guides."""
         from . import gustave as G
@@ -402,7 +402,7 @@ class Dialogue:
 
     def proposer_retour(self, texte, r):
         """La personne vient de corriger une réponse faite avec une compétence : proposer de le retenir, une fois par compétence."""
-        if not self.comp_avant or self.danger or len(texte) > 220 or self.comp_avant in self.retours_dits or not RETOUR.search(plat(texte)) or not re.search(r"\b(?:toujours|jamais|chaque fois|a l'avenir|prochaine fois|desormais|dorenavant|d'habitude|en general|je (?:prefere|veux|deteste|n'aime pas))\b", plat(texte)) or not any(o[0] == "retenir" for o in self.outils): return r
+        if not self.comp_avant or self.danger or len(texte) > 220 or self.comp_avant in self.retours_dits or not RETOUR.search(plat(texte)) or not re.search(r"\b(?:toujours|jamais|chaque fois|a l'avenir|prochaine fois|desormais|dorenavant|d'habitude|en general|je (?:prefere|veux|deteste|n'aime pas))\b|^\W*(?:(?:non|bof|mais|c'est|c'etait|t'es|tu es)[ ,]+)*(?:trop|pas assez) \w+", plat(texte)) or not any(o[0] == "retenir" for o in self.outils): return r
         from . import competences as K
         x = K.trouver(self.comp_avant)
         if not x or x.get("fidele"): return r

@@ -91,7 +91,7 @@ class Service:
     def petit():
         from . import cerveau as C, emprunt
         o = emprunt.prendre()
-        return C.moteur()[1] == "gustave" and G.petit(G.PALIERS[o["rang"]][0] if o else G.lire_etat().get("actif") or G.palier()[0])
+        return C.moteur()[1] == "gustave" and G.petit(emprunt.cle_du_rang(o["rang"]) if o else G.lire_etat().get("actif") or G.palier()[0])
 
     def lancer(self, x):
         from . import distance as D

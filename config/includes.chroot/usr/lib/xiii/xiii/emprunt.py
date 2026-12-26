@@ -151,6 +151,9 @@ def relever(tout_de_suite=False):
 
 def liste():
     d = _json(_fe(), {}); return d.get("L", []) if time.time() - d.get("t", 0) < FRAIS else []
+def cle_du_rang(n):
+    """Le palier de ce rang : l'inverse de rang()."""
+    E = [q[0] for q in G.PALIERS if q[0] != "micro"]; return E[max(0, min(int(n), len(E) - 1))]
 def rang(cle):
     """Sa place parmi les paliers ; un modèle du catalogue prend celle du palier de même poids."""
     E = [q for q in G.PALIERS if q[0] != "micro"]; p = G.PAR_CLE.get(cle); return next((i for i, q in enumerate(E) if q[0] == cle), max(0, sum(p[4] >= q[4] * .9 for q in E) - 1) if p else 0)          # « micro » ne compte pas : deux PC de versions différentes doivent parler des mêmes rangs
