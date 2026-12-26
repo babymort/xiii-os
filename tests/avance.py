@@ -61,6 +61,7 @@ def reel(k):
     p = G.installer(k); f = X.offre(p); m = G.materiel(); print(k, p[3], "|", m, flush=True); dire(bool(f), "Une tête existe pour ce modèle")
     if not f: return
     t = time.time(); q = X.recevoir(p, f); t1 = time.time(); c = X.greffer(G.modele_local(p), q, f, X._avec(G.modele_local(p))); print("  tête reçue en %.0f s, ajoutée en %.0f s" % (t1 - t, time.time() - t1)); ici = G.modele_local; exe = G.serveur_llama()
+    os.makedirs(G.LUS, exist_ok=True)
     def essai(nom, fichier, plus):
         G.modele_local = lambda _p: fichier; cmd, env, _c, _n = G.commande(p, exe, port=V.PORT); j = open("/tmp/essai.log", "w"); pr = subprocess.Popen(cmd + plus, env=env, stdout=j, stderr=subprocess.STDOUT); t = time.time(); L = []; rss = 0
         try:
@@ -71,7 +72,9 @@ def reel(k):
             rss = int(re.search(r"VmHWM:\s+(\d+)", open("/proc/%d/status" % pr.pid).read()).group(1)) / 1e6
             print("  %-22s parle %6.2f mots/s (%d/%d devinés)   code %6.2f mots/s (%d/%d)   mémoire %.2f Go" % (nom, *L[0][:3], *L[1][:3], rss), flush=True); return L
         finally: G.arreter(pr); G.modele_local = ici
-    A = essai("ordinaire", ici(p), []); print("  >", A[0][3][:300].replace("\n", " ")); B = {}
+    A = essai("ordinaire", ici(p), [])
+    if not A: dire(False, "Le moteur démarre avec le modèle ordinaire"); return
+    print("  >", A[0][3][:300].replace("\n", " ")); B = {}
     for nom, plus in [("ngram-mod", ["--spec-type", "ngram-mod"])]: essai(nom, ici(p), plus)
     essai("tête sans s'en servir", c, [])
     for n in (1, 2, 3, 4, 6): B[n] = essai("devine %d" % n, c, ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(n)])
