@@ -10,8 +10,9 @@ class Pas(ValueError):
 
 def _fic(): return os.path.join(G.DOSSIER, "deroules.json")
 def lire():
-    try: L = json.load(open(_fic(), encoding="utf-8")); return [x for x in L if isinstance(x, dict) and x.get("id")]
-    except (OSError, ValueError): return []
+    with _verrou:                                                    # sous Windows, un fichier en train d'être remplacé ne s'ouvre pas : il semblerait vide
+        try: L = json.load(open(_fic(), encoding="utf-8")); return [x for x in L if isinstance(x, dict) and x.get("id")]
+        except (OSError, ValueError): return []
 def _ecrire(L): os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_fic(), L, 0o600, ensure_ascii=False)
 def un(i): return next((x for x in lire() if x["id"] == i), None)
 def _changer(i, **k):

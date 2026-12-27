@@ -10,8 +10,9 @@ class Pas(ValueError):
     """Impossible, avec la raison."""
 def _fic(): return os.path.join(G.DOSSIER, "fusions.json")
 def lire():
-    try: return dict(json.load(open(_fic(), encoding="utf-8")))
-    except (OSError, ValueError): return {}
+    with _verrou:                                                    # lire pendant une écriture : sous Windows, le fichier semblerait vide
+        try: return dict(json.load(open(_fic(), encoding="utf-8")))
+        except (OSError, ValueError): return {}
 def _ecrire(d): os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_fic(), d, 0o600, ensure_ascii=False)
 def gh(ou, *a, delai=60):
     from . import chantier as CH

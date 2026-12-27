@@ -11,8 +11,9 @@ class Pas(ValueError):
 
 def _fic(): return os.path.join(G.DOSSIER, "copies.json")
 def lire():
-    try: d = json.load(open(_fic(), encoding="utf-8")); return {"copies": dict(d.get("copies") or {}), "duels": dict(d.get("duels") or {})}
-    except (OSError, ValueError): return {"copies": {}, "duels": {}}
+    with _verrou:                                                    # lire pendant une écriture : sous Windows, le fichier semblerait vide
+        try: d = json.load(open(_fic(), encoding="utf-8")); return {"copies": dict(d.get("copies") or {}), "duels": dict(d.get("duels") or {})}
+        except (OSError, ValueError): return {"copies": {}, "duels": {}}
 def _ecrire(d): os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_fic(), d, 0o600, ensure_ascii=False)
 def racine():
     from . import projet_ia as PI
