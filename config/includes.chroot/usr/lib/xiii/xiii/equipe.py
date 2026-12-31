@@ -7,7 +7,8 @@
 # Le choix se fait par des règles écrites dans aiguillage.py, sans appeler de modèle. Les gestes sur ce PC gardent les accords et le journal de GUSTAVE.
 # Au-delà de la réserve (80 % de la limite de Claude), l'accord est toujours demandé. Une confidence reste ici, sauf réglage contraire. Application développée par Matthieu Lamotte.
 import re, threading
-from . import aiguillage as AG, gustave as G, renfort as RF
+from . import aiguillage as AG, gustave as G, renfort as RF, pieces
+FIL = {"copilot": 12000, "kiro": 12000}                             # caractères de conversation renvoyés à une IA qui ne garde pas le fil ; 24 000 pour les autres
 from .francais import plat
 
 NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok", "copilot": "Copilot", "opencode": "OpenCode", "kiro": "Kiro", "hybride": "Hybride"}
@@ -99,16 +100,18 @@ def demander(d, k, question, mod="", systeme="", tout=True, flux=False, arret=No
     from . import avec_claude as AC
     if k == "gustave": return _local(d, question, mod, systeme, tout, flux)
     from . import methode as ME
-    systeme = (systeme + ME.dite() + "\n" + (d.messages[-1].get("ton") or "")).strip(); r = AC.raconter(d.messages[1:-1], 20000) if tout else ""; q = ("La conversation jusqu'ici :\n<conversation>\n%s\n</conversation>\n\nLa suite, à laquelle tu réponds :\n" % r if r else "") + question
-    if RF.reglage()["plafond"] and RF.aujourdhui() >= RF.reglage()["plafond"]: raise RF.Pas("Tu as atteint ton plafond de %d questions par jour aux autres IA" % RF.reglage()["plafond"])
-    RF._noter(k); niveau = d.niveau if getattr(d, "niveau_de", "") in ("dit", "choisi") else ""
-    try: return RF.echanger(k, (systeme + "\n\n" if systeme else "") + q, d.ecran.flux if flux else None, arret or d.arret, getattr(d.ecran, "voix", False), niveau=niveau, modele=mod or modele(k))
+    systeme = (systeme + ME.dite() + "\n" + (d.messages[-1].get("ton") or "")).strip(); r = AC.raconter(d.messages[1:-1], FIL.get(k, 24000)) if tout else ""; question, vues = pieces.pour(d, question, k in RF.VOIENT, dire=d.ecran.etat); q = ("La conversation jusqu'ici :\n<conversation>\n%s\n</conversation>\n\nLa suite, à laquelle tu réponds :\n" % r if r else "") + question
+    if RF.plein(k): raise RF.Pas(RF.plein(k))
+    voir = getattr(d.ecran, "ia", None) or (lambda *_a: None); RF._noter(k); voir(k); niveau = d.niveau if getattr(d, "niveau_de", "") in ("dit", "choisi") else ""
+    try: return RF.echanger(k, (systeme + "\n\n" if systeme else "") + q, d.ecran.flux if flux else None, arret or d.arret, getattr(d.ecran, "voix", False), niveau=niveau, modele=mod or modele(k), **({"image": vues} if vues else {}))
     except RF.Pas as e:
         if e.repos: RF._noter(k, e.repos)
         prevenir(k, e); raise
+    finally: voir(k, False)
 def _local(d, question, mod, systeme, tout, flux):
     """Un modèle de ce PC, sans outils : il écrit, c'est tout."""
     from . import alpha, moteurs as MT, methode as ME
+    question = pieces.pour(d, question, False, 12000 if d.petit() else 40000, d.ecran.etat)[0]
     o = MT.fiche_moteur(mod, "ecrire") if mod and mod != G.lire_etat().get("actif") and MT.present(mod) else None
     r = alpha.dire(d, o, (systeme or "Tu es GUSTAVE. Tu réponds en français, directement et complètement, sans te présenter.") + ME.dite(), question, "faible", alpha._fil(d) if tout else (), voir=flux)
     if not r and not d.arret.is_set(): raise RF.Pas("GUSTAVE n'a pas pu répondre")
@@ -126,14 +129,16 @@ AVANT = re.compile(r"[\w.+-]+@[\w-]+\.\w+|\b(?:\d[ .-]?){9,}\d\b|\b[a-z]{2}\d{2}
 def _deja_dit(d, k):
     """Quelque chose de personnel a été dit plus tôt, que cette IA n'a pas encore vu : la conversation part avec la question."""
     vu = d.__dict__.setdefault("perso_vus", {}).get(k, 0); return any(AVANT.search(plat(m["content"])) for m in d.messages[max(1, vu):-1] if m["role"] in ("user", "assistant") and m.get("content"))
-def _plein(): p = RF.reglage()["plafond"]; return p and RF.aujourdhui() >= p
+def _plein(k=""): return RF.plein(k if k in RF.IA else "")
 def besoin(d, texte):
     """Ce que demande cette phrase : difficulté de 0 à 4, et ce qu'il faut savoir faire."""
     from . import chantier as CH, moteurs
-    p = plat(texte); x, raison = AG.poids(d, texte); A = [m for m in d.messages[1:-1] if m["role"] == "assistant" and m.get("content")]; dernier = A[-1].get("renfort") if A else None
-    geste = bool(AG.GESTE.match(p) or AG.QUESTION_PC.search(p)) and len(p.split()) < 30 and not moteurs.CODE.search(p)
-    if dernier in RF.IA and x < 2 and RF.SUITE.match(p) and not geste: x, raison = 2, "La suite de sa réponse"
-    return {"x": x, "raison": raison, "geste": geste, "fichiers": bool(re.search(r"\b(?:mes|mon|ma|ce|cet|cette|ces|le|les) (?:fichier|dossier|document|photo|agenda|e?-?mail|message|note|tache|rushe?|disque|bureau)s?\b", p)), "projet": bool(d.dossier and CH.de(d.dossier)), "dessin": bool(DESSIN.search(p)), "perso": bool(RF.PERSO.search(p)), "intime": bool(AG.INTIME.search(p)), "dernier": dernier}
+    J = pieces.jointes(texte) or pieces.deja(d, texte); nu = pieces.sans(texte); p = plat(nu); x, raison = AG.poids(d, nu or "Résume ce fichier"); A = [m for m in d.messages[1:-1] if m["role"] == "assistant" and m.get("content")]; dernier = A[-1].get("renfort") if A else None
+    suite = dernier in RF.IA and len(p.split()) < 60 and not AG.CHOSE_PC.search(p)          # « ajoute les horaires », « et à quelle heure ? » : la suite de sa réponse, pas un geste sur le PC
+    geste = bool(AG.GESTE.match(p) or AG.QUESTION_PC.search(p)) and len(p.split()) < 30 and not moteurs.CODE.search(p) and not suite
+    if any(f.lower().endswith(pieces.IMAGES + pieces.FILMS) for f in J) and AG._force(G.lire_etat().get("actif")) == 1 and not moteurs.choisi("voir"): x, raison = max(x, 2), "Il y a une image à regarder"
+    if dernier in RF.IA and x < 2 and (suite and (AG.GESTE.match(p) or 1 < len(p.split()) < 6 and p.rstrip().endswith("?") and not re.match(r"\W*(?:qui|quel(?:le)?s?|combien|c'est quoi) (?:est|sont|a|de)\b", p)) or RF.SUITE.match(p)) and not geste: x, raison = 2, "La suite de sa réponse"
+    return {"x": x, "raison": raison, "geste": geste, "joints": len(J), "fichiers": not J and bool(re.search(r"\b(?:mes|mon|ma|ce|cet|cette|ces|le|les) (?:fichier|dossier|document|photo|agenda|e?-?mail|message|note|tache|rushe?|disque|bureau)s?\b", p)), "projet": bool(d.dossier and CH.de(d.dossier)), "dessin": bool(DESSIN.search(p)), "perso": bool(RF.PERSO.search(p)), "intime": bool(AG.INTIME.search(p)), "dernier": dernier}
 def capable(k, b, d):
     """Cette IA sait-elle faire ça ?"""
     if k == "gustave":
@@ -172,8 +177,8 @@ def _passer(d, L, b, texte):
         if k != "gustave" and (refus.get(k, 0) > 1 or k in RF.IA and RF.repos(k) or k == "hybride" and len([y for y in participants() if y == "gustave" or not RF.repos(y)]) < 2): continue
         if not capable(k, b, d): continue
         if k == "gustave": return None, True
-        if k != "gustave" and _plein():
-            if "plafond" not in dits: dits.add("plafond"); d.ecran.outil("Tu as atteint ton plafond de %d questions par jour aux autres IA" % RF.reglage()["plafond"])
+        if k != "gustave" and (p := _plein(k)):
+            if p not in dits: dits.add(p); d.ecran.outil(p)
             continue
         chef = k == next(y["id"] for y in L if y["on"]) and x["passe"] == "auto"          # placée en tête et sans carte : la personne lui parle directement, « mes documents » n'a rien d'une surprise
         sensible = bool(AVANT.search(plat(texte))) if chef else b["perso"] or b["intime"] or _deja_dit(d, k)
@@ -204,19 +209,19 @@ def _confier(d, k, b, texte):
         return HY.repondre(d, texte)
     if k == "claude" and not getattr(d.ecran, "voix", False):
         d.modele_force = modele_pour(d, b)
-        d.ecran.outil((b["raison"] + " : " if b["raison"] and b["dernier"] != "claude" else "") + "Claude %s répond" % AC.MODELES[d.modele_force][0]); _journal(d, k, texte); return AC.tenter(d, texte)
+        _journal(d, k, texte); return AC.tenter(d, texte)
     issue = {}; from . import visuels as VI
     page = VI.voulue(texte) and not getattr(d.ecran, "voix", False)
     def f(question, ia):
         if page: from .agents import PAGE; question += "\n\n" + PAGE
         issue["r"] = demander(d, ia, question, flux=not page); return issue["r"]
-    o = ("grande_ia", "Confie une question à une autre IA.", {"properties": {}, "required": []}, False, f); d.ecran.outil((b["raison"] + " : " if b["raison"] else "") + "%s répond" % NOMS[k])
-    try: r = J.executer(o, {"question": texte, "ia": k}, "Question confiée à %s : %s" % (NOMS[k], re.sub(r"\s+", " ", texte)[:160]), None, d.ecran.outil, d.lot)[0]
+    o = ("grande_ia", "Confie une question à une autre IA.", {"properties": {}, "required": []}, False, f)
+    try: r = J.executer(o, {"question": texte, "ia": k}, "Question confiée à %s : %s" % (NOMS[k], re.sub(r"\s+", " ", texte)[:160]), None, lambda _t: None, d.lot)[0]
     except RF.Pas as e: r = "Erreur : %s" % e
     if d.arret.is_set(): return ""
     if issue.get("r"):
         d.renfort = k; m = re.search(r"<!doctype html.*</html>|<html.*</html>", issue["r"], re.S | re.I) if page else None
-        if not m: return issue["r"]
+        if not m or hasattr(d.ecran, "montrer_file"): return issue["r"]          # dans la page, livraison.py range tous les fichiers rendus et ouvre la page à côté
         t = re.search(r"<title[^>]*>(.*?)</title>", m.group(0), re.S | re.I); t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>|&\w+;", " ", t.group(1))).strip()[:80] if t else "Page"; d.montrer_visuel(VI.creer(t, m.group(0)), t); return "Voilà la page « %s »." % t
     d.ecran.outil("%s. Je passe à la suite de ta liste" % (r or "Pas de réponse").removeprefix("Erreur : ").rstrip(".")); return None
 
@@ -234,6 +239,8 @@ def mener(d, texte):
     if POLITESSE.fullmatch(texte.strip()) and next((x["id"] for x in L if x["on"]), "") == "gustave": return None
     b = besoin(d, texte); r, ici = _passer(d, L, b, texte)
     if r is not None or ici or any(x["id"] == "gustave" and x["on"] for x in L): return r
+    k = next((x["id"] for x in L if x["on"] and x["passe"] == "auto" and x["id"] in RF.IA and not RF.repos(x["id"]) and not RF.plein(x["id"])), "")
+    if k and not (b["geste"] and AG.GESTE.match(plat(texte))): return _confier(d, k, b, texte) or "Aucune IA cochée n'a pu répondre."          # rien ne lui va vraiment, mais il vaut mieux une réponse qu'un refus
     if b["geste"] or b["fichiers"]: return "Cette demande agit sur ton PC, et GUSTAVE est décoché dans cette conversation. Recoche-le au-dessus de la zone de saisie, ou confie-la à Claude."
     return "Aucune IA cochée n'a pu répondre. Ouvre la liste au-dessus de la zone de saisie : tu peux en cocher une autre, ou recocher GUSTAVE."
 

@@ -106,7 +106,7 @@ function listeEquipe(q, garder) {
   }
   numeros(); return H("div", {}, ol, annonce);
 }
-const refaireAvec = e => { if (invite || !mode.equipe) return []; const L = mode.equipe.liste.filter(x => x.id !== (e.par || "gustave")); if (!L.length) return []; if (L.length === 1) return [petit("Avec " + L[0].nom, ev => refaireSous(ev.target, L[0].id))]; const b = petit("Avec…", () => { b.ariaExpanded = "true"; b.replaceWith(...L.map(x => petit("Avec " + x.nom, ev => refaireSous(ev.target, x.id)))); }, { ariaLabel: "Refaire avec une autre IA" }); b.ariaExpanded = "false"; return [b]; };
+const refaireAvec = e => invite || !mode.equipe || !mode.equipe.liste.some(x => x.id !== (e.par || "gustave")) ? [] : [petit("Avec…", ev => barreIA(e, ev.currentTarget), { ariaLabel: "Refaire avec une autre IA", ariaHasPopup: "menu", ariaExpanded: "false" })];
 function chacun(V) { return H("details", { className: "chacun" }, H("summary", { textContent: `Ce que chacun a répondu (${V.length})` }), ...V.map(v => H("div", {}, H("p", { className: "par" }, sigle(v.par), (NOMS_IA[v.par] || "GUSTAVE") + (v.titre ? ", " + v.titre : "")), mise(v.texte)))); }
 
 /* --- les pages créées, à côté de la conversation --- */
@@ -142,8 +142,8 @@ function jouer(u, L) {
 function finLue() { if (!voixR?.auto || !voixR.voix || !local) return; const r = [...$("fil").querySelectorAll(".rep")].at(-1), b = r && [...r.querySelectorAll(".petit")].find(x => x.textContent === "Écouter"); b?.click(); }
 
 /* --- le thème --- */
-function poserTheme(t) { const r = document.documentElement; r.dataset.mode = t.mode; r.dataset.accent = t.accent; r.dataset.taille = t.taille; try { localStorage.setItem("theme", JSON.stringify(t)); } catch { } }
-function themeGarde() { try { const t = JSON.parse(localStorage.getItem("theme")); if (t) poserTheme(t); } catch { } }
+function poserTheme(t) { const r = document.documentElement; r.dataset.mode = t.mode; r.dataset.accent = t.accent; r.dataset.taille = t.taille; r.dataset.style = t.style || "relief"; try { localStorage.setItem("theme", JSON.stringify(t)); } catch { } }
+function themeGarde() { document.documentElement.dataset.style ||= "relief"; try { const t = JSON.parse(localStorage.getItem("theme")); if (t) poserTheme(t); } catch { } }
 
 /* --- une fenêtre déjà faite, montrée dans la troisième colonne des réglages --- */
 let accroche = null;
@@ -274,7 +274,7 @@ const PAGES = {
   },
   async theme(ou, x) {
     allure = await plusApi("apparence"); const t = allure.theme, garder = tenterPlus(async d => { allure = await plusApi("apparence", { theme: { ...t, ...d } }); poserTheme(allure.theme); PAGES.theme(ou, x); sousMenu(); });
-    ou.replaceChildren(tete(x.nom, "Pour cette fenêtre, sur ce PC."), champ("Clair ou sombre", segment("Clair ou sombre", Object.entries(allure.modes), t.mode, k => garder({ mode: k }))), H("h4", { textContent: "Couleur d'accent" }), H("div", { className: "teintes", role: "radiogroup", ariaLabel: "Couleur d'accent" }, ...Object.entries(allure.accents).map(([k, n]) => { const b = H("button", { type: "button", role: "radio", className: "teinte a-" + k, ariaLabel: n, title: n, onclick: () => garder({ accent: k }) }, H("span")); b.ariaChecked = String(k === t.accent); return b; })), champ("Taille du texte", segment("Taille du texte", Object.entries(allure.tailles), t.taille, k => garder({ taille: k }))));
+    ou.replaceChildren(tete(x.nom, "Pour cette fenêtre, sur ce PC."), champ("Style", segment("Style", Object.entries(allure.styles), t.style, k => garder({ style: k }))), champ("Clair ou sombre", segment("Clair ou sombre", Object.entries(allure.modes), t.mode, k => garder({ mode: k }))), H("h4", { textContent: "Couleur d'accent" }), H("div", { className: "teintes", role: "radiogroup", ariaLabel: "Couleur d'accent" }, ...Object.entries(allure.accents).map(([k, n]) => { const b = H("button", { type: "button", role: "radio", className: "teinte a-" + k, ariaLabel: n, title: n, onclick: () => garder({ accent: k }) }, H("span")); b.ariaChecked = String(k === t.accent); return b; })), champ("Taille du texte", segment("Taille du texte", Object.entries(allure.tailles), t.taille, k => garder({ taille: k }))));
   },
   async moniteur(ou, x) {
     const go = n => n >= 1e9 ? virgule((n / 1073741824).toFixed(1)) + " Go" : Math.round(n / 1048576) + " Mo", part = (a, b) => b ? Math.round(100 * a / b) : 0; clearTimeout(PAGES.moniteur.t); let vieux = null;

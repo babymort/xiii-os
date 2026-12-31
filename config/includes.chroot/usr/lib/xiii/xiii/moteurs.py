@@ -43,6 +43,12 @@ def choisi(metier):
     if metier == "discuter": return G.reglage().get("palier", "auto")
     if metier in REGLAGES: return G.reglage().get(REGLAGES[metier], "auto")
     return str(melange().get(metier) or "")
+def voulu(metier):
+    """Le choix de la personne ; sinon le plus capable de ceux qui sont installés ici."""
+    v = choisi(metier)
+    if v: return v
+    from . import parcourir
+    return parcourir.meilleur(metier)
 def nom(): return str(melange().get("nom") or "Mon GUSTAVE")
 def adresses(): return _json(os.path.expanduser("~/.config/xiii/gustave-adresses.json"), {})
 def nommer(v):
@@ -112,7 +118,8 @@ def _liste(metier, C, IM, RF):
     return R + [{"id": "adresse:" + i, "nom": a["nom"], "dit": a["url"], "genre": "adresse", "avis": ""} for i, a in adresses().items()]
 
 # --- ajouter un modèle de Hugging Face
-MALVENU = re.compile(r"uncensored|abliterat|heretic|jailbr|nsfw|erotic|unfiltered|obliterat", re.I)
+MALVENU = re.compile(r"uncensored|abliterat|heretic|jailbr|nsfw|erotic|unfiltered|obliterat", re.I)          # la veille ne les propose pas d'elle-même ; « Parcourir les modèles » les montre, avec leur étiquette
+EROTIQUE = re.compile(r"nsfw|erotic|porn|hentai|loli|jailbr", re.I)
 QUANT = ("Q4_K_M", "UD-Q4_K_M", "Q4_K_XL", "MXFP4", "Q4_K_S", "IQ4_XS", "Q4_0", "Q5_K_M", "Q8_0")
 def _hf(chemin):
     try:
@@ -124,7 +131,7 @@ def chercher(q):
     if len(q) < 2: raise Pas("Écris le nom d'un modèle, par exemple « mistral » ou « coder ».")
     m = re.search(r"([\w.-]+/[\w.-]+)", q.removeprefix("https://huggingface.co/")) if "/" in q else None
     if m: return [{"depot": m.group(1), "telechargements": 0, "licence": ""}]
-    return [{"depot": d["id"], "telechargements": d.get("downloads", 0), "licence": next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), "")} for d in _hf("/api/models?filter=gguf&sort=downloads&limit=40&search=" + urllib.parse.quote(q)) if MO.DEPOT.fullmatch(d.get("id", "")) and not MALVENU.search(d["id"])][:12]
+    return [{"depot": d["id"], "telechargements": d.get("downloads", 0), "licence": next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), "")} for d in _hf("/api/models?filter=gguf&sort=downloads&limit=40&search=" + urllib.parse.quote(q)) if MO.DEPOT.fullmatch(d.get("id", "")) and not EROTIQUE.search(d["id"])][:12]
 def regarder(depot):
     """La fiche d'un dépôt : le fichier 4 bits, sa taille, son empreinte, et s'il voit les images."""
     if not MO.DEPOT.fullmatch(str(depot)): raise Pas("Ce n'est pas l'adresse d'un modèle Hugging Face.")
@@ -272,7 +279,7 @@ def _telecharger(k, p, vision):
 def prendre(metier):
     """Le moteur de ce métier : un dictionnaire pour Dialogue.prete, ou None si c'est le modèle de base, ou s'il n'est pas prêt."""
     from . import cerveau as C
-    v = choisi(metier); g, _p, i = v.partition(":")
+    v = voulu(metier); g, _p, i = v.partition(":")
     if metier in ("discuter", *REGLAGES) or not v or g == "compte": return None
     if g in ("cle", "adresse"): return source(v)
     p = G.PAR_CLE.get(v); from .emprunt import _ecartes
@@ -347,7 +354,7 @@ def au_besoin(d, texte, contexte=""):
     """La réponse du spécialiste choisi pour ce métier, ou None."""
     from . import competences as K, recherche as R, renfort as RF
     if not RF._complet(d) or d.moteur()[1] != "gustave" or len(texte.strip()) < 8: return None
-    k = metier(texte, getattr(d, "metier", "")); d.metier = ""; v = choisi(k) if k else ""
+    k = metier(texte, getattr(d, "metier", "")); d.metier = ""; v = voulu(k) if k else ""
     if not v or k == "reflechir" and R.utile(texte): return None     # l'actualité : les pages du jour décident, pas la mémoire d'un modèle
     if v.startswith("compte:"):
         i = v[7:]

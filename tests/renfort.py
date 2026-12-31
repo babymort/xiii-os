@@ -17,7 +17,7 @@ if a[:2] == ["auth", "status"]:
     d(loggedIn=mode != "dehors", authMethod="api_key" if mode == "cle" else "claude.ai" if mode != "dehors" else "none", subscriptionType="pro", email="m@exemple.fr"); sys.exit(mode == "dehors")
 d(type="system", subtype="init", apiKeySource="ANTHROPIC_API_KEY" if mode == "cle" else "none")
 if mode == "cle": time.sleep(2)
-q = json.loads(sys.stdin.readline())["message"]["content"][-1]["text"] if "--input-format" in a else sys.stdin.read(); open(M + "/claude.vu", "w").write(json.dumps([a, q, os.getcwd(), os.listdir(".")]))
+q = (lambda c: c if isinstance(c, str) else c[-1]["text"])(json.loads(sys.stdin.readline())["message"]["content"]) if "--input-format" in a else sys.stdin.read(); open(M + "/claude.vu", "w").write(json.dumps([a, q, os.getcwd(), os.listdir(".")]))
 if mode == "credits": d(type="rate_limit_event", rate_limit_info={"status": "allowed", "isUsingOverage": True, "resetsAt": time.time() + 7200}); time.sleep(20)
 if mode == "limite": d(type="result", subtype="success", is_error=True, result="You've hit your session limit"); sys.exit(1)
 if mode == "dehors": d(type="result", subtype="success", is_error=True, result="Not logged in · Please run /login"); sys.exit(1)
@@ -36,7 +36,7 @@ d(type="result", status="SUCCESS", response="Réponse de Gemini.")
 ''')
 faux("codex", '''
 if a == ["login", "status"]: print("Logged in using an API key - sk-x" if mode == "cle" else "Not logged in" if mode == "dehors" else "Logged in using ChatGPT", file=sys.stderr); sys.exit(mode == "dehors")
-q = sys.stdin.read(); im = a[a.index("--image") + 1] if "--image" in a else ""; open(M + "/codex.vu", "w").write(json.dumps([a, q, os.getcwd(), open(im, "rb").read().decode() if im else "", sorted(os.environ)]))
+q = sys.stdin.read(); im = next((x[8:] for x in a if x.startswith("--image=")), ""); open(M + "/codex.vu", "w").write(json.dumps([a, q, os.getcwd(), open(im, "rb").read().decode() if im else "", sorted(os.environ)]))
 d(type="thread.started", thread_id="t"); d(type="turn.started"); d(type="item.completed", item={"id": "0", "type": "reasoning", "text": "hum"})
 if mode == "agit": d(type="item.started", item={"id": "1", "type": "command_execution", "command": "cat ~/.ssh/id_rsa", "status": "in_progress"}); time.sleep(20)
 if mode == "limite": d(type="error", message="You've hit your usage limit."); d(type="turn.failed", error={"message": "You've hit your usage limit."}); sys.exit(1)
@@ -132,7 +132,7 @@ G.regler(renfort="non"); e = neuf(); e.d.demander("Analyse le cinéma de genre e
 mode("claude", "limite"); G.regler(renfort="auto"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); dire(e.R == ["Réponse de Gemini."] and RF.repos("claude"), "limite de Claude atteinte : Gemini prend le relais")
 mode("claude", "ok"); os.remove(M + "/claude.vu"); e = neuf(); e.d.demander("Demande à Claude un titre de film"); dire("repose" in e.R[-1] and "et Gemini" in e.R[-1] and not os.path.exists(M + "/claude.vu"), "Claude laissé tranquille jusqu'à l'heure dite")
 mode("agy", "limite"); e = neuf(); e.d.demander("Analyse le cinéma de genre en France"); dire(e.R == ["Voilà mon avis."] and any("Claude revient" in x for x in e.O), "les deux à la limite : GUSTAVE le dit et répond seul", (e.R, e.O))
-mode("agy", "ok"); RF.relier("claude"); RF.relier("gemini"); G.regler(renfort_plafond=1); e = neuf(); e.d.demander("Demande à Claude un titre de film"); dire("plafond" in e.R[-1], "plafond du jour respecté"); G.regler(renfort_plafond=0)
+mode("agy", "ok"); RF.relier("claude"); RF.relier("gemini"); G.regler(renfort_plafond=1); e = neuf(); e.d.demander("Demande à Claude un titre de film"); dire("limite de 1 " in e.R[-1], "plafond du jour respecté"); G.regler(renfort_plafond=0)
 
 # --- autres supports
 class Voix(Ecran): voix = True

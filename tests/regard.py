@@ -42,7 +42,7 @@ def suivre(i, ok=True):
     t = time.time(); cartes = []
     while time.time() - t < 30:
         r = dem("GET", "/api/conversation?id=" + i)[1]
-        if not r["occupe"]: return r["messages"], cartes
+        if not r["occupe"]: return [x for x in r["messages"] if "texte" in x], cartes
         for x in dem("GET", "/api/etat")[1]["accords"]: cartes.append(x["texte"]); dem("POST", "/api/accord", {"n": x["n"], "ok": ok})
         time.sleep(.05)
 def poser(t, i="", ecran=None): r = dem("POST", "/api/rapide", {"faire": "demander", "id": i, "texte": t, "ecran": ecran}); return r[1]["id"]
@@ -84,7 +84,7 @@ def lancer(c):
 u, r = lancer("mauvais"); dire(u == "https://claude.ai/oauth/authorize?code=true&x=1" and r == 200 and attendre(lambda: claude()["connexion"]["etat"] == "rate") and not claude()["relie"], "La page officielle s'ouvre ; un mauvais code est dit", (u, r, claude()))
 dire(dem("POST", "/api/grandes", {"faire": "code", "ia": "claude", "valeur": "x; rm -rf"})[0] == 400, "Un code qui n'en est pas un est refusé")
 u, r = lancer("bon#code"); dire(attendre(lambda: claude()["relie"]) and claude()["connecte"] and "Pro" in claude()["dit"] and not claude()["connexion"], "Le bon code relie Claude", claude())
-dire(dem("POST", "/api/grandes", {"faire": "regler", "quoi": "mode", "valeur": "auto"})[1]["mode"] == "auto" and dem("POST", "/api/grandes", {"faire": "regler", "quoi": "plafond", "valeur": 7})[0] == 400 and dem("POST", "/api/grandes", {"faire": "tout"})[0] == 400, "Réglages, et rien d'autre")
+dire(dem("POST", "/api/grandes", {"faire": "regler", "quoi": "mode", "valeur": "auto"})[1]["mode"] == "auto" and dem("POST", "/api/grandes", {"faire": "regler", "quoi": "plafond", "valeur": -7})[0] == 400 and dem("POST", "/api/grandes", {"faire": "tout"})[0] == 400, "Réglages, et rien d'autre")
 vue(""); r, cartes = suivre(poser("c'est quoi cette photo ?")); e = json.load(open(M)); m = json.loads(e["vu"])["message"]["content"]
 dire(r[-1]["texte"] == "Claude voit une tour." and m[0]["type"] == "image" and "stream-json" == e["a"][e["a"].index("--input-format") + 1] and len(cartes) == 1 and "image" in cartes[0] and "Anthropic" in cartes[0], "Une photo part chez Claude après accord, même en mode automatique", (r, cartes))
 n = len(vus); r, cartes = suivre(poser("demande à Claude ce que dit cette page"), ok=False); dire("rien envoyé" in r[-1]["texte"] and len(cartes) == 1, "Refuser : rien ne part", r[-1])

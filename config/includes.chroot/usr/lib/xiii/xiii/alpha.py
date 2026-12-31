@@ -39,7 +39,7 @@ def chef(d=None):
 def equipe(d=None):
     """{rôle: moteur ou None pour le modèle de base}"""
     c = chef(d); R = {"chef": c}
-    for m in ("code", "reflechir", "ecrire", "voir"): R[m] = _compte(m, d) or MT.prendre(m) or (c if m != "voir" else None)
+    for m in ("code", "reflechir", "ecrire", "voir"): R[m] = _compte(m, d) or (MT.prendre(m) if MT.choisi(m) or m == "voir" or not c else None) or (c if m != "voir" else None)          # sans choix de sa part, le chef garde la main : changer de modèle à chaque étape coûte plus qu'il ne rapporte
     return R
 def nom_de(o): return _base()[1] if o is None else o.get("modele") or o.get("nom") or "?"
 def _cle(o): return "base" if o is None else o.get("id") or o.get("cle") or nom_de(o)

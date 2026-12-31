@@ -5,7 +5,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, sys, json, glob, time, uuid, socket, difflib, datetime, threading, subprocess, http.client, urllib.parse
 from gi.repository import GLib
-from . import conduite, effort, methode, probleme, registre as J, systeme as S
+from . import conduite, effort, methode, probleme, registre as J, systeme as S, mesures
 from .francais import plat
 from .outils_gustave import *
 from .outils_gustave import resume, SECRET, ADRESSE
@@ -274,6 +274,7 @@ class Dialogue:
             try:
                 m = appel(url, L, modele, cle, outils, self.ecran.flux if flux else None, self.arret, penser=penser, **o)
                 if modele == "gustave" and m.get("timings"): effort.mesurer(self.palier(), m["timings"])
+                x = m.get("timings") or {}; mesures.noter("gustave", (self.prete or {}).get("modele") or (self.prete or {}).get("nom") or self.palier()[1] if modele in ("gustave", PRETE) else modele, x.get("prompt_n", 0) + x.get("cache_n", 0) or mesures.estimer(json.dumps(L, ensure_ascii=False)), x.get("predicted_n") or mesures.estimer(m.get("content") or ""), time.time() - t0, bool(x.get("predicted_n")), self.arret, x.get("predicted_per_second") or 0)
                 return m
             except (ConnectionError, http.client.HTTPException):     # le moteur vient de s'arrêter ou de changer de modèle : la même demande, une fois revenu
                 if self.arret.is_set(): return {}
@@ -293,6 +294,8 @@ class Dialogue:
         self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0], ARRET[0] = self.ecran.etat, self.arret; faits = {}; self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None; self.plan = []; self.plan_ok = False; self.choix = []; self.relais = ""; self.voix = []; self.vues = []; self.images = []
         x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout
         if x: self.danger = self.danger or x[0] == "suicide"; return self.finir(x[1])
+        from . import parcourir
+        if parcourir.garde(texte): return self.finir(parcourir.NON)
         if any(o[0] == "retenir" for o in self.outils):
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
@@ -419,6 +422,9 @@ class Dialogue:
         from . import causette
         r = causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte)
         if self.arret.is_set() or self.danger or not r: return r
+        from . import parcourir
+        n = parcourir.debloquer(self, texte, r)                      # un refus de principe : le modèle non censuré installé ici reprend la question
+        if n: self.ecran.outil("Le modèle de base refusait d'en parler : %s a répondu" % parcourir.G.PAR_CLE[parcourir.libre()][1]); r = n
         from . import mise_en_page; aerer = (lambda x: x) if getattr(self.ecran, "oral", False) else (lambda x: mise_en_page.embellir(x, texte))
         F = methode.fautes(r, texte) if self.niveau in ("fort", "maximum") else ["Le calcul « %s = %s » est faux : le résultat est %s." % x for x in methode.comptes_faux(r)] + ["Tu as répondu en anglais : réponds en français."] * methode.en_anglais(r, texte)
         if F:

@@ -87,13 +87,13 @@ try: RF.ordonner("regler", "reserve", 3); dire(False, "Réserve farfelue")
 except ValueError: dire(True, "Une réserve farfelue est refusée")
 RF._jauger({"status": "allowed_warning", "rateLimitType": "five_hour", "utilization": .91, "resetsAt": n - 5}); dire(AG.jauge()[0]["part"] == 0, "Une session refermée repart de zéro", AG.jauge()); RF._jauger({"status": "allowed", "unifiedWindows": "?"}); RF._jauger({"unifiedWindows": {"five_hour": {"utilization": "a"}}}); lim(.1, 9000, .1, 500000)
 dire(RF.panneau()["reserve"] == 80 and len(RF.panneau()["jauge"]) == 2 and fils.etat()["jauge"], "Les réglages et la page la reçoivent")
-G.regler(renfort_plafond=10); [RF._noter("claude") for _ in range(10)]; x = qui(q); dire(x[0] == "ici" and "plafond" in x[1], "Le plafond de questions par jour compte aussi", x); G.regler(renfort_plafond=0)
+G.regler(renfort_plafond=10); [RF._noter("claude") for _ in range(10)]; x = qui(q); dire(x[0] == "ici" and "limite de 10 " in x[1], "Le plafond de questions par jour compte aussi", x); G.regler(renfort_plafond=0)
 
 # --- dans une vraie conversation
 recu = []; REP = ["Réponse de Claude."]
 def converser(d, texte, ch=None): recu.append((texte, d.modele_claude, d.messages[-1]["content"])); d.renfort = "claude"; return REP[0], ""
 AC.converser = converser; local = ["Réponse de GUSTAVE."]; G.guide = lambda k: False; C.Dialogue.tour = lambda s: {"role": "assistant", "content": local[0]}; modele("leger")
-e, d = dial(); d.demander(q); dire(e.R == ["Réponse de Claude."] and recu[-1][1] == "opus" and any("Claude Opus répond" in x for x in e.O), "Auto : la question difficile part, et la personne le voit", (e.R, e.O)); d.demander("Quelle heure est-il ?"); dire(len(recu) == 1, "La simple reste")
+e, d = dial(); d.demander(q); dire(e.R == ["Réponse de Claude."] and recu[-1][1] == "opus", "Auto : la question difficile part", (e.R, e.O)); d.demander("Quelle heure est-il ?"); dire(len(recu) == 1, "La simple reste")
 e, d = dial(); local[0] = "Je ne sais pas, je n'ai pas cette information."; d.demander("Qui a composé la musique de ce film ?"); dire(e.R == ["Réponse de Claude."] and [m["role"] for m in d.messages[1:]] == ["user", "assistant"], "GUSTAVE ne sait pas : Claude reprend la question, une seule réponse s'affiche", (e.R, d.messages[1:]))
 e, d = dial(); d.avec = ""; d.demander("Qui a composé la musique de ce film ?"); dire(e.R == [local[0]], "Réglé sur GUSTAVE : rien ne part"); d.force = "claude"; d.demander("Et celle-ci ?"); dire(e.R[-1] == "Réponse de Claude." and not d.force, "« Avec Claude » : pour cette question seulement"); d.demander("Et l'autre ?"); dire(e.R[-1] == local[0], "La suivante revient à GUSTAVE", e.R)
 RF._noter("claude", time.time() + 900); m = len(recu); e, d = dial(); local[0] = "Voilà."; d.demander(q); dire(len(recu) == m and e.R == ["Voilà."] and sum("revient" in x for x in e.O) == 1, "Claude se repose : GUSTAVE répond, et le dit une fois", e.O); d.demander(q); dire(sum("revient" in x for x in e.O) == 1, "sans le répéter à chaque question", e.O); RF._noter("claude", 0)

@@ -6,7 +6,7 @@
 # Jamais de crédits : une clé payante ou un dépassement facturé fait arrêter l'échange, et GUSTAVE répond seul.
 # Application développée par Matthieu Lamotte.
 import atexit, base64, os, re, sys, json, time, shutil, signal, tempfile, threading, subprocess
-from . import config, effort as EF, registre as J
+from . import config, effort as EF, registre as J, mesures
 from .francais import plat
 
 IA = {"claude": ("Claude", "Anthropic", "claude", "Claude Code"), "gemini": ("Gemini", "Google", "agy", "Antigravity"), "chatgpt": ("ChatGPT", "OpenAI", "codex", "Codex"),
@@ -17,12 +17,13 @@ APPAREIL = ("grok", "copilot", "kiro")                                       # l
 PAGES = {"perplexity": ("Perplexity", "https://www.perplexity.ai/search?q="), "chatgpt": ("ChatGPT", "https://chatgpt.com/?q=")}        # sans rien relier : la question s'ouvre sur le site, avec le compte du navigateur
 OU = "GUSTAVE › Réglages › Comptes d'IA"
 ETAT = os.path.expanduser("~/.local/share/xiii/gustave/renfort.json")
-PLAFOND = 40                                                         # questions par jour, réglable
-VOIENT = ("claude", "chatgpt", "copilot")                                       # à qui l'on peut montrer une image
+PLAFOND = 0                                                          # questions par jour ; 0 : autant que l'abonnement en permet. Une limite se règle en tout, ou pour une seule IA
+VOIENT = ("claude", "chatgpt", "copilot", "gemini", "opencode", "kiro")          # à qui l'on peut montrer une image
 SILENCE = 180                                                        # secondes sans un mot : on n'attend plus
+from .livraison import CONSIGNE as LIVRER
 CONSIGNES = ("Tu réponds à une question transmise par GUSTAVE, l'assistant local d'un ordinateur. Réponds en français, en tutoyant, directement et complètement, sans te présenter. "
              "Tu n'as accès ni aux fichiers ni à l'ordinateur : n'écris aucun fichier, ne lance aucune commande, donne tout dans ta réponse. Si un fait a pu changer, vérifie-le sur le web. Si tu n'es pas sûr, dis-le. "
-             "Mise en page : la réponse d'abord, seule sur sa ligne. Jamais un gros bloc, une idée par paragraphe. Des étapes numérotées pour une marche à suivre, un tableau pour comparer, un point par source avec son nom en gras pour une recherche. Des titres à partir de trois parties.")
+             + LIVRER + "Mise en page : la réponse d'abord, seule sur sa ligne. Jamais un gros bloc, une idée par paragraphe. Des étapes numérotées pour une marche à suivre, un tableau pour comparer, un point par source avec son nom en gras pour une recherche. Des titres à partir de trois parties.")
 VOIX = " Ta réponse sera lue à voix haute : trois phrases au plus, sans liste ni mise en forme."
 
 class Pas(Exception):
@@ -40,7 +41,7 @@ def programme(k):
 def reglage():
     from . import gustave as G
     r = G.reglage(); q = [x for x in r.get("equipe") or [] if isinstance(x, dict) and x.get("id") in IA and x.get("on")]          # la liste de la personne (equipe.py) a remplacé ce choix : il s'en déduit
-    return {"mode": r.get("renfort", "demande") if not r.get("equipe") else "auto" if any(x.get("passe") == "auto" for x in q) else "demande" if q else "non", "ia": [k for k in r.get("renfort_ia", []) if k in IA], "plafond": r.get("renfort_plafond", PLAFOND)}
+    return {"mode": r.get("renfort", "demande") if not r.get("equipe") else "auto" if any(x.get("passe") == "auto" for x in q) else "demande" if q else "non", "ia": [k for k in r.get("renfort_ia", []) if k in IA], "plafond": r.get("renfort_plafond", PLAFOND), "plafonds": {k: v for k, v in (r.get("renfort_plafonds") or {}).items() if k in IA and isinstance(v, int) and v > 0}}
 
 def actives():
     """Les IA reliées, dans l'ordre voulu par la personne."""
@@ -253,7 +254,7 @@ def panneau(frais=False):
     for k, (nom, _e, _c, prog) in IA.items():
         p = programme(k); x = _cours.get(k); c = x if isinstance(x, Connexion) else None; t = _comptes.get(k)
         if p and not x and (frais or not t or time.time() - t[0] > 60): t = _comptes[k] = (time.time(), *compte(k))
-        R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "repos": heure(repos(k)) if repos(k) else "",
+        R.append({"ia": k, "nom": nom, "programme": prog, "installe": bool(p), "installation": x == "pose", "connecte": bool(p and t and t[1]), "dit": "" if not p or not t else t[2], "relie": k in reglage()["ia"], "limite": reglage()["plafonds"].get(k, 0), "jour": (_etat().get("par") or {}).get(k, 0), "voit": k in VOIENT, "repos": heure(repos(k)) if repos(k) else "",
                   "connexion": {"etat": c.etat, "url": c.url, "dit": c.dit, "code": c.veut, "montre": c.montre} if c else None, "erreur": x[1] if isinstance(x, tuple) else ""})
     from . import aiguillage as AG, avec_claude as AC
     return dict(reglage(), jauge=AG.jauge(), reserve=AG.reserve(), modeles=AC.MODELES, modele=AC.modele(), ia=R, premier=(reglage()["ia"] or [""])[0], aujourdhui=aujourdhui())
@@ -263,7 +264,8 @@ def ordonner(faire, k="", valeur=None):
     from . import gustave as G
     if faire == "regler":
         if k == "mode" and valeur in ("demande", "auto", "non"): return G.regler(renfort=valeur)
-        if k == "plafond" and valeur in (0, 10, 20, 40, 100): return G.regler(renfort_plafond=valeur)
+        if k == "plafond" and type(valeur) is int and 0 <= valeur <= 1000: return G.regler(renfort_plafond=valeur)
+        if k in IA and type(valeur) is int and 0 <= valeur <= 1000: return G.regler(renfort_plafonds=dict(reglage()["plafonds"], **{k: valeur}))
         if k == "reserve":
             from . import aiguillage as AG
             if valeur in AG.RESERVES: return G.regler(auto_reserve=valeur)
@@ -291,8 +293,13 @@ _verrou = threading.Lock()
 def _etat():
     try: e = json.load(open(ETAT))
     except (OSError, ValueError): e = {}
-    if e.get("jour") != time.strftime("%Y-%m-%d"): e.update(jour=time.strftime("%Y-%m-%d"), n=0)
+    if e.get("jour") != time.strftime("%Y-%m-%d"): e.update(jour=time.strftime("%Y-%m-%d"), n=0, par={})
     return e
+def plein(k=""):
+    """La limite que la personne s'est fixée est atteinte : la phrase à lui dire, sinon « ». k : cette IA a aussi la sienne."""
+    r, e = reglage(), _etat(); n = (e.get("par") or {}).get(k, 0)
+    if r["plafond"] and e["n"] >= r["plafond"]: return "Tu as atteint ta limite de %d questions par jour aux autres IA" % r["plafond"]
+    return "Tu as atteint ta limite de %d questions par jour à %s" % (r["plafonds"][k], IA[k][0]) if r["plafonds"].get(k) and n >= r["plafonds"][k] else ""
 
 def limites(): x = _etat().get("limites"); return x if isinstance(x, dict) else {}
 def _temps(t): return t / 1000 if t > 1e11 else t                     # selon les versions, en secondes ou en millièmes
@@ -310,7 +317,7 @@ def _noter(k, repos=None):
     """Une question de plus, ou l'heure à laquelle cette IA redevient disponible."""
     with _verrou:
         e = _etat()
-        if repos is None: e["n"] += 1
+        if repos is None: e["n"] += 1; e.setdefault("par", {})[k] = e.setdefault("par", {}).get(k, 0) + 1
         else: e.setdefault("repos", {})[k] = repos
         os.makedirs(os.path.dirname(ETAT), exist_ok=True); config.ecrire_json(ETAT, e, 0o600)
 
@@ -322,30 +329,32 @@ def heure(t): return time.strftime("%H h %M" if time.strftime("%j", time.localti
 # --- l'échange
 SANS = ("shell_tool", "unified_exec", "apps", "plugins", "hooks", "view_image", "computer_use", "browser_use", "browser_use_external", "in_app_browser", "image_generation", "goals")
 INTERDIT = ("command_execution", "file_change", "mcp_tool_call", "collab_tool_call")
+def _genre(b): return "image/jpeg" if b[:3] == b"\xff\xd8\xff" else "image/png"
+def _montre(L): return [{"type": "image", "source": {"type": "base64", "media_type": _genre(b), "data": base64.b64encode(b).decode()}} for b in L or []]
 def _commande(k, p, voix, image=None, niveau="", projet="", avec=None, modele="", dessin=False):
     c = CONSIGNES + (VOIX if voix else "")
     if avec:                                                         # « Claude répond » (avec_claude.py) : toute la conversation, avec les outils de GUSTAVE et rien d'autre de ce PC
-        a = avec; msg = lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": q}}, ensure_ascii=False) + "\n"; natifs = (["Read", "Grep", "Glob"] + ([] if a["lecture"] else ["Edit", "Write"]) if a["projet"] else []) + (["WebSearch"] if a["web"] else [])
-        return [p, "-p", *(["--input-format", "stream-json"] if a.get("garder") else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", a["modele"], "--append-system-prompt-file" if a["projet"] else "--system-prompt-file", a["consignes"], "--mcp-config", a["outils"], "--strict-mcp-config",
+        a = avec; msg = lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": _montre(a.get("images")) + [{"type": "text", "text": q}] if a.get("images") else q}}, ensure_ascii=False) + "\n"; natifs = (["Read", "Grep", "Glob"] + ([] if a["lecture"] else ["Edit", "Write"]) if a["projet"] else []) + (["WebSearch"] if a["web"] else [])
+        return [p, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", a["modele"], "--append-system-prompt-file" if a["projet"] else "--system-prompt-file", a["consignes"], "--mcp-config", a["outils"], "--strict-mcp-config",
                 "--tools", ",".join(natifs), "--allowedTools", ",".join(["mcp__gustave"] + [x for x in natifs if x not in ("Edit", "Write")]), "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)", "--permission-mode", "acceptEdits" if a["projet"] else "dontAsk", "--setting-sources", "", "--disable-slash-commands",
-                *(["--no-session-persistence"] if a["sans_trace"] else ["--resume", a["fil"]] if a["reprise"] else ["--session-id", a["fil"]]), *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], msg if a.get("garder") else lambda q: q
+                *(["--no-session-persistence"] if a["sans_trace"] else ["--resume", a["fil"]] if a["reprise"] else ["--session-id", a["fil"]]), *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], msg
     if k == "claude" and projet:                                     # un chantier : il lit et change les fichiers de ce dossier, sans commande, sans Git, sans réglage venu du projet
         return [p, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", "sonnet", "--append-system-prompt", "Réponds en français, en tutoyant, sans te présenter.", "--tools", "Read,Grep,Glob,Edit,Write", "--allowedTools", "Read,Grep,Glob", "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)",
                 "--permission-mode", "acceptEdits", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], lambda q: q
     if k == "claude":
         return [p, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", modele or "sonnet", "--system-prompt", c, "--tools", "WebSearch", "--allowedTools", "WebSearch",
                 "--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", *(["--effort", EF.EN_LIGNE[niveau]] if niveau else [])], \
-            lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": ([{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(image).decode()}}] if image else []) + [{"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
+            lambda q: json.dumps({"type": "user", "message": {"role": "user", "content": _montre(image) + [{"type": "text", "text": q}]}}, ensure_ascii=False) + "\n"
     if k == "chatgpt":                                               # sans commandes, ni fichiers, ni applis reliées au compte : il ne lui reste que la recherche web
         return [p, "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--no-read-memories", "--no-subagents", "-s", "read-only", "--web-search", "live"] \
-            + (["-m", modele] if modele else []) + (["-c", 'model_reasoning_effort="%s"' % EF.CODEX[niveau]] if niveau else []) + [x for f in SANS if not (dessin and f == "image_generation") for x in ("--disable", f)] + (["--enable", "image_generation"] if dessin else []) + (["--image", image] if image else []) + ["-"], lambda q: q if dessin else c + "\n\n" + q
+            + (["-m", modele] if modele else []) + (["-c", 'model_reasoning_effort="%s"' % EF.CODEX[niveau]] if niveau else []) + [x for f in SANS if not (dessin and f == "image_generation") for x in ("--disable", f)] + (["--enable", "image_generation"] if dessin else []) + ["--image=" + x for x in image or []] + ["-"], lambda q: q if dessin else c + "\n\n" + q
     if k == "grok":                                                  # le même format de messages que Claude Code. « search_tool » et « use_tool » ne voient que des outils reliés : il n'y en a aucun
         return [p, "--prompt-file", projet, "--output-format", "streaming-messages-json", "--include-partial-messages", "--tools", "web_search", "--permission-mode", "dontAsk", "--no-memory", "--no-subagents", "--no-plan", "--system-prompt", c] + (["-m", modele] if modele else []), lambda q: ""
     if k == "copilot":                                               # l'entrée porte la question ; aucun outil, donc ni commande ni fichier
-        return [p, "--output-format", "json", "--stream", "on", "--available-tools=web_fetch", "--allow-tool=web_fetch", "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user"] + (["--model", modele] if modele else []) + (["--attachment", image] if image else []), lambda q: c + "\n\n" + q
-    s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
+        return [p, "--output-format", "json", "--stream", "on", "--available-tools=web_fetch", "--allow-tool=web_fetch", "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user"] + (["--model", modele] if modele else []) + [y for x in image or [] for y in ("--attachment", x)], lambda q: c + "\n\n" + q
+    s = {"useG1Credits": False, "toolPermission": "strict", "allowNonWorkspaceAccess": False, "permissions": dict({"deny": ["command(*)", "write_file(*)", "execute_url(*)", "mcp(*)"] + ([] if image else ["read_file(*)"])}, **({"allow": ["read_file(*)"]} if image else {}))}          # une image jointe : il ne lit que son dossier, où il n'y a qu'elle
     return [p, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", json.dumps(s)] + (["--model", modele] if modele else []), \
-        lambda q: json.dumps({"event": "user", "message": {"content": q if dessin else c + "\n\n" + q}}, ensure_ascii=False) + "\n"
+        lambda q: json.dumps({"event": "user", "message": {"content": q if dessin else c + "\n\n" + ("Images jointes, dans ton dossier de travail. Ouvre-les avant de répondre : %s.\n\n" % ", ".join(map(os.path.basename, image)) if image else "") + q}}, ensure_ascii=False) + "\n"
 
 LIMITE = re.compile(r"limit|quota|exhaust|resource_exhausted|credit", re.I)
 COMPTE = re.compile(r"log ?in|logged|authenticat|sign ?in|oauth|expired|credential", re.I)
@@ -431,32 +440,33 @@ def _prevoir(k, cmd):
 
 def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau="", projet="", avec=None, modele="", dessin=None, suite=False):
     """La réponse de cette IA, lue au fil de l'eau. Lève Pas si elle ne vient pas. image : un PNG montré avec la question (Claude et ChatGPT).
-    modele : l'un de ceux que propose son programme. dessin : une liste, où l'on range le numéro de l'échange pour retrouver l'image qu'il crée.
+    image peut être une liste : les pièces jointes (pieces.py). modele : l'un de ceux que propose son programme. dessin : une liste, où l'on range le numéro de l'échange pour retrouver l'image qu'il crée.
     suite : d'autres questions vont sans doute venir ; Claude et Gemini attendent alors la prochaine, déjà ouverts."""
     prog = programme(k)
     if not prog: raise Pas("%s n'est pas installé : %s" % (IA[k][3], OU))
-    d = tempfile.mkdtemp(prefix="xiii-renfort-"); vue = None
+    d = tempfile.mkdtemp(prefix="xiii-renfort-"); vues = []; image = [image] if isinstance(image, bytes) else list(image or [])
     if k in ACP:
         from . import acp
         try:
             with _va: _env.modele = modele if k == "opencode" else ""; e = _env(k); _env.modele = ""
-            return acp.echanger([prog, *ACP[k], *(["--model", modele] if modele and k == "kiro" else [])], CONSIGNES + (VOIX if voix else "") + "\n\n" + question, e, d, flux, arret, _Prise)
+            t0 = time.time(); r = acp.echanger([prog, *ACP[k], *(["--model", modele] if modele and k == "kiro" else [])], CONSIGNES + (VOIX if voix else "") + "\n\n" + question, e, d, flux, arret, _Prise, images=[(_genre(b), b) for b in image]); mesures.noter(k, modele, mesures.estimer(question), mesures.estimer(r), time.time() - t0, False, arret); return r
         except acp.Rate as x: raise Pas("%s ne répond plus" % IA[k][0]) if str(x) == "silence" else _raison(k, str(x))
         except OSError as x: raise Pas("%s ne se lance pas (%s)" % (IA[k][3], x.strerror))
         finally: shutil.rmtree(d, ignore_errors=True)
-    if image and k in ("chatgpt", "copilot"):                                     # il ne prend une image que dans un fichier : effacé avec le dossier
-        vue = os.path.join(d, "vue.png")
-        with open(vue, "wb") as f: f.write(image)
+    if k in ("chatgpt", "copilot", "gemini"):                         # ils ne prennent une image que dans un fichier : effacé avec le dossier
+        for i, b in enumerate(image, 1):
+            vues.append(os.path.join(d, "image-%d.%s" % (i, _genre(b)[6:].replace("jpeg", "jpg"))))
+            with open(vues[-1], "wb") as f: f.write(b)
     if k == "grok":                                                  # la question passe par un fichier de ce dossier : les arguments, eux, se lisent dans la liste des processus
         qf = os.path.join(d, "question.txt")
         with open(qf, "w", encoding="utf-8") as f: f.write(question)
-    cmd, forme = _commande(k, prog, voix, vue or (image if k == "claude" else None), niveau, qf if k == "grok" else projet, avec, modele, dessin is not None)        # dossier vide : rien à lire autour, aucune consigne de projet
-    neuf = suite and k in ("claude", "gemini") and not (projet or avec or dessin is not None); g = avec.get("garde") if avec else reprendre("neuf:" + k, cmd) if neuf else None; tenir = bool(avec and avec.get("garder"))
+    cmd, forme = _commande(k, prog, voix, vues or (image if k == "claude" else None), niveau, qf if k == "grok" else projet, avec, modele, dessin is not None)        # dossier vide : rien à lire autour, aucune consigne de projet
+    neuf = suite and k in ("claude", "gemini") and not (vues or projet or avec or dessin is not None); g = avec.get("garde") if avec else reprendre("neuf:" + k, cmd) if neuf else None; tenir = bool(avec and avec.get("garder"))
     if g: shutil.rmtree(d, ignore_errors=True); p, err, d = g.p, g.err, g.d; err.seek(0); err.truncate()
     else:
         try: p, err = _lancer(k, cmd, projet or (avec["ou"] if avec else d), AVEC_ENV if avec else None)
         except Pas: shutil.rmtree(d, ignore_errors=True); raise
-    prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []
+    prise = _Prise(p); vu = [time.time()]; fini = threading.Event(); muet = []; t0 = time.time()
     def veiller():
         while not fini.wait(2):
             if avec and avec["occupe"](): vu[0] = time.time()           # une carte attend la personne, ou un outil travaille
@@ -529,6 +539,7 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
             except subprocess.TimeoutExpired: p.kill(); p.wait()
             p.stdout.close(); err.seek(0); e = err.read()[-600:]; err.close(); shutil.rmtree(d, ignore_errors=True)
     if neuf and fin and not (muet or arret is not None and arret.is_set()) and assez(): threading.Thread(target=_prevoir, args=(k, cmd), daemon=True).start()
+    if fin or texte: u = mesures.usage(fin); mesures.noter(k, (avec or {}).get("modele") or modele, *(u or (mesures.estimer(question), mesures.estimer(texte or str((fin or {}).get("result") or "")))), time.time() - t0, bool(u), arret)
     if arret is not None and arret.is_set(): return ""
     if muet: raise Pas("%s ne répond plus" % IA[k][0])
     if k == "claude":
@@ -583,7 +594,7 @@ def imager(k, demande, arret=None, dire=lambda t: None, modele=""):
     """Une image créée par ChatGPT ou Gemini, avec l'abonnement. Rend son chemin, rangée dans Images/GUSTAVE. Lève Pas."""
     from . import images as IM
     if k not in ("chatgpt", "gemini"): raise Pas("%s ne crée pas d'image" % IA[k][0])
-    if reglage()["plafond"] and aujourdhui() >= reglage()["plafond"]: raise Pas("Tu as atteint ton plafond de %d questions par jour aux autres IA" % reglage()["plafond"])
+    if plein(k): raise Pas(plein(k))
     r = IM.refus(demande)
     if r: raise Pas(r)
     t0 = time.time() - 2; F = []; dire("%s dessine" % IA[k][0]); _noter(k)
@@ -645,9 +656,10 @@ def _outil(d, voix, image=None):
 def confier(d, question, ordre, carte, pourquoi="", image=None):
     """Pose la question à la première IA disponible. carte : montrer d'abord ce qui part. Rend (réponse ou None, raison)."""
     raison = ""; voix = getattr(d.ecran, "voix", False); fil = _fil(d)
-    if aujourdhui() >= reglage()["plafond"] > 0: return None, "Tu as atteint ton plafond de %d questions par jour aux grandes IA. Il se règle ici : %s" % (reglage()["plafond"], OU)
+    if plein(): return None, "%s. Elle se règle ici : %s" % (plein(), OU)
     envoi = ("Échanges précédents, pour le contexte :\n" + "\n".join("Question : %s\nRéponse : %s" % (a, b[:3000]) for a, b in fil) + "\n\nNouvelle question :\n" if fil else "") + question
     for k in ordre:
+        if plein(k): raison = plein(k); continue
         if repos(k): raison = "%s se repose jusqu'à %s" % (IA[k][0], heure(repos(k))); continue
         def montrer(phrase):
             avant = d.toujours

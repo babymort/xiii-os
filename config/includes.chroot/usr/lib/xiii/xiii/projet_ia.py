@@ -9,9 +9,9 @@ import json, os, re, secrets, shutil, threading, time
 from . import config, effort as EF, emulateur as EM, equipe as EQ, equipe_projet as EP, gustave as G, renfort as RF
 from .francais import plat
 
-REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile",
+REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile", "ordre": True, "ajouts": "demander", "depots": True,
             "domaines": ["technique", "performance", "ergonomie", "fluidite", "acces", "securite", "textes"]}
-CHOIX = {"questions": {"toujours": "À chaque demande", "flou": "Quand c'est flou", "jamais": "Jamais"}, "competences": {"auto": "Les installer seul", "demander": "Me demander avant", "non": "Ne pas chercher"},
+CHOIX = {"ajouts": {"demander": "Me demander", "maintenant": "Le faire tout de suite", "ranger": "Le ranger dans la feuille de route"}, "questions": {"toujours": "À chaque demande", "flou": "Quand c'est flou", "jamais": "Jamais"}, "competences": {"auto": "Les installer seul", "demander": "Me demander avant", "non": "Ne pas chercher"},
          "accord": {"auto": "Partir tout de suite", "demander": "Me montrer le partage avant"}, "controle": {"toujours": "Toujours", "utile": "Quand plusieurs IA ont travaillé"}}
 AUDITS = {"technique": ("Viabilité technique", "audit", "Le projet tient-il debout ? Structure, erreurs, cas oubliés, dépendances fragiles, ce qui cassera en grandissant."),
           "performance": ("Performance", "audit", "Vitesse et poids : chargement, images, calculs inutiles, mémoire. Appuie-toi sur les mesures."),
@@ -53,7 +53,8 @@ def racine():
 def creer(i, nom, dossier=""):
     nom = re.sub(r"\s+", " ", str(nom or "")).strip()[:60] or "Nouveau projet"
     if dossier:
-        d = os.path.realpath(os.path.expanduser(str(dossier)))
+        d = os.path.realpath(os.path.expanduser(str(dossier))); n = os.path.dirname(d)
+        if not os.path.exists(d) and os.path.isdir(n) and n.startswith(os.path.realpath(os.path.expanduser("~"))): os.mkdir(d)
         if not os.path.isdir(d) or d in (os.path.realpath(os.path.expanduser("~")), os.path.realpath("/")): raise Pas("Choisis un dossier à part pour ce projet, pas tout l'ordinateur.")
     else:
         b = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", nom).strip(" .") or "Projet"; d = os.path.join(racine(), b); k = 2
@@ -90,8 +91,69 @@ def pied(p, fait, R=None):
     """Le bas de chaque réponse d'un projet : ce qui est fait, ce qui vient, l'effort."""
     R = R or reglage()
     if not R["bilan"]: return ""
-    t, e, q = ensuite(p, R); a, b = compte(p)
-    return "\n\n---\n\n**Fait** : %s\n\n**Ensuite** : %s (%s)\n\n**Effort conseillé** : %s%s\n\n*Saison %d, « %s ». %d étape%s sur %d.*" % (fait, t, q, EF.nom(e).lower(), ", appliqué tout seul en Auto" if R["effort"] else "", p["saison"] + 1, courante(p)["nom"] if courante(p) else "", a, "s" * (a > 1), b)
+    t, e, q = ensuite(p, R); a, b = compte(p); L = limite(p)
+    return "\n\n---\n\n**Fait** : %s\n\n**Ensuite** : %s\n\n**Pour la suite** : %s, effort conseillé %s%s%s\n\n*Saison %d, « %s ». %d étape%s sur %d.*" % (fait, t, q[:1].lower() + q[1:], EF.nom(e).lower(), " (appliqué tout seul en Auto)" if R["effort"] else "", "\n\n**Attention** : " + L if L else "", p["saison"] + 1, courante(p)["nom"] if courante(p) else "", a, "s" * (a > 1), b)
+def limite(p):
+    """L'IA de la prochaine étape approche de sa limite : on le dit avant de lancer, pas pendant."""
+    from . import aiguillage as AG
+    e = prochaine(p); k = EP.qui(e["metier"] if e else "feuille")[0]
+    if RF.repos(k): return "%s se repose, de retour %s. GUSTAVE prendra l'IA suivante." % (EQ.NOMS[k], (lambda h: h if h.startswith("le ") else "à " + h)(RF.heure(RF.repos(k))))
+    if RF.plein(k): return RF.plein(k) + "."
+    j = max(AG.jauge(), key=lambda x: x["part"], default=None) if k == "claude" else None
+    return "il te reste %d %% de ta limite Claude (%s). Une étape longue pourrait être coupée ; GUSTAVE reprendrait alors au même endroit." % (round(100 * (1 - j["part"])), j["nom"].lower()) if j and j["part"] >= .8 else ""
+FORME = """
+Forme de ta réponse : d'abord le résultat, détaillé et concret. Puis, seulement s'ils ont un vrai contenu, trois titres courts :
+### Limites
+Ce qui ne marche pas encore, ou n'a pas été essayé.
+### Points d'attention
+Ce que la personne doit vérifier, décider ou surveiller.
+### Pour aller plus loin
+Une à trois améliorations utiles, sans les faire."""
+def revoir(d, p, R):
+    """Après chaque étape : l'ordre du reste est-il encore le bon ? Une question courte, à une IA rapide. Rend la phrase à dire, ou « »."""
+    s = courante(p); reste = [e for e in s["etapes"] if e["etat"] != "fait"] if s else []
+    if not R["ordre"] or len(reste) < 3 or d.arret.is_set(): return ""
+    fait = [e for e in s["etapes"] if e["etat"] == "fait"][-1:]; d.ecran.etat("Vérifie l'ordre des étapes")
+    q = _json(d, "feuille", "But du projet : %s\nCe qui vient d'être fait : %s. %s\n\nCe qui reste, dans l'ordre prévu :\n%s\n\nCet ordre est-il encore le bon, vu ce qui vient d'être fait ? Ne le change que si une étape dépend d'une autre placée après elle, ou si elle ne sert plus à rien à cet endroit. En cas de doute, garde l'ordre.\nForme : {\"ordre\": [numéros], \"pourquoi\": \"une phrase, vide si rien ne change\"}" % (p["but"][:500], fait[0]["texte"] if fait else "", (fait[0]["bilan"] if fait else "")[:500], "\n".join("%d. %s" % (i, e["texte"]) for i, e in enumerate(reste, 1))))
+    O = q.get("ordre"); n = len(reste)
+    if not isinstance(O, list) or sorted(x for x in O if isinstance(x, int)) != list(range(1, n + 1)) or O == list(range(1, n + 1)): return ""
+    p = lire(p["id"]) or p; s = courante(p); ici = {e["id"]: e for e in s["etapes"]}; N = [ici[reste[i - 1]["id"]] for i in O if reste[i - 1]["id"] in ici]
+    s["etapes"] = [e for e in s["etapes"] if e["id"] not in {x["id"] for x in N}] + N; garder(p); return "J'ai changé l'ordre des étapes : %s" % (str(q.get("pourquoi") or "la suite s'enchaîne mieux ainsi").strip().rstrip(".") + ".")
+VITE = re.compile(r"\b(?:maintenant|tout de suite|d'abord|immediatement|urgent|en priorite|avant (?:tout|le reste|la suite))\b"); TARD = re.compile(r"\b(?:plus tard|ensuite|pour (?:plus tard|la suite|apres)|a la fin|(?:ajoute|note|mets|range)\w* .{0,60}(?:feuille de route|liste|pour la suite)|pense a|un jour|quand (?:tu|on) aura)\b")
+def ajout(d, p, texte, R):
+    """Une demande de plus en cours de route : la faire maintenant, ou la mettre à sa place dans la feuille de route ? Rend la réponse, ou None s'il faut la faire."""
+    q = plat(texte); s = courante(p); reste = [e for e in s["etapes"] if e["etat"] != "fait"]
+    if not reste or VITE.search(q) and not TARD.search(q): return None
+    if not TARD.search(q):
+        if R["ajouts"] == "maintenant" or R["ajouts"] == "demander" and not hasattr(d.ecran, "choisir"): return None
+        if R["ajouts"] == "demander":
+            t = "Je m'en occupe maintenant, ou je le range dans la feuille de route ?"; r = d.ecran.choisir(t, ["Maintenant", "Le ranger au bon endroit"]); d.choix = [*d.choix, (t, r)]
+            if d.arret.is_set(): return ""
+            if not r or plat(r).startswith("maintenant"): return None
+    x = _json(d, "feuille", "%s\n\nLa personne ajoute :\n<ajout>\n%s\n</ajout>\n\nTransforme cet ajout en une à trois étapes concrètes, et place chacune au bon endroit : « avant » est le numéro de l'étape restante devant laquelle la mettre, ou 0 pour la fin.\nÉtapes restantes :\n%s\nMétiers : %s.\nForme : {\"etapes\": [{\"texte\": \"…\", \"metier\": \"…\", \"effort\": \"moyen\", \"avant\": 0}]}" % (_resume(p), texte[:3000], "\n".join("%d. %s" % (i, e["texte"]) for i, e in enumerate(reste, 1)), ", ".join(k for k in EP.METIERS if k != "controle")))
+    N = [(e, y.get("avant")) for y in (x.get("etapes") or [])[:3] if isinstance(y, dict) and (e := _etape(y))] or [(_etape({"texte": re.sub(r"\s+", " ", texte).strip()[:200]}), 0)]
+    p = lire(p["id"]) or p; s = courante(p); L = []
+    for e, a in N:
+        c = reste[a - 1]["id"] if isinstance(a, int) and 0 < a <= len(reste) else ""; i = next((k for k, y in enumerate(s["etapes"]) if y["id"] == c), len(s["etapes"])); s["etapes"].insert(i, e); L.append((e, i))
+    garder(p); return "C'est rangé dans la saison %d :\n\n%s" % (p["saison"] + 1, "\n".join("- **Étape %d** : %s" % (next(k for k, y in enumerate(s["etapes"], 1) if y is e), e["texte"]) for e, _i in L)) + pied(p, "la feuille de route est à jour", R)
+def depots(d, p, R):
+    """Des dépôts GitHub qui serviraient au projet : bibliothèques, modèles 3D, jeux de données. Proposés avec leur lien, jamais installés."""
+    if not R["depots"] or d.arret.is_set(): return []
+    from . import trouver_competences as TC
+    import urllib.parse
+    q = _json(d, "feuille", "%s\n\nQuels éléments déjà faits et libres aideraient ce projet (bibliothèque, modèles 3D, icônes, données, gabarit) ? Donne zéro à trois recherches GitHub en anglais, de deux à quatre mots. Zéro si le projet n'en a pas besoin.\nForme : {\"recherches\": [{\"mots\": \"…\", \"pour\": \"à quoi ça sert, en quelques mots\"}]}" % _resume(p)); T, vus = [], {x["depot"] for x in p.get("depots") or []}
+    for x in (q.get("recherches") or [])[:3]:
+        if not isinstance(x, dict) or not str(x.get("mots") or "").strip() or d.arret.is_set(): continue
+        d.ecran.etat("Cherche des dépôts utiles")
+        try: r = TC._api("search/repositories?per_page=6&sort=stars&q=" + urllib.parse.quote("%s in:name,description,topics stars:>50 archived:false" % str(x["mots"])[:80]))
+        except (OSError, ValueError): break
+        for y in r.get("items") or []:
+            l = (y.get("license") or {}).get("spdx_id") or ""
+            if y.get("full_name") in vus or l not in ("MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "CC0-1.0", "CC-BY-4.0", "Unlicense", "0BSD", "Zlib", "OFL-1.1"): continue
+            vus.add(y["full_name"]); T.append({"depot": y["full_name"], "pour": str(x.get("pour") or "")[:120], "dit": re.sub(r"\s+", " ", str(y.get("description") or ""))[:160], "licence": l, "etoiles": int(y.get("stargazers_count") or 0)}); break
+    if T: p["depots"] = (p.get("depots") or []) + T; garder(p)
+    return T
+def _dire_depots(T): return "\n\n**Des dépôts qui pourraient aider** (rien n'est installé, dis-moi si tu en veux un) :\n" + "\n".join("- [%s](https://github.com/%s) : %s. Licence %s." % (x["depot"], x["depot"], (x["pour"] or x["dit"]).rstrip("."), x["licence"]) for x in T) if T else ""
 
 # ---------------------------------------------------------------- parler aux IA
 def _json(d, m, q, systeme=""):
@@ -200,8 +262,8 @@ def ouvrir(d, p, texte, R):
     if d.arret.is_set(): return ""
     N = chercher_competences(d, p, _resume(p), R)
     if d.arret.is_set(): return ""
-    p["saisons"] = _saisons(d, p, R); p["saison"] = 0; garder(p)
-    return "**%s** : %s\n\n%s%s%s" % (p["nom"], p["but"], en_clair(p), "\n\n**Compétences installées** : %s." % ", ".join(N) if N else "", pied(p, "la feuille de route%s" % (", et %d compétence%s" % (len(N), "s" * (len(N) > 1)) if N else ""), R))
+    p["saisons"] = _saisons(d, p, R); p["saison"] = 0; garder(p); T = depots(d, p, R)
+    return "**%s** : %s\n\n%s%s%s" % (p["nom"], p["but"], en_clair(p), ("\n\n**Compétences installées** : %s." % ", ".join(N) if N else "") + _dire_depots(T), pied(p, "la feuille de route%s" % (", et %d compétence%s" % (len(N), "s" * (len(N) > 1)) if N else ""), R))
 
 # ---------------------------------------------------------------- les fichiers qu'une IA rend
 FICHIER = re.compile(r"(?m)^[ \t]*(?:#{1,4} |\*\*)?FICHIER ?: ?`?([^\n`*]{1,160}?)`?(?:\*\*)?[ \t]*\n+[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)\n?[ \t]*\2[ \t]*(?:\n|$)", re.S)
@@ -268,6 +330,7 @@ def part(d, p, t, texte, avant=""):
     if m == "artefact": q += "\n\n" + AT.PAGE
     if m == "recherche": q += "\n\nDonne les sources : un point par source, son nom en gras, avec son adresse."
     if m == "calcul": q += "\n\nPose chaque calcul, vérifie-le une seconde fois autrement, et donne l'unité."
+    if len(t.get("seule") or "") and m != "artefact": q += "\n" + FORME
     if not petit: q += _savoir(p, EP.METIERS[m][0] + " " + t["faire"])
     for x, v in dict.fromkeys([(ia, mod)] + [(y, EP.modele_auto(m, y)) for y in EP.METIERS[m][4] if EP.dispo(y) and y != ia][:2]):
         if d.arret.is_set(): return None
@@ -326,7 +389,7 @@ def executer(d, p, P, texte):
     def rang(I, avant): F = [threading.Thread(target=faire, args=(i, avant), daemon=True) for i in I]; [f.start() for f in F]; [f.join() for f in F]
     dire(); rang([i for i, t in enumerate(P) if not t["apres"]], ""); suite = "\n\n".join("## %s\n%s" % (EP.METIERS[P[i]["metier"]][0], R[i]["texte"]) for i in sorted(R) if R[i].get("texte")); rang([i for i, t in enumerate(P) if t["apres"]], suite); fin["etat"] = "fait"; dire()
     return [(P[i], R[i]) for i in sorted(R)]
-CONTROLE = "Tu reçois le travail d'autres IA pour ce projet. Contrôle-le avant de répondre : corrige ce qui se contredit, enlève ce qui se répète, signale en une phrase ce qui manque ou n'est pas prouvé. Garde les sources avec leurs adresses et les noms de fichiers. Rends une réponse directe et bien mise en page, sans raconter qui a fait quoi."
+CONTROLE = "Tu reçois le travail d'autres IA pour ce projet. Contrôle-le avant de répondre : corrige ce qui se contredit, enlève ce qui se répète, signale en une phrase ce qui manque ou n'est pas prouvé. Garde les sources avec leurs adresses et les noms de fichiers. Rends une réponse directe et bien mise en page, sans raconter qui a fait quoi." + FORME
 def reunir(d, p, e, X, R):
     from . import hybride as HY
     T = [(t, r) for t, r in X if r.get("texte")]
@@ -340,6 +403,7 @@ def etape(d, p, e, texte, R):
     if R["effort"] and getattr(d, "niveau_de", "") not in ("dit", "choisi"): d.niveau, d.niveau_de = e["effort"], "choisi"          # en Auto, l'effort conseillé s'applique
     if R["questions"] == "toujours": _questions(d, p, e["texte"] + "\n" + texte, R, 2)
     e["etat"] = "en_cours"; garder(p); d.ecran.outil("Étape : %s" % e["texte"]); P = partager(d, p, e, texte, R)
+    if len(P) == 1: P[0]["seule"] = "oui"                            # elle répond directement à la personne : la forme complète. Sinon, c'est la synthèse qui la prend
     if d.arret.is_set(): return _reposer(p, e)
     if R["accord"] == "demander" and any(t["ia"] != "gustave" for t in P) and not d.ecran.autoriser("Lancer cette étape ?\n%s\n\n%s" % (e["texte"], "\n".join("%s, par %s : %s" % (EP.METIERS[t["metier"]][0], EQ.NOMS[t["ia"]], re.sub(r"\s+", " ", t["faire"])[:160]) for t in P))): return _reposer(p, e, "D'accord, je n'ai rien lancé. Change le partage dans Réglages, Projets, ou dis-moi autrement.")
     X = executer(d, p, P, texte)
@@ -348,7 +412,7 @@ def etape(d, p, e, texte, R):
     if not r: return _reposer(p, e, "Cette étape n'a pas abouti : aucune des IA prévues n'a rendu de résultat. Le détail est au-dessus. Elle reste à faire.")
     p = lire(p["id"]) or p; z = next((y for s in p["saisons"] for y in s["etapes"] if y["id"] == e["id"]), None)
     if z: z["etat"] = "fait"; z["bilan"] = re.sub(r"\s+", " ", re.sub(r"[*#`|]", "", r)).strip()[:500]; z["t"] = time.time()
-    garder(p); manque = [EP.METIERS[t["metier"]][0].lower() for t in P if t not in [x[0] for x in X]]; return r + ("\n\nIl manque une part : %s." % ", ".join(manque) if manque else "") + pied(p, e["texte"], R)
+    garder(p); dit = revoir(d, p, R); p = lire(p["id"]) or p; manque = [EP.METIERS[t["metier"]][0].lower() for t in P if t not in [x[0] for x in X]]; return r + ("\n\nIl manque une part : %s." % ", ".join(manque) if manque else "") + ("\n\n" + dit if dit else "") + pied(p, e["texte"], R)
 def _reposer(p, e, dit=""):
     p = lire(p["id"]) or p
     for s in p["saisons"]:
@@ -430,12 +494,14 @@ def mener(d, texte):
         if OU.search(q) and len(q.split()) < 16: return en_clair(p) + pied(p, "%d étape%s" % (compte(p)[0], "s" * (compte(p)[0] > 1)), R)
         if not ACTION.search(q) or len(q.split()) < 4:                  # une simple question : la réponse habituelle, qui connaît le projet
             d.messages[-1]["ton"] = ((d.messages[-1].get("ton") or "") + "\nCette conversation est un projet. Ce que tu en sais :\n" + _resume(p)[:2400]).strip(); return None
-        e = _etape({"texte": re.sub(r"\s+", " ", texte).strip()[:200], "effort": d.niveau if d.niveau in EF.ORDRE else "moyen"}); e["libre"] = True; i = next((n for n, x in enumerate(s["etapes"]) if x["etat"] != "fait"), len(s["etapes"])); s["etapes"].insert(i, e); garder(p); return etape(d, p, e, texte, R)
+        r = ajout(d, p, texte, R)
+        if r is not None: return r
+        p = lire(p["id"]) or p; s = courante(p); e = _etape({"texte": re.sub(r"\s+", " ", texte).strip()[:200], "effort": d.niveau if d.niveau in EF.ORDRE else "moyen"}); e["libre"] = True; i = next((n for n, x in enumerate(s["etapes"]) if x["etat"] != "fait"), len(s["etapes"])); s["etapes"].insert(i, e); garder(p); return etape(d, p, e, texte, R)
     except (Pas, EM.Pas) as x: return str(x)
 
 # ---------------------------------------------------------------- la page
 def fiche(p):
-    t, e, q = ensuite(p); a, b = compte(p); return {"id": p["id"], "nom": p["nom"], "but": p["but"], "dossier": p["dossier"].replace(os.path.expanduser("~"), "~", 1), "saison": p["saison"], "fait": a, "total": b, "competences": [c["titre"] for c in p["competences"]], "ensuite": {"texte": t, "effort": EF.nom(e).lower(), "qui": q}, "audit": audit_du(p),
+    t, e, q = ensuite(p); a, b = compte(p); return {"id": p["id"], "nom": p["nom"], "but": p["but"], "dossier": p["dossier"].replace(os.path.expanduser("~"), "~", 1), "saison": p["saison"], "fait": a, "total": b, "competences": [c["titre"] for c in p["competences"]], "depots": p.get("depots") or [], "ensuite": {"texte": t, "effort": EF.nom(e).lower(), "qui": q}, "audit": audit_du(p),
         "saisons": [{"nom": s["nom"], "but": s["but"], "audit": {"titre": verdict(s["audit"]["domaines"])[1], "dit": s["audit"].get("verdict", "")} if (s.get("audit") or {}).get("etat") == "fait" else None, "etapes": [dict({k: x[k] for k in ("id", "texte", "metier", "effort", "etat")}, par=EQ.NOMS[EP.qui(x["metier"])[0]]) for x in s["etapes"]]} for s in p["saisons"]]}
 def panneau():
     return dict(EP.panneau(), reglage=reglage(), choix=CHOIX, audits={k: [v[0], v[2]] for k, v in AUDITS.items()}, efforts={k: EF.nom(k) for k in EF.ORDRE}, reliees=len(RF.actives()), navigateur=bool(EM.navigateurs()))
@@ -448,6 +514,9 @@ def ordonner(c):
         r[k] = v; G.regler(projet=r)
         if reglage()[k] != v: raise ValueError("Réglage inconnu")
         return panneau()
+    if f == "ouvrir":                                                 # il est créé et s'ouvre ; rien ne commence avant le premier message
+        from . import cerveau as C, distance as D
+        i = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); p = creer(i, c.get("nom"), str(c.get("dossier") or "")); os.makedirs(C.HISTO, exist_ok=True); config.ecrire_json(os.path.join(C.HISTO, i + ".json"), {"titre": p["nom"], "messages": [], "dossier": p["dossier"]}, 0o600, ensure_ascii=False); D.fil(i); return {"id": i, "nom": p["nom"]}
     if f == "metier": EP.regler(str(c.get("metier")), str(c.get("ia") or ""), str(c.get("modele") or "")); return panneau()
     if f == "conseils": G.regler(projet_metiers={}); return panneau()
     if f == "modeles":

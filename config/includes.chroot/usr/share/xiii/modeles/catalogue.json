@@ -22,6 +22,21 @@
   }
  },
  {
+  "cle": "dolphin-nano",
+  "nom": "Dolphin X1 Nano",
+  "auteur": "Dolphin",
+  "depot": "dphn/Dolphin-X1-Trinity-Nano-GGUF",
+  "fichier": "dolphin-x1-nano-Q5_K_M.gguf",
+  "octets": 4384985600,
+  "sha256": "0d278c920dd877181695a0db70b27e5f9bc0e7480263c0ead04d22bc3d180224",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire"
+  ],
+  "dit": "Non censuré : parle de tout sans détour. Vif, même sans carte graphique. Prend la suite quand le modèle de base refuse un sujet."
+ },
+ {
   "cle": "gemma-e4b",
   "nom": "Gemma 4 E4B",
   "auteur": "Google",

@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/echange.js": "echange.js", "/catalogue.js": "catalogue.js", "/relief.css": "relief.css", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
 mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("text/javascript", ".js")          # la base de Windows ne les connaît pas toujours
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -145,7 +145,9 @@ def _montrer(messages):
             R += [{"t": genre_de(p), "n": i, "k": k} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
             R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
             R += [{"t": "visuel", **x} for x in m.get("vues") or []]
+            if m.get("fichiers"): from . import livraison; R.append({"t": "fichiers", "n": i, "L": livraison.montrer(m["fichiers"])})
             if isinstance(m.get("changements"), dict): R.append({"t": "changements", **m["changements"]})
+            if isinstance(m.get("mesure"), dict): R.append({"t": "mesure", **m["mesure"]})
             if m.get("duel"): R.append({"t": "duel", "id": m["duel"]})
             if isinstance(m.get("coupe"), dict) and i == len(messages) - 1: R.append({"t": "coupe", "fait": m["coupe"].get("fait") or []})
         elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
@@ -181,7 +183,7 @@ class Fil:
     def garder(self):
         u = next((m["content"] for m in self.d.messages if m["role"] == "user"), None)
         if not u or self.d.prive: return                             # « sans trace » : elle n'existe que tant que GUSTAVE tourne
-        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("equipe", d.equipe), ("humeur", d.humeur), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
+        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or getattr(self, "nom_auto", "") or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("equipe", d.equipe), ("humeur", d.humeur), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
 
     def dire(self, t, **k):
         with self.c: self.brouillon = None; self.E.append(dict(k, t=t)); self.c.notify_all()
@@ -199,6 +201,9 @@ class Fil:
     def etat(self, t): self.dire("etat", texte=t)
     def plan(self, L): self.dire("plan", etapes=[dict(x) for x in L])
     def rapides(self, L): self.dire("rapides", options=L)
+    def ia(self, k, on=True):
+        """L'IA d'ailleurs qui travaille en ce moment : la page la montre sous Visi."""
+        L = self.__dict__.setdefault("_ias", []); (L.append if on else lambda k: k in L and L.remove(k))(k); self.dire("ia", L=list(dict.fromkeys(L)))
     def choisir(self, question, options):
         """Des boutons dans la page. Rend ce que la personne touche ou écrit, « » si elle arrête ou ne répond pas."""
         n = secrets.token_hex(6); self.reponses[n] = None; self.dire("options", n=n, question=question, options=options); self.attend = True; t0 = time.time(); dit = False
@@ -212,7 +217,7 @@ class Fil:
     def repondre(self, n, v):
         with self.c:
             if self.reponses.get(n, 0) is not None or not isinstance(v, str) or not v.strip(): return False
-            self.reponses[n] = v.strip()[:500]; self.c.notify_all(); return True
+            self.reponses[n] = v.strip()[:4000]; self.c.notify_all(); return True
     def resultat(self, _n, r):
         v = registre.MONTRE.match(r)
         if v: self.dire(genre_de(v.group(1)), n=-1, f=v.group(1))
@@ -225,26 +230,52 @@ class Fil:
         finally: self.attend = False
         self.dire("choix", n=n, ok=ok); return ok
 
+    presse = False                                                    # « maintenant » : la réponse en cours s'arrête, la nouvelle demande passe devant
+    def montrer_file(self): self.dire("file", L=[re.sub(r"\n?^Fichier joint : .+$", "", x, flags=re.M)[:300] for x in self.file])
+    def passer(self, faire, n):
+        """La file d'attente : lancer celle-ci tout de suite, la retirer, ou la reprendre pour la changer."""
+        with self.c:
+            if not isinstance(n, int) or not 0 <= n < len(self.file): raise ValueError("Cette demande est déjà partie")
+            q = self.file.pop(n)
+            if faire == "maintenant": self.file.insert(0, q); self.presse = True
+            elif faire != "retirer": self.file.insert(n, q); raise ValueError("Demande inconnue")
+        if faire == "maintenant": self.couper()
+        self.montrer_file(); return q
+    def couper(self):
+        """Arrête la réponse en cours pour laisser passer une autre demande. Ce qui était déjà écrit reste dans la conversation."""
+        t = (self.brouillon or "").strip()
+        self.d.arret.arreter()
+        if len(t) > 80: self.d.messages.append({"role": "assistant", "content": t + "\n\n*Réponse interrompue par ta nouvelle demande.*", **({"renfort": self.d.renfort} if self.d.renfort else {})}); self.dire("reponse", texte=self.d.messages[-1]["content"], n=len(self.d.messages) - 2, **({"par": self.d.renfort} if self.d.renfort else {}))
+    def mesurer(self, t0):
+        """Sous la réponse, en petit : les IA, les compétences, les jetons, la vitesse et le temps."""
+        from . import mesures
+        m = next((m for m in reversed(self.d.messages) if m["role"] in ("user", "assistant") and m.get("content")), None)
+        if not m or m["role"] != "assistant": return
+        x = mesures.bilan(self.d, t0)
+        if x["par"] or x["s"] > 1.5: m["mesure"] = x; self.dire("mesure", **x)
+
     def demander(self, texte, travail=False):
         """« travail » : la file (travaux.py) préviendra elle-même."""
         t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.moi(texte)
         def travail():
-            from . import changements, fils, reprise, veillee
+            from . import changements, fils, livraison, reprise, veillee
             q = texte
             while True:
-                b = len(self.d.messages); fichiers = changements.avant(self); reprise.noter(self, q, fichiers)
+                t1 = time.time(); self.presse = False; b = len(self.d.messages); fichiers = changements.avant(self); reprise.noter(self, q, fichiers)
                 try:
                     with veillee.pendant(): self.penser(q)
                 except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
-                changements.apres(self, fichiers, b); fils.raccrocher(self, b)
+                try: livraison.ranger(self, b)
+                except Exception as e: print("livraison :", e, file=sys.stderr)
+                changements.apres(self, fichiers, b); fils.raccrocher(self, b); self.mesurer(t1)
                 try: self.garder(); reprise.fini(self)
                 except OSError as e: print("distance :", e, file=sys.stderr)
                 with self.c:                                         # ce qu'elle a écrit pendant la réponse passe à la suite, dans la même conversation
-                    q = self.file.pop(0) if self.file and not self.d.arret.is_set() else None
+                    q = self.file.pop(0) if self.file and (self.presse or not self.d.arret.is_set()) else None
                     if q is None:
-                        from . import apprendre
-                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
-                    self.moi(q)
+                        from . import apprendre, nommer
+                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); nommer.apres(self); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
+                    self.montrer_file(); self.moi(q)
             if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
 
@@ -371,6 +402,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import fils
             f.relire(); return self.rendre(200, {**({"mode": fils.etat(f), "titre": f.titre, "copie": fils.dans_copie(f.id), "deroule": fils.dans_deroule(f.id)} if a.get("genre") != "invite" else {}), "id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
+        if u.path == "/api/piece": return self.piece(f, q)
+        if u.path == "/api/bouge": return self.rendre(200, {"occupe": f.occupe, "n": len(f.d.messages), "file": len(f.file), "titre": f.titre} if not f.relire() else {})
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
 
@@ -437,6 +470,16 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def avant(self, f):
         """Réponse en cours : la suite vient par /api/suivre, elle ne doit pas paraître deux fois."""
         return f.d.messages[1:f.base]
+
+    def piece(self, f, q):
+        """Un fichier livré dans cette conversation (livraison.py), à garder. Jamais un chemin venu de la page : un numéro."""
+        try: p = f.d.messages[1 + int(q["n"])]["fichiers"][int(q["k"])]; t = os.path.getsize(p); o = open(p, "rb")
+        except (ValueError, KeyError, IndexError, TypeError, OSError): return self.rendre(404, {"erreur": "Ce fichier n'est plus là"})
+        with o:
+            self.send_response(200); self.entetes("application/octet-stream" if "vue" not in q else GENRES.get(p.rsplit(".", 1)[-1].lower(), "application/octet-stream")); self.send_header("Content-Length", str(t))
+            if "vue" not in q: self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(p)))
+            self.end_headers()
+            while (b := o.read(1 << 16)): self.wfile.write(b)
 
     def image(self, f, q):
         """Seulement une image que GUSTAVE a annoncée dans cette conversation, jamais un chemin venu de la page."""
@@ -563,7 +606,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/conversation" and c.get("faire") == "defaut": return self.rendre(200)         # d'une ancienne page : la liste générale se règle désormais dans les réglages, sur le PC
         f = fil(cid) or _fils.get(cid) if CID.fullmatch(cid) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
-        if u.path == "/api/arreter": f.file.clear(); f.d.arret.arreter(); return self.rendre(200)
+        if u.path == "/api/arreter": f.file.clear(); f.montrer_file(); f.d.arret.arreter(); return self.rendre(200)
+        if u.path == "/api/file":
+            try: return self.rendre(200, {"texte": f.passer(str(c.get("faire")), c.get("n"))})
+            except ValueError as e: return self.rendre(409, {"erreur": str(e)})
         if u.path == "/api/choisir": return self.rendre(200) if f.repondre(c.get("n"), c.get("valeur")) else self.rendre(404, {"erreur": "Cette question n'attend plus de réponse"})
         if u.path == "/api/conversation": return self.conversation(f, c)
         if u.path == "/api/apprendre":
@@ -670,7 +716,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
             if f.occupe:
                 if invite or len(f.file) > 9: return self.rendre(409, {"erreur": "GUSTAVE répond déjà ici"})
-                f.file.append("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J])); return self.rendre(200, {"id": f.id, "attend": len(f.file)})
+                f.file.append("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J])); f.montrer_file()
+                if c.get("quand") == "maintenant": f.passer("maintenant", len(f.file) - 1)
+                return self.rendre(200, {"id": f.id, "attend": len(f.file)})
             if sum(x.occupe and not x.attend for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
             if not invite and not cid and c.get("dossier"):
                 try: f.travailler(str(c["dossier"]))
