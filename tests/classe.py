@@ -1,10 +1,10 @@
 # OS XIII — la classe de GUSTAVE (01/01/2027) : Claude est le tuteur. 110 conversations avec les vrais modèles, et pour chacune ce que le tuteur aurait répondu.
 # CLASSE : relues une à une, GUSTAVE est corrigé d'après elles. EXAMEN : jamais servies à corriger, elles disent s'il a compris ou appris par cœur.
 # Beaucoup insistent : « ça marche toujours pas », « non mais je te demande encore ». Une réponse qui revient au même point est une faute.
-#   python3 tests/classe.py [--palier leger] [--partie 1/3] [--examen] [mot…]
+#   python3 tests/classe.py [--palier leger] [--partie 1/3] [--examen] [--carte] [mot…]        --carte : comme sur un PC à carte graphique, le modèle tient ses outils lui-même
 # Application développée par Matthieu Lamotte.
 import os, re, runpy, sys
-EXAM = "--examen" in sys.argv; sys.argv = [a for a in sys.argv if a != "--examen"]
+EXAM = "--examen" in sys.argv; CARTE = "--carte" in sys.argv; sys.argv = [a for a in sys.argv if a not in ("--examen", "--carte")]
 CLASSE = [
 # --- il insiste : trouver une autre voie à chaque fois
 ("usb muette", "Une piste nouvelle à chaque tour : port et câble, puis gestion des disques (lettre), puis récupérer les fichiers avant de formater.", ["ma clé usb s'affiche plus sur mon pc windows", "j'ai changé de port, pareil", "toujours rien", "bon tu proposes quoi alors, y a mes rushes dessus"]),
@@ -128,4 +128,5 @@ EXAMEN = [
 LOT = [(n, P) for n, _t, P in (EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN}
 if __name__ == "__main__":
     g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "causerie.py"), run_name="causerie"); globals().update({k: v for k, v in g.items() if not k.startswith("__") and k not in ("LOT",)})
+    if CARTE: G.guide = G.petit
     dialoguer([(n, [(x if isinstance(x, tuple) else (x, "")) for x in P]) for n, P in LOT], TUTEUR)

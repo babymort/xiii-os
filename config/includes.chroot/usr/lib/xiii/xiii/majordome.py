@@ -226,7 +226,7 @@ class Majordome:
         from . import gustave as G, recherche as R_
         t = self.d.messages[-1].get("ton") if consignes is DISCUTER else ""
         if t and messages and messages[-1]["role"] == "user": messages = messages[:-1] + [dict(messages[-1], content=messages[-1]["content"] + "\n\n" + t)]
-        m = self.d.appeler([{"role": "system", "content": consignes + (conduite.CHERCHE if R_.mode() != "non" else "") + ME.dite() if consignes is DISCUTER else consignes}] + (EXEMPLES + (conduite.parles() if getattr(self.d.ecran, "oral", False) is True else []) if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
+        m = self.d.appeler([{"role": "system", "content": consignes + (conduite.CHERCHE if R_.mode() != "non" else "") + ME.dite() if consignes is DISCUTER else consignes}] + ((EXEMPLES if len(messages) < 2 or conduite.ECRIT.match(plat(messages[-1]["content"][-300:])) else []) + (conduite.parles() if getattr(self.d.ecran, "oral", False) is True else []) if consignes is DISCUTER else []) + messages, flux=flux, plus=dict({"id_slot": 1 if consignes is CLASSER else 0} if G.PORT and self.d.cerveau()[1] == "gustave" and G.lire_etat().get("places") == 2 else {}, **{k: v for k, v in plus.items() if k != "niveau"}), niveau=plus.get("niveau", ""))
         return m.get("content") or ""
 
     # ---------------------------------------------------------------- entrée
@@ -250,6 +250,9 @@ class Majordome:
         if r is not None: return self.dire(r)
         if len(texte) < 160: texte = causette.lisible(texte)
         if not J_ and causette.reprise(texte, self.fil()): return self.discuter(texte)
+        if not J_ and not self.d.danger and len(self.d.messages) > 2:          # « cherche encore », « montre le calcul » : la suite de l'échange, pas une action sur l'ordinateur
+            from . import suivi
+            if suivi.lire(self.d.messages[1:-1], texte).reste(self.dernier.get("geste")) and conduite.directe(texte, plat(texte)) is None: return self.discuter(texte)
         x = self.g_filmer(texte) or self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes
         if x: return x
         parties = self.couper(texte); R = []
@@ -761,8 +764,8 @@ class Majordome:
 
     def discuter(self, texte):
         """Conversation, conseil, rédaction : le modèle seul, sans outil ni moyen d'en réclamer un. Sur le tournage, une fiche vérifiée passe devant."""
-        from . import cerveau as C, fiches_tournage as T, mise_en_page
-        p = plat(texte); f = None if re.search(r"\b(?:factur\w*|tarif\w*|prix|devis|coute|payer|combien je)\b", p) or re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
+        from . import cerveau as C, fiches_tournage as T, mise_en_page, suivi
+        p = plat(texte); F_ = self.d.fil_ = None if self.d.danger else suivi.lire(self.d.messages[1:-1], texte); f = None if F_ and F_.U and F_.geste not in ("question", "demande") else None if re.search(r"\b(?:factur\w*|tarif\w*|prix|devis|coute|payer|combien je)\b", p) or re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
         from . import alpha, moteurs
@@ -773,14 +776,23 @@ class Majordome:
         x = renfort.au_besoin(self.d, texte)                          # question difficile, et une grande IA est reliée
         if x is not None: self.note("discuter", sujet=""); return x
         H = self.fil(); suite_ = causette.reprise(texte, H)
-        if not suite_ and self.dernier.get("geste") == "web" and self.dernier.get("question") and R.mode() == "auto" and not self.d.danger and len(texte.split()) < 12 and not conduite.ECRIT.match(p) and conduite.situation(texte, H)[0] in ("", "insistance", "choix", "explique", "pourquoi") and ("?" in texte or re.match(r"\W*(?:et|contre|avec|qui|quand|ou|combien|quel\w*|depuis)\b", p) or R.soluce(self.dernier["question"]) and len(texte.split()) < 9):          # « contre qui ? » après une recherche : la question entière, puis une autre recherche
+        if suite_ or conduite.situation(texte, H)[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "critique", "pourquoi", "reproche") or getattr(self, "imposee", None): F_ = self.d.fil_ = None
+        fil_ = F_.note() if F_ and (F_.U or F_.genre == "probleme") else ""
+        if not fil_: F_ = self.d.fil_ = None
+        q_ = F_.question_web() if F_ and R.mode() == "auto" else ""; web_ = ""
+        if q_:                                                       # deux solutions ont échoué, ou un titre à retrouver : Internet apporte du neuf, la mémoire du modèle tourne en rond
+            self.faire("chercher_web", libre=True, question=q_, maxi=2200); V_ = R.derniere
+            if self.d.arret.is_set(): return ""
+            if V_: web_ = "[Trouvé sur Internet à l'instant. Prends-y ce qui répond à ma situation, sans citer de numéro]\n%s\n\n" % R.extraits(V_)[:3200]
+        if not suite_ and not web_ and (not F_ or F_.geste == "question") and self.dernier.get("geste") == "web" and self.dernier.get("question") and R.mode() == "auto" and not self.d.danger and len(texte.split()) < 12 and not conduite.ECRIT.match(p) and conduite.situation(texte, H)[0] in ("", "insistance", "choix", "explique", "pourquoi") and ("?" in texte or re.match(r"\W*(?:et|contre|avec|qui|quand|ou|combien|quel\w*|depuis)\b", p) or R.soluce(self.dernier["question"]) and len(texte.split()) < 9):          # « contre qui ? » après une recherche : la question entière, puis une autre recherche
             q_ = self.suivre(texte); r = self.g_web(q_, seul=True) if q_ else None
             if r and "pas trouvé clairement" not in r: return r
             if q_ and re.match(r"\W*(?:et )?(?:contre |avec |depuis )?(?:qui|quand|ou|combien|quel\w*|c'etait (?:ou|quand|qui))\b", p) and len(texte.split()) < 8: self.note("web", question=self.dernier.get("question")); return "Ça, je ne l'ai pas trouvé, et je préfère ne pas l'inventer. Pose-moi la question en entier et je cherche de nouveau."          # après une recherche, un fait inventé aurait l'air vérifié
         nom, consigne, taille = conduite.situation(texte, H); avant = next((m["content"] for m in reversed(H) if m["role"] == "user"), "")
         o_ = conduite.oeuvre(texte) if nom not in ("reproche", "suite") else ""; doute_ = nom == "insistance" and len(avant) < 160 and re.search(r"\b(?:qui|quand|combien|capitale|annee|quel(?:le)?s?|c'est quoi|ou (?:est|se))\b", plat(avant)) and not R.A_MOI.search(plat(avant)) and not re.search(r"\d\s*[-+*x/]\s*\d", avant)
         r_ = None
-        if R.utile(texte) or R.mode() == "auto" and (o_ or doute_):          # l'actualité, une œuvre qu'il inventerait, un fait mis en doute : les pages décident, pas sa mémoire
+        if F_ and F_.geste != "question": o_ = ""; doute_ = False
+        if not web_ and R.utile(texte) and (not F_ or F_.geste in ("question", "depart")) or R.mode() == "auto" and (o_ or doute_):          # l'actualité, une œuvre qu'il inventerait, un fait mis en doute : les pages décident, pas sa mémoire
             r = r_ = self.g_web(avant if doute_ and not R.utile(texte) else texte, seul=True)
             if r is not None and not (o_ and sum(x in plat(r) for x in mots(o_)) < (len(mots(o_)) + 1) // 2): return r          # des pages sur une autre œuvre n'apprennent rien
         if o_: self.note("discuter", sujet=""); return "Je ne trouve rien de sûr sur « %s », et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_ if r_ else "Je ne connais pas assez « %s » pour t'en parler, et je préfère ne rien inventer. Dis-m'en deux mots et je te donne mon avis." % o_
@@ -797,6 +809,7 @@ class Majordome:
         if re.search(r"\bcomment (?:on|ca se|tu|je) dis?t?\b.{0,80}\ben \w+", p) or re.match(r"\W*et (?:«|\").{1,40}(?:»|\")\W*$", texte) and re.search(r"en anglais|en espagnol|traduc", plat(avant)): consigne, taille = "Donne la traduction de ces mots-là, telle qu'on la dit sur un tournage si c'est du cinéma. Réponds en français, en une phrase.", 120
         if suite_: bloc, consigne, taille = "", "La personne retouche le texte que tu viens d'écrire. Redonne ce texte entier, avec le changement demandé et rien d'autre. Garde ce qu'elle ne remet pas en cause. Aucun commentaire.", max(420, len(suite_) // 2)
         elif nom == "pourquoi": a_ = next((m["content"] for m in reversed(H) if m["role"] == "assistant"), ""); consigne += " Ta dernière réponse : « %s »" % re.sub(r"\s+", " ", a_)[:300]
+        elif F_: consigne, taille = "", F_.consigne()[1] or taille or 320
         elif causette.affirme(texte) and not consigne: consigne, taille = "La personne raconte ou réagit, elle ne demande rien. Réponds comme un collègue : une phrase sur ce qu'elle dit précisément, et une question seulement si elle t'intéresse vraiment. Pas d'explication, pas de conseil.", 140
         m = suite_ and re.fullmatch(r"(?i)\W*(?:et )?signe(?:[- ]le)?(?: de| au nom de| par)? ([A-ZÀ-Ý][\w'’-]+(?: [A-ZÀ-Ý][\w'’-]+)?)\W*", texte.strip())
         if m:                                                         # la signature se pose sans modèle
@@ -807,13 +820,13 @@ class Majordome:
         if m: texte_ = "Voici ce que tu as proposé :\n<<<\n%s\n>>>\n\nPropose %s, du même genre mais vraiment différent%s. Donne seulement le nouveau, sans commentaire." % (suite_[:3000], "trois autres idées" if m.group(1) == "d'" else m.group(0).strip(), "" if m.group(1) in ("un", "une") else "s")
         nue_ = r_ is None and not suite_ and R.comparer(texte)         # deux appareils précis, et aucune page à lire : de mémoire, il se trompe de capteur et de prix
         if nue_: bloc, consigne, taille = "", "Dis en deux ou trois phrases ce qui distingue ces appareils pour cet usage, seulement ce dont tu es sûr. Aucun chiffre, aucune fiche technique, aucun tableau.", 180
-        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + texte_}]
+        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + (web_ + fil_ + "\n\n[Ma dernière phrase] " if F_ else "") + texte_}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
         r = self.modele(DISCUTER, H + q, temperature=.3, niveau=niveau, **o)
         m = re.match(r"\W*(?:corrige[rz]?)(?:[- ](?:moi|ca|cette phrase))?\s*:\s*(.+)", p, re.S)
         if m and len(r.split()) < len(m.group(1).split()): r = self.modele(DISCUTER, [{"role": "user", "content": date + texte + "\n(Corrige seulement les fautes et les accents, garde tous les mots.)"}], temperature=0, max_tokens=900)      # il en avait perdu un
-        r = conduite.adoucir(nom, r)
+        if not F_: r = conduite.adoucir(nom, r)
         from . import monde
         m = re.search(r"(?:^|[.!?\n]\s*)\W*(?:CHERCHER|Chercher|chercher)\s*[:;,]\s*(.{4,200})", r or "")
         if m or monde.a_cherche(r):                                   # il réclame une recherche, ou croit ne pas y avoir accès
@@ -825,7 +838,9 @@ class Majordome:
         r = self.d.renouveler(texte, r, lambda note, t: self.modele(DISCUTER, H + [dict(q[0], content=q[0]["content"] + "\n" + note)], temperature=t, **o))
         if re.search(r"\barrive", p) and not re.search(r"\b(?:suis|sommes|est|etait|etions|bien) arrive", p):              # « confirmer notre arrivée à 8h » : c'est à venir
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
-        self.note("discuter", sujet=""); r = causette.tutoyer(self.d.soigner(texte, self.finir(self.honnete(texte, r))), texte); doute = R.fragile(texte)
+        self.note("discuter", sujet=""); r = causette.tutoyer(self.d.soigner(texte, self.finir(self.honnete(texte, r))), texte); doute = R.fragile(texte) and not F_
+        if F_: r = F_.nettoyer(r)
+        if web_ and r: r += "\n\nSources : " + ", ".join("[%s](%s)" % (re.sub(r"[\[\]]", "", s_["titre"])[:60] or R.site(s_["url"]), s_["url"]) for s_ in V_[:3])
         if nue_: vus_ = set(re.findall(r"\d+", texte)); r = " ".join(y for y in re.split(r"(?<=[.!?…])\s+|\n+", r) if y.strip() and "|" not in y and set(re.findall(r"\d+", y)) <= vus_); r = "Je n'ai pas réussi à lire de page là-dessus, donc sans chiffres. " + r if len(r.split()) > 5 else "Je n'ai pas réussi à lire de page là-dessus, et je préfère ne pas inventer une fiche technique. Repose-moi la question dans un moment."
         x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if (doute or nue_) and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
         if x is not None: return x

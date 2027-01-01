@@ -1,0 +1,188 @@
+# OS XIII — GUSTAVE suit le fil (01/01/2027, la classe : 109 conversations relues par Claude, tests/classe.py).
+# Un petit modèle lit chaque phrase comme si elle était seule : « il a 3 ans » après « la batterie de mon téléphone ne tient plus » lui parle d'un enfant.
+# Ici, le programme tient le fil à sa place : d'où l'on est parti, ce qui a été précisé, ce qui a déjà été proposé, et ce que la dernière phrase attend.
+#   lire(messages, texte)   le fil : .genre (probleme, creation, savoir, perso, parler), .geste (depart, info, echec, refus, decide, autrement, question, ferme), .echecs
+#   F.reste(geste)          cette phrase parle encore de ça : on répond, on ne cherche pas une action à faire sur l'ordinateur
+#   F.note()                ce qu'on glisse au modèle avec la phrase          F.faute(r)   ce qui ne va pas dans sa réponse, ou « »
+#   F.question_web()        la recherche à faire quand deux solutions ont échoué
+# Aucun modèle n'est appelé ici. Application développée par Matthieu Lamotte.
+import re
+from .francais import plat
+from . import conduite
+
+_TETE = r"^\W*(?:(?:bon|ben|bah|ok|oui|ouais|non|nan|euh|mais|et|ah|oh|donc|alors|du coup|la|franchement|en fait|pff+|si)[ ,!.]+)*"
+FERME = re.compile(_TETE + r"(?:merci(?: (?:beaucoup|bien|a toi))?|(?:ca|c'est) (?:marche|bon|regle|parfait|clair|mieux)(?: maintenant)?|nickel(?: ca marche)?|parfait|super|top|genial|vendu|d'accord|compris|j'ai compris|ah+ ok|ok|voila(?: c'est mieux)?|pas mal|je (?:fais|prends|garde|note) (?:ca|celui[- ]la|celle[- ]la)|je suis bete|(?:la )?tu marques un point|(?:merci )?ca fait du bien|(?:c'est )?mieux)\W*$")
+ECHEC = re.compile(r"\b(?:toujours (?:pas|rien|pareil|la meme|a|aussi|noir|liquide|bloque\w*)|encore (?:pareil|rien)|(?:ca|il|elle|ton truc|rien|les? \w+|la \w+|l'\w+)(?: ne| n')? ?(?:marche|fonctionne|change|fait|suffit|aide|part|donne|trouve|imprime)\w*(?: toujours| vraiment| plus)? (?:pas|rien|plus)\b|rien (?:ne )?(?:marche|change|n'y fait)|pareil\b|deja (?:essaye|fait|teste|tente|vu|dit|regarde|redemarre|reinstalle|nettoye|appele|parle|ecrit|baisse|change|vide|coupe|reessaye)|"
+                   r"(?:j'ai|je l'ai|je lui ai|on a|je) (?:deja|tout) |autre (?:solution|chose|idee|piste|moyen|methode)|d'autres? (?:solutions?|idees?|pistes?)|^\W*et sinon|plus rien a faire|(?:il )?(?:me|nous) reste quoi|cherche (?:encore|mieux)|essaye? (?:encore|quand meme)|creuse|trouve (?:moi )?(?:une? )?autre|^\W*non plus|^\W*(?:ca|oui ca|ca aussi)[ ,]*(?:aussi|on me l'a)|on me l'a deja|tu te repetes|^\W*(?:il trouve )?rien\W*$|^\W*personne\W*$|marche (?:toujours )?pas|^\W*une (?:idee|solution|piste)\b|il (?:s'en fout|refuse)|y a pas mieux|pas mieux)")
+REFUS = re.compile(_TETE + r"(?:bof|mouais|nulle?|elle est nulle|il est nul|pas (?:terrible|ouf|convaincu\w*|fan|celui|celle|ca|une? |de )|trop \w+|aucun\w*|encore(?: plus \w+| un \w+| une)?|(?:un |une |d')?autres?(?: comme ca)?|j'aime pas|plus \w+|moins \w+|deja vu|c'est du deja vu\b.*)\W*(?:\w+\W*){0,4}$|^\W*(?:non|nan)\W*$")
+DECIDE = re.compile(r"\b(?:(?:je|on|j'en|toi tu|tu) (?:fais|fait|ferais|choisis|prends|prendrais|commence|mets) (?:quoi|comment|lequel|laquelle|par quoi|par ou|en premier)|a ma place|(?:tu|vous) (?:me |nous )?(?:conseilles?|proposes?|recommandes?|ferais|en penses)\b|ton (?:conseil|avis)|par (?:quoi|ou) (?:je |on )?commence\w*|donc c'est quoi|qu'est-ce que je (?:fais|dois)|comment (?:je fais|moi)|je (?:fais|m'y prends) comment|lequel (?:prendre|choisir)|ca vaut le coup)\b")
+MOTS = re.compile(r"\b(?:je (?:lui |leur )?(?:dis|ecris|reponds) (?:quoi|comment)|comment (?:je )?(?:lui |leur )(?:dire|dis|ecrire|reponds?|annoncer)|qu'est-ce que je (?:lui |leur )?(?:dis|reponds|ecris)|et je reponds quoi)\b")
+AUTREMENT = re.compile(r"\b(?:rien compris|pas (?:compris|clair)|comprends? (?:pas|rien)|plus simple(?:ment)?|trop complique|comme a un enfant|en francais|hein|c'est-a-dire|flou)\b")
+COURT = re.compile(r"\b(?:trop long|plus court|en (?:une|deux|trois) phrases?|une phrase|resume\w*|raccourci\w*)\b")
+_QUESTION = re.compile(r"\?\s*$|" + _TETE + r"(?:qui|que|qu'|quoi|quel\w*|quand|ou (?:est|sont|ca|je|on)|combien|comment|pourquoi|est-ce|c'est (?:quoi|qui|ou|quand|combien|lequel)|a quoi|de quoi|t'es sur|tu es sur)\b")
+_DEMANDE = re.compile(_TETE + r"(?:tu (?:peux |pourrais |me |m')?)?(?:aide|donne|dis|fai[st]|refai[st]|ecri[st]|reecri[st]|montre|trouve|cherche|propose|explique|decris|pose|ajoute|remplace|redonne|retire|enleve|prouve|garde|rappelle|liste|compare|mets|change|corrige|raconte|invente|resume|question suivante)\w*\b")
+NEUF = re.compile(r"^\W*(?:au fait|rien a voir|autre (?:question|sujet)|sinon[ ,]+(?:tu|est|c'est|quel)|changeons de sujet|nouveau sujet|question bete|bref[ ,]+(?:le|la|l')|a partir de maintenant)\b")
+# quelqu'un qui attend de l'aide le dit rarement avec un point d'interrogation
+BESOIN = re.compile(r"\b(?:pas|plus|rien|trop|lente?|plante\w*|planter?|bloque\w*|erreur|bug\w*|problemes?|decale\w*|decolle\w*|tremble\w*|perd\w*|rate\w*|casse\w*|efface\w*|eteint|brulant\w*|souffle|sale|moche|noir|fuit|lache|mal|peur|dois|doit|veux|veut|voudrais|aimerais|faut|besoin|cherche|aide|comment|entretien|demenage|samedi|demain|dimanche|lundi|dans (?:un|une|deux|\d+) (?:jours?|semaines?|mois|heures?)|bruit|mauvais\w*|trompe\w*|par erreur|refuse\w*|annule\w*|client|faux|recu|jamais|seul|dort|traine|permission|denied|error|failed|idee de|embrouille|reveille|pleure\w*|sais pas|arrive (?:pas|a rien)|galere\w*|boss)\b|^\W*j'ai (?:du|des|de la|de l'|une?|deux|trois|quatre|\d+) ")
+FAIT = re.compile(r"\bj'ai (?:achete|vu|fini|gagne|reussi|eu|decroche|recu mon|trouve)\b|\bil fait (?:beau|froid|chaud)\b|^\W*(?:salut|coucou|bonjour|hello|hey|cc)\b.{0,30}$")
+_PERSO = re.compile(r"\b(?:copine|copain|mari|femme|mere|pere|maman|papa|potes?|amie?s?|patron\w*|collegues?|fils|fille|enfants?|bebe|frere|soeur|voisine?s?|client\w*|embrouille\w*|seule?|triste|dormir|dors|sante|douleur|mal (?:au|aux|a)|salaire|loyer)\b")
+_TECHNIQUE = re.compile(r"\b(?:pc|ordi\w*|windows|linux|mac|usb|wi-?fi|box|ecran|imprimante|premiere|davinci|resolve|export\w*|rendu|logiciel|carte|disque|nas|camera|boitier|objectif|micro|son|audio|telephone|batterie|arduino|raspberry|servo|moteur|python|script|code|excel|imprimante 3d|plateau|drone|voiture|velo|colle|mayonnaise|plante|machine|appareil|four|robinet|chaudiere|site|serveur|obs|stream\w*|mp4|codec)\b")
+# ce qui s'adresse à l'ordinateur, même au milieu d'une conversation
+PC_DIT = re.compile(r"\b(?:rdv|rendez[- ]vous|rappelle[- ]moi|retiens|souviens-toi|ouvre|mets (?:un|une|moi)|note (?:que|ca)|ajoute\w*|fichier joint)\b|https?://")          # dans une phrase qui raconte, « la corbeille est vide » ne demande rien
+PC = re.compile(r"\b(?:fichiers?|dossiers?|bureau|corbeille|telechargements?|agenda|calendrier|taches?|rappel(?:s|le[- ]moi)?|rdv|rendez[- ]vous|minuteur|alarme|volume|luminosite|capture|mode (?:nuit|sombre|clair)|veille|ouvre\w*|lance\w*|ferme\w*|installe|imprime[rz]?|envoie\w*|enregistre\w*|sauvegarde[rz]?|en (?:pdf|word|docx?)|un (?:pdf|word)|retiens|souviens|oublie|note (?:que|ca|le)|meteo|sur internet|cherche sur|google|eteins|redemarre|verrouille|competences?|(?:mon|ce|le) (?:pc|ordi\w*)|processeur|memoire vive|quelle heure|place (?:libre|il reste)|(?:mes|les) (?:photos|videos|documents|images|mails|messages))\b|https?://|[~/]\w+/|\bfichier joint\b")
+IDENTIFIER = re.compile(r"\b(?:(?:c'est quoi|quel est|comment s'appelle|je cherche|retrouve\w*|trouve\w*)\b.{0,40}\b(?:film|livre|roman|chanson|musique|jeu|serie|manga|anime|dessin anime|acteur|actrice|chanteu\w+|objet|outil|mot|expression)\b.{0,30}\b(?:avec|ou|dans|qui|dont|quand|de sf|sur)\b)")
+FORME = re.compile(r"\b(?:a partir de maintenant|desormais|dorenavant|maintenant|toujours|pour la suite)\b.{0,50}\b(?:en )?(une seule phrase|une phrase|deux phrases|un mot)\b|\b(?:reponds?|parle)\b.{0,20}\b(?:toujours|desormais|a partir)\b.{0,20}\ben (une seule phrase|une phrase|deux phrases|un mot)\b")
+
+VIDES = set("avec pour dans cette plus tout tous bien fait faire etre avoir peux veux comme quand encore alors aussi donc mais sans sous chez entre vers leur leurs elle elles nous vous sont etait cela celui celle autre autres juste tres trop deja toujours jamais chaque peut dois doit falloir faut essaie essaye verifie verifier utilise utiliser regarde voir mets mettre".split())
+def racines(t): return {m[:6] for m in re.findall(r"[a-z0-9]{4,}", plat(t)) if m not in VIDES}
+def _dit(t, n=150):
+    t = re.sub(r"```.*?(?:```|$)", "[programme]", str(t or ""), flags=re.S); t = re.sub(r"\n+Sources? :.*", "", t, flags=re.S); t = re.sub(r"[*_#`]|\[(\d+)\]", "", t); t = re.sub(r"\s+", " ", t).strip(); return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+
+class Fil:
+    def __init__(self, M, texte):
+        self.texte = texte; self.p = plat(texte).strip(); self.M = M; self.U = [m["content"] for m in M if m["role"] == "user"]; self.A = [m["content"] for m in M if m["role"] == "assistant"]
+        self.depart = self.U[0] if self.U else texte; self.genre = self._genre(); self.geste = self._geste()
+        self.echecs = sum(bool(ECHEC.search(plat(u)) or REFUS.match(plat(u))) for u in self.U[1:] if not AUTREMENT.search(plat(u)) and not COURT.search(plat(u))) + (self.geste in ("echec", "refus"))
+
+    def _genre(self):
+        p = plat(self.depart); n = conduite.situation(self.depart)[0]; tout = [p] + [plat(u) for u in self.U[1:]][-3:] + [self.p]
+        if (n in ("deuil", "peine") or re.search(r"\b(?:embrouille\w*|disput\w*|rupture|quittee?|(?:ma|mon) (?:copine|copain|femme|mari|meilleure? \w+))\b", p)) and not _TECHNIQUE.search(p) and not conduite.ECRIT.match(p): return "perso"
+        if p.endswith("?") and re.match(r"\W*(?:je|on|j'ai le droit|est-ce|c'est quoi|a quoi|tu connais|pourquoi)\b", p) and not re.search(r"\bcomment\b", p): return "savoir"
+        if re.search(r"\b(?:ecri[srt]\w*|redige\w*)\b", p) and conduite.ECRIT.match(p) or conduite.ECRIT.match(p) and not BESOIN.search(p) or n == "idees" or conduite.PRODUIRE.search(p) and not BESOIN.search(p) or re.search(r"\b(?:invente|imagine|ecri[st]|slogan|pitch|idees?|boss|personnage|mechant|dialogue|scene|blague|poeme|un nom)\b", p): return "creation"
+        if re.match(_TETE + r"(?:explique|apprends|c'est quoi|parle[- ]moi)\w*\b", p): return "savoir"
+        if _QUESTION.search(p) and not re.search(r"\b(?:comment (?:je|faire|on)|je (?:fais|dois)|aide)\b", p) and not ECHEC.search(p): return "savoir"
+        if BESOIN.search(p) and not FAIT.search(p): return "probleme"
+        if any(BESOIN.search(x) and not FAIT.search(x) for x in tout[1:]) and len(tout) > 2: return "probleme"
+        return "probleme" if any(ECHEC.search(x) for x in tout[1:]) and not FAIT.search(p) else "parler"
+
+    def _geste(self):
+        p = self.p
+        if not self.U: return "depart"
+        if FERME.match(p): return "ferme"
+        if AUTREMENT.search(p) and len(p.split()) < 12: return "autrement"
+        if self.genre == "savoir" and re.fullmatch(r"\W*(?:toujours pas|hein|quoi|pas clair)\W*", p): return "autrement"
+        if COURT.search(p) and len(p.split()) < 8: return "court"
+        if MOTS.search(p): return "mots"
+        if DECIDE.search(p) and not conduite.ECRIT.match(p): return "decide"
+        if self.genre == "creation" and (REFUS.match(p) or ECHEC.search(p)) and len(p.split()) < 10: return "refus"
+        if ECHEC.search(p) and not (self.genre == "savoir" and p.endswith("?")): return "echec"
+        if REFUS.match(p) and not p.endswith("?"): return "refus"
+        if _DEMANDE.match(p): return "demande"
+        return "question" if _QUESTION.search(p) else "info"
+
+    def reste(self, geste):
+        """Cette phrase continue-t-elle la conversation ? geste : la dernière chose que GUSTAVE a faite."""
+        if not self.U or geste not in ("discuter", "web", "", None) or "\n" in self.texte or len(self.p.split()) > 16 or (PC_DIT if self.geste in ("info", "echec", "refus") and not _DEMANDE.match(self.p) else PC).search(self.p): return False
+        if self.geste in ("echec", "refus", "decide", "autrement", "court", "mots"): return True
+        if self.geste == "question": return bool(len(self.p.split()) < 14 and (self.genre != "parler" or re.match(r"\W*(?:et|mais|donc|pourquoi|ou|sinon|quel jour|ses?|son|sa)\b", self.p) or len(self.p.split()) < 5))
+        if self.geste == "demande": return len(self.p.split()) < 9 and not re.search(r"\d\s*[-+*x/]\s*\d", self.p)
+        return self.geste == "info" and self.genre != "parler"
+
+    def forme(self):
+        """La forme demandée pour toute la suite : « à partir de maintenant, en une seule phrase »."""
+        m = next((m for u in reversed(self.U) if (m := FORME.search(plat(u)))), None); return (m.group(1) or m.group(2)) if m else ""
+
+    def consigne(self):
+        """(ce que la dernière phrase attend, longueur de réponse)"""
+        g, k, n = self.genre, self.geste, self.echecs
+        if k == "ferme": return "Je suis satisfait. Une phrase courte et naturelle, sans question ni nouveau conseil.", 60
+        if k == "autrement": return "Je n'ai pas compris ton explication. N'emploie aucun des mots techniques d'avant. Pars d'une situation de tous les jours que tu n'as pas encore utilisée, en deux ou trois phrases, et finis par le lien avec ma question.", 220
+        if k == "court": return "", 0
+        if k == "mots": return "Donne-moi les mots exacts à dire ou à écrire, prêts à copier : courts, sincères, avec des détails tirés de ce que j'ai raconté, sans supplier et sans formule toute faite. Rien d'autre que ce texte.", 260
+        if g == "perso": return ("Je te confie quelque chose de personnel. Montre en une phrase que tu as compris ce qui s'est passé, avec mes mots à moi. Puis, seulement si je demande quoi faire, donne une chose concrète.", 180) if k in ("info", "depart") else ("Réponds à ce que je te demande, avec douceur et une seule chose concrète.", 260)
+        if k == "echec" and g in ("probleme", "savoir", "parler"): return "Ce que j'ai déjà essayé ou déjà refusé est écarté : n'en reparle pas. Donne la piste suivante la plus probable, d'une autre nature, avec les gestes exacts à faire. Puis, en une phrase, ce que son résultat nous apprendra." if n < 3 else "Plusieurs pistes ont échoué. Change complètement de chemin : une façon d'obtenir le résultat dont j'ai besoin sans passer par ce qui bloque, avec les gestes exacts. Ajoute la solution de secours si ça échoue aussi : à qui m'adresser, ou quoi faire à la place.", 420
+        if k == "refus" and g == "creation": return "Ce que tu as proposé ne me plaît pas. Ne le reprends pas et ne t'excuse pas. Propose tout de suite %s, qui tient compte de mes remarques." % ("une nouvelle version, vraiment différente, et rien d'autre" if re.search(r"\b(?:blague|poeme|vers|histoire|scene|dialogue|replique|pitch|chanson|texte|une|un)\b", self.p + " " + (plat(self.U[-1]) if self.U else "")) else "trois choses nouvelles, dans une direction vraiment différente, une ligne chacune, sans explication autour"), 260
+        if k == "refus": return "Je n'en veux pas. Écarte cette option et tout ce qui lui ressemble, et propose tout de suite autre chose de précis, avec la raison en quelques mots.", 260
+        if k == "decide": return "Décide pour moi d'après tout ce que j'ai dit. Première phrase : ce que je dois faire ou choisir, précisément. Ensuite, deux ou trois étapes ou raisons tirées de ma situation. Aucune question, aucun « ça dépend ».", 420
+        if k == "demande": return "Fais exactement ce que je demande, en tenant compte de tout ce que j'ai dit depuis le début. Invente les détails qui manquent plutôt que de me questionner.", 700
+        if k == "question": return "Réponds à cette question en la rattachant à ce dont on parle depuis le début. Réponse directe d'abord, puis la raison ou le geste précis.", 320
+        if k == "info" and g == "creation": return "C'est une précision pour ce que tu es en train de me proposer. Refais ta proposition avec, tout de suite, sans commentaire.", 320
+        if k == "info" and g == "savoir": return "Cette phrase complète ce qu'on disait. Dis ce qu'elle change à ta réponse, avec un choix ou un geste précis. Si tu ne sais pas, dis-le : n'invente rien.", 260
+        if k == "info" and g == "probleme": return "C'est une précision sur ma situation de départ, pas un nouveau sujet. Dis ce qu'elle change, puis donne la prochaine étape concrète, avec les gestes ou les réglages exacts. Pas de politesse, pas de commentaire sur ma phrase.", 340
+        if k == "depart" and g == "probleme": return "J'attends une aide concrète, même si je ne pose pas de question. Commence par la cause la plus probable ou la première chose utile à faire, avec les gestes exacts. Termine, seulement si la suite en dépend, par une question précise.", 340
+        return "", 0
+
+    def note(self, avec_propos=True):
+        """Le fil résumé et la consigne, à placer devant la dernière phrase. Vide s'il n'y a rien d'utile à dire."""
+        c, _n = self.consigne(); f = self.forme(); c = " ".join(x for x in (c, "Réponds en %s, comme je l'ai demandé." % f if f else "") if x)
+        if not c: return ""
+        L = []
+        if self.U and self.geste not in ("ferme",):
+            L.append("Au départ : « %s »" % _dit(self.depart, 220)); S = [_dit(u, 110) for u in self.U[1:] if not FERME.match(plat(u))][-6:]
+            if S: L.append("Ensuite j'ai dit : " + " ; ".join("« %s »" % x for x in S))
+            if avec_propos and self.geste in ("echec", "refus", "decide"):
+                P = [_dit(a, 130) for a in self.A if len(a.split()) > 6][-4:]
+                if P and self.geste != "decide": L.append("Tu as déjà répondu, à ne pas redire : " + " ; ".join("« %s »" % x for x in P))
+        return ("[Rappel de notre conversation]\n%s\n" % "\n".join(L) if L else "") + "[Ce que j'attends] " + c
+
+    def question_web(self):
+        """Ce qu'il faut chercher quand deux solutions ont échoué, ou pour retrouver un titre ; « » si ça ne regarde qu'eux."""
+        d = plat(self.depart)
+        if IDENTIFIER.search(d) and (self.geste in ("depart", "echec", "refus", "info")):
+            X = [self.depart] + [u for u in self.U[1:] + [self.texte] if not REFUS.match(plat(u)) and not ECHEC.search(plat(u))] if self.U else [self.depart]
+            return re.sub(r"(?i)^\W*(?:c'est quoi|quel est|comment s'appelle|je cherche)\s+(?:le (?:nom|titre) (?:du|de la|de l'|d'un)\s*|un |une |le |la )?", "", " ".join(x.strip(" ?!.") for x in X))[:200]
+        if self.geste != "echec" or self.echecs < 2 or self.genre not in ("probleme",) or _PERSO.search(d) or not _TECHNIQUE.search(d): return ""
+        P = [u.strip(" ?!.") for u in self.U[1:] if not ECHEC.search(plat(u)) and not REFUS.match(plat(u)) and not _QUESTION.search(plat(u))][:2]; return (" ".join([self.depart.strip(" ?!.")] + P) + " solution")[:200]
+
+    def faute(self, r):
+        """Ce qui cloche dans cette réponse, dit au modèle pour qu'il la refasse ; « » si elle tient."""
+        p = plat(r); n = len(p.split())
+        if self.geste == "ferme" or not r.strip() or self.genre == "parler" or "```" in r: return ""
+        attend = self.geste in ("info", "echec", "refus", "decide", "depart") and not conduite.ECRIT.match(self.p) and self.genre in ("probleme", "creation", "savoir")
+        if attend and self.genre != "creation" and n < 16 and not r.rstrip().endswith("?"): return "Ta réponse ne fait pas avancer. Donne une étape précise que je peux faire maintenant."
+        if attend and n < 30 and VIDE.match(p): return "Ta réponse commente ma phrase au lieu de m'aider. Donne directement la chose précise à faire ou ta proposition."
+        if self.geste in ("echec", "refus") and self.A:
+            a = racines(r) - racines(" ".join([self.depart, self.texte])); b = racines(" ".join(self.A[-4:]))
+            if len(a) > 5 and len(a & b) >= .55 * len(a): return "C'est ce que tu m'as déjà proposé. Trouve une piste d'une autre nature, avec d'autres mots."
+        if self.geste == "decide" and re.search(r"\bca depend\b|\boption [ab]\b", p[:160]) or self.geste == "decide" and r.rstrip().endswith("?") and n < 40: return "Décide à ma place : une réponse nette, tirée de ce que je t'ai dit, sans question."
+        return ""
+
+    def nettoyer(self, r):
+        """« C'est frustrant quand ça bloque. » en tête : la phrase s'en va s'il reste de quoi répondre. Et la forme demandée est tenue."""
+        if self.genre in ("probleme", "creation", "savoir") and "```" not in r:
+            P = re.split(r"(?<=[.!?…])\s+", r.strip(), maxsplit=1)
+            if len(P) == 2 and len(P[0].split()) < 22 and VIDE.match(plat(P[0])) and len(P[1].split()) > 7 and not P[0].endswith("?"): r = P[1]; r = r[0].upper() + r[1:]
+        f = self.forme()
+        if f in ("une phrase", "une seule phrase") and "```" not in r:
+            P = [x for x in re.split(r"(?<=[.!?…])\s+|\n+", r.strip()) if re.search(r"\w", x)]; r = re.sub(r"^[-*•\d.)\s]+", "", P[0]) if P else r
+        return r
+VIDE = re.compile(r"\W*(?:(?:ah|oh|oui|ok|super|hou|oups|tu as raison|d'accord)[ ,!.]+)?(?:(?:c'est|ca|cela|c'etait) (?:(?:est|peut etre|devient|vraiment|tout a fait|souvent|parfois|aussi|deja|une?|tres|bien|un peu|assez|plutot|toujours|la|le|les|des)\s+)*(?:frustrant|dommage|bizarre|etrange|malin|defi|vrai|vraie|bonne?|excellente?|super|solide|classique|logique|normal|note|interessante?|passionnante?|genial|impressionnant|dur|delicat\w*|detail|genre|cas|premier pas|erreur classique|problemes? classiques?|age|niveau|rythme|programme|point|situation|decevant|comprehensible|leger|chaud|joue|grand|gros|casse-tete)\b|(?:je comprends|bien recu|desole|ravi|content|tu as (?:une|deja|prevu|reussi|teste|un)))")
+
+def lire(messages, texte):
+    """Le fil dont parle cette phrase. messages : ceux de la conversation, sans la phrase elle-même."""
+    M = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] in ("user", "assistant") and isinstance(m.get("content"), str) and m["content"].strip()]; debut = 0; U = [i for i, m in enumerate(M) if m["role"] == "user"]
+    def neuve(t, avant):
+        p = plat(t); n = len(p.split())
+        if NEUF.search(p): return True
+        if not avant: return False
+        ferme = FERME.match(plat(avant[-1])) or FAIT.search(plat(avant[0])) and len(avant) == 1 or len(avant) == 1 and len(avant[0].split()) < 4 and not BESOIN.search(plat(avant[0]))
+        return n >= (4 if ferme else 12 if _DEMANDE.match(p) else 9) and (_QUESTION.search(p) or _DEMANDE.match(p) or ferme and BESOIN.search(p)) and not re.match(r"\W*(?:et|donc|mais|alors|non|si|ok)\b", p) and not racines(t) & racines(" ".join(avant)) and not DECIDE.search(p) and not ECHEC.search(p) and not re.search(r"\b(?:ca|en|y|comme si|celui|celle|la dedans|le dernier|la premiere?|il|elle|les deux|l'autre|mon|ma|ton|ta)\b", p)
+    V = []
+    for i in U:
+        if neuve(M[i]["content"], V): debut = i; V = []
+        V.append(M[i]["content"])
+    if neuve(texte, V): debut = len(M)
+    return Fil(M[debut:], texte)
+
+_DUREE = r"(\d+(?:[.,]\d+)?) ?(s|sec|secondes?|min|minutes?|h|heures?)\b"; _CADENCE = re.compile(r"\b(\d{1,4}) ?(?:images?|i|photos?|img)(?: ?par ?| ?/ ?)(?:s|sec|secondes?)\b|\b(\d{1,4}) ?(?:fps|ips)\b")
+def compter(texte, messages=()):
+    """« 12 secondes à 25 images par seconde, ça fait combien d'images ? » et « et à 50 ? » : compté ici, jamais par le modèle."""
+    p = plat(texte); c = _CADENCE.search(p); A = next((m["content"] for m in reversed(list(messages)) if m["role"] == "assistant" and m.get("content")), ""); a = re.match(r"([\d\s\u202f\xa0,]+) s × (\d+) images par seconde = \*\*([\d\s\u202f\xa0,]+)\*\*", A)
+    if a and re.search(r"\b(?:sur|je trouve|trompe|faux|calcul)\b", p) and not c: return "%s s × %s images par seconde = **%s** images. %s" % (a.group(1).strip(), a.group(2), a.group(3).strip(), "Chaque seconde contient %s images, et il y a %s secondes : on multiplie." % (a.group(2), a.group(1).strip()))
+    if not c: return None
+    v = int(c.group(1) or c.group(2)); d = re.search(_DUREE, _CADENCE.sub(" ", p))
+    if d and re.search(r"\bcombien\b", p) and re.search(r"\b(?:images?|photos?)\b", p): s = float(d.group(1).replace(",", ".")) * {"m": 60, "h": 3600}.get(d.group(2)[0], 1)
+    elif a and len(p.split()) < 9: s = float(re.sub(r"[\s\u202f\xa0]", "", a.group(1)).replace(",", "."))
+    else: return None
+    from .majordome import joli
+    return "%s s × %d images par seconde = **%s** images." % (joli(s), v, joli(s * v))
+
+# ---------------------------------------------------------------- une arnaque en cours : chaque minute compte, la réponse est écrite ici
+_ARNAQUE = re.compile(r"\b(?:arnaque\w*|phishing|hameconnage|faux (?:sms|mail|site|conseiller)|(?:sms|mail|message|appel)\b.{0,60}\b(?:colis|poste|livraison|amende|impots?|ameli|vitale|cpf|banque|netflix|payer|euros?))\b")
+def arnaque(texte, messages):
+    p = plat(texte); U = " ".join(plat(m["content"]) for m in messages if m["role"] == "user" and isinstance(m.get("content"), str))
+    if not _ARNAQUE.search(U + " " + p): return None
+    if re.search(r"\b(?:j'ai|je leur ai|j'avais) (?:deja )?(?:mis|donne|entre|rentre|tape|rempli|paye|saisi|valide)\b.{0,40}|\bj'ai paye\b", p) and re.search(r"\b(?:carte|cb|code|numero|paye|coordonnees|infos?|informations?|rib|mot de passe|identifiants?)\b", p):
+        return "**Appelle ta banque maintenant et fais opposition.** Le numéro est au dos de ta carte ; sinon le serveur interbancaire, 0 892 705 705, répond jour et nuit.\n\n1. Demande l'opposition sur la carte, même si rien n'a encore été débité.\n2. Regarde tes derniers paiements. Ceux que tu n'as pas faits se contestent auprès de la banque, qui doit en principe les rembourser.\n3. Si tu as tapé un mot de passe, change-le partout où il sert.\n4. Signale la fraude sur Perceval (service-public.fr), et transfère le SMS au 33700.\n\nMéfie-toi dans les jours qui viennent d'un faux conseiller bancaire au téléphone : raccroche, et rappelle toi-même ta banque."
+    if re.search(r"\bj'ai (?:deja )?clique\b", p): return "Ferme la page et n'y tape rien : ni carte, ni mot de passe, ni code reçu par SMS. Si tu n'as rien rempli et rien installé, le risque est faible.\n\nAs-tu saisi quelque chose ou téléchargé une application ? Si oui, dis-moi quoi : pour une carte, il faut appeler ta banque tout de suite."
+    return None

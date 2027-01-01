@@ -151,7 +151,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
 
 def pour_moteur(messages, ctx=8192, fixe=18500):
     """Ce qu'on envoie vraiment : la date devant la première question de chaque jour, les vieux résultats raccourcis, et le tout tient en mémoire."""
-    L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1); ton = max((i for i, m in enumerate(messages) if m.get("ton")), default=-1)
+    L = []; n = len(messages); savoir = max((i for i, m in enumerate(messages) if m.get("savoir")), default=-1); joint = max((i for i, m in enumerate(messages) if m.get("contexte")), default=-1); ton = max((i for i, m in enumerate(messages) if m.get("ton")), default=-1); der = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=-1)
     for i, m in enumerate(messages):
         c = m.get("content") or ""
         if m["role"] == "tool" and i < n - 6 and len(c) > 400: c = c[:400] + " […]"
@@ -159,6 +159,7 @@ def pour_moteur(messages, ctx=8192, fixe=18500):
         if i == joint: c += "\n\n" + m["contexte"]                   # seulement le plus récent : les anciens états du programme n'aident plus
         if i == savoir: c = m["savoir"] + "\n\n" + c                 # de même pour le savoir-faire joint
         if i == ton: c += "\n\n" + m["ton"]
+        if i == der and m.get("suivi"): c = m["suivi"] + "\n\n[Ma dernière phrase] " + c          # le fil (suivi.py) : seulement pour la phrase en cours
         if L and m["role"] == L[-1]["role"] == "assistant" and not m.get("tool_calls") and not L[-1].get("tool_calls"): L[-1]["content"] += "\n\n" + c; continue          # Claude parle parfois en plusieurs fois
         L.append(dict({k: v for k, v in m.items() if k in ("role", "tool_calls", "tool_call_id")}, content=c))
     place = max(2500, int((ctx - 1500 - fixe / 3.2) * 2.8))          # environ 2,8 caractères par mot-machine en français ; fixe : consignes et outils, puis 1500 pour la réponse
@@ -316,6 +317,10 @@ class Dialogue:
             r = projet_ia.mener(self, texte)
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
+            from . import suivi
+            r = suivi.arnaque(texte, self.messages[1:-1])
+            if r is None: r = suivi.compter(texte, self.messages[1:-1])
+            if r is not None: return self.finir(r)
             from . import bilan_mois, cartes, causette, deroule_dit, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
@@ -388,7 +393,7 @@ class Dialogue:
             G.reprendre(self.messages[:1], self.outils)
         local = self.local(); self.sans = local and sans_outil(texte); self.redites = 0
         if local and self.ouvrir_direct(texte): return
-        self.savoir(texte)
+        self.savoir(texte); self.suivre(texte)
         from . import emprunt, recherche
         if recherche.approfondie(texte) and any(o[0] == "chercher_web" for o in self.outils):          # le plan de travail est le même pour tous les modèles
             r = self.guides[0].g_approfondir(recherche.approfondie(texte)); self.messages.append({"role": "assistant", "content": r}); return self.ecran.etat("Arrêté") if self.arret.is_set() else self.ecran.reponse(r)
@@ -410,7 +415,7 @@ class Dialogue:
                 if x: self.messages.pop(); return self.finir(x)
             if m.get("content"):
                 from . import parle
-                if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = parle.rendre(self, self.proposer_retour(texte, self.soigner(texte, m["content"])))
+                if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = parle.rendre(self, self.proposer_retour(texte, (self.fil_.nettoyer if self.fil_ else str)(self.soigner(texte, m["content"]))))
                 if not m.get("tool_calls"): self.traces()
                 self.ecran.reponse(m["content"])
             if not m.get("tool_calls"):
@@ -465,6 +470,18 @@ class Dialogue:
         if self.reflechi > 4: self.ecran.outil("A réfléchi %s" % ("%d s" % self.reflechi if self.reflechi < 100 else "%d min" % round(self.reflechi / 60)))
         return aerer(r)
 
+    fil_ = None
+    def suivre(self, texte):
+        """Joint à la phrase le fil de la conversation (suivi.py) : d'où l'on est parti, ce qui a échoué, ce qu'elle attend."""
+        from . import suivi
+        self.fil_ = None
+        if self.danger or self.dossier or getattr(self.ecran, "oral", False) or not any(o[0] == "chercher_web" for o in self.outils) or conduite.situation(texte, [1])[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "reproche"): return
+        F_ = suivi.lire(self.messages[1:-1], texte); n = F_.note() if F_.U or F_.genre == "probleme" else ""
+        if F_.U and not F_.reste("discuter") and F_.geste != "ferme" or suivi.PC.search(F_.p) and not F_.U: n = ""          # une action à faire sur l'ordinateur : les outils s'en chargent
+        if n:
+            self.fil_ = F_; q = F_.question_web()
+            if q: n += " Commence par chercher sur Internet avec chercher_web : « %s »." % q
+            self.messages[-1]["suivi"] = n
     def savoir(self, texte):
         """Joint à la question le savoir-faire qui lui convient ; à la première, le nom des compétences que la personne a ajoutées."""
         if not any(o[0] == "competence" for o in self.outils): return
@@ -542,10 +559,16 @@ class Dialogue:
         """Interdiction de dire deux fois la même chose : le modèle recommence, deux fois au plus, puis les phrases déjà dites sont retirées. refaire(note, température) → texte, ou message avec un outil."""
         for t in (.7, 1.0):
             p = max(conduite.redite(r, self.messages, texte), conduite.echo(r, texte))
-            if p < .4 or self.arret.is_set(): return r
+            if self.arret.is_set(): return r
+            if p < .4: break
             self.ecran.etat("Reformule"); n = refaire(conduite.autrement(r), t)
             if isinstance(n, dict): return n
             if n and max(conduite.redite(n, self.messages, texte), conduite.echo(n, texte)) < p: r = n
+        x = self.fil_.faute(r) if self.fil_ and r and not self.arret.is_set() else ""
+        if x:                                                        # il commente au lieu d'aider, ou repropose ce qui a déjà échoué : une seconde chance, gardée si elle est meilleure
+            self.ecran.etat("Cherche mieux"); n = refaire("[%s]" % x, .8)
+            if isinstance(n, dict): return n
+            if n and not self.fil_.faute(n): r = n
         return r if conduite.redite(r, self.messages, texte) < .4 else conduite.sans_redite(r, self.messages) or conduite.a_defaut(texte, self.messages)
 
     def a_confirmer(self, o, args):

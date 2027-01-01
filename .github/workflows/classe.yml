@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['mini 1/2', 'mini 2/2', 'leger 1/4', 'leger 2/4', 'leger 3/4', 'leger 4/4', 'standard 1/8', 'standard 2/8', 'standard 3/8', 'standard 4/8', 'standard 5/8', 'standard 6/8', 'standard 7/8', 'standard 8/8']
+        partie: ['mini 1/2', 'mini 2/2', 'leger 1/4', 'leger 2/4', 'leger 3/4', 'leger 4/4', 'standard 1/8 --carte', 'standard 2/8 --carte', 'standard 3/8 --carte', 'standard 4/8 --carte', 'standard 5/8 --carte', 'standard 6/8 --carte', 'standard 7/8 --carte', 'standard 8/8 --carte']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -27,4 +27,4 @@ jobs:
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8 GITHUB_TOKEN=${{ github.token }}
-          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/classe.py --palier $1 --partie $2 ${{ contains(github.event.head_commit.message, '[examen]') && '--examen' || '' }} 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"
+          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/classe.py --palier $1 --partie $2 $3 ${{ contains(github.event.head_commit.message, '[examen]') && '--examen' || '' }} 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"
