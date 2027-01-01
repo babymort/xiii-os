@@ -13,6 +13,9 @@ Vérifié : vrais modèles de 2 et 4 milliards sur six corrections, le code exé
 Puis (0.99) : espaces de travail, réflexion à déplier, écrire partout, passage surligné, compte rendu de réunion. `souvenirs.lire` et `ecrire` acceptent un fichier.
 Vérifié : vrais modèles de 2 et 4 milliards sur onze textes et une réunion écrite.
 Pas essayé : une vraie réunion à plusieurs, le son d'une vraie visio, ZZ.
+Puis (0.101) : décharger une carte au branchement, déroulé créé en le disant, « Envoyer plus tard », sauvegarde fermée par mot de passe, bilan du mois. Dans `deroules.py`, deux genres d'étapes (`copier`, `effacer`) et deux départs (`carte`, `une`).
+Vérifié : `tests/automatiser.py`, avec des dossiers à la place des cartes.
+Pas essayé : une vraie carte dans un vrai lecteur, une vraie limite de Claude qui repart, ZZ.
 Ensuite : les idées restantes, R36, UX1, UX2, ZZ.
 
 ## 01/01/2027, après-midi, Claude (conversation GUSTAVE)

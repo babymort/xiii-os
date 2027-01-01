@@ -316,7 +316,7 @@ class Dialogue:
             r = projet_ia.mener(self, texte)
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import cartes, causette, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
+            from . import bilan_mois, cartes, causette, deroule_dit, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
@@ -327,6 +327,8 @@ class Dialogue:
             if r is None: r = version.repondre(self, texte)
             if r is None: r = verifier.repondre(self, texte)
             if r is None: r = point_matin.repondre(self, texte)
+            if r is None: r = bilan_mois.repondre(self, texte)       # « bilan du mois dernier »
+            if r is None: r = deroule_dit.repondre(self, texte)      # « quand je branche une carte, copie-la, puis… »
             if r is None: r = hors_ligne.repondre(self, texte)
             if r is None: r = video_web.repondre(self, texte)       # un lien de vidéo : la définition, le débit, puis le fichier
             if r is None: r = connexions.repondre(self, texte)       # « allume la lumière du salon », si Home Assistant est relié

@@ -32,4 +32,5 @@ def _meteo(d):
 def repondre(d, texte):
     if not DEMANDE.match(plat(texte).strip()): return None
     j = dt.date.today(); L = [_part("agenda", lambda: _agenda(j)), _part("taches", lambda: _taches(j)), _part("messages", _messages), _part("meteo", lambda: _meteo(d)), _part("demain", lambda: _demain(j))]
+    if j.day == 1: L.append("Un nouveau mois commence : dis « bilan du mois dernier » pour voir ce que j'ai fait.")
     return "\n\n".join(x for x in L if x)

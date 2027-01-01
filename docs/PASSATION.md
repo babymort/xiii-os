@@ -602,6 +602,11 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Mac, Linux, ARM | `gustave.systeme()`, `installer/modele.sh` (Suite XIII) | Python autonome, archives vérifiées par leur empreinte. `tests/systemes.py --vrai` télécharge et démarre le vrai moteur. |
 | Moteur rapide | `moteur_ici.py` | Reconnaît Strata, Ollama, LM Studio, Jan et Magnitude sur ce PC. Seul Strata s'installe d'ici, par `strata_ici.py`. |
 | Mises à jour | `miseajour.signes()` (Suite XIII) | Tant qu'une version passe ses essais, l'installateur prend la dernière version signée. Ne rien envoyer dans `gustave/` pendant les essais d'une version qu'on veut livrer : la signature ne se pose que si la liste n'a pas changé entre-temps. |
+| Décharger une carte | `carte_sd.py`, `deroules.py` | La copie passe par un fichier `.gustave`, relu puis renommé. `vider` n'efface que les fichiers copiés partout et inchangés, après accord ; jamais de formatage. Une carte déjà là au démarrage ne lance rien. |
+| Déroulé en le disant | `deroule_dit.py` | Sans modèle. Une phrase sans « puis » reste une tâche programmée. |
+| Envoyer plus tard | `plus_tard.py`, `plustard.js` | Départ à l'heure ou quand `renfort.repos` tombe. Plus de douze heures de retard : la demande est gardée, pas envoyée. |
+| Sauvegarde | `coffre_gustave.py` | À ne pas confondre avec `sauvegarde.py`, la sauvegarde de l'OS. Liste fermée de fichiers : une nouveauté à sauvegarder s'y ajoute. Comptes, clés et appareils n'y vont jamais. Les déroulés reviennent éteints. |
+| Bilan du mois | `bilan_mois.py` | Les minutes par geste sont une estimation, et la réponse le dit. |
 
 Piège trouvé le 1er janvier : `versions_sans_api` lit le flux public des versions quand GitHub limite les demandes. Les notes d'une version peuvent contenir des liens ; seul le numéro compte.
 Décidé avec Matthieu : avant ZZ, toute l'interface passe par Unslop puis UI/UX Pro Max (UX1, UX2).
