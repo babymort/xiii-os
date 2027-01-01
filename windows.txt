@@ -1,0 +1,34 @@
+Installateur : code 0
+Menu Démarrer : Applications mobiles XIII
+Menu Démarrer : Backup
+Menu Démarrer : Calculatrice XIII
+Menu Démarrer : Mélangeur
+Menu Démarrer : Prompteur
+Menu Démarrer : Renommer
+Menu Démarrer : Tally
+OK        mobile s'ouvre (« Applications mobiles »)
+OK        calculatrice s'ouvre (« Calculatrice »)
+OK        prompteur s'ouvre (« Prompteur »)
+OK        renommer s'ouvre (« Renommer en lot »)
+OK        tally s'ouvre (« Tally »)
+OK        la page du téléphone répond sur le port 8790
+OK        melangeur s'ouvre (« Mélangeur »)
+OK        backup s'ouvre (« Backup »)
+OK        la police livrée est prise
+OK        les applis suivent le mode sombre de Windows
+OK        un client ATEM reçoit sa réponse
+OK        une commande locale passe la caméra 3 à l'antenne
+OK        un deuxième ATEM à la même adresse est refusé, avec la raison
+OK        Arrêter l'arrête
+OK        un client vMix lit le tally
+OK        la carte est vue, avec son nom
+OK        la copie va au bout, deux destinations : 4 fichier(s) · 25,9 Mo · 2 copies vérifiées ✓
+OK        chaque fichier est identique à l'original, dans les deux copies
+OK        le MHL écrit des chemins lisibles par tous
+OK        le rapport PDF est fait
+OK        la même carte rebranchée ne recopie rien
+OK        le disque qui reçoit les rushes n'est pas proposé à la copie
+OK        demander si un programme vit ne l'arrête pas
+23 OK, 0 échec(s)
+Mise à jour par-dessus : code 0, menu Démarrer : Backup, Tally
+Retrait : code 0, il reste : 
