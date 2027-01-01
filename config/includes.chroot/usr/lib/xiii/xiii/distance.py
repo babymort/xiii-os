@@ -631,7 +631,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
 
     def conversation(self, f, c):
         """Ce qu'on fait d'une conversation : qui y répond, reprendre une question, changer de version, renommer, effacer."""
-        from . import fils
+        from . import fils, renfort as RF
         q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
         if q == "epingler": fils.epingler(f.id, c.get("on") is True); return self.rendre(200)
         if f.occupe and q != "renommer": return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})

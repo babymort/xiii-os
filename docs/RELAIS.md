@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 01/01/2027, à midi, Claude (conversation GUSTAVE)
+
+Fait : l'oral naturel (0.84) : `parle.py`, la phrase pas finie, le « oui » qui ne coupe pas, la reprise après une coupure, un mot quand il cherche. `distance.py` : l'import manquant signalé par la conversation OS est remis, « Avec Claude » sur une question marche de nouveau.
+Vérifié : `tests/parle.py`, dans un vrai navigateur avec des sons fabriqués ; 56 réponses relues par modèle, avec les vrais modèles de 2 et 4 milliards.
+Pas essayé : une vraie personne au micro, un vrai haut-parleur qui revient dans le micro, ZZ.
+Ensuite : la fin de R32, l'audit de sécurité (R36), Unslop puis UI/UX Pro Max (UX1, UX2), ZZ. À prendre : « tous les mardis » dans `ajouter_evenement` (`repete`, `jusqu`).
+
 ## 01/01/2027, en fin de matinée, Claude (conversation OS)
 
 Fait : les notes de Matthieu du 1er janvier (Paperbat, tablette par USB, applis pour Windows, thème Relief, Alt + Tab, prise en main à distance, Branchements, Mon activité), plus deux oublis trouvés en relisant : les rendez-vous qui se répètent, et deux onglets de « Santé du PC » qui plantaient. Feuille de route remise d'accord avec celle de GUSTAVE. Détail dans `docs/PASSATION.md`.
