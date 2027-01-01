@@ -7,7 +7,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 Fait : les retours de Matthieu du 1er janvier, versions 0.65 à 0.79 (R1 à R29, R32 pour une bonne part, R37 de la feuille de route), et le comparatif des projets. Détail dans `docs/PASSATION.md`, dernière partie.
 Vérifié : un essai par nouveauté, sous Linux, Windows et Mac ; installateurs joués en entier sur Linux et Mac ; vrai moteur démarré sur Mac ; pages regardées en clair, en sombre et en étroit.
 Pas essayé : Strata, Ollama ou LM Studio en vrai, de vrais comptes sur les sites, Home Assistant, l'île et la caméra sur le PC de Matthieu, un vrai téléphone, ZZ pour ces nouveautés.
-À savoir : une version n'arrive chez lui que si tous les essais passent. La 0.72 est passée partout, mais une version plus récente était arrivée entre-temps : sa signature s'est posée à côté de la mauvaise liste. Réparé des deux côtés, avec un essai.
+À savoir : une version n'arrive chez lui que si tous les essais passent. La 0.72 est passée partout, mais une version plus récente était arrivée entre-temps : sa signature s'est posée à côté de la mauvaise liste. Réparé des deux côtés, avec un essai. La 0.79 est signée, et s'installe depuis GitHub sur un Windows neuf, avec le .cmd et avec le .exe.
 Ensuite : R31 (sa propre voix), la fin de R32 (les programmes qui ne se laissent pas lire), puis Unslop, UI/UX Pro Max et ZZ.
 
 ## 27/12/2026, dans la nuit, Claude (conversation GUSTAVE)
