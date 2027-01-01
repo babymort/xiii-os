@@ -236,3 +236,4 @@ dialog.pal{width:min(600px,calc(100vw - 32px));max-width:none;margin:12vh auto a
 #hupage input[type=time]{font:inherit;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:var(--carte);border:1px solid var(--bord)}
 .camera{width:min(720px,94vw)}.camera video{display:block;width:100%;max-height:62vh;border-radius:16px;background:#000;object-fit:contain}.camera .b{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:14px 18px 18px}.rapide #camera,.invite #camera{display:none}@container page (max-width:360px){#camera{display:none}}
 .reglage .gestes input[type=password]{font:inherit;color:inherit;height:48px;border-radius:14px;border:1px solid var(--contour);background:var(--carte);padding:0 14px;width:min(220px,100%)}.pas{display:grid;gap:10px;padding-left:22px;margin:0}
+#hupage .pas a{color:var(--accent)}

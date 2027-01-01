@@ -53,7 +53,7 @@ Aucun fichier de ces projets n'est copié tel quel : la méthode est réécrite 
 
 | T3 Code | MIT | Seize idées : IA gardées ouvertes, changements ligne par ligne, retour en arrière, copies, duel, déroulés, téléphone | `renfort.py`, `changements.py`, `copies.py`, `deroules.py`, `tunnel.py` |
 
-Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-même : Strata, Ollama, Jan (licences libres), Magnitude (Apache-2.0), LM Studio (fermé). GUSTAVE leur parle par leur adresse locale et n'en distribue aucun.
+Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-même : Strata, Ollama, Jan (licences libres), Magnitude (Apache-2.0), LM Studio (fermé). GUSTAVE leur parle par leur adresse locale et n'en distribue aucun. Strata (MIT, Niko1221) peut s'installer depuis GUSTAVE : il lance alors l'installateur officiel de son auteur, après accord.
 
 ## Programmes téléchargés par GUSTAVE chez leur auteur
 | Programme | Licence | Quand |

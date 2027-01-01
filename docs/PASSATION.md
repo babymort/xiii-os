@@ -568,10 +568,10 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Boutique | `boutique.py`, `boutique.json.gz` | Nom, licence, adresse, aucun contenu. |
 | Projets | `projet_ia.py` | Photos de chaque étape visible. Réponses sèches demandées à chaque IA, pour les jetons. |
 | Mac, Linux, ARM | `gustave.systeme()`, `installer/modele.sh` (Suite XIII) | Python autonome, archives vérifiées par leur empreinte. `tests/systemes.py --vrai` télécharge et démarre le vrai moteur. |
-| Moteur rapide | `moteur_ici.py` | Reconnaît Strata, Ollama, LM Studio, Jan et Magnitude sur ce PC. Il n'en installe ni n'en démarre aucun. |
+| Moteur rapide | `moteur_ici.py` | Reconnaît Strata, Ollama, LM Studio, Jan et Magnitude sur ce PC. Seul Strata s'installe d'ici, par `strata_ici.py`. |
 | Mises à jour | `miseajour.signes()` (Suite XIII) | Tant qu'une version passe ses essais, l'installateur prend la dernière version signée. Ne rien envoyer dans `gustave/` pendant les essais d'une version qu'on veut livrer : la signature ne se pose que si la liste n'a pas changé entre-temps. |
 
 Piège trouvé le 1er janvier : `versions_sans_api` lit le flux public des versions quand GitHub limite les demandes. Les notes d'une version peuvent contenir des liens ; seul le numéro compte.
 Décidé avec Matthieu : avant ZZ, toute l'interface passe par Unslop puis UI/UX Pro Max (UX1, UX2).
-Attend son accord : la table de `telephone/boite.sql` ; l'installation de Strata par GUSTAVE (R33), qui lance le programme d'un autre auteur.
+Accords donnés le 1er janvier : la table de `telephone/boite.sql` est créée dans le projet Supabase « gustave » (les deux alertes de sécurité sur ses fonctions sont voulues : elles demandent un nom de case secret) ; `strata_ici.py` installe Strata, en deux accords.
 Pas essayé : Strata, Ollama et LM Studio en vrai, de vrais comptes sur les sites, un vrai Home Assistant, le réveil d'un vrai PC, un vrai téléphone, ZZ.

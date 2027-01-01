@@ -135,13 +135,20 @@ def utile():
 def resume():
     d = choisi(); return ("%s répond pour GUSTAVE." % d["nom"] if actif() else "%s ne répond pas en ce moment." % d["nom"]) if d else "Strata, Ollama, LM Studio…"
 def panneau(frais=True):
+    from . import strata_ici as SI
     d = choisi(); m = G.materiel()
-    return {"choisi": {k: d[k] for k in ("port", "nom", "modele", "ctx", "vitesse")} if d else None, "actif": bool(actif()), "trouves": chercher(), "utile": utile(), "carte": m["gpu"], "site": SITE}
+    return {"choisi": {k: d[k] for k in ("port", "nom", "modele", "ctx", "vitesse")} if d else None, "actif": bool(actif()), "trouves": chercher(), "utile": utile(), "carte": m["gpu"], "site": SITE, "strata": SI.panneau()}
 def ordonner(c):
     f = c.get("faire")
     if f == "prendre":
         from . import accords as A
         d = prendre_(c.get("port") or 0, str(c.get("modele") or ""), str(c.get("cle") or "").strip()[:200]); A.noter("Ce PC", "Moteur", "%s, %s" % (d["nom"], d["modele"]))
-    elif f == "oublier": oublier()
+    elif f == "oublier":
+        from . import strata_ici as SI
+        d = choisi(); oublier()
+        if d and d["port"] == SI.memo().get("port"): SI.arreter()
+    elif str(f).startswith("strata-"):
+        from . import strata_ici as SI
+        SI.ordonner(c)
     elif f != "chercher": raise Pas("Demande inconnue")
     return panneau()
