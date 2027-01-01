@@ -31,6 +31,20 @@ def sauver(L):
     os.makedirs(os.path.dirname(LOCAL), exist_ok=True); config.ecrire_json(LOCAL, L, ensure_ascii=False, indent=1)
 
 
+# ------------------------------------------------------------------ rendez-vous qui se répètent : "repete" (clé de REPETE), "jusqu" (date ISO, facultative), "sauf" (dates retirées)
+REPETE = {"jour": ("Chaque jour", "DAILY", 1), "semaine": ("Chaque semaine", "WEEKLY", 1), "quinzaine": ("Toutes les deux semaines", "WEEKLY", 2), "mois": ("Chaque mois", "MONTHLY", 1), "an": ("Chaque année", "YEARLY", 1)}
+
+def dates(e, debut, fin):
+    """Débuts et fins d'un rendez-vous local entre debut et fin. L'heure reste celle de la montre quand on passe à l'heure d'été."""
+    d0, d1 = (dt.datetime.fromisoformat(e[k]).astimezone(ICI).replace(tzinfo=None) for k in ("debut", "fin")); duree = d1 - d0; nu = lambda x: x.astimezone(ICI).replace(tzinfo=None)
+    L = [d0]
+    if e.get("repete") in REPETE:
+        from dateutil import rrule
+        _n, freq, pas = REPETE[e["repete"]]; u = dt.datetime.combine(dt.date.fromisoformat(e["jusqu"]), dt.time.max) if e.get("jusqu") else None
+        L = [x for x in rrule.rrule(getattr(rrule, freq), dtstart=d0, interval=pas, until=u).between(nu(debut) - duree, nu(fin), inc=True) if x.date().isoformat() not in (e.get("sauf") or [])]
+    return [(x.replace(tzinfo=ICI), (x + duree).replace(tzinfo=ICI)) for x in L if x < nu(fin) and x + duree > nu(debut)]
+
+
 # ------------------------------------------------------------------ iCal (Google, Outlook…)
 def _dt(v, params):
     v = v.strip()
@@ -104,8 +118,7 @@ def evenements(debut, fin):
     L = []
     for e in locaux():
         try:
-            d0, d1 = dt.datetime.fromisoformat(e["debut"]), dt.datetime.fromisoformat(e["fin"])
-            if d0 < fin and d1 > debut: L.append(dict(e, source="local", couleur=COUL["local"]))
+            L += [dict(e, debut=a.isoformat(), fin=z.isoformat(), source="local", couleur=COUL["local"]) for a, z in dates(e, debut, fin)]
         except Exception: pass
     for a in abonnements():
         f = os.path.join(CACHE, hashlib.md5(a["url"].encode()).hexdigest() + ".ics")
@@ -161,7 +174,13 @@ def exporter_ics(chemin):
         L += ["BEGIN:VEVENT", "UID:%s@os-xiii" % e["id"], "DTSTAMP:" + f(dt.datetime.now(ICI).isoformat()),
               ("DTSTART;VALUE=DATE:" + e["debut"][:10].replace("-", "")) if e.get("journee") else "DTSTART:" + f(e["debut"]),
               ("DTEND;VALUE=DATE:" + e["fin"][:10].replace("-", "")) if e.get("journee") else "DTEND:" + f(e["fin"]),
-              "SUMMARY:" + e["titre"].replace(",", "\\,"), "LOCATION:" + (e.get("lieu") or "").replace(",", "\\,"), "END:VEVENT"]
+              "SUMMARY:" + e["titre"].replace(",", "\\,"), "LOCATION:" + (e.get("lieu") or "").replace(",", "\\,")]
+        if e.get("repete") in REPETE:
+            _n, freq, pas = REPETE[e["repete"]]; a = dt.datetime.fromisoformat(e["debut"]); nj = lambda x: x.replace("-", "")
+            heure = lambda j: f(dt.datetime.combine(dt.date.fromisoformat(j), a.time(), ICI).isoformat())
+            L += ["RRULE:FREQ=%s;INTERVAL=%d%s" % (freq, pas, ";UNTIL=" + (nj(e["jusqu"]) if e.get("journee") else heure(e["jusqu"])) if e.get("jusqu") else "")]
+            L += [("EXDATE;VALUE=DATE:" + nj(x)) if e.get("journee") else "EXDATE:" + heure(x) for x in e.get("sauf") or []]
+        L += ["END:VEVENT"]
     open(chemin, "w").write("\r\n".join(L + ["END:VCALENDAR"]) + "\r\n")
 
 
@@ -170,9 +189,10 @@ def rappels_a_venir(maintenant=None):
     n = maintenant or dt.datetime.now(ICI); R = []
     for e in locaux():
         if e.get("rappel") is None or e.get("journee"): continue
-        try: t = dt.datetime.fromisoformat(e["debut"]) - dt.timedelta(minutes=int(e["rappel"]))
+        try:
+            avant = dt.timedelta(minutes=int(e["rappel"])); une = dt.timedelta(seconds=60)
+            R += [dict(e, debut=a.isoformat(), fin=z.isoformat()) for a, z in dates(e, n + avant - une, n + avant + une) if n - une < a - avant <= n]
         except Exception: continue
-        if n - dt.timedelta(seconds=60) < t <= n: R.append(e)
     return R
 
 
@@ -272,18 +292,22 @@ class Calendrier(Gtk.Application):
             self.liste.append(c)
 
     def editer(self, e):
+        ce_jour = e["debut"][:10] if e and e.get("repete") else None          # un rendez-vous qui se répète s'ouvre sur toute la série
+        if ce_jour: e = next((x for x in locaux() if x.get("id") == e.get("id")), e)
         d = Gtk.Window(transient_for=self.win, modal=True, title="Événement", default_width=440); v = boite(True, 10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); d.set_child(v)
         jour = dt.datetime.fromisoformat(e["debut"]).date() if e else self.jour
         titre = Gtk.Entry(text=e["titre"] if e else "", placeholder_text="Titre (ex. Repérage, Réunion de prod…)"); v.append(titre)
         date = Gtk.Entry(text=jour.strftime("%d/%m/%Y"), placeholder_text="JJ/MM/AAAA"); v.append(date)
         journee = Gtk.CheckButton(label="Toute la journée", active=bool(e and e.get("journee"))); v.append(journee)
-        h = boite(False, 8); h0 = Gtk.Entry(text=dt.datetime.fromisoformat(e["debut"]).strftime("%H:%M") if e and not e.get("journee") else "09:00", width_chars=6)
-        h1 = Gtk.Entry(text=dt.datetime.fromisoformat(e["fin"]).strftime("%H:%M") if e and not e.get("journee") else "10:00", width_chars=6)
+        h = boite(False, 8); h0 = Gtk.Entry(text=dt.datetime.fromisoformat(e["debut"]).astimezone(ICI).strftime("%H:%M") if e and not e.get("journee") else "09:00", width_chars=6)
+        h1 = Gtk.Entry(text=dt.datetime.fromisoformat(e["fin"]).astimezone(ICI).strftime("%H:%M") if e and not e.get("journee") else "10:00", width_chars=6)
         h.append(label("De")); h.append(h0); h.append(label("à")); h.append(h1); v.append(h)
         journee.connect("toggled", lambda w: h.set_sensitive(not w.get_active())); h.set_sensitive(not journee.get_active())
         lieu = Gtk.Entry(text=(e or {}).get("lieu", ""), placeholder_text="Lieu"); v.append(lieu)
         rap = Gtk.DropDown.new_from_strings(["Pas de rappel", "5 min avant", "15 min avant", "1 h avant", "1 jour avant"]); R = [None, 5, 15, 60, 1440]
         rap.set_selected(R.index((e or {}).get("rappel", 15)) if (e or {}).get("rappel", 15) in R else 2); v.append(rap)
+        CR = [None] + list(REPETE); rep = Gtk.DropDown.new_from_strings(["Ne se répète pas"] + [x[0] for x in REPETE.values()]); rep.set_selected(CR.index((e or {}).get("repete")) if (e or {}).get("repete") in CR else 0); v.append(rep)
+        jusqu = Gtk.Entry(text=dt.date.fromisoformat(e["jusqu"]).strftime("%d/%m/%Y") if e and e.get("jusqu") else "", placeholder_text="JJ/MM/AAAA (facultatif)", hexpand=True); h_j = boite(False, 8); h_j.append(label("Jusqu'au")); h_j.append(jusqu); v.append(h_j)
         from . import agenda_sync
         cibles = [("local", None, None, "Mon agenda (sur cet ordinateur)")]
         for c in agenda_sync.comptes():
@@ -295,7 +319,9 @@ class Calendrier(Gtk.Application):
         pref = config.charger().get("agenda_defaut")
         if not e: dd_cal.set_selected(next((k for k, x in enumerate(cibles) if x[1] and "%s|%s" % (x[1]["id"], x[2]) == pref), 0))
         if len(cibles) > 1: v.append(dd_cal)
-        err = label("", "petit", "attenue"); v.append(err)
+        def voir_rep(*_a): loc = cibles[dd_cal.get_selected()][0] == "local"; rep.set_visible(loc); h_j.set_visible(loc and rep.get_selected() > 0)          # Google, Outlook… : la série se crée chez eux
+        rep.connect("notify::selected", voir_rep); dd_cal.connect("notify::selected", voir_rep); voir_rep()
+        err = label("Vos changements s'appliquent à toute la série." if ce_jour else "", "petit", "attenue"); v.append(err)
         def ok():
             try:
                 j = dt.datetime.strptime(date.get_text().strip(), "%d/%m/%Y").date()
@@ -303,11 +329,14 @@ class Calendrier(Gtk.Application):
                 else:
                     a = dt.datetime.combine(j, dt.datetime.strptime(h0.get_text().strip(), "%H:%M").time(), ICI); z = dt.datetime.combine(j, dt.datetime.strptime(h1.get_text().strip(), "%H:%M").time(), ICI)
                     if z <= a: z += dt.timedelta(days=1)
+                fin_s = dt.datetime.strptime(jusqu.get_text().strip(), "%d/%m/%Y").date() if h_j.get_visible() and jusqu.get_text().strip() else None
+                if fin_s and fin_s < j: err.set_text("La série finit avant de commencer."); return
             except ValueError:
                 err.set_text("Date (JJ/MM/AAAA) ou heure (HH:MM) à corriger."); return
             ev = {"titre": titre.get_text().strip() or "Sans titre", "debut": a.isoformat(), "fin": z.isoformat(), "journee": journee.get_active(), "lieu": lieu.get_text().strip(), "rappel": R[rap.get_selected()]}
             cib = cibles[dd_cal.get_selected()]; self.jour = j; self.mois = j.replace(day=1)
             if cib[0] == "local":
+                if rep.get_selected(): ev.update({"repete": CR[rep.get_selected()], "sauf": (e or {}).get("sauf") or []}, **({"jusqu": fin_s.isoformat()} if fin_s else {}))
                 L = [x for x in locaux() if not e or x.get("id") != e.get("id")]
                 L.append(dict(ev, id=(e or {}).get("id") or uuid.uuid4().hex[:12])); sauver(L); d.close(); self.rendu(); return
             config.modifier(_histo=False, agenda_defaut="%s|%s" % (cib[1]["id"], cib[2]))
@@ -321,7 +350,10 @@ class Calendrier(Gtk.Application):
             if not c: return
             err.set_text("Suppression…")
             S.en_fond(lambda: (agenda_sync.supprimer(c, e["cal"], e["ext"]), agenda_sync.synchroniser(True)), lambda r: err.set_text("Échec : %s. Réessayez ; si ça persiste, lancez Diagnostic." % r) if isinstance(r, Exception) else (d.close(), self.rendu()))
-        if e: b.append(bouton("Supprimer", "trash-2", "plat", rappel=suppr))
+        def sauf():
+            L = locaux(); x = next(x for x in L if x.get("id") == e.get("id")); x["sauf"] = sorted(set(x.get("sauf") or []) | {ce_jour}); sauver(L); d.close(); self.rendu()
+        if ce_jour: b.append(bouton("Retirer le " + dt.date.fromisoformat(ce_jour).strftime("%d/%m"), None, "plat", rappel=sauf))
+        if e: b.append(bouton("Supprimer la série" if ce_jour else "Supprimer", "trash-2", "plat", rappel=suppr))
         b.append(bouton("Annuler", None, "fantome", rappel=d.close)); b.append(bouton("Enregistrer", None, "pilule", rappel=ok)); v.append(b)
         d.present(); titre.grab_focus()
 

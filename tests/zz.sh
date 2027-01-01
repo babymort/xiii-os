@@ -1293,6 +1293,7 @@ timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/branchements.py" >> $R 2>/out/
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/main_distance.py" >> $R 2>/out/main_distance.log || { echo "PLANTAGE  tests/main_distance.py"; tail -8 /out/main_distance.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/tablette.py" >> $R 2>/out/tablette.log || { echo "PLANTAGE  tests/tablette.py"; tail -8 /out/tablette.log; } >> $R
 timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/activite.py" >> $R 2>/out/activite.log || { echo "PLANTAGE  tests/activite.py"; tail -8 /out/activite.log; } >> $R
+timeout 120 python3 "${GITHUB_WORKSPACE:-.}/tests/agenda.py" >> $R 2>/out/agenda.log || { echo "PLANTAGE  tests/agenda.py"; tail -8 /out/agenda.log; } >> $R
 timeout 600 python3 "${GITHUB_WORKSPACE:-.}/tests/fenetres.py" >> $R 2>/out/fenetres.log || { echo "PLANTAGE  tests/fenetres.py"; tail -8 /out/fenetres.log; } >> $R
 echo "== Améliorations de l'existant" >> $R
 timeout 200 python3 "${GITHUB_WORKSPACE:-.}/tests/ameliorations.py" /out >> $R 2>/out/ameliorations-tests.log || { echo "PLANTAGE  tests/ameliorations.py"; tail -8 /out/ameliorations-tests.log; } >> $R
