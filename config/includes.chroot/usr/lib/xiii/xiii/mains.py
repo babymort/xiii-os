@@ -46,6 +46,7 @@ function Lire($h){ $script:E=@{}; $r=$A::FromHandle([IntPtr][long]$h); $tete=Pro
    if($k -eq 'Text'){ if($m){ $null=$T.Add("$($c.Name)") }; continue }
    if($k -notin 'Button','SplitButton','MenuItem','CheckBox','RadioButton','Edit','Document','ComboBox','ListItem','TabItem','Hyperlink','TreeItem','DataItem' -or "$($c.AutomationId)" -match '^(Small|Large)(In|De)crement$'){continue}
    $v=''; $s=''; if(-not $c.IsPassword -and $k -in 'Edit','Document','ComboBox'){ $w=Prise $x 'Value'; if($w){ $v="$($w.Current.Value)" }; if(-not $v -and $k -ne 'ComboBox'){ $w=Prise $x 'Text'; if($w){ $v=$w.DocumentRange.GetText(8000) } } }
+   if($k -eq 'ComboBox' -and -not $v){ $w=Prise $x 'Selection'; if($w){ $v=($w.Current.GetSelection()|ForEach-Object{$_.Current.Name}) -join ', ' } }
    if($k -eq 'CheckBox'){ $w=Prise $x 'Toggle'; if($w){ $s="$($w.Current.ToggleState)" } }; if($k -in 'RadioButton','TabItem','ListItem'){ $w=Prise $x 'SelectionItem'; if($w -and $w.Current.IsSelected){ $s='On' } }
    if(-not $m -and $k -notin 'Edit','Document','ComboBox'){continue}; $n++; $script:E[$n]=$x; $null=$dits.Add(@{n=$n;g=$k;m=$m;v=$v.Substring(0,[Math]::Min(8000,$v.Length));s=$s;mdp=$c.IsPassword;on=$c.IsEnabled;id="$($c.AutomationId)"}) }catch{ if(-not $rate){ $rate="$k $_" } } }
  @{f=$tete;L=@($dits);x=($T -join "`n");vus=$vus;hors=$hors;rate="$table $rate"} }

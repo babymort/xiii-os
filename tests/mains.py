@@ -70,7 +70,7 @@ $f.Controls.AddRange(@($e,$t,$p,$b,$s,$c,$k)); [Windows.Forms.Application]::Run(
         avant = ou(); t0 = time.time(); r = regarder(programme="Atelier de prise en main"); dire("« Compter »" in r and "Compteur : 0" in r and "dragon42" not in r, "une vraie fenêtre se lit (%.1f s), sans le mot de passe" % (time.time() - t0), (r, M._vue.get("vus"), M._vue.get("rate")))
         num = lambda m: next((x["n"] for x in M._vue["L"] if x["m"] == m), 0)
         r = agir(geste="cliquer", element=num("Compter")); dire("Compteur : 1" in r, "un vrai bouton répond", r); r = agir(geste="ecrire", element=num("Titre du projet"), texte="Été à Lille"); dire("= « Été à Lille »" in r, "un vrai champ se remplit, accents compris", r)
-        r = agir(geste="cliquer", element=num("Plein écran")); dire("« Plein écran », coché" in r, "une vraie case se coche", r); r = agir(geste="choisir", element=num("Format"), texte="ProRes"); dire("ProRes" in r and "Erreur" not in r, "une vraie liste change", r)
+        r = agir(geste="cliquer", element=num("Plein écran")); dire("« Plein écran », coché" in r, "une vraie case se coche", r); r = agir(geste="choisir", element=num("Format"), texte="ProRes"); dire("« Format » = « ProRes »" in r, "une vraie liste change", r)
         REP[0] = False; r = agir(geste="cliquer", element=num("Supprimer")); dire("refuse" in r, "« Supprimer » refusé"); REP[0] = True; r = agir(geste="lire"); dire("Tout est parti" not in r, "et rien n'est parti", r)
         r = agir(geste="ecrire", element=num("Secret"), texte="x"); dire("mot de passe" in r, "le vrai champ secret reste fermé", r)
         r = regarder(programme="note"); dire("Déjà là." in r, "le Bloc-notes se lit", r); x = next((x for x in M._vue.get("L", []) if "Déjà là." in x["v"]), None)

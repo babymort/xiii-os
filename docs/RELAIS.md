@@ -4,11 +4,11 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 
 ## 01/01/2027, dans la nuit, Claude (conversation GUSTAVE)
 
-Fait : les retours de Matthieu du 1er janvier, versions 0.65 à 0.72 (R1 à R29 et R37 de la feuille de route), et le comparatif des projets. Détail dans `docs/PASSATION.md`, dernière partie.
+Fait : les retours de Matthieu du 1er janvier, versions 0.65 à 0.78 (R1 à R29, R32 pour une bonne part, R37 de la feuille de route), et le comparatif des projets. Détail dans `docs/PASSATION.md`, dernière partie.
 Vérifié : un essai par nouveauté, sous Linux, Windows et Mac ; installateurs joués en entier sur Linux et Mac ; vrai moteur démarré sur Mac ; pages regardées en clair, en sombre et en étroit.
 Pas essayé : Strata, Ollama ou LM Studio en vrai, de vrais comptes sur les sites, Home Assistant, l'île et la caméra sur le PC de Matthieu, un vrai téléphone, ZZ pour ces nouveautés.
-À savoir : une version n'arrive chez lui que si tous les essais passent. Entre la 0.64 et la 0.72, aucune n'était signée.
-Ensuite : R31 (sa propre voix), R32 (piloter le PC dans un bureau à part), puis Unslop, UI/UX Pro Max et ZZ.
+À savoir : une version n'arrive chez lui que si tous les essais passent. La 0.72 est passée partout, mais une version plus récente était arrivée entre-temps : sa signature s'est posée à côté de la mauvaise liste. Réparé des deux côtés, avec un essai.
+Ensuite : R31 (sa propre voix), la fin de R32 (les programmes qui ne se laissent pas lire), puis Unslop, UI/UX Pro Max et ZZ.
 
 ## 27/12/2026, dans la nuit, Claude (conversation GUSTAVE)
 
