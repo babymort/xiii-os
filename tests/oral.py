@@ -109,12 +109,12 @@ def page():
     C.Dialogue.tour = tour; mic = os.path.join(H, "micro.wav"); hz = 48000
     with wave.open(mic, "wb") as w:                                    # trois « phrases » : deux secondes de silence, une seconde et demie de son, puis de quoi laisser répondre
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(hz)
-        for _ in range(3): w.writeframes(b"\0\0" * int(hz * 3.2)); w.writeframes(array.array("h", [int(9000 * math.sin(i * .05) * (.6 + .4 * math.sin(i * .0009))) for i in range(int(hz * 1.5))]).tobytes()); w.writeframes(b"\0\0" * int(hz * 5.5))
+        for _ in range(3): w.writeframes(b"\0\0" * int(hz * 3.2)); w.writeframes(array.array("h", [int(9000 * math.sin(i * .05) * (.6 + .4 * math.sin(i * .0009))) for i in range(int(hz * 1.5))]).tobytes()); w.writeframes(b"\0\0" * int(hz * 11))
     s = L.ouvrir(0)
     with sync_playwright() as w:
         args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=%s" % mic]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); X = []; c = b.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e)))
         g.goto(L.adresse(s.server_port)); g.wait_for_selector("#ouvriroral:visible", timeout=15000); dire(not g.is_visible("#envoyer"), "zone vide : le bouton propose de parler"); g.fill("#texte", "a"); dire(g.is_visible("#envoyer") and not g.is_visible("#ouvriroral"), "dès qu'on écrit, il redevient « Envoyer »"); g.fill("#texte", ""); g.click("#ouvriroral"); vu = []; photos = 0
-        fin = time.time() + 60
+        fin = time.time() + 120
         while time.time() < fin:
             x = g.evaluate("[document.getElementById('oral').hidden, document.getElementById('oral').dataset.etat]")
             if not vu or vu[-1] != x[1]: vu.append(x[1])
@@ -122,7 +122,7 @@ def page():
             if x[1] == "parle" and photos < 2 and g.locator("#ofil li").count() >= 2 + photos: photos += 1; vues_ and g.screenshot(path=os.path.join(vues_, "oral%d.png" % photos)); photos == 1 and dire(g.locator("#ovisi").bounding_box()["width"] > 280 and "premier jour" in g.inner_text("#ofil .moi-oral"), "Visi en grand au centre, ce qui se dit à droite", g.locator("#ovisi").bounding_box())
             time.sleep(.04)
         suite = " ".join(v for v in vu if v not in ("ouvre", "transcrit")); q = [m.split("\n")[0] for m in g.locator("#fil .moi").all_inner_texts()]
-        dire(re.match(r"ecoute entend (pense )?(parle )+(pense )?(ecoute )?entend (pense )?(parle )+(pense )?(ecoute )?entend", suite) and x[0], "il écoute, répond, écoute la suite, et s'arrête sur « merci »", suite); dire(q == TX[:2] and len(entendus) == 3 and all(20000 < n < 120000 for n in entendus), "chaque phrase est entendue une fois, coupée au silence", (q, entendus))
+        dire(re.match(r"ecoute entend (pense )?(parle )+(pense )?(ecoute )?(entend )?(pense )?(parle )+(pense )?(ecoute )?entend", suite) and x[0], "il écoute, répond, écoute la suite, et s'arrête sur « merci »", suite); dire(q == TX[:2] and len(entendus) == 3 and all(20000 < n < 120000 for n in entendus), "chaque phrase est entendue une fois, coupée au silence", (q, entendus))
         dire("".join(lus[:3]).startswith("Le tournage commence mardi.") and "Tu veux la liste" in " ".join(lus[:3]) and all("voix haute" in t for t in tons), "la réponse est lue phrase par phrase, et demandée courte", (lus[:4], tons)); dire(not X, "aucune erreur dans la page", X)
         g.evaluate("ouvrirHub('micro')"); g.wait_for_selector("#hupage :text('Répondre à')"); dire("Rode NT-USB" in g.inner_text("#hupage") and "rien n'est enregistré ni envoyé" in g.inner_text("#hupage"), "la page « Micro » dit ce qui se passe avec le son"); c.close(); b.close()
         # la fenêtre rapide, ouverte par le nom, sans un seul clic

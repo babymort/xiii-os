@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 01/01/2027, dans la nuit, Claude (conversation GUSTAVE)
+
+Fait : les retours de Matthieu du 1er janvier, versions 0.65 à 0.71 (R1 à R29 de la feuille de route), et le comparatif des projets. Détail dans `docs/PASSATION.md`, dernière partie.
+Vérifié : un essai par nouveauté, sous Linux, Windows et Mac ; installateurs joués en entier sur Linux et Mac ; vrai moteur démarré sur Mac ; pages regardées en clair, en sombre et en étroit.
+Pas essayé : Strata, Ollama ou LM Studio en vrai, de vrais comptes sur les sites, Home Assistant, l'île et la caméra sur le PC de Matthieu, un vrai téléphone, ZZ pour ces nouveautés.
+À savoir : une version n'arrive chez lui que si tous les essais passent. Entre la 0.64 et la 0.71, aucune n'était signée.
+Ensuite : R31 (sa propre voix), R32 (piloter le PC dans un bureau à part), puis Unslop, UI/UX Pro Max et ZZ.
+
 ## 27/12/2026, dans la nuit, Claude (conversation GUSTAVE)
 
 Fait : l'arbre de compétences des projets (PJ10), l'application Android et sa liaison par code, les quinze autres idées de T3 Code. Détail dans `docs/PASSATION.md`, dernière partie.

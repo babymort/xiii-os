@@ -26,8 +26,9 @@ def reseau(api):
         if "api.github.com" in u:
             if not api: raise urllib.error.HTTPError(u, 403, "limite", {}, None)
             return R(json.dumps([{"tag_name": "nightly", "assets": [{"name": "nightly-tag.txt"}]}, {"assets": [{"name": n, "browser_download_url": "https://x/" + n, "size": 9} for n in NOMS]}]).encode())
-        if u.endswith("releases.atom"): return R(('<link href="https://github.com/ggml-org/llama.cpp/releases/tag/%s"/>' % V).encode())
+        if u.endswith("releases.atom"): return R(('<link href="https://github.com/ggml-org/llama.cpp/releases/tag/v1.4.0"/><content type="html">&lt;a href=&quot;https://github.com/ggml-org/llama.cpp/releases/tag/v1.4.0&quot;&gt;ggml v1.4.0&lt;/a&gt;: notes</content><link href="https://github.com/ggml-org/llama.cpp/releases/tag/%s"/>' % V).encode())        # comme le 1er janvier 2027 : des notes qui contiennent un lien
         if u.rsplit("/", 1)[-1] in NOMS: return R(b"")
+        if set(u) & set(' <>"'): raise ValueError("adresse impossible : " + u[:90])
         raise urllib.error.HTTPError(u, 404, "absent", {}, None)
     return ouvrir
 G.telecharger = lambda u, f, *a, **k: (pris.append(u.rsplit("/", 1)[-1]), os.makedirs(os.path.dirname(f), exist_ok=True), archive(pris[-1], f)); G.ecrire_etat = lambda **k: None

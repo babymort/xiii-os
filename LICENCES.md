@@ -51,6 +51,17 @@ Aucun fichier de ces projets n'est copié tel quel : la méthode est réécrite 
 | Hermes Agent, © 2025 Nous Research | MIT | La règle « on n'apprend que sur une preuve prise dans l'échange », ce qui ne compte pas comme une preuve, et deux signes : une correction, un échec suivi d'une réussite | `lecons.py` |
 | claude-video (bradautomates) | MIT | Regarder une vidéo par des images réparties sur toute sa durée, avec ce qui s'y dit | `pieces.py` |
 
+| T3 Code | MIT | Seize idées : IA gardées ouvertes, changements ligne par ligne, retour en arrière, copies, duel, déroulés, téléphone | `renfort.py`, `changements.py`, `copies.py`, `deroules.py`, `tunnel.py` |
+
+Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-même : Strata, Ollama, Jan (licences libres), Magnitude (Apache-2.0), LM Studio (fermé). GUSTAVE leur parle par leur adresse locale et n'en distribue aucun.
+
+## Programmes téléchargés par GUSTAVE chez leur auteur
+| Programme | Licence | Quand |
+|---|---|---|
+| llama.cpp | MIT | Au premier démarrage, sous Windows, Mac et Linux |
+| KoboldCpp | AGPL-3.0 | Si la personne ajoute la création d'images. Programme à part, non modifié |
+| python-build-standalone (Python 3.13) | PSF et licences de ses composants | Par l'installateur, sur Mac et Linux |
+
 ## Logiciels tiers non libres ou à conditions
 | Logiciel | Conditions à respecter | État |
 |---|---|---|

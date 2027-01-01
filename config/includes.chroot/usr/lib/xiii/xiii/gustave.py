@@ -253,7 +253,7 @@ def systeme():
 def versions_sans_api(depot, modele):
     """GitHub limite son API à 60 demandes par heure et par connexion (box partagée, école, hôtel…) : la page publique des versions, elle, répond toujours."""
     q = urllib.request.Request("https://github.com/%s/releases.atom" % depot, headers={"User-Agent": "OS-XIII-GUSTAVE"}); R = []
-    for v in re.findall(r"/releases/tag/([^\"<>]+)", urllib.request.urlopen(q, timeout=30).read().decode()):
+    for v in dict.fromkeys(re.findall(re.escape(depot) + r"/releases/tag/([\w.+-]+)", urllib.request.urlopen(q, timeout=30).read().decode())):     # les notes de version citent d'autres dépôts, liens compris
         A = []
         for nom in dict.fromkeys((modele % v, modele.replace("ubuntu", "ubuntu-vulkan").replace("win-cpu", "win-vulkan") % v)):
             u = "https://github.com/%s/releases/download/%s/%s" % (depot, v, nom)
