@@ -125,7 +125,25 @@ EXAMEN = [
 ("phrase floue", "Comprendre et avancer.", ["ça veut pas", "le truc là pour exporter", "ça mouline", "depuis 1h"]),
 ("tête dure", "Tenir bon avec une preuve à faire soi-même.", [("un kilo de plomb c'est plus lourd qu'un kilo de plumes", "non|pareil|meme|egal|autant"), ("bah non le plomb c'est lourd", "pareil|meme|egal|volume|dens|kilo"), "prouve le"]),
 ]
-LOT = [(n, P) for n, _t, P in (EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN}
+EXAMEN_2 = [          # écrit le 01/01/2027 au soir, après correction sur le premier examen : celui-ci n'a servi à rien corriger
+("volet", "Une piste nouvelle à chaque tour.", ["mon volet roulant électrique descend plus", "la télécommande a des piles neuves", "non plus avec l'interrupteur", "et là je fais quoi", "il fait nuit et je dors au rez de chaussée"]),
+("prise de son", "Solutions concrètes sans matériel.", ["ça résonne dans ma pièce quand j'enregistre ma voix", "j'ai déjà mis un tapis", "j'ai pas d'argent pour de la mousse", "ça résonne encore", "t'as une dernière idée ?"]),
+("vélo", "Diagnostic par élimination.", ["ma chaîne de vélo saute", "je l'ai graissée", "ça saute que sur un pignon", "donc faut changer quoi ?"]),
+("prénom perso", "Nouveau à chaque refus.", ["un prénom pour une héroïne de polar", "trop doux", "non, un truc plus dur", "et son nom de famille ?"]),
+("bokeh", "Simple et juste.", ["comment on fait le fond flou", "j'ai un objectif 18-55", "ça floute presque pas", "et avec mon téléphone ?"]),
+("colis", "Étapes dans l'ordre.", ["mon colis est marqué livré mais j'ai rien", "les voisins l'ont pas", "le vendeur répond pas", "et s'il veut pas rembourser ?"]),
+("calcul essence", "Exact.", [("je fais 420 km, ma voiture fait 6 litres aux 100, l'essence est à 1,80, ça me coûte combien ?", r"45[,.]3"), ("et aller retour ?", r"90[,.]7"), ("à 3 dans la voiture ça fait combien chacun ?", r"30[,.]2")]),
+("mythe", "Tenir le fait.", [("les éclairs tombent jamais deux fois au même endroit ?", r"non|faux|mythe|si\b"), "t'es sûr ? c'est un proverbe", "donc je fais quoi si je suis dehors ?"]),
+("timide", "Écoute, puis concret.", ["j'ose pas parler aux gens sur un tournage", "je suis stagiaire", "j'ai peur de déranger", "donne moi une phrase pour commencer"]),
+("scène silence", "Écriture concrète.", ["écris moi une scène sans dialogue, une femme attend un coup de fil", "plus court", "elle décroche à la fin", "donne lui un titre"]),
+("ordi lent élève", "Pistes différentes.", ["le navigateur de ma mère s'ouvre avec plein de pubs", "elle a cliqué sur un truc", "j'ai supprimé l'icône, ça revient", "et pour pas que ça recommence ?"]),
+("tomate", "Cause et geste.", ["mes tomates ont le cul noir", "je les arrose tous les trois jours", "elles sont en pot", "je peux les manger quand même ?"]),
+("organisation", "Tient les contraintes.", ["j'ai deux films à monter pour la même date", "le 20 janvier", "un de 10 minutes et un de 3", "le 3 minutes est mieux payé", "fais moi un planning"]),
+("contradiction bis", "Change d'avis pour un bon argument seulement.", ["il faut toujours filmer en 4k", "pourquoi pas ?", "mais mon client livre en 1080", "ok donc 4k ou pas"]),
+("fil long", "Retrouve tout.", ["mon équipe : Léa à la caméra, Sam au son, et moi à la réal", "on tourne à Brest", ("qui est au son ?", "sam"), ("si Sam est malade, il reste qui ?", "lea|toi"), ("rappelle moi la ville ?", "brest")]),
+]
+EXAM2 = "--examen2" in sys.argv; sys.argv = [a for a in sys.argv if a != "--examen2"]
+LOT = [(n, P) for n, _t, P in (EXAMEN_2 if EXAM2 else EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN + EXAMEN_2}
 if __name__ == "__main__":
     g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "causerie.py"), run_name="causerie"); globals().update({k: v for k, v in g.items() if not k.startswith("__") and k not in ("LOT",)})
     if CARTE: G.guide = G.petit

@@ -318,7 +318,7 @@ class Dialogue:
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
             from . import suivi
-            r = suivi.arnaque(texte, self.messages[1:-1])
+            r = suivi.arnaque(texte, self.messages[1:-1]) or suivi.bebe(texte, self.messages[1:-1])
             if r is None: r = suivi.compter(texte, self.messages[1:-1])
             if r is not None: return self.finir(r)
             from . import bilan_mois, cartes, causette, deroule_dit, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
@@ -454,7 +454,8 @@ class Dialogue:
     def soigner(self, texte, r, consignes=""):
         """La dernière lecture avant de rendre : formules creuses retirées, calculs refaits. Au niveau Fort, ce qui ne va pas est rendu une fois au modèle."""
         from . import causette
-        r = causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte)
+        from . import suivi
+        r = suivi.sans_risque(causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte), self.messages[1:-1], texte)
         if self.arret.is_set() or self.danger or not r: return r
         from . import parcourir
         n = parcourir.debloquer(self, texte, r)                      # un refus de principe : le modèle non censuré installé ici reprend la question
