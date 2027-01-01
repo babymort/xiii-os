@@ -112,7 +112,7 @@ def page():
         for _ in range(3): w.writeframes(b"\0\0" * int(hz * 3.2)); w.writeframes(array.array("h", [int(9000 * math.sin(i * .05) * (.6 + .4 * math.sin(i * .0009))) for i in range(int(hz * 1.5))]).tobytes()); w.writeframes(b"\0\0" * int(hz * 5.5))
     s = L.ouvrir(0)
     with sync_playwright() as w:
-        args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=%s%%noloop" % mic]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); X = []; c = b.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e)))
+        args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=%s" % mic]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); X = []; c = b.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e)))
         g.goto(L.adresse(s.server_port)); g.wait_for_selector("#ouvriroral:visible", timeout=15000); dire(not g.is_visible("#envoyer"), "zone vide : le bouton propose de parler"); g.fill("#texte", "a"); dire(g.is_visible("#envoyer") and not g.is_visible("#ouvriroral"), "dès qu'on écrit, il redevient « Envoyer »"); g.fill("#texte", ""); g.click("#ouvriroral"); vu = []; photos = 0
         fin = time.time() + 60
         while time.time() < fin:

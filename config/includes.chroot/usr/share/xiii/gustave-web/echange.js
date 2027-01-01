@@ -134,7 +134,26 @@ function choisirDossier(depart = "") {
   });
 }
 
+/* --- la caméra : elle s'allume pour une photo, et s'éteint aussitôt. Rien n'est filmé. --- */
+const CAMERA = /\b(?:camera|webcam)\b.{0,40}\b(?:vois|voir|regarde|montre|dis|c'est)|\b(?:regarde|vois|montre|qu'est-ce que|c'est quoi|lis|identifie|reconnais).{0,40}\b(?:camera|webcam|que je (?:tiens|te montre)|dans (?:ma|mes) mains?)\b/, CAMERA_ORAL = /\b(?:regarde (?:ca|ce que|cet?|moi)|tu (?:vois|me vois)|qu'est-ce que tu vois|c'est quoi (?:ca|ce truc|cet objet))\b/;
+async function photoCamera(seule) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Error("Ce navigateur n'a pas accès à la caméra"); let f; try { f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: window.LOIN ? "environment" : "user", width: { ideal: 1600 }, height: { ideal: 1200 } } }); } catch (x) { throw Error(x.name === "NotFoundError" ? "Aucune caméra n'est branchée" : x.name === "NotAllowedError" ? "La caméra est refusée pour cette page. Autorise-la dans le navigateur." : "La caméra ne répond pas. Un autre programme s'en sert peut-être."); }
+  const v = H("video", { autoplay: true, muted: true, playsInline: true }), eteindre = () => f.getTracks().forEach(t => t.stop()); v.srcObject = f; let d;
+  try {
+    const prendre = async () => { const c = H("canvas", { width: v.videoWidth, height: v.videoHeight }); c.getContext("2d").drawImage(v, 0, 0); const b = await new Promise(r => c.toBlob(r, "image/jpeg", .88)), h = new Date(); return new File([b], `camera-${[h.getHours(), h.getMinutes(), h.getSeconds()].map(n => String(n).padStart(2, "0")).join("")}.jpg`, { type: "image/jpeg" }); };
+    await new Promise((ok, non) => { v.onloadedmetadata = ok; setTimeout(() => non(Error("La caméra ne donne pas d'image")), 8000); });
+    d = H("dialog", { className: "neufprojet camera", ariaLabel: "La caméra" }, v, H("div", { className: "b" }, seule ? H("p", { className: "second", textContent: "GUSTAVE regarde" }) : null)); document.body.append(d); d.showModal(); await v.play().catch(() => {});
+    if (seule) { await new Promise(r => setTimeout(r, 1100)); return await prendre(); }          /* le temps que l'image s'éclaire */
+    return await new Promise(ok => { d.onclose = () => ok(null); d.querySelector(".b").append(H("button", { type: "button", textContent: "Annuler", onclick: () => d.close() }), H("button", { type: "button", className: "fort", textContent: "Prendre la photo", onclick: async () => { const p = await prendre(); d.onclose = null; ok(p); } })); });
+  } finally { eteindre(); d?.remove(); }
+}
+/* « C'est quoi ce que je tiens ? » : la photo part avec la question. */
+async function avecCamera(t) {
+  const n = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/’/g, "'"); if (joints.length || occupe || invite || !(CAMERA.test(n) || oral && CAMERA_ORAL.test(n))) return t;
+  let f; try { f = await photoCamera(true); } catch (x) { etat(x.message); return t; } await joindre(f); const j = joints.at(-1); if (RAPIDE && j?.chemin) { joints = []; dessinerJoints(); return `${t}\nFichier joint : ${j.chemin}`; } return t;
+}
 function brancherEchange() {
+  $("camera").hidden = !navigator.mediaDevices?.getUserMedia; $("camera").onclick = async () => { try { const f = await photoCamera(); if (f) { await joindre(f); $("texte").focus(); } } catch (x) { etat(x.message); } };
   $("encrer").onclick = () => basculerEncres(); basculerEncres(encres); largeurVisuel(); $("corriger").onclick = corriger_; $("texte").spellcheck = true; $("texte").lang = "fr"; $("texte").addEventListener("input", () => { gardeTexte(); $("correction")?.remove(); }); guetter();
   addEventListener("beforeunload", e => { if (occupe && !window.LOIN && !local) e.preventDefault(); });
 }

@@ -47,13 +47,24 @@ def fermer():
                     else: p.terminate()
                 p.wait(8)
             except subprocess.TimeoutExpired: p.kill(); p.wait()
+def liberer():
+    """Arrête ce qui tourne encore sur le profil de GUSTAVE, et lui seul : les autres fenêtres de la personne ont un autre dossier."""
+    d = dossier()
+    try:
+        if sys.platform == "win32": subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and ($_.CommandLine.Replace([string][char]34, '')).Contains('--user-data-dir=' + $env:GUSTAVE_PROFIL) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], env=dict(os.environ, GUSTAVE_PROFIL=d), capture_output=True, timeout=40, creationflags=0x08000000)
+        else: subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "--", "--user-data-dir=" + re.escape(d)], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError): pass
+    time.sleep(1)
+    for x in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+        try: os.remove(os.path.join(d, x))
+        except OSError: pass
 def _lancer(url, pilote, taille="1180,860"):
     x = programme()
     if not x: raise Pas("Il me faut Chrome, Edge ou Brave sur ce PC pour ouvrir un site.")
     d = dossier(); os.makedirs(d, mode=0o700, exist_ok=True); f = os.path.join(d, "DevToolsActivePort")
     try: os.remove(f)
     except OSError: pass
-    c = [x, "--user-data-dir=" + d, "--no-first-run", "--no-default-browser-check", "--disable-sync", "--window-size=" + taille, *(["--remote-debugging-port=0"] if pilote else []), *(["--headless=new"] if pilote and G.reglage().get("navigateur_cache") is True else []), *(["--no-sandbox"] if os.environ.get("GUSTAVE_ESSAI_NAVIGATEUR") else []), url]
+    c = [x, "--user-data-dir=" + d, "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-background-mode", "--window-size=" + taille, *(["--remote-debugging-port=0"] if pilote else []), *(["--headless=new"] if pilote and G.reglage().get("navigateur_cache") is True else []), *(["--no-sandbox"] if os.environ.get("GUSTAVE_ESSAI_NAVIGATEUR") else []), url]
     _v["p"] = subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return f
 
 # ---------------------------------------------------------------- le piloter (protocole DevTools, sur ce PC seulement)
@@ -74,9 +85,12 @@ def _page():
     from .tunnel import Prise
     if not (_vif() and _v["main"]):
         if _v["p"] and _vif(): raise Pas("Tu es en train de te connecter à un site. Ferme cette fenêtre, ou dis-moi que c'est fait.")
-        f = _lancer("about:blank", True); fin = time.time() + 25
-        while time.time() < fin and not (os.path.exists(f) and open(f).read().strip()): time.sleep(.1)
-        if not os.path.exists(f): fermer(); raise Pas("Le navigateur ne s'est pas ouvert. S'il est déjà ouvert sur ce profil, ferme-le.")
+        for _ in range(2):
+            f = _lancer("about:blank", True); fin = time.time() + 25; prete = lambda: os.path.exists(f) and open(f).read().strip()
+            while time.time() < fin and not prete() and (_vif() or time.time() < fin - 20): time.sleep(.1)
+            if prete(): break
+            fermer(); liberer()                                     # Edge garde parfois ce profil ouvert en arrière-plan : la nouvelle fenêtre lui est confiée, et il ne se laisse pas piloter
+        else: raise Pas("Le navigateur ne s'est pas ouvert. Ferme les fenêtres ouvertes par GUSTAVE, puis redemande-moi.")
         _v["main"] = open(f).read().split("\n")[0].strip()
     L = [x for x in json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://127.0.0.1:%s/json" % _v["main"], timeout=8)) if x.get("type") == "page" and not x.get("url", "").startswith(("devtools:", "chrome-extension:"))]
     if not L: raise Pas("La fenêtre du navigateur est fermée.")

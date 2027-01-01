@@ -7,7 +7,7 @@
 #   xiii-gustave etat               état en JSON (matériel, palier, téléchargement, prêt)
 #   xiii-gustave installer [PALIER] télécharge seulement
 # Application développée par Matthieu Lamotte.
-import os, re, sys, json, time, glob, shutil, secrets, fcntl, ctypes, functools, hashlib, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
+import os, re, sys, json, time, glob, shutil, secrets, fcntl, ctypes, functools, hashlib, platform, signal, zipfile, tarfile, subprocess, urllib.request, urllib.error
 from . import config, modeles
 
 PORT = 8013
@@ -40,6 +40,11 @@ def materiel():
         import gustave_windows as W                                   # fourni par l'application Windows (Suite XIII, gustave/poste/compat/windows)
         return W.materiel()
     m = {"ram": 0.0, "avx2": False, "vram": 0.0, "gpu": "", "coeurs": os.cpu_count() or 2}
+    if sys.platform == "darwin":                                      # la mémoire d'un Mac à puce Apple sert aussi à sa carte graphique : le moteur s'en sert tout seul (Metal)
+        v = lambda c: subprocess.run(["/usr/sbin/sysctl", "-n", c], capture_output=True, text=True, timeout=5).stdout.strip()
+        try: m.update(ram=round(int(v("hw.memsize")) / 1073741824, 1), coeurs=int(v("hw.physicalcpu")), avx2=ARM or v("hw.optional.avx2_0") == "1", gpu="Apple" if ARM else "")
+        except Exception: pass
+        return m
     try: m["ram"] = round(int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) / 1048576, 1)
     except Exception: pass
     try:
@@ -238,12 +243,19 @@ def serveur_llama(cle=None):
             if os.access(chemin, os.X_OK): return chemin
     return None
 
+ARM = platform.machine().lower() in ("arm64", "aarch64")
+def systeme():
+    """(mot, architecture, archive pour processeur) du moteur qui va à cette machine, dans les noms de llama.cpp. Windows sur ARM fait tourner les programmes x64."""
+    if WINDOWS: return "win", r"x64|x86_64|amd64", "llama-%s-bin-win-cpu-x64.zip"
+    s = "macos" if sys.platform == "darwin" else "ubuntu"
+    return s, r"arm64|aarch64" if ARM else r"x64|x86_64|amd64", "llama-%s-bin-" + s + ("-arm64" if ARM else "-x64") + ".tar.gz"
+
 def versions_sans_api(depot, modele):
     """GitHub limite son API à 60 demandes par heure et par connexion (box partagée, école, hôtel…) : la page publique des versions, elle, répond toujours."""
     q = urllib.request.Request("https://github.com/%s/releases.atom" % depot, headers={"User-Agent": "OS-XIII-GUSTAVE"}); R = []
     for v in re.findall(r"/releases/tag/([^\"<>]+)", urllib.request.urlopen(q, timeout=30).read().decode()):
         A = []
-        for nom in (modele % v, modele.replace("ubuntu", "ubuntu-vulkan").replace("win-cpu", "win-vulkan") % v):
+        for nom in dict.fromkeys((modele % v, modele.replace("ubuntu", "ubuntu-vulkan").replace("win-cpu", "win-vulkan") % v)):
             u = "https://github.com/%s/releases/download/%s/%s" % (depot, v, nom)
             try: A.append({"name": nom, "browser_download_url": u, "size": int(urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers=q.headers), timeout=30).headers.get("Content-Length") or 0)})
             except OSError: pass                                  # version encore en cours de mise en ligne
@@ -251,18 +263,18 @@ def versions_sans_api(depot, modele):
     return R
 
 def installer_moteur(dest=None, vk=None):
-    """Dernière version de llama.cpp pour ce système (x64) : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
+    """Dernière version de llama.cpp pour ce système : Vulkan (toutes cartes graphiques) si une carte est là, sinon processeur."""
     seul = dest is not None and vk; dest = dest or os.path.join(DOSSIER, "moteur")          # vk : le moteur Vulkan à côté de l'autre, pour essayer une puce graphique intégrée (vitesse.py)
     # « latest » peut être une étiquette sans archives (nightly-tag.txt) : on prend la plus récente des dix qui en a
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"})
-    sorte, modele = ("win", "llama-%s-bin-win-cpu-x64.zip") if WINDOWS else ("ubuntu", "llama-%s-bin-ubuntu-x64.tar.gz")
+    sorte, archi, modele = systeme()
     try: rel = json.load(urllib.request.urlopen(q, timeout=30))
     except urllib.error.HTTPError: rel = versions_sans_api("ggml-org/llama.cpp", modele)
-    autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|arm|aarch")
+    autres = re.compile(r"cuda|rocm|hip|sycl|openvino|kompute|musa|s390|kleidi|opencl|adreno" + ("" if ARM and not WINDOWS else "|arm|aarch"))
     veut_vk = vulkan() if vk is None else vk; a = None
     for x in rel:                       # une version en cours de mise en ligne peut n'avoir que quelques archives : on passe à la suivante
         actifs = [y for y in x.get("assets", []) if re.search(r"\.(zip|tar\.gz)$", y["name"]) and re.search(r"\b%s\b" % sorte, y["name"])
-                  and re.search(r"x64|x86_64|amd64", y["name"]) and not autres.search(y["name"])]
+                  and re.search(archi, y["name"]) and not autres.search(y["name"])]
         vk = [y for y in actifs if "vulkan" in y["name"]]; cpu = [y for y in actifs if "vulkan" not in y["name"]]
         a = ((vk if veut_vk else []) + cpu + vk or [None])[0]
         if a: break

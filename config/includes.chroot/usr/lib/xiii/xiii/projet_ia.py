@@ -9,9 +9,9 @@ import json, os, re, secrets, shutil, threading, time
 from . import config, effort as EF, emulateur as EM, equipe as EQ, equipe_projet as EP, gustave as G, renfort as RF
 from .francais import plat
 
-REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile", "ordre": True, "ajouts": "demander", "depots": True,
+REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile", "ordre": True, "ajouts": "demander", "depots": True, "captures": "verifier",
             "domaines": ["technique", "performance", "ergonomie", "fluidite", "acces", "securite", "textes"]}
-CHOIX = {"ajouts": {"demander": "Me demander", "maintenant": "Le faire tout de suite", "ranger": "Le ranger dans la feuille de route"}, "questions": {"toujours": "À chaque demande", "flou": "Quand c'est flou", "jamais": "Jamais"}, "competences": {"auto": "Les installer seul", "demander": "Me demander avant", "non": "Ne pas chercher"},
+CHOIX = {"captures": {"verifier": "Vérifier et corriger", "montrer": "Seulement les montrer", "non": "Non"}, "ajouts": {"demander": "Me demander", "maintenant": "Le faire tout de suite", "ranger": "Le ranger dans la feuille de route"}, "questions": {"toujours": "À chaque demande", "flou": "Quand c'est flou", "jamais": "Jamais"}, "competences": {"auto": "Les installer seul", "demander": "Me demander avant", "non": "Ne pas chercher"},
          "accord": {"auto": "Partir tout de suite", "demander": "Me montrer le partage avant"}, "controle": {"toujours": "Toujours", "utile": "Quand plusieurs IA ont travaillé"}}
 AUDITS = {"technique": ("Viabilité technique", "audit", "Le projet tient-il debout ? Structure, erreurs, cas oubliés, dépendances fragiles, ce qui cassera en grandissant."),
           "performance": ("Performance", "audit", "Vitesse et poids : chargement, images, calculs inutiles, mémoire. Appuie-toi sur les mesures."),
@@ -290,7 +290,7 @@ METIER_DIT = {
     "donnees": "Décris chaque table ou fichier : ses champs, leur type, ce qui est obligatoire, ce qui relie l'un à l'autre. Prévois l'import, l'export, et ce qui se passe quand le format change.",
     "essais": "Écris des essais courts, un par promesse du projet, qui échouent si la promesse casse. Donne la commande exacte qui les lance. Ne dis pas qu'ils passent : tu ne les as pas lancés.",
     "partage": "Titre de 60 signes au plus, description de 155 au plus, image d'aperçu en 1200 par 630, langue et adresse de la page. Aucune promesse que le projet ne tient pas."}
-QUI = "Tu travailles dans une équipe d'IA réunie par GUSTAVE autour d'un projet. Fais ta part, et seulement elle, en français. Rends le résultat directement, sans te présenter."
+QUI = "Tu travailles dans une équipe d'IA réunie par GUSTAVE autour d'un projet. Fais ta part, et seulement elle, en français. Rends le résultat directement, sans te présenter. Écris court : ni introduction, ni rappel de la demande, ni conclusion. Prends le plus simple qui marche, réutilise ce qui existe, n'ajoute rien qu'on ne t'a pas demandé."
 def _regarder(d, p, t, ia, mod):
     """Photographie la page du projet et demande à une IA qui voit ce qu'elle en pense."""
     A = {"web": ("ordinateur", "tablette"), "tel": ("telephone", "petit")}.get(t["metier"], ("ordinateur",)); m = re.search(r"https?://[^\s<>\"')]+", t["faire"]); c = m.group(0) if m else EM.accueil(p["dossier"])
@@ -399,7 +399,41 @@ def reunir(d, p, e, X, R):
     if len(T) == 1 and (R["controle"] != "toujours" or T[0][1].get("prete")): d.renfort = T[0][1]["par"] if T[0][1]["par"] != "gustave" else ""; return T[0][1]["texte"]
     k, mod = EP.qui("controle"); r, _q = HY.reunir(d, "%s\n\nL'étape : %s" % (_resume(p), e["texte"]), [(t_r["par"], "Part « %s » :\n%s" % (EP.METIERS[t["metier"]][0], t_r["texte"])) for t, t_r in T], True, k, CONTROLE, mod)
     d.renfort = "agent"; d.voix = [{"par": r_["par"], "titre": EP.METIERS[t["metier"]][0], "texte": r_["texte"][:20000]} for t, r_ in T]; return r
+def controler(d, p, e, P, R, debut):
+    """La page du projet a changé pendant l'étape : elle est photographiée et montrée ; une IA qui voit compare à ce qui était demandé, et un défaut est corrigé une fois. Rend la phrase à dire, ou « »."""
+    if R["captures"] == "non" or d.arret.is_set() or all(EP.METIERS[t["metier"]][2] == "regarder" for t in P): return ""
+    try:
+        c = EM.accueil(p["dossier"]); neuf = c and any(f.lower().endswith((".html", ".htm", ".css", ".js", ".svg")) and os.path.getmtime(os.path.join(p["dossier"], *f.split("/"))) >= debut - 1 for f, _o in EM.fichiers(p["dossier"], 2000) if not f.startswith("captures/"))
+    except OSError: return ""
+    if not neuf: return ""
+    def photos():
+        V = []
+        for a in ("ordinateur", "telephone"):
+            if d.arret.is_set(): break
+            d.ecran.etat("Photographie la page, %s" % EM.APPAREILS[a][0].lower()); os.makedirs(os.path.join(p["dossier"], "captures"), exist_ok=True)
+            f = EM.capturer(c, a, os.path.join(p["dossier"], "captures", "%s-%s.png" % (time.strftime("%Y%m%d-%H%M%S"), a)), d.arret.is_set); V.append(f); d.montrer_image(f)
+        return V
+    try: V = photos()
+    except (EM.Pas, OSError) as x: d.ecran.outil("Capture : %s" % x); return ""
+    voit = next((x for x in [t["ia"] for t in P] + list(RF.VOIENT) if x in RF.VOIENT and EP.dispo(x) and not RF.plein(x)), "")
+    if R["captures"] != "verifier" or not V or not voit: return ""
+    def juger():
+        d.ecran.etat("Vérifie la page sur les captures"); RF._noter(voit)
+        t = RF.echanger(voit, "%s\n\nÉtape : %s\n\nVoici la page telle qu'elle est maintenant, sur ordinateur puis sur téléphone. L'étape est-elle vraiment faite ? Ne relève que ce qui se voit et qui est faux : page vide, texte coupé ou illisible, élément qui déborde, partie demandée absente. Pas de goût, pas d'idée en plus.\nRéponds seulement en JSON : {\"defauts\": [\"…\"]}, quatre au plus, liste vide si tout va bien." % (_resume(p), e["texte"]), None, d.arret, image=[open(f, "rb").read() for f in V])
+        m = re.search(r"\{.*\}", t or "", re.S); D = json.loads(m.group(0)).get("defauts") if m else []; return [re.sub(r"\s+", " ", str(x)).strip()[:200] for x in D or [] if str(x).strip()][:4]
+    try: D = juger()
+    except (RF.Pas, OSError, ValueError, AttributeError) as x: d.ecran.outil("%s : %s" % (EQ.NOMS[voit], str(x)[:140])); return ""
+    if not D: return "**Contrôle sur capture** : la page correspond à l'étape, sur ordinateur et sur téléphone."
+    if d.arret.is_set(): return ""
+    t = next((t for t in P if EP.METIERS[t["metier"]][2] != "regarder" and t["metier"] != "image"), None); d.ecran.outil("Vu sur la capture : %s" % " ; ".join(D)); r = None
+    try: r = t and part(d, p, dict(t, faire="Corrige seulement ceci, vu sur une capture de la page : %s" % " ; ".join(D)), e["texte"])
+    except (Pas, RF.Pas, OSError, ValueError) as x: d.ecran.outil("Correction : %s" % str(x)[:140])
+    if not r: return "**Contrôle sur capture** : il reste à reprendre ceci. %s." % " ; ".join(D)
+    try: V = photos()
+    except (EM.Pas, OSError): pass
+    return "**Contrôle sur capture** : j'ai vu et corrigé ceci. %s. Les dernières captures montrent le résultat." % " ; ".join(D)
 def etape(d, p, e, texte, R):
+    debut = time.time()
     if R["effort"] and getattr(d, "niveau_de", "") not in ("dit", "choisi"): d.niveau, d.niveau_de = e["effort"], "choisi"          # en Auto, l'effort conseillé s'applique
     if R["questions"] == "toujours": _questions(d, p, e["texte"] + "\n" + texte, R, 2)
     e["etat"] = "en_cours"; garder(p); d.ecran.outil("Étape : %s" % e["texte"]); P = partager(d, p, e, texte, R)
@@ -412,7 +446,7 @@ def etape(d, p, e, texte, R):
     if not r: return _reposer(p, e, "Cette étape n'a pas abouti : aucune des IA prévues n'a rendu de résultat. Le détail est au-dessus. Elle reste à faire.")
     p = lire(p["id"]) or p; z = next((y for s in p["saisons"] for y in s["etapes"] if y["id"] == e["id"]), None)
     if z: z["etat"] = "fait"; z["bilan"] = re.sub(r"\s+", " ", re.sub(r"[*#`|]", "", r)).strip()[:500]; z["t"] = time.time()
-    garder(p); dit = revoir(d, p, R); p = lire(p["id"]) or p; manque = [EP.METIERS[t["metier"]][0].lower() for t in P if t not in [x[0] for x in X]]; return r + ("\n\nIl manque une part : %s." % ", ".join(manque) if manque else "") + ("\n\n" + dit if dit else "") + pied(p, e["texte"], R)
+    garder(p); vu = controler(d, p, e, P, R, debut); r += "\n\n" + vu if vu else ""; dit = revoir(d, p, R); p = lire(p["id"]) or p; manque = [EP.METIERS[t["metier"]][0].lower() for t in P if t not in [x[0] for x in X]]; return r + ("\n\nIl manque une part : %s." % ", ".join(manque) if manque else "") + ("\n\n" + dit if dit else "") + pied(p, e["texte"], R)
 def _reposer(p, e, dit=""):
     p = lire(p["id"]) or p
     for s in p["saisons"]:

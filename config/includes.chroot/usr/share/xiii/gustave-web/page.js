@@ -109,7 +109,7 @@ function montrer(e) {
   else if (e.t === "video") poser(charger(H("video", { className: "photo", controls: true, loop: true, muted: true, playsInline: true, preload: "metadata", ariaLabel: "Vidéo de GUSTAVE" }), voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`)));
   else if (e.t === "image") poser(H("a", { className: "photo", target: "_blank", href: voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`) }, charger(H("img", { alt: "Image de GUSTAVE" }), voie(`/api/image?id=${ici}&n=${e.n}${e.k === undefined ? "" : "&k=" + e.k}&e=${e.i ?? ""}`))));
   else if (e.t === "accord") carte(e); else if (e.t === "choix") { const c = $("a" + e.n); if (c) { c.lastChild.replaceWith(H("p", { className: "fait", textContent: e.ok ? "Autorisé" : "Refusé" })); if (c.closest("#bulles")) poser(c); } etat("Travaille"); if (occupe) { humeurVisi("travail"); if (!e.ok) gesteVisi("triste"); } }
-  else if (e.t === "fin") finir();
+  else if (e.t === "fin") { finir(); if (e.n !== undefined) nVu = e.n; }
 }
 function fiche(e, fait) {
   const [titre, ...reste] = e.texte.split("\n"), dit = ok => async () => { b.querySelectorAll("button").forEach(x => x.disabled = true); try { await api("/api/accord", { n: e.n, ok }); fait?.(); } catch (x) { etat(x.message); b.querySelectorAll("button").forEach(x => x.disabled = false); } };
@@ -150,7 +150,7 @@ async function ouvrir(id) {
   ici = id; suite = 0; brouillon = null; if (neuve_) rendreTexte(); history.replaceState(0, "", lien(id)); avant = []; occuper(c.occupe); dessinerLieu(c.dossier); titre = c.titre || ""; if (c.mode) { mode = c.mode; dessinerMode(); } derouler(c.messages); if (!c.messages.length) projetVide(); allerBas(); legendeEncres(); lireProjet(); copieIci(c.copie); fusionIci(); suivreDeroule(c.deroule); fermerVolet(); marquer(); montres = ""; if (c.occupe) suivre(); else pc();
 }
 async function envoyer(t) {
-  t = (t ?? $("texte").value).trim(); if (occupe && (t || joints.length) && !RAPIDE) {                             /* pendant qu'il répond : maintenant, ou à la suite dans la même conversation */
+  t = (t ?? $("texte").value).trim(); if (t) t = await avecCamera(t); if (occupe && (t || joints.length) && !RAPIDE) {                             /* pendant qu'il répond : maintenant, ou à la suite dans la même conversation */
     if (joints.some(j => !j.chemin)) return etat("Le fichier part encore"); if (invite) return etat("GUSTAVE répond déjà"); return demanderQuand(avecMontres(t), joints.map(j => j.chemin)); }
   if (RAPIDE && t && !occupe) return envoyerRapide(t);
   if (occupe) return RAPIDE ? void api("/api/arreter", { id: ici }).catch(x => etat(x.message)) : arreterDemande(); if (!t && !joints.length) return; if (joints.some(j => !j.chemin)) return etat("Le fichier part encore");

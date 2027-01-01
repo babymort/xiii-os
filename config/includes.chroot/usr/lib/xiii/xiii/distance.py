@@ -274,7 +274,7 @@ class Fil:
                     q = self.file.pop(0) if self.file and (self.presse or not self.d.arret.is_set()) else None
                     if q is None:
                         from . import apprendre, lecons, nommer
-                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); nommer.apres(self); lecons.apres(self); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
+                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin", n=len(self.d.messages)); nommer.apres(self); lecons.apres(self); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
                     self.montrer_file(); self.moi(q)
             if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
