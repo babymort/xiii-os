@@ -106,14 +106,14 @@ def _charger(pack):
     import sherpa_onnx as S
     c = _config(pack); n = max(1, min(4, G.materiel()["coeurs"])); m = {"supertonic": S.OfflineTtsSupertonicModelConfig(**c)} if pack == "supertonic" else {"vits": S.OfflineTtsVitsModelConfig(model=c["model"], lexicon="", tokens=c["tokens"], data_dir=c["data_dir"])}
     return S.OfflineTts(S.OfflineTtsConfig(model=S.OfflineTtsModelConfig(num_threads=n, **m)))
-def _parler(texte, v, vitesse):
+def _parler(texte, v, vitesse, langue="fr"):
     """(échantillons, par seconde). Un seul à la fois ; le modèle reste prêt cinq minutes."""
     with _parle:
         if _moteur["pack"] != v[3]: _moteur.update(tts=None, pack=""); _moteur.update(tts=_charger(v[3]), pack=v[3])
         _moteur["t"] = time.time(); T = _moteur["tts"]
         if v[3] == "supertonic":
             import sherpa_onnx as S
-            g = S.GenerationConfig(); g.sid, g.speed, g.num_steps = v[4], vitesse, 6; g.extra = {"lang": "fr"}; a = T.generate(texte, g)
+            g = S.GenerationConfig(); g.sid, g.speed, g.num_steps = v[4], vitesse, 6; g.extra = {"lang": langue}; a = T.generate(texte, g)
         else: a = T.generate(texte, sid=v[4], speed=vitesse)
     if not len(a.samples): raise OSError("la voix est restée muette")
     t = threading.Timer(300, _oublier); t.daemon = True; t.start(); return a.samples, a.sample_rate
@@ -123,19 +123,24 @@ def _oublier():
     with _parle:
         if time.time() - _moteur["t"] > 290: _moteur.update(tts=None, pack="")
 
-UNITES = [(r"\bGo\b", "gigas"), (r"\bMo\b", "mégas"), (r"\bkm/h\b", "kilomètres heure"), (r"\bm²", "mètres carrés"), (r"(\d)\s?h\s?(\d\d)\b", r"\1 heures \2"), (r"(\d)\s?h\b", r"\1 heures"), (r"(\d)\s?€", r"\1 euros"), (r"(\d)\s?%", r"\1 pour cent"), (r"(\d)\s?°C?", r"\1 degrés"), (r"&", " et ")]
 def a_lire(t):
-    """Ce qui se dit à voix haute : ni mise en forme, ni code, ni adresse."""
-    t = re.sub(r"```.*?(?:```|$)", " Le programme est à l'écran. ", str(t), flags=re.S); t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t); t = re.sub(r"https?://\S+", " le lien à l'écran ", t); t = re.sub(r"^\s*\|.*\|\s*$", "", t, flags=re.M); t = re.sub(r"^\s*(?:[-*•]|\d+[.)]|#{1,6}|>)\s+", "", t, flags=re.M); t = re.sub(r"[*_`~#]+", "", t)
-    for a, b in UNITES: t = re.sub(a, b, t)
-    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", t); t = re.sub(r"\s*\n+\s*", ". ", t.strip()); return re.sub(r"([.!?:;,])\s*\.(?=\s|$)", r"\1", re.sub(r"\s+", " ", t)).strip()
+    """Ce qui se dit à voix haute : ni mise en forme, ni code, ni adresse, ni sources ; les nombres en toutes lettres (lecture.py)."""
+    from . import lecture
+    return lecture.a_dire(t)
 def dire(texte, voix="", vitesse=None, hauteur=None):
     r = reglage(); v = PAR_ID.get(voix or r["voix"])
     if not v or not present(v[3]): raise ValueError("Aucune voix n'est installée. Réglages, Personnaliser, Voix.")
-    t = a_lire(texte)[:1500]
-    if not t: raise ValueError("Rien à lire")
+    from . import lecture
+    M = lecture.morceaux(str(texte)[:4000])
     h = 2 ** (min(6, max(-6, int(r["hauteur"] if hauteur is None else hauteur))) / 12); s = min(1.5, max(.7, float(r["vitesse"] if vitesse is None else vitesse)))
-    E, hz = _parler(t, v, s / h); o = io.BytesIO()
+    E, hz = [], 0; o = io.BytesIO(); reste = 1800
+    for langue, t in M:
+        if reste <= 0: break
+        autre = langue != "fr" and v[3] != "supertonic" and present("supertonic"); w = next(x for x in VOIX if x[3] == "supertonic" and x[2] == v[2]) if autre else v          # une voix qui ne sait que le français passe la parole pour la phrase étrangère
+        e, z = _parler(t[:reste], w, s / h, langue if w[3] == "supertonic" else "fr"); reste -= len(t); hz = hz or z
+        if z != hz: k = z / hz; e = [e[min(len(e) - 1, int(i * k))] for i in range(int(len(e) / k))]
+        E = [*E, *([0.0] * int(hz * .12) if E else []), *e]
+    if not E: hz, E = 22050, [0.0] * 1100                             # rien qui se dise (une source, un tableau) : un souffle, pas une erreur
     with wave.open(o, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(round(hz * h)); w.writeframes(struct.pack("<%dh" % len(E), *(max(-32767, min(32767, int(x * 32767))) for x in E)))
     return o.getvalue()
 

@@ -19,16 +19,22 @@ class Rapide(Gtk.Application):
 
     def do_command_line(self, cl):
         if self.win and self.win.get_visible():
-            if "--appel" in cl.get_arguments(): self.win.present()     # « Gustave » alors qu'elle est déjà là : la page suit l'appel
+            if "--appel" in cl.get_arguments(): self.win.present()     # « Gustave » alors qu'elle est déjà là : la page suit l'appel, à la même place
             else: self.cacher()
             return 0
         V.prendre()
         if not self.win: self.construire()
         if self.fin: GLib.source_remove(self.fin); self.fin = 0
-        self.win.set_visible(True); self.win.present(); self.vue and self.vue.grab_focus(); return 0
+        self.placer("--appel" in cl.get_arguments()); self.win.set_visible(True); self.win.present(); self.vue and self.vue.grab_focus(); return 0
 
+    def placer(self, ile):
+        """Appelée par la voix : un visage et une phrase, en haut à droite. Par le raccourci : la fenêtre entière, au milieu."""
+        w = self.win; l, h = (468, 172) if ile else (648, 548); w.set_default_size(l, h); w.set_size_request(l, h)
+        if LS.is_supported():
+            LS.set_anchor(w, LS.Edge.RIGHT, ile); LS.set_margin(w, LS.Edge.TOP, 0 if ile else 90); LS.set_keyboard_mode(w, LS.KeyboardMode.ON_DEMAND if ile else LS.KeyboardMode.EXCLUSIVE)          # l'île ne prend pas le clavier à ce qu'on est en train de faire
+        b = w.get_child(); b and (b.add_css_class if ile else b.remove_css_class)("ile")
     def construire(self):
-        preparer(".rapide { background: @window_bg_color; border: 1px solid alpha(currentColor, .14); border-radius: 18px; box-shadow: 0 12px 40px alpha(black, .4); margin: 24px; }")
+        preparer(".rapide { background: @window_bg_color; border: 1px solid alpha(currentColor, .14); border-radius: 18px; box-shadow: 0 12px 40px alpha(black, .4); margin: 24px; } .rapide.ile { background: alpha(@window_bg_color, .72); border-radius: 62px; margin: 12px 18px; }")
         w = self.win = Gtk.Window(application=self, title="GUSTAVE rapide"); self.hold(); self.vue = None
         if LS.is_supported():
             LS.init_for_window(w); LS.set_namespace(w, "xiii-rapide"); LS.set_layer(w, LS.Layer.OVERLAY); LS.set_anchor(w, LS.Edge.TOP, True); LS.set_margin(w, LS.Edge.TOP, 90); LS.set_keyboard_mode(w, LS.KeyboardMode.EXCLUSIVE)

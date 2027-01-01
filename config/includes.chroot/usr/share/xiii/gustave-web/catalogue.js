@@ -46,3 +46,14 @@ PAGES.utilisation = async function (ou, x) {
     PAGES.utilisation.t = setTimeout(tour, 3000);
   }; await tour();
 };
+/* Son carnet : ce qu'il a tiré des corrections et de ses propres ratés. Tout se lit, se corrige et s'efface. */
+PAGES.lecons = async function (ou, x, r) {
+  r ||= await plusApi("lecons"); const faire = tenterPlus(async d => { PAGES.lecons(ou, x, await plusApi("lecons", d)); sousMenu(); }), n = H("input", { maxLength: 240, placeholder: "Mes devis commencent toujours par le total" });
+  const ligne = y => { const l = lignePlus(y.faire[0].toUpperCase() + y.faire.slice(1), [y.quand.toLowerCase().startsWith("toujours") ? "Toujours" : y.quand[0].toUpperCase() + y.quand.slice(1), y.genre === "fait" ? y.sur ? "vérifié" : "d'après toi, pas vérifié" : "", y.sert ? `a servi ${mot(y.sert, "fois", "fois")}` : "pas encore servi"].filter(Boolean).join(", "), H("button", { textContent: "Corriger", onclick: () => { const e = H("input", { value: y.faire, maxLength: 240, ariaLabel: "La règle" }); l.replaceWith(H("form", { className: "paire", onsubmit: v => { v.preventDefault(); faire({ faire: "changer", id: y.id, texte: e.value }); } }, e, H("button", { className: "fort", textContent: "Garder" }))); e.focus(); } }), H("button", { textContent: "Oublier", onclick: () => faire({ faire: "oublier", id: y.id }) })); return l; };
+  const G_ = [["facon", "Ta façon de faire"], ["marche", "Ce qui marche sur ce PC"], ["fait", "Les faits que tu as corrigés"]].map(([k, t]) => [t, r.L.filter(y => y.genre === k)]).filter(([, L]) => L.length);
+  ou.replaceChildren(tete(x.nom, "Quand tu le reprends, ou quand il cherche longtemps avant d'y arriver, il en tire une règle et s'en sert la fois d'après. Un fait est vérifié avant d'être cru."),
+    lignePlus("Apprendre de nos échanges", "Une note paraît à chaque leçon. « Juste pour cette fois » n'apprend rien. Une conversation sans trace non plus.", inter(r.actif, "Apprendre de nos échanges", v => faire({ faire: "regler", valeur: v }))),
+    ...G_.length ? G_.flatMap(([t, L]) => [H("h4", { textContent: t }), ...L.map(ligne)]) : [H("p", { className: "second", textContent: "Rien pour l'instant. Reprends-le quand il se trompe : « non, je préfère sans liste », « c'est faux, le tournage est mardi »." })],
+    H("h4", { textContent: "Lui apprendre toi-même" }), H("form", { className: "paire", onsubmit: e => { e.preventDefault(); if (n.value.trim()) faire({ faire: "ajouter", texte: n.value }); } }, n, H("button", { className: "fort", textContent: "Ajouter" })),
+    ...r.L.length ? [lignePlus("Tout effacer", `Les ${r.L.length} leçons et les habitudes remarquées.`, H("button", { textContent: "Effacer", onclick: async () => { if (await sur("Effacer tout ce qu'il a appris ?", { detail: "Ce qu'il sait de toi, dans « Mémoire », ne bouge pas.", oui: "Effacer", danger: true })) faire({ faire: "vider" }); } }))] : []);
+};

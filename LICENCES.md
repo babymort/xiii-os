@@ -42,6 +42,14 @@ Le texte de chaque licence est dans l'archive, à côté du skill. Seuls les tex
 | Animations de démarrage adi1090x | GPL-3.0 |
 | Logos XIII, fonds d'écran XIII | Matthieu Lamotte |
 
+## Méthodes reprises d'autres projets dans GUSTAVE
+Aucun fichier de ces projets n'est copié tel quel : la méthode est réécrite pour GUSTAVE, et son origine est dite ici et en tête du module.
+
+| Projet | Licence | Ce qui en vient | Où |
+|---|---|---|---|
+| Hermes Agent, © 2025 Nous Research | MIT | La règle « on n'apprend que sur une preuve prise dans l'échange », ce qui ne compte pas comme une preuve, et deux signes : une correction, un échec suivi d'une réussite | `lecons.py` |
+| claude-video (bradautomates) | MIT | Regarder une vidéo par des images réparties sur toute sa durée, avec ce qui s'y dit | `pieces.py` |
+
 ## Logiciels tiers non libres ou à conditions
 | Logiciel | Conditions à respecter | État |
 |---|---|---|

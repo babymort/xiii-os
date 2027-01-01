@@ -14,13 +14,17 @@ function oralEtat(n, dit) {
   humeurVisi({ appel: "ecoute", ecoute: "ecoute", entend: "ecoute", transcrit: "reflexion", pense: "reflexion", accord: "reflexion", parle: "parole" }[n] || "veille");
 }
 const oralDit = t => { $("odit").textContent = t || ""; };
+/* Ce qui s'est dit, en retrait à droite de Visi : la question, puis la réponse phrase après phrase. */
+function oralFil(t, moi) { const f = $("ofil"), d = f.lastElementChild; t = t.replace(/[*_#`]+/g, "").trim(); if (!t) return; if (!moi && d && !d.classList.contains("moi-oral")) d.textContent += " " + t; else { f.append(H("li", { className: moi ? "moi-oral" : "", textContent: t })); while (f.children.length > 12) f.firstChild.remove(); } f.scrollTop = f.scrollHeight; }
+/* Il répondait encore : il s'arrête, et la nouvelle question part. */
+async function oralLibre() { if (!occupe) return; await api("/api/arreter", { id: ici }).catch(() => {}); for (let i = 0; i < 50 && occupe; i++) await new Promise(r => setTimeout(r, 100)); }
 
 /* --- ouvrir et fermer --- */
 async function ouvrirOral(par = {}) {
-  if (oral) return; if (lecture) lecture.fin(); if (prise) prise.stop();
+  if (oral) return; if (lecture) lecture.fin(); if (prise) prise.stop(); $("ofil").replaceChildren(); document.body.classList.toggle("ile", RAPIDE && !!par.appel);
   const o = oral = { vif: true, etat: "", coupe: false, avant: [], son: null, debut: 0, calme: 0, voix: 0, bruit: .004, hz: 16000, file: [], dit: "", fini: true, attend: false, options: null, appel: !!par.appel, suite: true };
   $("oral").hidden = false; document.body.classList.add("a-voix-haute"); $("ocouper").ariaPressed = "false"; oralDit(""); $("ovoix").hidden = true; oralEtat(par.appel ? "appel" : "ouvre"); oralVisi();
-  if (surPc()) { const tenir = () => plusApi("oreille", { faire: "pause", duree: 9, geste: !!navigator.userActivation?.hasBeenActive }).catch(() => {}); if (!par.appel) tenir(); o.tenir = setInterval(() => { if (o.etat !== "appel") tenir(); }, 4000); plusApi("oreille", { faire: "chauffer" }).then(r => { oralVoix = r.voix; if (oral === o) $("ovoix").hidden = r.voix || !local; }, () => {}); lireVoix(); }
+  if (surPc()) { const tenir = () => plusApi("oreille", { faire: "pause", duree: 9, geste: !!navigator.userActivation?.hasBeenActive }).catch(() => {}); if (!par.appel) tenir(); o.tenir = setInterval(() => { if (!(o.appel && ["appel", "ecoute", "ouvre"].includes(o.etat))) tenir(); if (o.flux && !o.coupe && o.etat === "ecoute" && Date.now() - (o.vu || Date.now()) > 3000) { o.vu = Date.now(); o.flux.getTracks().forEach(t => { t.onended = null; t.stop(); }); o.ctx?.close().catch(() => {}); o.flux = null; oralMicro(o); } }, 4000);          /* un micro qui ne donne plus rien se rouvre */ plusApi("oreille", { faire: "chauffer" }).then(r => { oralVoix = r.voix; if (oral === o) $("ovoix").hidden = r.voix || !local; }, () => {}); lireVoix(); }
   if (!par.appel) await oralMicro(o);
   if (oral === o && par.appel !== true) { if (o.vif && o.etat === "ouvre") reecouter(o); $("ofinir").focus({ preventScroll: true }); }
 }
@@ -45,17 +49,17 @@ async function oralLire(o) {
 }
 function fermerOral(dit, garder) {
   const o = oral; if (!o) return; oral = null; o.vif = false; clearTimeout(o.fin); clearInterval(o.tenir); oralTaire(o); o.flux?.getTracks().forEach(t => t.stop()); o.ctx?.close().catch(() => {});
-  $("oral").hidden = true; document.body.classList.remove("a-voix-haute"); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); visiVue?.destroy(); visiVue = visi = null; logerBulles(); $("ovisi").querySelector("canvas")?.remove(); humeurVisi("veille"); if (allure) poserVisi();
+  $("oral").hidden = true; document.body.classList.remove("a-voix-haute", "ile"); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); visiVue?.destroy(); visiVue = visi = null; logerBulles(); $("ovisi").querySelector("canvas")?.remove(); humeurVisi("veille"); if (allure) poserVisi();
   if (dit) { etat(dit); if (/refus|branch|sait pas|répond pas/.test(dit)) avertir({ titre: "Conversation à voix haute arrêtée", texte: dit, genre: "erreur", vers: "micro" }); } if (!garder) $("texte").focus();
 }
 async function oralVisi() {
-  const o = oral; try { if (!allure && surPc()) allure = await plusApi("apparence"); const v = allure?.visi; if (!v || v.place === "non") return; await chargerVisi(); if (oral !== o) return; visiVue?.destroy(); $("visi")?.remove(); $("oeil")?.remove(); logerBulles(); const c = H("canvas", { ariaHidden: "true" }); $("ovisi").append(c); visiVue = monterVisi(c, v, { framing: "face", target: { x: 0, y: 0 } }); visi = visiVue.moi; visiNom = ""; oralEtat(o.etat, $("oetat").textContent); } catch (x) { console.warn(x); }
+  const o = oral; try { if (!allure && surPc()) allure = await plusApi("apparence"); const v = allure?.visi; if (!v || v.place === "non") return; await chargerVisi(); if (oral !== o) return; visiVue?.destroy(); $("visi")?.remove(); $("oeil")?.remove(); logerBulles(); const c = H("canvas", { ariaHidden: "true" }); $("ovisi").append(c); visiVue = monterVisi(c, v, { framing: v.entier === false ? "face" : "bust", target: { x: 0, y: 0 } }); visi = visiVue.moi; visiNom = ""; oralEtat(o.etat, $("oetat").textContent); } catch (x) { console.warn(x); }
 }
 
 /* --- entendre : ce qui dépasse le bruit de la pièce est une phrase ; elle finit après un silence --- */
 const unir = L => { const r = new Float32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { r.set(x, i); i += x.length; } return r; };
 function entendre(o, x) {
-  if (oral !== o) return; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const e = Math.sqrt(s / x.length), ms = 1000 * x.length / o.hz; o.bruit = e < o.bruit ? Math.max(5e-4, e) : Math.min(.03, o.bruit * (1 + ms / 8000));
+  if (oral !== o) return; o.vu = Date.now(); let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const e = Math.sqrt(s / x.length), ms = 1000 * x.length / o.hz; o.bruit = e < o.bruit ? Math.max(5e-4, e) : Math.min(.03, o.bruit * (1 + ms / 8000));
   const parle = o.etat === "parle", libre = !o.coupe && (o.etat === "ecoute" || o.etat === "entend" || parle && !o.sourd); $("oniveau").style.transform = `scale(${libre && !parle ? 1 + Math.min(.34, Math.max(0, .22 * Math.log10(e / Math.max(.002, o.bruit)))) : 1})`;
   if (!libre) { o.avant = []; o.son = null; o.debut = 0; return; }
   const fort = e > Math.max(parle ? .02 : .0045, o.bruit * (parle ? 5 : 2.8));
@@ -75,16 +79,18 @@ async function transcrireSon(f, hz) {
   const r = await fetch(voie("/api/voix"), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: b }), d = await r.json(); if (!r.ok) throw Error(d.erreur || "Le PC ne répond pas"); return d.texte;
 }
 function reecouter(o, garder) {
-  if (oral !== o) return; if (o.appel && !o.suite && o.repondu) return finirOral(o); if (!garder) oralDit(""); oralEtat(o.coupe ? "coupe" : "ecoute"); clearTimeout(o.fin); if (!o.coupe) o.fin = setTimeout(() => { if (oral === o && o.etat === "ecoute") finirOral(o); }, o.appel ? 12000 : 90000);          /* le micro ne reste pas ouvert pour rien */
+  if (oral !== o) return; if (o.appel && !o.suite && o.repondu) return finirOral(o); if (o.appel && !o.flux && !o.coupe) { if (!garder) oralDit(""); oralEtat("ecoute"); return oralGuet(o); } if (!garder) oralDit(""); oralEtat(o.coupe ? "coupe" : "ecoute"); clearTimeout(o.fin); if (!o.coupe) o.fin = setTimeout(() => { if (oral === o && o.etat === "ecoute") finirOral(o); }, o.appel ? 12000 : 90000);          /* le micro ne reste pas ouvert pour rien */
 }
+/* Après « Gustave », c'est le guet du PC qui entend aussi la suite : le micro n'est jamais fermé puis rouvert, rien ne se perd. */
+function oralGuet(o) { const fin = Date.now() + 13000; plusApi("oreille", { faire: "suite", duree: 12 }).then(() => { const voir = () => { if (oral !== o || o.etat !== "ecoute") return; if (Date.now() > fin && !o.parle) return finirOral(o); relireVue(); setTimeout(voir, 300); }; setTimeout(voir, 300); }, async () => { if (oral === o && await oralMicro(o)) reecouter(o); }); }
 function finirOral(o) { const a = o.appel; fermerOral("", a); if (RAPIDE && a) cacher(); }
 
 /* --- la question --- */
 async function oralRecu(o, t) {
-  const n = nuOral(t); oralDit(`«\u00a0${t}\u00a0»`); if (ORAL_FIN.test(n)) return finirOral(o); if (ORAL_TAIS.test(n)) { if (occupe) api("/api/arreter", { id: ici }).catch(() => {}); return reecouter(o); }
+  const n = nuOral(t); oralDit(`«\u00a0${t}\u00a0»`); oralFil(t, true); if (ORAL_FIN.test(n)) return finirOral(o); if (ORAL_TAIS.test(n)) { if (occupe) api("/api/arreter", { id: ici }).catch(() => {}); return reecouter(o); }
   Object.assign(o, { file: [], dit: "", fini: false, attend: true, repondu: true, long: 0 }); oralEtat("pense");
   if (o.options) { const e = o.options; o.options = null; try { await conversation0("/api/choisir", { n: e.n, valeur: t }); } catch (x) { oralDit(x.message); reecouter(o, true); } return; }
-  const avant = $("texte").value; await envoyer(t); if (avant && avant !== t) { $("texte").value = avant; taille(); } if (oral === o && !occupe) { oralDit($("etat").textContent); reecouter(o, true); }
+  await oralLibre(); if (oral !== o) return; Object.assign(o, { file: [], dit: "", fini: false, attend: true }); const avant = $("texte").value; await envoyer(t); if (avant && avant !== t) { $("texte").value = avant; taille(); } if (oral === o && !occupe) { oralDit($("etat").textContent); reecouter(o, true); }
 }
 
 /* --- la réponse : chaque phrase part dès qu'elle est finie, pendant que la suite s'écrit --- */
@@ -95,19 +101,19 @@ function oralVu(e) {
   else if (e.t === "options") { o.options = e; oralTexte(o, `${e.question} ${e.options.join(", ou ")}\u00a0?`, true); } else if (e.t === "fin") { o.fini = true; o.attend = false; if (!o.joue) reecouter(o); }
 }
 function oralTexte(o, t, fini) {
-  t = t.replace(/```[\s\S]*?(```|$)/g, "\n"); if (!t.startsWith(o.dit)) { if (!fini) return; let i = 0; while (i < t.length && t[i] === o.dit[i]) i++; o.dit = t.slice(0, i); }
+  t = t.replace(/```[\s\S]*?(```|$)/g, "\n").replace(/\n[ \t]*(?:#+[ \t]*|\*\*)?(?:sources?|références?|liens utiles)\b[^\n]{0,24}(?:\n[\s\S]*|:[\s\S]*)?$/i, "\n").replace(/(^|\n)[ \t]*\|[^\n]*(?=\n|$)/g, "$1");          /* ni programme, ni sources, ni tableau : ils sont à l'écran */ if (!t.startsWith(o.dit)) { if (!fini) return; let i = 0; while (i < t.length && t[i] === o.dit[i]) i++; o.dit = t.slice(0, i); }
   const r = t.slice(o.dit.length); let n = fini ? r.length : 0; if (!fini) for (const m of r.matchAll(/[.!?…](?:["»)]|\s»)?\s+(?=[A-ZÀ-Ý«\d*-])|\n+/g)) n = m.index + m[0].length;
   if (n) { o.dit += r.slice(0, n); for (const x of r.slice(0, n).match(/[^.!?…\n]+(?:[.!?…]+["»)]*|\n|$)\s*/g) || []) { if (!/[\p{L}\d]/u.test(x) || o.long > 900) continue; if (o.file.length && (o.file.at(-1) + x).length < 60) o.file[o.file.length - 1] += x; else o.file.push(x); o.long += x.length; if (o.long > 900) o.file.push("La suite est à l'écran."); } }
   if (fini) { o.fini = true; o.dit = ""; } oralParler(o);
 }
 const sonOral = x => fetch(surPc() ? "/api/plus/parole" : voie("/api/dire"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ faire: "dire", texte: x }) }).then(async r => { if (!r.ok) throw Error((await r.json().catch(() => ({}))).erreur || "La voix ne répond pas"); return URL.createObjectURL(await r.blob()); });
 async function oralParler(o) {
-  if (o.joue || !o.file.length || oral !== o) return; if (!oralVoix) { o.file = []; if (o.fini && !occupe) reecouter(o); return; }
+  if (o.joue || !o.file.length || oral !== o) return; if (!oralVoix) { o.file.forEach(x => oralFil(x)); o.file = []; if (o.fini && !occupe) reecouter(o); return; }
   o.joue = true; const L = o.lect = { vif: true, a: null }; let prete = null; const cherche = x => { const p = sonOral(x); p.catch(() => {}); return { x, p }; };
   try {
     while (oral === o && L.vif) {
       const x = o.file.shift(); if (!x) { if (o.fini) break; await new Promise(r => setTimeout(r, 50)); continue; }
-      const u = await (prete?.x === x ? prete : cherche(x)).p; prete = o.file[0] ? cherche(o.file[0]) : null; if (!L.vif || oral !== o) break; oralEtat("parle"); oralDit(x.replace(/[*_#`]+/g, "").trim());
+      const u = await (prete?.x === x ? prete : cherche(x)).p; prete = o.file[0] ? cherche(o.file[0]) : null; if (!L.vif || oral !== o) break; oralEtat("parle"); oralDit(x.replace(/[*_#`]+/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim()); oralFil(x.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
       try { await jouer(u, L); } catch (y) { if (y.name !== "NotAllowedError" || !surPc()) throw y; o.sourd = true; await plusApi("parole", { faire: "dire", texte: x, ici: true }); }          /* sans clic, certains navigateurs se taisent : c'est alors le PC qui parle */
       URL.revokeObjectURL(u);
     }
@@ -118,10 +124,10 @@ function oralTaire(o) { if (o.lect) { o.lect.vif = false; o.lect.a?.pause(); } i
 
 /* --- « Gustave, … » : la fenêtre rapide vient de s'ouvrir toute seule --- */
 async function oralAppel(r) {
-  const a = r.appel; if (!a?.n) return; if (a.n !== appelVu) { appelVu = a.n; if (oral && !oral.appel) return; if (oral) { oralTaire(oral); oralEtat("appel"); } else await ouvrirOral({ appel: true }); if (oral) oral.traite = 0; }
-  const o = oral; if (!o?.appel || o.traite === a.n) return; if (a.etat === "entend") return void setTimeout(relireVue, 250);
+  const a = r.appel; if (!a?.n) return; if (a.n !== appelVu) { appelVu = a.n; if (oral && !oral.appel) return; if (oral) { oralTaire(oral); if (a.etat !== "demande") oralEtat("appel"); } else await ouvrirOral({ appel: true }); if (oral) oral.traite = 0; }
+  const o = oral; if (!o?.appel || o.traite === a.n) return; if (a.etat === "ecoute" && !o.flux) { if (o.etat !== "ecoute") { oralEtat("ecoute"); oralGuet(o); } return; } if (a.etat === "entend") return void setTimeout(relireVue, 250);
   o.traite = a.n; if (a.etat === "erreur") return finirOral(o); const t = a.texte; if (a.etat === "demande") oralDit(`«\u00a0${t}\u00a0»`); oralEtat(a.etat === "demande" ? "pense" : "ouvre"); if (surPc()) plusApi("oreille", { faire: "pause", duree: 9 }).catch(() => {});
-  if (a.etat === "demande") { oralMicro(o); oralRecu(o, t); } else if (await oralMicro(o)) reecouter(o);
+  if (a.etat === "demande") oralRecu(o, t); else if (await oralMicro(o)) reecouter(o);
 }
 
 /* --- la page « Micro » des réglages --- */

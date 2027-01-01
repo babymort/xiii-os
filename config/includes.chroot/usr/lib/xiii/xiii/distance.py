@@ -273,8 +273,8 @@ class Fil:
                 with self.c:                                         # ce qu'elle a écrit pendant la réponse passe à la suite, dans la même conversation
                     q = self.file.pop(0) if self.file and (self.presse or not self.d.arret.is_set()) else None
                     if q is None:
-                        from . import apprendre, nommer
-                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); nommer.apres(self); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
+                        from . import apprendre, lecons, nommer
+                        a = apprendre.apres(self); a and self.dire("apprend", **a); self.occupe = False; self.dire("fin"); nommer.apres(self); lecons.apres(self); break          # Claude a montré comment faire : GUSTAVE propose de le retenir (ID2)
                     self.montrer_file(); self.moi(q)
             if not travail and not self.vus and time.time() - t0 > 20 and not self.d.arret.is_set(): pousser.envoyer("GUSTAVE a répondu", texte.split("\n")[0], "/#" + self.id)
         threading.Thread(target=travail, daemon=True).start()
@@ -403,7 +403,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             f.relire(); return self.rendre(200, {**({"mode": fils.etat(f), "titre": f.titre, "copie": fils.dans_copie(f.id), "deroule": fils.dans_deroule(f.id)} if a.get("genre") != "invite" else {}), "id": f.id, "occupe": f.occupe, "dossier": f.d.dossier if a.get("genre") != "invite" else "", "messages": _montrer(f.d.messages[1:] if not f.occupe else self.avant(f))})
         if u.path == "/api/image": return self.image(f, q)
         if u.path == "/api/piece": return self.piece(f, q)
-        if u.path == "/api/bouge": return self.rendre(200, {"occupe": f.occupe, "n": len(f.d.messages), "file": len(f.file), "titre": f.titre} if not f.relire() else {})
+        if u.path == "/api/bouge": return self.rendre(200, {"occupe": f.occupe, "n": len(f.d.messages), "file": len(f.file), "titre": f.titre or getattr(f, "nom_auto", ""), "notes": getattr(f, "notes", [])} if not f.relire() else {})
         if u.path == "/api/suivre": self.lie_suivi = a; return self.suivre(f, q)
         self.rendre(404)
 

@@ -13,7 +13,7 @@ MODES = {"auto": "Comme le système", "clair": "Clair", "sombre": "Sombre"}; ACC
 def _bon(v, L, sinon): return v if v in L else sinon
 def visi():
     r = G.reglage().get("visi"); r = r if isinstance(r, dict) else {}; e = r.get("expressif")
-    return {"place": _bon(r.get("place"), PLACES, "gauche"), "phase": _bon(r.get("phase"), PHASES, "reflet"), "figure": _bon(r.get("figure"), FIGURES, "visitor"), "tete": _bon(r.get("tete"), TETES, ""), "corps": _bon(r.get("corps"), CORPS, ""), "teinte": _bon(r.get("teinte"), TEINTES, "ambre"), "expressif": e if isinstance(e, int) and 0 <= e <= 100 else 60, "boule": r.get("boule") is not False, "vivant": r.get("vivant") is not False, "suivre": r.get("suivre") is not False}
+    return {"place": _bon(r.get("place"), PLACES, "gauche"), "phase": _bon(r.get("phase"), PHASES, "reflet"), "figure": _bon(r.get("figure"), FIGURES, "visitor"), "tete": _bon(r.get("tete"), TETES, ""), "corps": _bon(r.get("corps"), CORPS, ""), "teinte": _bon(r.get("teinte"), TEINTES, "ambre"), "expressif": e if isinstance(e, int) and 0 <= e <= 100 else 60, "boule": r.get("boule") is not False, "vivant": r.get("vivant") is not False, "suivre": r.get("suivre") is not False, "entier": r.get("entier") is not False}
 def theme():
     r = G.reglage().get("theme"); r = r if isinstance(r, dict) else {}; return {"mode": _bon(r.get("mode"), MODES, "auto"), "accent": _bon(r.get("accent"), ACCENTS, "cuivre"), "taille": _bon(r.get("taille"), TAILLES, "normal"), "style": _bon(r.get("style"), STYLES, "relief")}
 def panneau(): return {"visi": visi(), "theme": theme(), "figures": FIGURES, "tetes": TETES, "corps": CORPS, "teintes": TEINTES, "places": PLACES, "modes": MODES, "accents": ACCENTS, "tailles": TAILLES, "styles": STYLES}

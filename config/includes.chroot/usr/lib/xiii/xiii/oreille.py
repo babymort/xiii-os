@@ -58,10 +58,25 @@ def entendu(son, leger):
     q = sans_nom(t)
     if q is None: return leger if reglage()["sens"] == "haute" or not leger else None          # le nom seul est trop court pour être relu ; dans une phrase, les deux doivent être d'accord
     return q
-def _appele(son, leger):
+def _appele(son, leger, suite=False):
+    if suite: return _suite(son, leger)
     q = entendu(son, leger)
     if q is None: _noter(etat="erreur", texte=None); return
     q = q.strip(" ,.;:!…"); _noter(texte=q[:1].upper() + q[1:], etat="demande" if len(re.findall(r"\w{2,}", q)) > 1 else "ecoute")
+    if _a["etat"] == "ecoute" and leger.strip(): _ordre(suite=90)     # le petit modèle avait cru entendre une phrase : le guet n'attend pas encore la suite
+def _suite(son, leger):
+    """La phrase d'après, dite sans « Gustave »."""
+    try: t = ecoute.transcrire(son) if ecoute.meilleur() == "fine" else leger
+    except ecoute.Pas: t = leger
+    n = sans_nom(t); t = (t if n is None else n).strip(" ,.;:!…")
+    if not re.search(r"\w{2,}", t): _ordre(suite=70); return          # un bruit : il attend toujours
+    _noter(n=int(time.time() * 10), texte=t[:1].upper() + t[1:], etat="demande")
+def attendre(secondes=12):
+    """GUSTAVE vient de répondre : la prochaine phrase est pour lui, sans redire son nom. C'est le guet qui écoute, pas la page : rien ne se perd entre les deux."""
+    s = min(30, max(3, float(secondes or 12))); _g["pause"] = 0; _commun("pause", 0); _noter(texte=None, etat="ecoute")
+    if _g["p"]: _ordre(pause=False, suite=int(s * 10))
+    else: _commun("suite", time.time() + s)
+    return appel()
 
 # ---------------------------------------------------------------- le guet
 def suspendre(secondes): _g["pause"] = time.time() + min(120, max(0, secondes)); _commun("pause", _g["pause"]); _ordre(pause=True)
@@ -86,7 +101,9 @@ def _suivre(p):
         elif "niveau" in d: _g["niveau"] = d["niveau"]; _g["muet"] = _g["muet"] and not d["niveau"]
         elif d.get("muet"): _g["muet"] = True
         elif d.get("nom"): _noter(n=int(time.time() * 10), texte=None, etat="entend"); ecoute.chauffer(); time.time() < _g["mesure"] or threading.Thread(target=_montrer, daemon=True).start()          # pendant l'essai des réglages, la réponse se lit dans la page
-        elif "phrase" in d: threading.Thread(target=_appele, args=(base64.b64decode(d["phrase"]), d["texte"]), daemon=True).start()
+        elif "phrase" in d: threading.Thread(target=_appele, args=(base64.b64decode(d["phrase"]), d["texte"], d.get("suite") is True), daemon=True).start()
+        elif d.get("parle"): _noter()
+        elif d.get("rien"): _a["etat"] == "ecoute" and _noter(etat="erreur", texte=None)
         elif d.get("erreur"): _g.update(etat="panne", dit=d["erreur"])
     p.wait()
     if _g["p"] is p: _g["p"] = None; _g["essais"] += 1; _g["apres"] = time.time() + min(120, 5 * 2 ** _g["essais"]); _g["etat"] = "panne"          # un micro débranché revient : on réessaie, de moins en moins souvent
@@ -118,6 +135,8 @@ def tour():
             with _v: _lancer()
         return
     if _g["etat"] in ("ecoute", "parle"): _g["etat"] = q or "ecoute"
+    s = _commun("suite") or 0                                         # demandé par la fenêtre rapide d'OS XIII, qui est un autre programme
+    if s > time.time() and s != _g.get("suite"): _g["suite"] = s; _g["pause"] = 0; return _ordre(pause=False, suite=int(10 * (s - time.time())))
     _ordre(pause=bool(q), mesure=essai)
 def veiller():
     def boucle():
@@ -158,5 +177,6 @@ def ordonner(c):
     elif f == "pause": _g["geste"] = c.get("geste", _g["geste"]); suspendre(float(c.get("duree") or 8)); return {}
     elif f == "chauffer": ecoute.chauffer(); return {"pret": ecoute.pret(), "voix": panneau()["voix"]}
     elif f == "reprendre": reprendre(); return {}
+    elif f == "suite": return attendre(c.get("duree"))
     else: raise ValueError("Demande inconnue")
     return panneau()

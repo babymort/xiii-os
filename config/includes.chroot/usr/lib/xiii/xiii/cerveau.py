@@ -316,7 +316,10 @@ class Dialogue:
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
-        if getattr(self.ecran, "oral", False): from .boitier import VOIX; t = (t + "\n" + VOIX).strip()
+        if getattr(self.ecran, "oral", False): t = (t + "\n" + conduite.PARLE).strip()
+        from . import lecons
+        t = (t + "\n" + lecons.pour(texte, ("facon",))).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
+        if x_: contexte = (contexte + "\n\n" + x_).strip(); self.messages[-1]["contexte"] = contexte
         if t: self.messages[-1]["ton"] = "\n".join(x for x in (self.messages[-1].get("ton"), t) if x)
         if any(o[0] == "retenir" for o in self.outils):              # le GUSTAVE de la personne : son équipe d'IA et ses agents
             from . import agents, equipe, moniteur

@@ -6,7 +6,7 @@
 # Application développée par Matthieu Lamotte.
 import os, re, ast, csv, json, difflib, random, datetime, operator, subprocess, zipfile
 from gi.repository import Gio, GLib
-from . import francais as F, registre as J, souvenirs as MEM, systeme as S
+from . import francais as F, lecons, registre as J, souvenirs as MEM, systeme as S
 from .francais import plat, mots, court, liste, pluriel, quand, dire_date, dire_heure
 
 PETITS = ("essai", "mini", "leger")
@@ -782,7 +782,7 @@ class Majordome:
             y = K.fidele(texte) if nom not in ("suite", "insistance", "reproche", "toi") and not PB.est(texte) and not conduite.ECRIT.match(p) and not conduite.PRODUIRE.search(p) else None
             if y: self.d.ecran.outil("Compétence : " + y[0]["titre"]); self.note("discuter", sujet="", competence=y[0]["id"]); return y[1]
         date = "[%s] " % C.date_du_jour() if re.search(r"\b(?:jours?|date|heures?|demain|aujourd'hui|hier|semaine|mois|annee|noel|avant|depuis|quand)\b", p) else ""
-        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = MEM.pour(texte); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
+        long = bool(re.search(r"\b(?:ecri[srt]|ecrire|redige|programme|script|code|detaille|liste|explique|histoire|scenario|plan)", p)); sait = " ; ".join(x for x in (MEM.pour(texte), lecons.pour(texte, ("fait",), 2)) if x); date += "[Ce que je t'ai dit avant, à n'utiliser que si ça sert : %s] " % sait if sait else ""; bloc = "" if self.d.danger else self.savoir(texte, nom, p)
         if not consigne and not bloc and len(p.split()) > 5 and not conduite.ECRIT.match(p) and not self.d.danger: consigne = mise_en_page.consigne(texte) if not getattr(self.d.ecran, "oral", False) else ""; consigne = consigne or ME.rappel(texte, n=1)        # la forme de cette réponse, sinon une règle de la méthode
         elif nom in ("explique", "idees", "choix") and not self.court() and not getattr(self.d.ecran, "oral", False) and mise_en_page.consigne(texte): consigne += " " + mise_en_page.consigne(texte)
         if re.search(r"\bcomment (?:on|ca se|tu|je) dis?t?\b.{0,80}\ben \w+", p) or re.match(r"\W*et (?:«|\").{1,40}(?:»|\")\W*$", texte) and re.search(r"en anglais|en espagnol|traduc", plat(avant)): consigne, taille = "Donne la traduction de ces mots-là, telle qu'on la dit sur un tournage si c'est du cinéma. Réponds en français, en une phrase.", 120

@@ -104,7 +104,17 @@ document.addEventListener("click", e => { const d = versDehors; versDehors = nul
 let nVu = -1, dormeur = 0;
 async function guetter() {
   clearTimeout(dormeur); dormeur = setTimeout(guetter, window.LOIN ? 6000 : 2500); if (document.hidden || !ici || occupe || RAPIDE || $("tout").hidden || mode.prive || invite) return; const id = ici; let r; try { r = await api("/api/bouge?id=" + id); } catch { return; } if (id !== ici || occupe || !r) return;
-  if (r.occupe) { nVu = -1; return reprendreIci(id); } if (nVu >= 0 && r.n !== nVu) { nVu = r.n; return reprendreIci(id); } nVu = r.n; if (r.titre && r.titre !== titre) { titre = r.titre; lister(); }
+  if (r.occupe) { nVu = -1; return reprendreIci(id); } if (nVu >= 0 && r.n !== nVu) { nVu = r.n; return reprendreIci(id); } nVu = r.n; if (r.titre && r.titre !== titre) { titre = r.titre; lister(); } notesVues(r.notes || []);
+}
+/* Visi laisse un mot quand il apprend quelque chose, ou quand il remarque une habitude. */
+const notesLues = new Set();
+function notesVues(L) {
+  for (const e of L) {
+    if (notesLues.has(e.n)) continue; notesLues.add(e.n); const cid = ici, fini = () => { b.remove(); plusApi("lecons", { faire: "vue", conversation: cid, n: e.n }).catch(() => {}); };
+    const G_ = e.genre === "lecon" ? [H("button", { textContent: "Oublier", onclick: async () => { fini(); try { await plusApi("lecons", { faire: "oublier", id: e.id }); etat("Oublié"); } catch (x) { etat(x.message); } } }), H("button", { className: "contour", textContent: "Corriger", onclick: () => { fini(); ouvrirHub("lecons"); } }), H("button", { className: "fort", textContent: "D'accord", onclick: fini })]
+      : e.genre === "habitude" ? [H("button", { textContent: "Non merci", onclick: fini }), H("button", { className: "fort", textContent: "Programmer", onclick: () => { fini(); envoyer(e.demande); } })] : [H("button", { className: "fort", textContent: "D'accord", onclick: fini })];
+    const b = demanderPar(H("div", { className: "accord apprend" }, H("div", {}, H("b", { textContent: e.titre }), H("p", { className: "second", textContent: e.texte })), H("div", { className: "b" }, ...G_.slice(window.LOIN && e.genre === "lecon" ? 2 : 0))));
+  }
 }
 async function reprendreIci(id) { const t = $("texte").value, b = enBas(); await ouvrir(id); if (t) { $("texte").value = t; taille(); } if (b) allerBas(); lister(); }
 

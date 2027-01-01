@@ -50,6 +50,17 @@ if numpy:
     def guet(t, a, son): g = M.Guet(Moteur(t, a)); return [r for x in son for r in g.entendre(x)], g
     r, g = guet([" Gustave", " quelle", " heure"], 8000, sinus(.0002, 20) + sinus(.2, 15) + sinus(.0002, 12)); dire([sorted(x)[0] for x in r] == ["nom", "phrase"] and r[1]["texte"] == "quelle heure" and len(r[1]["phrase"]) > 20000 and g.s is None, "le nom est annoncé tout de suite, la phrase quand la personne se tait", [{k: str(v)[:20] for k, v in x.items()} for x in r])
     r, g = guet([" il", " pleut"], 8000, sinus(.0002, 5) + sinus(.2, 15) + sinus(.0002, 12)); dire(not r and g.s is None, "une phrase sans son nom est oubliée", r); g = M.Guet(Moteur([], 0)); [g.entendre(x) for x in sinus(.02, 260)]; dire(g.s is None or len(g.son) < 90, "un bruit continu devient le silence de la pièce")
+    g = M.Guet(Moteur([" Gustave"], 8000)); r = [y for x in sinus(.0002, 20) + sinus(.2, 9) + sinus(.0002, 12) for y in g.entendre(x)]; dire([sorted(x)[0] for x in r] == ["nom", "phrase"] and r[1]["texte"] == "" and g.suite == 90 - 2 or g.suite > 60, "« Gustave » tout seul : il garde l'oreille ouverte", (g.suite, len(r)))
+    g.R = Moteur([" quelle", " heure", " est-il"], 6000); r = [y for x in sinus(.0002, 8) + sinus(.2, 1) + sinus(.0002, 12) + sinus(.2, 12) + sinus(.0002, 12) for y in g.entendre(x)]; dire([sorted(x)[0] for x in r] == ["parle", "phrase"] and r[1]["suite"] and r[1]["texte"] == "quelle heure est-il" and not g.suite, "la phrase d'après est pour lui, sans redire son nom ; une porte qui claque ne compte pas", [{k: str(v)[:20] for k, v in x.items()} for x in r])
+    r = [y for x in sinus(.0002, 8) + sinus(.2, 12) + sinus(.0002, 12) for y in g.entendre(x)]; dire(not r, "la suivante, non", r); g.suite = 5; r = [y for x in sinus(.0002, 8) for y in g.entendre(x)]; dire(r == [{"rien": True}], "personne ne parle : il le dit, et se remet à guetter", r)
+
+# ---------------------------------------------------------------- ce qui se dit
+from xiii import lecture as LE
+for a, b in {"Il est 14 h 30, on a 1 200 € et 21 % de marge.": "Il est quatorze heures trente, on a mille deux cents euros et vingt et un pour cent de marge.", "Le 01/01/2027 à 9:05, il fera -3,5 °C.": "Le premier janvier deux mille vingt-sept à neuf heures cinq, il fera moins trois virgule cinq degrés.",
+             "Appelle le 06 12 34 56 78.": "Appelle le zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit.", "Une image 1920x1080 à 25 fps": "Une image mille neuf cent vingt par mille quatre-vingts à vingt-cinq images par seconde", "Le XIXe siècle, la 2e prise, le 1er mars, Louis XIV.": "Le dix-neuvième siècle, la deuxième prise, le premier mars, Louis quatorze.",
+             "La v0.65 pèse 3,05 Go.": "La version zéro point soixante-cinq pèse trois virgule zéro cinq gigas.", "1 min, 21 min, 0,75 L, 45 kWh, 18 m²": "une minute, vingt et une minutes, zéro virgule soixante-quinze litre, quarante-cinq kilowattheures, dix-huit mètres carrés", "10-20 personnes, 3/4 du plan, 16/9": "dix à vingt personnes, trois quarts du plan, seize neuvièmes", "71, 80, 81, 91, 200, 1999": "soixante et onze, quatre-vingts, quatre-vingt-un, quatre-vingt-onze, deux cents, mille neuf cent quatre-vingt-dix-neuf"}.items(): dire(LE.a_dire(a) == b, "se dit « %s »" % b[:60], LE.a_dire(a))
+for a, b in {"Paris est belle.\n\nSources :\n- [Le Monde](https://lemonde.fr/x)\n- https://a.b\n": "Paris est belle.", "C'est ouvert [1][2] (source : Wikipédia).": "C'est ouvert.", "Le pont rouvre lundi. Sources : [A](http://a), [B](http://b)": "Le pont rouvre lundi.", "Les sources du Nil sont en Afrique.": "Les sources du Nil sont en Afrique."}.items(): dire(LE.a_dire(a) == b, "ni sources ni renvois : « %s »" % b, LE.a_dire(a))
+dire([k for k, _t in LE.morceaux("Il a dit « I would like to have a cup of tea with you », puis il est parti.")] == ["fr", "en", "fr"] and LE.langue("Hola, no es muy difícil para mi") == "es" and LE.langue("Le planning du shooting est prêt") == "fr", "une phrase étrangère garde sa langue")
 
 # ---------------------------------------------------------------- le guet dans son programme, les réglages, la pause
 faux = os.path.join(H, "guet.py"); open(faux, "w", encoding="utf-8").write('''import sys, json, time, base64, threading
@@ -81,6 +92,7 @@ os.environ["XDG_RUNTIME_DIR"] = H; O._noter(n=7, texte="Bonjour", etat="demande"
 # ---------------------------------------------------------------- la page
 def bip(s=.4, hz=16000):
     o = io.BytesIO(); w = wave.open(o, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(hz); w.writeframes(array.array("h", [int(6000 * math.sin(i * .15)) for i in range(int(s * hz))]).tobytes()); w.close(); return o.getvalue()
+vues_ = next((a[7:] for a in sys.argv if a.startswith("--vues=")), ""); vues_ and os.makedirs(vues_, exist_ok=True)
 def page():
     try: from playwright.sync_api import sync_playwright
     except ImportError: return print("SAUTÉ     la page : Playwright n'est pas installé")
@@ -101,12 +113,13 @@ def page():
     s = L.ouvrir(0)
     with sync_playwright() as w:
         args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=%s%%noloop" % mic]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); X = []; c = b.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e)))
-        g.goto(L.adresse(s.server_port)); g.wait_for_selector("#ouvriroral:visible", timeout=15000); dire(not g.is_visible("#envoyer"), "zone vide : le bouton propose de parler"); g.fill("#texte", "a"); dire(g.is_visible("#envoyer") and not g.is_visible("#ouvriroral"), "dès qu'on écrit, il redevient « Envoyer »"); g.fill("#texte", ""); g.click("#ouvriroral"); vu = []
+        g.goto(L.adresse(s.server_port)); g.wait_for_selector("#ouvriroral:visible", timeout=15000); dire(not g.is_visible("#envoyer"), "zone vide : le bouton propose de parler"); g.fill("#texte", "a"); dire(g.is_visible("#envoyer") and not g.is_visible("#ouvriroral"), "dès qu'on écrit, il redevient « Envoyer »"); g.fill("#texte", ""); g.click("#ouvriroral"); vu = []; photos = 0
         fin = time.time() + 60
         while time.time() < fin:
             x = g.evaluate("[document.getElementById('oral').hidden, document.getElementById('oral').dataset.etat]")
             if not vu or vu[-1] != x[1]: vu.append(x[1])
             if x[0]: break
+            if x[1] == "parle" and photos < 2 and g.locator("#ofil li").count() >= 2 + photos: photos += 1; vues_ and g.screenshot(path=os.path.join(vues_, "oral%d.png" % photos)); photos == 1 and dire(g.locator("#ovisi").bounding_box()["width"] > 280 and "premier jour" in g.inner_text("#ofil .moi-oral"), "Visi en grand au centre, ce qui se dit à droite", g.locator("#ovisi").bounding_box())
             time.sleep(.04)
         suite = " ".join(v for v in vu if v not in ("ouvre", "transcrit")); q = [m.split("\n")[0] for m in g.locator("#fil .moi").all_inner_texts()]
         dire(re.match(r"ecoute entend (pense )?(parle )+(pense )?ecoute entend (pense )?(parle )+(pense )?ecoute entend", suite) and x[0], "il écoute, répond, écoute la suite, et s'arrête sur « merci »", suite); dire(q == TX[:2] and len(entendus) == 3 and all(20000 < n < 120000 for n in entendus), "chaque phrase est entendue une fois, coupée au silence", (q, entendus))
@@ -115,6 +128,9 @@ def page():
         # la fenêtre rapide, ouverte par le nom, sans un seul clic
         entendus.clear(); lus.clear(); TX[:] = ["C'est bon, merci."]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); c = b.new_context(viewport={"width": 600, "height": 500}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e))); O._noter(n=99, texte=None, etat="entend"); g.goto(L.adresse(s.server_port, "&rapide")); g.wait_for_selector("#oral[data-etat=appel]", timeout=10000)
         O._noter(texte="Quand commence le tournage ?", etat="demande"); ferme = []; V.fermer[0] = lambda: ferme.append(1); ok = attendre(lambda: (g.wait_for_timeout(50), len([x for x in lus if x != "PC"]) >= 2)[1], 15); dire(ok and g.locator("#fil .moi").count() == 1, "« Gustave, … » : la question part sans toucher au clavier", lus)
+        vues_ and g.screenshot(path=os.path.join(vues_, "ile.png")); dire(g.is_visible("body.ile #oral") and not g.is_visible("#ecrire"), "un visage et une phrase, rien d'autre")
+        dire(attendre(lambda: (g.wait_for_timeout(50), O._a["etat"] == "ecoute")[1], 20), "sa réponse finie, le guet attend la suite"); n_ = O._a["n"]; O._appele(b"\0\0", "et le dernier jour", True); dire(O._a["n"] != n_ and attendre(lambda: (g.wait_for_timeout(50), g.locator("#fil .moi").count() == 2)[1], 15), "une nouvelle question sans redire « Gustave »", O._a)
+        attendre(lambda: (g.wait_for_timeout(50), O._a["etat"] == "ecoute")[1], 20); entendus.append(1); O._appele(b"\0\0", "C'est bon, merci", True)
         dire(attendre(lambda: (g.wait_for_timeout(50), ferme)[1], 40) and entendus, "il écoute la suite, puis la fenêtre se referme", (entendus, ferme)); dire(not X, "aucune erreur dans la fenêtre rapide", X); print("INFO      son joué par", "le PC" if "PC" in lus else "la page"); b.close()
 
 # ---------------------------------------------------------------- pour de vrai
@@ -127,7 +143,7 @@ def reel():
         return array.array("h", [a[int(i * h / 16000)] for i in range(int(len(a) * 16000 / h))]).tobytes()
     vide = b"\0\0" * 24000; S = [("Gustave, quelle heure est-il ?", 1), ("Le train de sept heures arrive en gare de Lyon.", 0), ("Gustave, ouvre mon projet de tournage.", 1), ("Le buste de Voltaire est posé sur une étagère.", 0)]; f = os.path.join(H, "micro.raw"); open(f, "wb").write(vide + b"".join(son(t) + vide for t, _a in S))
     G.materiel = lambda: {"ram": 4.0, "avx2": True, "vram": 0, "gpu": "", "coeurs": 2}; t = time.time(); x = E.transcrire(son(S[1][0])); dire("train" in x and ("gare" in x or "garde" in x and "Lyon" in x), "transcription : « %s », %.1f s chargement compris" % (x, time.time() - t), x); E.arreter()
-    q = []; O.montrer[0] = lambda n: None; vrai = O._appele; O._appele = lambda s, l: (vrai(s, l), q.append(O._a["texte"])); O.regler(nom=True); O._g["regle"] = None; r = dict(O.reglage(), micro="fichier:" + f); O.reglage = lambda: r; O.tour(); attendre(lambda: O._g["etat"] == "ecoute", 60); attendre(lambda: O._g["p"] is None or len(q) >= 3, 60); O.arreter()
+    q = []; O.montrer[0] = lambda n: None; vrai = O._appele; O._appele = lambda s, l, x=False: (vrai(s, l, x), q.append(O._a["texte"])); O.regler(nom=True); O._g["regle"] = None; r = dict(O.reglage(), micro="fichier:" + f); O.reglage = lambda: r; O.tour(); attendre(lambda: O._g["etat"] == "ecoute", 60); attendre(lambda: O._g["p"] is None or len(q) >= 3, 60); O.arreter()
     dire(len(q) == 2 and "heure" in q[0] and "projet" in q[1], "le guet entend ses deux appels, et rien d'autre", q)
     if G.WINDOWS: n = M.micros_windows(); print("INFO      micros de ce PC :", n); c = E.commande("legere"); c = c[:c.index("legere")] + ["guet", c[-2], c[-1], "", "normale"]; p = subprocess.Popen(c, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); tue = threading.Timer(60, p.kill); tue.start(); r = b"".join(p.stdout.readline() for _ in range(2)); tue.cancel(); p.kill(); dire(b"pret" in r and (n or b"aucun micro" in r), "sans micro, il le dit au lieu de planter", r[-400:])
 if "--reel" in sys.argv: reel()

@@ -33,6 +33,10 @@ Réponds exactement à ce qui est demandé, puis arrête-toi. Une ou deux phrase
 Un texte à écrire, raccourcir, traduire ou corriger : donne seulement ce texte. Un programme : seulement le code dans un bloc.
 Si la personne se trompe, dis-le gentiment. Si tu ne sais pas ou si tu ne peux pas, dis-le simplement en une phrase. N'invente jamais un fait.
 C'est une vraie conversation : tiens compte de tout ce qui a été dit, réagis à la dernière phrase, et ne redis jamais une phrase que tu as déjà écrite."""
+PARLE = """(On se parle à voix haute. Réponds comme quelqu'un qu'on connaît bien, en une à trois phrases courtes qui se disent d'un souffle.
+Réagis d'abord à ce qui vient d'être dit, avec tes mots, sans le répéter. Dis « ça », « c'est », « on ». Change de début à chaque fois : ni « Bien sûr », ni « D'accord », ni « N'hésite pas ».
+Une question en retour seulement si la suite en dépend. Garde le fil : « et lui ? », « le deuxième » parlent de ce qu'on vient de dire. Si c'est long, donne l'essentiel et propose la suite.
+Ni liste, ni titre, ni parenthèse, ni adresse web, ni nom de source.)"""
 CHERCHE = """
 Tu as Internet, par la connexion de ce PC. S'il te faut une information récente, ou un fait que tu ne connais pas, écris seulement « CHERCHER : » suivi de la question, et la réponse te sera donnée. Ne dis jamais que tu n'as pas accès à Internet."""
 

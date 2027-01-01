@@ -112,7 +112,7 @@ class Guet:
     """Reçoit le micro par dixièmes de seconde, rend les événements : {nom} dès que le nom est entendu, puis {phrase, texte} quand la personne se tait."""
     def __init__(self, R, sens="normale"):
         import numpy as np
-        self.np, self.R, self.sens = np, R, sens; self.bruit = .004; self.avant = collections.deque(maxlen=6); self.s = None; self.volume = 0.0
+        self.np, self.R, self.sens = np, R, sens; self.bruit = .004; self.avant = collections.deque(maxlen=6); self.s = None; self.volume = 0.0; self.suite = 0; self.est_suite = False; self.voix = 0          # suite : dixièmes de seconde pendant lesquels une phrase n'a pas besoin de son nom
     def ouvrir(self): self.s = self.R.create_stream(); self.son = []; self.calme = 0; self.nom = None; self.n = 0
     def nourrir(self, x):
         self.s.accept_waveform(HZ, x); self.n += len(x)
@@ -122,10 +122,14 @@ class Guet:
         np = self.np; x = np.frombuffer(d, "<i2").astype("float32") / 32768; e = self.volume = float(np.sqrt((x * x).mean())); self.bruit = max(.0006, e) if e < self.bruit else min(.03, self.bruit * 1.012); fort = e > max(.0025, self.bruit * 2.2)
         if self.s is None:
             self.avant.append(x)
-            if not fort: return []
-            self.ouvrir(); self.son = list(self.avant); self.avant.clear(); [self.nourrir(y) for y in self.son]
+            if not fort:
+                if self.suite: self.suite -= 1; return [] if self.suite else [{"rien": True}]
+                return []
+            self.ouvrir(); self.son = list(self.avant); self.avant.clear(); [self.nourrir(y) for y in self.son]; self.est_suite = self.suite > 0; self.voix = 0
+            if self.est_suite: self.nom = 0
         else: self.son.append(x); self.nourrir(x)
-        self.calme = 0 if fort else self.calme + 1; R = []
+        self.calme = 0 if fort else self.calme + 1; self.voix += fort; R = []
+        if self.est_suite and self.voix == 3 and fort: R.append({"parle": True})
         if self.nom is None:
             if self.calme == 6: self.nourrir(np.zeros(PAS * 8, "float32"))          # la personne s'est tue : le moteur finit ce qu'il avait commencé
             M = self.lire(); i = appel(M)
@@ -134,8 +138,9 @@ class Guet:
             elif len(self.son) > 80 and self.calme >= 2: self.avant.extend(self.son[-4:]); self.s = None          # on parle depuis longtemps, sans l'appeler : on repart à une respiration
             elif len(self.son) > 300: self.s = None                    # une musique, une machine : rien à en tirer
         elif self.calme >= 9 or len(self.son) - self.nom > 200:
-            self.nourrir(np.zeros(PAS * 10, "float32")); M = self.lire(); i = max(0, appel(M)); s = np.concatenate(self.son[self.nom:]); self.s = None
-            R.append({"phrase": base64.b64encode((np.clip(s, -1, 1) * 32767).astype("<i2").tobytes()).decode(), "texte": " ".join(m for m, _a, _b in M[i + 1:]).strip()})
+            self.nourrir(np.zeros(PAS * 10, "float32")); M = self.lire(); i = appel(M) if self.est_suite else max(0, appel(M)); s = np.concatenate(self.son[self.nom:]); self.s = None
+            if self.est_suite and self.voix < 3: self.suite = max(1, self.suite - len(self.son)); return R          # une porte, un clavier : il attend toujours
+            R.append({"phrase": base64.b64encode((np.clip(s, -1, 1) * 32767).astype("<i2").tobytes()).decode(), "texte": " ".join(m for m, _a, _b in M[i + 1:]).strip(), **({"suite": True} if self.est_suite else {})}); self.suite = 0 if self.est_suite or R[-1]["texte"] else 90; self.est_suite = False          # « Gustave » tout seul : la phrase d'après est pour lui, sans attendre que la fenêtre soit ouverte
         return R
 
 def guetter(bib, d, nom, sens):
@@ -154,6 +159,7 @@ def guetter(bib, d, nom, sens):
     dire(pret=True); muet = 0; haut = 0.0; n = 0
     try:
         for x in micro(nom):
+            if "suite" in ordres: G.suite = int(ordres.pop("suite") or 0); G.s = None if G.suite else G.s
             if ordres["pause"]: G.s = None; G.avant.clear(); continue
             for r in G.entendre(x): dire(**r)
             muet = muet + 1 if not any(x) else 0; haut = max(haut, G.volume); n += 1
