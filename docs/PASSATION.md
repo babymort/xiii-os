@@ -560,7 +560,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
 Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.
 
-## GUSTAVE : les retours du 1er janvier (0.65 à 0.94)
+## GUSTAVE : les retours du 1er janvier (0.65 à 0.95)
 Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux autres projets, et pourquoi : `docs/comparatif-projets.html`.
 
 | Sujet | Modules | À savoir |
@@ -576,6 +576,8 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Connecteurs MCP | `connecteurs.py` | Client MCP sans dépendance (HTTP et programme local), connexion OAuth avec PKCE et enregistrement automatique. « lit » n'est cru que pour le catalogue. `tests/connecteurs.py --reel` interroge les vrais services ; le workflow « Connecteurs » le joue à chaque changement. |
 | Cartes dans la réponse | `cartes.py`, `cartes.js` | Le modèle écrit un bloc ```quiz, ```fiches ou ```graphique ; mal écrit, il reste du texte. La forme n'est donnée au modèle que si la demande en veut une. |
 | Dossiers, fusion | `fils.classer`, `fils.fusionner` | `rangement.json` : {conversation: dossier}. Une fusion n'efface rien, elle archive. Essai : `tests/rangement.py`, avec le côte à côte et le curseur (`images.avant_de`). |
+| Style d'écriture, reprise de mémoire, diapos | `mon_style.py`, `importer.py`, `diapos.py` | Rien n'est gardé des messages lus ; rien n'entre en mémoire sans être coché. Essai : `tests/a_ma_facon.py`. |
+| Vitesse à chaque version | `tests/vitesse.py`, `vitesse.json` | Si l'essai refuse une hausse voulue : `--noter`, et le dire dans le message d'envoi. |
 | Barre de progression | `progres.py`, `progres.js` | Les deux formes marchent. `progres.FORME` vaut « collee », choix de Matthieu ; « posee » reste en réserve, « » la cache. |
 | Agenda hors d'OS XIII | `agenda_donnees.py` | Les données de l'agenda sans GTK. Un nouveau calcul va là, la fenêtre reste dans `agenda.py`. Les rappels sortent par `avis.py`, chaque minute. |
 | Vidéos du web | `video_web.py` | yt-dlp, ffmpeg et Deno, pris au premier usage, empreinte vérifiée. Ni compte, ni cookie, ni contournement de protection : ne pas en ajouter. Essai réel : `tests/video_web.py --reel`, sur un petit site local, car YouTube refuse les machines de GitHub. |

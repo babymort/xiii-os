@@ -328,8 +328,8 @@ class Dialogue:
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
         if getattr(self.ecran, "oral", False): t = (t + "\n" + (conduite.PARLE_PETIT if self.petit() else conduite.PARLE) + ("\n(On vient de te couper la parole, juste après : « %s ». Réponds à ce qui est dit maintenant, sans reprendre ta phrase depuis le début.)" % self.ecran.coupe if getattr(self.ecran, "coupe", "") else "")).strip()
-        from . import cartes, lecons, magasin
-        t = "\n".join(x for x in (t, lecons.pour(texte, ("facon",)), "" if getattr(self.ecran, "oral", False) else cartes.pour(texte)) if x).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
+        from . import cartes, lecons, magasin, mon_style
+        t = "\n".join(x for x in (t, lecons.pour(texte, ("facon",)), "" if getattr(self.ecran, "oral", False) else cartes.pour(texte), mon_style.pour(texte)) if x).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
         if any(o[0] == "executer_commande" for o in self.outils): x_ = "\n".join(x for x in (x_, magasin.pour(texte)) if x)
         if x_: contexte = (contexte + "\n\n" + x_).strip(); self.messages[-1]["contexte"] = contexte
         if t: self.messages[-1]["ton"] = "\n".join(x for x in (self.messages[-1].get("ton"), t) if x)

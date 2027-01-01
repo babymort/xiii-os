@@ -243,7 +243,9 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
-        from . import cartes
+        from . import cartes, diapos
+        r = diapos.mener(self, texte, J_)
+        if r is not None: return r
         r = cartes.ecrire(self, "\n".join([texte] + ["Fichier joint : " + x for x in J_]))
         if r is not None: return self.dire(r)
         if len(texte) < 160: texte = causette.lisible(texte)
@@ -1213,7 +1215,7 @@ class Majordome:
 
     def g_completer_fichier(self, fichier, texte):
         f = fichier[0]; texte = texte.strip(" «»\"“”")
-        if f.endswith((".docx", ".xlsx")): return self.g_doc_modifier(f, ajouter=texte)
+        if f.endswith((".docx", ".xlsx", ".pptx")): return self.g_doc_modifier(f, ajouter=texte if not f.endswith(".pptx") else re.sub(r"\s*[;:]\s*", "\n", texte))
         avant = contenu(f, 10**6) if os.path.splitext(f)[1] != ".csv" else open(f, errors="replace").read()
         if avant is None: return self.dire("Je ne sais pas modifier **%s**." % os.path.basename(f))
         if f.endswith(".csv"):                                        # « transport 180 euros » → une vraie ligne du tableau

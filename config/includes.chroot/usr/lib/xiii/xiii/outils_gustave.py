@@ -401,14 +401,14 @@ def o_creer_document(fichier, contenu):
     try: D.ecrire(p, contenu)
     except ValueError as e: return "Erreur : %s" % e
     J.trace("ecrit", p, c or ("trop gros" if la else ""), J.empreinte(p)); return "Écrit : %s" % p
-def o_modifier_document(fichier, chercher="", remplacer="", ajouter="", valeur=""):
+def o_modifier_document(fichier, chercher="", remplacer="", ajouter="", valeur="", apres=None):
     from . import documents as D
     p = existant(fichier)
     if not os.path.exists(p): return "Erreur : le fichier « %s » n'existe pas" % fichier
     c = J.copie_avant(p)
     try:
         if valeur: v = D.valeur(p, chercher, valeur); r = "Changé : %s, %s devient %s" % v if v else ""
-        elif ajouter: D.ajouter(p, ajouter); r = "Ajouté : %s" % ajouter
+        elif ajouter: n = D.ajouter(p, ajouter, apres); r = "Ajouté en diapo %d : %s" % (n, ajouter) if p.lower().endswith(".pptx") else "Ajouté : %s" % ajouter
         else: n = D.remplacer(p, chercher, remplacer) if chercher else 0; r = "Remplacé %d fois" % n if n else ""
     except ImportError: return "Erreur : il manque de quoi modifier ce format sur ce PC (Paramètres › Mises à jour)"
     except (ValueError, KeyError, zipfile.BadZipFile) as e: return "Erreur : %s" % e
@@ -492,7 +492,7 @@ OUTILS = [
     ("chercher_fichiers", "Cherche des fichiers dans un dossier et ses sous-dossiers : un nom approximatif ou un motif (*.pdf).", P_("motif", dossier="string", motif="string"), False, o_chercher),
     ("ecrire_fichier", "Crée ou remplace un fichier texte.", P_("fichier contenu", fichier="string", contenu="string"), True, o_ecrire),
     ("creer_document", "Crée un vrai document Word (.docx), Excel (.xlsx), PowerPoint (.pptx) ou PDF, selon l'extension du fichier. Le contenu s'écrit en Markdown : # titre, ## partie ou diapo, - liste, | tableau |. Un devis, une feuille de service, un tableau, une présentation.", P_("fichier contenu", fichier="string", contenu="string"), True, o_creer_document),
-    ("modifier_document", "Modifie un document Word, Excel ou PowerPoint sans toucher à sa mise en page : remplace « chercher » par « remplacer », ajoute une ligne ou un paragraphe, ou change la valeur chiffrée de la ligne « chercher ».", P_("fichier", fichier="string", chercher="string", remplacer="string", ajouter="string", valeur="string"), True, o_modifier_document),
+    ("modifier_document", "Modifie un document Word, Excel ou PowerPoint sans toucher à sa mise en page : remplace « chercher » par « remplacer », ajoute une ligne, un paragraphe ou une diapo (« ## Titre », puis un point par ligne ; « apres » : le numéro de la diapo qu'elle suit, 0 au début), ou change la valeur chiffrée de la ligne « chercher ».", P_("fichier", fichier="string", chercher="string", remplacer="string", ajouter="string", valeur="string", apres="integer"), True, o_modifier_document),
     ("creer_dossier", "Crée un dossier.", P_("dossier", dossier="string"), True, o_creer_dossier),
     ("deplacer", "Déplace ou renomme un fichier, un dossier, ou plusieurs avec un motif (Téléchargements/*.pdf).", P_("source destination", source="string", destination="string"), True, o_deplacer),
     ("copier", "Copie un fichier, un dossier ou un motif.", P_("source destination", source="string", destination="string"), True, lambda source, destination: o_deplacer(source, destination, True)),

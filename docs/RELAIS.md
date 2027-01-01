@@ -7,7 +7,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 Fait (0.91 à 0.93) : connecteurs MCP, cartes dans la réponse, tableaux à trier, dossier joint entier, moteur de la barre de progression (cachée tant que Matthieu n'a pas choisi sa forme).
 Vérifié : les dix-neuf services du catalogue répondent et disent comment s'y connecter ; vrais appels à data.gouv.fr, DeepWiki et Microsoft Learn ; connexion complète sur un faux service.
 Pas essayé : une connexion avec un vrai compte (Notion, Canva…), ZZ.
-Puis (0.94) : barre collée activée, dossiers et fusion de conversations, réponses côte à côte, curseur avant et après.
+Puis (0.94) : barre collée activée, dossiers et fusion de conversations, réponses côte à côte, curseur avant et après. Puis (0.95) : style d'écriture, reprise de mémoire d'une autre IA, diapo dans une présentation existante, mesure de vitesse à chaque version.
 Ensuite : les idées restantes, R36, UX1, UX2, ZZ.
 
 ## 01/01/2027, après-midi, Claude (conversation GUSTAVE)

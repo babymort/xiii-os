@@ -316,12 +316,14 @@ def _table(s):
     plein = [i for i in range(1, s.max_row + 1) if sum(s.cell(i, j).value not in (None, "") for j in range(1, s.max_column + 1)) > 1]
     if not plein: return None
     f = plein[-1]; t = next((i for i in range(plein[0] + 1, f + 1) if plat(str(s.cell(i, 1).value or "")).startswith(("total", "tva"))), None); return plein[0], t, f
-def ajouter(p, texte):
+def ajouter(p, texte, apres=None):
     """Word : à la fin. Excel : une ligne (« transport ; 1 ; 180 » ou « transport 180 € »), avant les totaux. PowerPoint : une diapo."""
     from copy import copy
+    if p.lower().endswith(".pptx"):
+        from . import diapos
+        return diapos.ajouter(p, texte, apres)
     e, d = _ouvrir(p)
     if e == ".docx": return _ajout_word(d, p, texte)
-    if e == ".pptx": raise ValueError("je ne sais pas encore ajouter une diapo à une présentation existante")
     s = d.active; T = _table(s)
     if not T: raise ValueError("je ne trouve pas de tableau dans ce classeur")
     h, t, f = T; m = re.match(r"(.+?)\s*[:,=]?\s*(\d[\d ]*(?:[.,]\d+)?\s*(?:€|euros?)?)\s*$", texte); V = [x.strip() for x in re.split(r"[;|\t]", texte.strip("| "))]; der = (t or f + 1) - 1
