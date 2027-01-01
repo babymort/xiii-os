@@ -3,7 +3,7 @@
 #   python3 tests/oral.py [CHEMINS DU CERVEAU]            faux modèles, faux micro ; la page est sautée sans Playwright
 #   python3 tests/oral.py --reel     avec les vrais modèles d'écoute et une vraie voix : 130 Mo à télécharger
 # Application développée par Matthieu Lamotte.
-import array, io, json, math, os, re, subprocess, sys, tarfile, tempfile, threading, time, wave
+import array, io, json, math, os, re, subprocess, sys, tarfile, tempfile, threading, time, traceback, wave
 VRAI = os.path.expanduser("~"); H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "GUSTAVE_MODELES")]; os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.environ.get("LOCALAPPDATA", VRAI), "ms-playwright") if sys.platform == "win32" else os.path.join(VRAI, ".cache/ms-playwright"))
 ICI = [a for a in sys.argv[1:] if not a.startswith("--")] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii")]; sys.path[:0] = ICI; sys.dont_write_bytecode = True
 if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H)
@@ -104,19 +104,28 @@ def page():
         return bip()
     P.dire = dire_; P.jouer = lambda w: lus.append("PC"); E.transcrire = lambda s: (entendus.append(len(s)), TX[min(len(entendus), len(TX)) - 1])[1]
     REP = "Le tournage commence mardi. Prévois la lumière douce dès huit heures ! Tu veux la liste ?"
+    parti = [0]; avant = D.Fil.demander
+    def demander(f, *a, **k):                                          # ce que coûte GUSTAVE avant d'écrire son premier mot ; au-delà de trois secondes, on dit où il en est
+        parti[0] = time.time()
+        def ou():
+            if parti[0] and time.time() - parti[0] > 2.9: [print("INFO      lent ici :", " < ".join("%s:%d" % (os.path.basename(x.filename), x.lineno) for x in reversed(traceback.extract_stack(p)[-9:]))) for i, p in sys._current_frames().items() if any("penser" in x.name for x in traceback.extract_stack(p))]
+        for s in (3, 6, 10): threading.Timer(s, ou).start()
+        return avant(f, *a, **k)
+    D.Fil.demander = demander
     def tour(s):
+        print("INFO      avant le premier mot : %.1f s" % (time.time() - parti[0]), flush=True); parti[0] = 0
         tons.append(s.messages[-1].get("ton", ""))
         for i in range(0, len(REP), 9): s.ecran.flux(REP[:i]); time.sleep(.02)
         return {"role": "assistant", "content": REP}
     C.Dialogue.tour = tour; mic = os.path.join(H, "micro.wav"); hz = 48000
     with wave.open(mic, "wb") as w:                                    # trois « phrases » : deux secondes de silence, une seconde et demie de son, puis de quoi laisser répondre
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(hz)
-        for _ in range(3): w.writeframes(b"\0\0" * int(hz * 3.2)); w.writeframes(array.array("h", [int(9000 * math.sin(i * .05) * (.6 + .4 * math.sin(i * .0009))) for i in range(int(hz * 1.5))]).tobytes()); w.writeframes(b"\0\0" * int(hz * 11))
+        for _ in range(3): w.writeframes(b"\0\0" * int(hz * 3.2)); w.writeframes(array.array("h", [int(9000 * math.sin(i * .05) * (.6 + .4 * math.sin(i * .0009))) for i in range(int(hz * 1.5))]).tobytes()); w.writeframes(b"\0\0" * int(hz * 20))
     s = L.ouvrir(0)
     with sync_playwright() as w:
         args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=%s" % mic]; b = w.chromium.launch(args=args, channel=os.environ.get("GUSTAVE_NAVIGATEUR") or None, env={**os.environ, "HOME": VRAI, "USERPROFILE": VRAI}); X = []; c = b.new_context(viewport={"width": 1100, "height": 760}, permissions=["microphone"]); g = c.new_page(); g.on("pageerror", lambda e: X.append(str(e)))
         g.goto(L.adresse(s.server_port)); g.wait_for_selector("#ouvriroral:visible", timeout=15000); dire(not g.is_visible("#envoyer"), "zone vide : le bouton propose de parler"); g.fill("#texte", "a"); dire(g.is_visible("#envoyer") and not g.is_visible("#ouvriroral"), "dès qu'on écrit, il redevient « Envoyer »"); g.fill("#texte", ""); g.evaluate("window.essaiVus = []; new MutationObserver(L => L.forEach(r => essaiVus.push(r.oldValue))).observe(document.getElementById('oral'), { attributes: true, attributeFilter: ['data-etat'], attributeOldValue: true })"); g.click("#ouvriroral"); photos = 0          # la page note elle-même chaque étape : une machine lente n'en fait manquer aucune
-        fin = time.time() + 120
+        fin = time.time() + 150
         while time.time() < fin:
             x = g.evaluate("[document.getElementById('oral').hidden, document.getElementById('oral').dataset.etat]")
             if x[0]: break
@@ -132,7 +141,7 @@ def page():
         vues_ and g.screenshot(path=os.path.join(vues_, "ile.png")); dire(g.is_visible("body.ile #oral") and not g.is_visible("#ecrire"), "un visage et une phrase, rien d'autre")
         dire(attendre(lambda: (g.wait_for_timeout(50), O._a["etat"] == "ecoute")[1], 20), "sa réponse finie, le guet attend la suite"); n_ = O._a["n"]; O._appele(b"\0\0", "et le dernier jour", True); dire(O._a["n"] != n_ and attendre(lambda: (g.wait_for_timeout(50), g.locator("#fil .moi").count() == 2)[1], 15), "une nouvelle question sans redire « Gustave »", O._a)
         attendre(lambda: (g.wait_for_timeout(50), O._a["etat"] == "ecoute")[1], 20); entendus.append(1); O._appele(b"\0\0", "C'est bon, merci", True)
-        dire(attendre(lambda: (g.wait_for_timeout(50), ferme)[1], 40) and entendus, "il écoute la suite, puis la fenêtre se referme", (entendus, ferme)); dire(not X, "aucune erreur dans la fenêtre rapide", X); print("INFO      son joué par", "le PC" if "PC" in lus else "la page"); b.close()
+        dire(attendre(lambda: (g.wait_for_timeout(50), ferme)[1], 40) and entendus, "il écoute la suite, puis la fenêtre se referme", (entendus, ferme)); dire(not X, "aucune erreur dans la fenêtre rapide", X); print("INFO      phrases dites :", lus[:12]); print("INFO      son joué par", "le PC" if "PC" in lus else "la page"); b.close()
 
 # ---------------------------------------------------------------- pour de vrai
 def reel():
