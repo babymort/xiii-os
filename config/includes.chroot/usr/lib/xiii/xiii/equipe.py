@@ -117,7 +117,7 @@ def demander(d, k, question, mod="", systeme="", tout=True, flux=False, arret=No
     from . import avec_claude as AC
     if k == "gustave": return _local(d, question, mod, systeme, tout, flux)
     from . import methode as ME
-    systeme = (systeme + ME.dite() + "\n" + (d.messages[-1].get("ton") or "")).strip(); r = AC.raconter(d.messages[1:-1], FIL.get(k, 24000)) if tout else ""; question, vues = pieces.pour(d, question, k in RF.VOIENT, dire=d.ecran.etat); q = ("La conversation jusqu'ici :\n<conversation>\n%s\n</conversation>\n\nLa suite, à laquelle tu réponds :\n" % r if r else "") + question
+    systeme = (systeme + ME.dite(d) + "\n" + (d.messages[-1].get("ton") or "")).strip(); r = AC.raconter(d.messages[1:-1], FIL.get(k, 24000)) if tout else ""; question, vues = pieces.pour(d, question, k in RF.VOIENT, dire=d.ecran.etat); q = ("La conversation jusqu'ici :\n<conversation>\n%s\n</conversation>\n\nLa suite, à laquelle tu réponds :\n" % r if r else "") + question
     if RF.plein(k): raise RF.Pas(RF.plein(k))
     voir = getattr(d.ecran, "ia", None) or (lambda *_a: None); RF._noter(k); voir(k); niveau = d.niveau if getattr(d, "niveau_de", "") in ("dit", "choisi") else ""
     try: return RF.echanger(k, (systeme + "\n\n" if systeme else "") + q, d.ecran.flux if flux else None, arret or d.arret, getattr(d.ecran, "voix", False), niveau=niveau, modele=mod or modele(k), **({"image": vues} if vues else {}))
@@ -130,7 +130,7 @@ def _local(d, question, mod, systeme, tout, flux):
     from . import alpha, moteurs as MT, methode as ME
     question = pieces.pour(d, question, False, 12000 if d.petit() else 40000, d.ecran.etat)[0]
     o = MT.fiche_moteur(mod, "ecrire") if mod and mod != G.lire_etat().get("actif") and MT.present(mod) else None
-    r = alpha.dire(d, o, (systeme or "Tu es GUSTAVE. Tu réponds en français, directement et complètement, sans te présenter.") + ME.dite(), question, "faible", alpha._fil(d) if tout else (), voir=flux)
+    r = alpha.dire(d, o, (systeme or "Tu es GUSTAVE. Tu réponds en français, directement et complètement, sans te présenter.") + ME.dite(d), question, "faible", alpha._fil(d) if tout else (), voir=flux)
     if not r and not d.arret.is_set(): raise RF.Pas("GUSTAVE n'a pas pu répondre")
     return r
 def prevenir(k, e):

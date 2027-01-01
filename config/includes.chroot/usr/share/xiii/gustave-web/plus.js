@@ -121,11 +121,11 @@ function chacun(V) { return H("details", { className: "chacun", ontoggle: e => {
 let vueActuelle = "";
 function visuelVu(e) { poser(H("button", { className: "carte-page", onclick: () => ouvrirVisuel(e.id, e.titre) }, ic("page"), H("span", {}, H("b", { textContent: e.titre }), H("small", { textContent: "Page à regarder" })))); if (e.i !== undefined && !RAPIDE) ouvrirVisuel(e.id, e.titre); }
 function ouvrirVisuel(id, t) { fermerFeuille();
-  if (RAPIDE) return open(voie("/api/visuel?id=" + id)); vueActuelle = id; $("vititre").textContent = t; const u = voie(`/api/visuel?id=${id}`), f = charger(H("iframe", { title: t }), u + "&t=" + Date.now()); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.referrerPolicy = "no-referrer"; $("vicadre").replaceChildren(f);
-  $("viplein").hidden = $("vigarder").hidden = false; chgVu = ""; finApercu(); $("viplein").href = u; $("vigarder").href = u + "&garder"; $("viversion").hidden = true; $("visuel").hidden = false; document.body.classList.add("avec-visuel");
+  if (RAPIDE) return open(voie("/api/visuel?id=" + id)); vueActuelle = id; $("vititre").textContent = t; const u = voie(`/api/visuel?id=${id}`), f = charger(H("iframe", { title: t }), u + "&surligne=1&t=" + Date.now()); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.referrerPolicy = "no-referrer"; $("vicadre").replaceChildren(f);
+  $("viplein").hidden = $("vigarder").hidden = false; chgVu = ""; finApercu(); $("viplein").href = u; $("vigarder").href = u + "&garder=1"; $("viversion").hidden = true; $("visuel").hidden = false; document.body.classList.add("avec-visuel");
   if (local) plusApi("visuels").then(r => { const n = r.L.find(x => x.id === id)?.versions || 1; if (n < 2 || vueActuelle !== id) return; $("viversion").replaceChildren(...Array.from({ length: n }, (_, k) => H("option", { value: k, textContent: "Version " + (k + 1) }))); $("viversion").value = n - 1; $("viversion").hidden = false; }, () => {});
 }
-function fermerVisuel() { if ($("visuel").hidden) return; $("visuel").hidden = true; $("vicadre").replaceChildren(); vueActuelle = chgVu = ""; finApercu(); document.body.classList.remove("avec-visuel"); }
+function fermerVisuel() { if ($("visuel").hidden) return; oterSurligne(); $("visuel").hidden = true; $("vicadre").replaceChildren(); vueActuelle = chgVu = ""; finApercu(); document.body.classList.remove("avec-visuel"); }
 
 /* --- la voix --- */
 let voixR = null, lecture = null, aLire = false;

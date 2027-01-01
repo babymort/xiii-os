@@ -122,18 +122,19 @@ def fusionner(f, autre):
     g.relire(); A, B = sorted((f, g), key=lambda x: x.id); n = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); h = D.fil(n, True)
     h.d.messages = [h.d.messages[0]] + json.loads(json.dumps(A.d.messages[1:] + B.d.messages[1:])); h.d.dossier = A.d.dossier if A.d.dossier == B.d.dossier else ""; h.titre = ("%s + %s" % (A.titre or "Conversation", B.titre or "Conversation"))[:80]; h.garder()
     c = dossiers(); c.get(f.id) and classer(n, c[f.id])
+    from . import espaces_travail; espaces_travail.suivre(f.id, n)
     for x in (A, B): archiver(x.id, True)
     return n
-def ranger(L):
+def ranger(L, aussi=()):
     """La liste des conversations, les épinglées devant. Une épinglée trop ancienne pour les cent dernières est relue."""
     from .cerveau import HISTO
     E = epinglees(); la = {x["id"]: x for x in L}; C = dossiers()
-    for i in [*E, *C]:
+    for i in [*E, *C, *aussi]:
         if i in la or not re.fullmatch(r"[\w-]{1,40}", i): continue
         p = os.path.join(HISTO, i + ".json")
         try: la[i] = {"id": i, "titre": json.load(open(p, encoding="utf-8")).get("titre", "Conversation"), "date": int(os.path.getmtime(p)), "occupe": False}
         except (OSError, ValueError, AttributeError): pass
-    L = L + [la[i] for i in C if i in la and i not in {x["id"] for x in L}]
+    L = L + [la[i] for i in dict.fromkeys([*C, *aussi]) if i in la and i not in {x["id"] for x in L}]
     from . import projet_ia as PI
     Z = set(archivees()); return [dict(x, **({"projet": True} if PI.est(x["id"]) else {}), **({"archivee": True} if x["id"] in Z else {}), **({"dossier": C[x["id"]]} if x["id"] in C else {})) for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
 
@@ -154,5 +155,6 @@ def effacer(f):
     if f.id in epinglees(): epingler(f.id, False)
     if f.id in archivees(): archiver(f.id, False)
     if f.id in dossiers(): classer(f.id, "")
+    from . import espaces_travail; espaces_travail.de(f.id) and espaces_travail.mettre(f.id, "")
     from . import changements, projet_ia; projet_ia.oublier(f.id); changements.oublier(f.id)
     with D._verrou: D._fils.pop(f.id, None)

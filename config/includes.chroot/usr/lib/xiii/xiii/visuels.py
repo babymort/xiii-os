@@ -128,6 +128,7 @@ def effacer(i):
         if os.path.exists(f): J.executer(PAR_NOM["mettre_a_la_corbeille"], {"cible": f}, "Mettre à la corbeille la page « %s »" % x["titre"])
     config.ecrire_json(_f(), d, 0o600, ensure_ascii=False)
 def ordonner(c):
+    if c.get("faire") == "passage": from . import passage; return passage.page(str(c.get("id") or ""), c.get("choisi"), c.get("remarque"))
     f = c.get("faire")
     if f == "effacer": effacer(c.get("id"))
     elif f == "ouvrir":

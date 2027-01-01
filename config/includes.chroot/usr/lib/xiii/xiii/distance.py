@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/cartes.js": "cartes.js", "/progres.js": "progres.js", "/echange.js": "echange.js", "/catalogue.js": "catalogue.js", "/relief.css": "relief.css", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/cartes.js": "cartes.js", "/progres.js": "progres.js", "/espaces.js": "espaces.js", "/reunion.js": "reunion.js", "/echange.js": "echange.js", "/catalogue.js": "catalogue.js", "/relief.css": "relief.css", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
 mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("text/javascript", ".js")          # la base de Windows ne les connaît pas toujours
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -146,7 +146,7 @@ def _montrer(messages):
         if m["role"] == "user": R.append({"t": "moi", "texte": c, "n": i, **({"versions": len(m["autres"]) + 1, "rang": m.get("rang", len(m["autres"]))} if m.get("autres") else {})}); R += [{"t": "reponse", "texte": x, "par": "claude", "enroute": True} for x in m.get("entame") or []]
         elif m["role"] == "assistant" and c:
             R += [{"t": genre_de(p), "n": i, "k": k, **_avant(p)} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
-            R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
+            R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix")), ("pensees", m.get("pensees")), ("retouches", len(m.get("retouches") or []))) if v}})
             R += [{"t": "visuel", **x} for x in m.get("vues") or []]
             if m.get("fichiers"): from . import livraison; R.append({"t": "fichiers", "n": i, "L": livraison.montrer(m["fichiers"])})
             if isinstance(m.get("changements"), dict): R.append({"t": "changements", **m["changements"]})
@@ -201,7 +201,7 @@ class Fil:
             t = parle.dire(t, next((m.get("content") or "" for m in reversed(self.d.messages) if m["role"] == "user"), ""), False) if not self.d.danger else t
         with self.c: self.brouillon = t; self.c.notify_all()
     def moi(self, t): V = self.versions or []; self.dire("moi", texte=t, n=len(self.d.messages) - 1, **({"versions": len(V) + 1, "rang": len(V)} if V else {}))
-    def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}), **({"voix": self.d.voix} if self.d.voix else {}))
+    def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}), **({"voix": self.d.voix} if self.d.voix else {}), **({"pensees": self.d.pensees} if self.d.pensees else {}))
     def visuel(self, i, titre): self.dire("visuel", id=i, titre=titre)
     def enroute(self, t): self.dire("reponse", texte=t, enroute=True, **({"par": self.d.renfort} if self.d.renfort else {}))        # dit en plein travail, avant la réponse
     def outil(self, t):
@@ -398,6 +398,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import visuels
             x = visuels.servir(q.get("id"), q.get("v", -1)) if a.get("genre") != "invite" else None
             if not x: return self.rendre(404, "<!doctype html><meta charset=utf-8><p>Cette page n'est plus là.".encode(), "text/html; charset=utf-8")
+            if "surligne" in q and "garder" not in q: from . import passage; x = (x[0] + passage.SURLIGNE, x[1])
             self.regles = visuels.REGLES; return self.rendre(200, x[0], "text/html; charset=utf-8", **({"Content_Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(x[1])} if "garder" in q else {}))
         if u.path == "/api/ecran": return self.ecran(q)
         if u.path == "/api/ecrans":
@@ -413,9 +414,10 @@ class Porte(http.server.BaseHTTPRequestHandler):
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
                                      "gestes": {k: v[0] for k, v in A.GESTES.items()}, "dossiers": dossiers(), "absence": x and dict(x, dossier=x["dossier"].replace(os.path.expanduser("~") + "/", "~/", 1))})
         if u.path == "/api/conversations":
-            from . import cerveau as C, fils
-            if q.get("q", "").strip(): return self.rendre(200, {"liste": [dict(x, occupe=x["id"] in _fils and _fils[x["id"]].occupe) for x in fils.chercher(q["q"][:200])]})
-            return self.rendre(200, {"liste": fils.ranger([{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()])})
+            from . import cerveau as C, espaces_travail as ET, fils
+            e = q.get("espace"); E = {x["id"] for x in ET.liste()}; e = e if e is None or e in E else ""; dans = ET.tous(); la = lambda L: [x for x in L if e is None or dans.get(x["id"], "") == e]
+            if q.get("q", "").strip(): return self.rendre(200, {"liste": [dict(x, occupe=x["id"] in _fils and _fils[x["id"]].occupe) for x in la(fils.chercher(q["q"][:200]))]})
+            return self.rendre(200, {"espaces": ET.liste(), "espace": e or "", "liste": la(fils.ranger([{"id": i, "titre": t, "date": int(d), "occupe": i in _fils and _fils[i].occupe} for i, t, d in C.conversations()], [i for i, x in dans.items() if e and x == e]))})
         f = (invites.fil(a, q["id"]) if a.get("genre") == "invite" else fil(q["id"])) if CID.fullmatch(q.get("id", "")) else None
         if not f: return self.rendre(404, {"erreur": "Conversation introuvable"})
         if u.path == "/api/conversation":
@@ -650,12 +652,20 @@ class Porte(http.server.BaseHTTPRequestHandler):
         q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
         if q == "archiver": fils.archiver(f.id, c.get("on") is True); return self.rendre(200)
         if q == "classer": return self.rendre(200, {"dossier": fils.classer(f.id, c.get("nom"))})
+        if q == "espace":
+            from . import espaces_travail as ET
+            try: ET.mettre(f.id, str(c.get("espace") or "")); return self.rendre(200)
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
         if q == "dossier": fils.renommer_dossier(str(c.get("nom")), c.get("neuf")); return self.rendre(200)
         if q == "epingler": fils.epingler(f.id, c.get("on") is True); return self.rendre(200)
         if f.occupe and q != "renommer": return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
         try:
             f.relire()
             if q == "fusionner": return self.rendre(200, {"id": fils.fusionner(f, c.get("avec"))})
+            if q in ("passage", "passage_annuler"):
+                from . import passage
+                if q == "passage" and A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
+                return self.rendre(200, passage.changer(f, n, c.get("choisi"), c.get("remarque")) if q == "passage" else passage.annuler(f, n))
             if q == "regler": fils.regler(f, c)
             elif q == "version": fils.version(f, n, c.get("rang"))
             elif q == "renommer": fils.renommer(f, c.get("titre"))
@@ -750,6 +760,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
                 if c.get("quand") == "maintenant": f.passer("maintenant", len(f.file) - 1)
                 return self.rendre(200, {"id": f.id, "attend": len(f.file)})
             if sum(x.occupe and not x.attend for x in _fils.values()) >= 2: return self.rendre(429, {"erreur": "GUSTAVE répond déjà à deux conversations"})
+            if not invite and not cid and c.get("espace"):
+                from . import espaces_travail as ET
+                try: ET.mettre(f.id, str(c["espace"]))
+                except ValueError as e: return self.rendre(400, {"erreur": str(e)})
+                c.get("dossier") is None and c.update(dossier=ET.dossier(str(c["espace"])))
             if not invite and not cid and c.get("dossier"):
                 try: f.travailler(str(c["dossier"]))
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})

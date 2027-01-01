@@ -501,7 +501,7 @@ def echanger(k, question, flux=None, arret=None, voix=False, image=None, niveau=
                     e = m.get("event") or {}; x = (e.get("delta") or {}).get("text")
                     if e.get("type") == "message_start": texte = ""
                     if x: texte += x; flux and flux(texte)
-                    elif avec and (e.get("delta") or {}).get("type") == "thinking_delta": avec["etat"]("Claude réfléchit")
+                    elif avec and (e.get("delta") or {}).get("type") == "thinking_delta": (avec["etat"]("Claude réfléchit"), avec.get("pense") and avec["pense"](str(e["delta"].get("thinking") or "")))
                 elif avec and t == "assistant" and not m.get("parent_tool_use_id"): _suivre_claude(m, avec); texte = "" if any(b.get("type") == "tool_use" for b in (m.get("message") or {}).get("content") or []) else texte
                 elif t == "result": fin = m
                 if fin and tenir and not stop: break                 # il a répondu et attend la suite

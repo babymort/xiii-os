@@ -135,8 +135,8 @@ class FilRapide(D.Fil):
 # --- la fenêtre rapide : ce que sa page demande
 fermer = [lambda: None]; grand = [lambda cid: None]; raccourci = [None]                   # posés par ce qui montre la fenêtre (Windows : ecran_windows ; OS XIII : rapide.py)
 def etat():
-    from . import oreille
-    v = vue(); return {"appel": oreille.appel(), "parle": oreille.reglage()["raccourci"], "ecran": bool(v), "titre": v.titre if v else "", "vue": int(v.quand * 1000) if v else 0, **({"raccourci": raccourci[0][0]()} if raccourci[0] else {})}
+    from . import ecrire_partout, oreille
+    v = vue(); return {"appel": oreille.appel(), "parle": oreille.reglage()["raccourci"], "ecran": bool(v), "titre": v.titre if v else "", "vue": int(v.quand * 1000) if v else 0, "ecrire": ecrire_partout.etat(), **({"raccourci": raccourci[0][0]()} if raccourci[0] else {})}
 
 def demander(cid, texte, ecran, oral=False, coupe=""):
     """Une question de la fenêtre rapide. Rend le numéro de la conversation, qui se retrouve ensuite avec les autres."""

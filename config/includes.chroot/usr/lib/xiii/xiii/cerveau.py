@@ -125,7 +125,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
             if modele == "gustave" and r.status == 503: raise ConnectionError(t[:200])          # il s'arrête, ou se charge : appeler() attend et refait la même demande
             raise RuntimeError({401: "clé refusée", 403: "accès refusé", 404: "modèle introuvable", 429: "trop de demandes ou crédit épuisé", 503: "le modèle se charge encore"}.get(r.status, "erreur %d : %s" % (r.status, t[:200])))
         if "event-stream" not in r.headers.get("Content-Type", ""): m = json.load(r)["choices"][0]["message"]; m["content"] = nettoyer(m.get("content")); return m
-        texte, appels, infos, fini, pense = "", {}, {}, False, 0
+        texte, appels, infos, fini, pense, pensees = "", {}, {}, False, 0, ""
         for ligne in emprunt.lignes(prete, r) if prete else r:
             if ligne.startswith(b"data:") and b"[DONE]" in ligne[:20]: fini = True; break
             if not ligne.startswith(b"data:"): continue
@@ -135,7 +135,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
             for ch in d.get("choices") or []:
                 de = ch.get("delta") or {}
                 if de.get("reasoning_content") and not texte:
-                    pense += len(de["reasoning_content"].split()) or 1; penser and penser(pense)
+                    pense += len(de["reasoning_content"].split()) or 1; pensees += de["reasoning_content"]; penser and penser(pense)
                 if de.get("content"):
                     texte += de["content"]; n = len(texte)
                     if (prete or modele == "gustave") and n > 300 and n // 60 > (n - len(de["content"])) // 60 and boucle(texte): return {"role": "assistant", "content": nettoyer(boucle(texte)), "timings": infos}
@@ -144,7 +144,7 @@ def appel(url, messages, modele, cle="", outils=OUTILS, flux=None, arret=None, m
                     x = appels.setdefault(a.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}); f = a.get("function") or {}
                     x["id"] = a.get("id") or x["id"]; x["function"]["name"] += f.get("name") or ""; x["function"]["arguments"] += f.get("arguments") or ""
         if prete and not fini: raise emprunt.Perdu("%s ne répond plus" % prete["nom"])        # coupé au milieu : la réponse n'est pas entière
-        m = {"role": "assistant", "content": nettoyer(texte), "timings": infos}
+        m = {"role": "assistant", "content": nettoyer(texte), "timings": infos, **({"pensees": pensees} if pensees.strip() else {})}
         if appels: m["tool_calls"] = [appels[i] for i in sorted(appels)]
         return m
     finally: c.close()
@@ -167,6 +167,7 @@ def pour_moteur(messages, ctx=8192, fixe=18500):
         while len(L) > 2 and L[1]["role"] != "user": del L[1]        # on repart toujours d'une question
     return L
 
+PENSEES = 12000                                                       # caractères de réflexion gardés avec une réponse
 OUI = re.compile(r"\W*(oui|ok|okay|d'accord|vas[- ]y|go|fais[- ]le|c'est bon|exact|parfait|yes|bien s[uû]r|allez)\b", re.I)
 
 def boucle(texte):
@@ -212,7 +213,7 @@ class Dialogue:
     equipe = None; claude = None; relais = ""; entame = (); force = modele_force = ""        # la liste d'IA propre à cette conversation (equipe.py) ; le fil de Claude ; où il en était s'il a été coupé ; l'IA voulue pour cette question seulement
     voix = vues = images = (); humeur = humeur_dossier = ""                   # ce que chaque IA a répondu, quand elles étaient plusieurs ; les pages créées (visuels.py) ; la personnalité choisie en Auto
     plan = (); plan_dabord = plan_ok = prive = False; choix = ()     # le plan en cours, et si la personne veut l'accepter avant tout changement ; conversation sans trace ; les choix touchés
-    essais_ok = frozenset(); prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
+    pensees = ""; essais_ok = frozenset(); prete = None; prete_dit = ""                                      # le PC dont on emprunte le modèle pour cette demande
     def __init__(self, ecran, moteur=moteur, outils=OUTILS, consignes=systeme, resume=None):
         self.ecran, self.moteur, self.outils, self.consignes, self.resume = ecran, moteur, outils, consignes, resume or globals()["resume"]
         self.arret = Arret(); self.toujours = False; self.dossier = ""; self.precedente = None; self.lot = self.origine = ""; self.vider()
@@ -273,6 +274,7 @@ class Dialogue:
                 self.reflechi = max(self.reflechi, time.time() - t0)
             try:
                 m = appel(url, L, modele, cle, outils, self.ecran.flux if flux else None, self.arret, penser=penser, **o)
+                self.penser(m.pop("pensees", ""))
                 if modele == "gustave" and m.get("timings"): effort.mesurer(self.palier(), m["timings"])
                 x = m.get("timings") or {}; mesures.noter("gustave", (self.prete or {}).get("modele") or (self.prete or {}).get("nom") or self.palier()[1] if modele in ("gustave", PRETE) else modele, x.get("prompt_n", 0) + x.get("cache_n", 0) or mesures.estimer(json.dumps(L, ensure_ascii=False)), x.get("predicted_n") or mesures.estimer(m.get("content") or ""), time.time() - t0, bool(x.get("predicted_n")), self.arret, x.get("predicted_per_second") or 0)
                 return m
@@ -285,9 +287,15 @@ class Dialogue:
                 self.perdre(e)
                 if not rattraper: raise
 
+    def penser(self, t, qui=""):
+        """Ce qu'il s'est dit avant de répondre (GL9), gardé avec la réponse. Jamais renvoyé au modèle."""
+        t = (t or "").strip()
+        if t: self.pensees = (self.pensees + "\n\n" * bool(self.pensees) + t)[-PENSEES:]
+
     slash = ""                                                        # « /relire … » : la compétence appelée par son nom
     def demander(self, texte, contexte=""):
-        from . import competences, connecteurs, connexions, souvenirs
+        from . import competences, connecteurs, connexions, espaces_travail, souvenirs
+        espaces_travail.entrer(self); self.pensees = ""          # l'espace de cette conversation, avant sa mémoire et sa consigne
         self.slash, texte = competences.appelee(texte)
         if any(o[0] == "retenir" for o in self.outils) and not competences.INVITE: self.outils = [o for o in self.outils if o[0] not in connexions.NOMS and not o[0].startswith("mcp_")] + connexions.outils(texte, self) + connecteurs.outils(texte, self)          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
@@ -483,7 +491,7 @@ class Dialogue:
 
     def traces(self):
         """Le plan suivi et les choix touchés restent avec la réponse, pour qui rouvre la conversation."""
-        self.messages[-1].update(**({"plan": list(self.plan)} if self.plan else {}), **({"choix": [list(x) for x in self.choix]} if self.choix else {}), **({"voix": list(self.voix)} if self.voix else {}), **({"vues": list(self.vues)} if self.vues else {}), **({"images": list(self.images)} if self.images else {}))
+        self.messages[-1].update(**({"pensees": self.pensees} if self.pensees else {}), **({"plan": list(self.plan)} if self.plan else {}), **({"choix": [list(x) for x in self.choix]} if self.choix else {}), **({"voix": list(self.voix)} if self.voix else {}), **({"vues": list(self.vues)} if self.vues else {}), **({"images": list(self.images)} if self.images else {}))
 
     def montrer_visuel(self, i, titre):
         """Une page créée (visuels.py) : la fenêtre l'ouvre à côté de la conversation."""

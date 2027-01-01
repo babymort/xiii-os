@@ -49,7 +49,7 @@ def creer(f, nom="essai", messages=True):
     n.d.messages = json.loads(json.dumps(f.d.messages)) if messages else n.d.messages; n.d.equipe = f.d.equipe; n.d.dossier = v; n.titre = ("%s, %s" % (f.titre or os.path.basename(ou), nom))[:80]
     for m in n.d.messages: m.pop("changements", None)                # ils parlent des fichiers du projet, pas de la copie
     with _verrou: d = lire(); d["copies"][i] = {"de": f.id, "ou": v, "vers": ou, "git": git, "base": base, "n0": len(n.d.messages), "t": time.time()}; _ecrire(d)
-    n.garder(); return n
+    n.garder(); from . import espaces_travail; espaces_travail.suivre(f.id, i); return n
 
 def bilan(c):
     """{fichier: [au départ, dans la copie]}, et ceux qui ont aussi changé dans le projet."""

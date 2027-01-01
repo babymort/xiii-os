@@ -20,15 +20,18 @@ _CHOSE = r"(adresse mail|e-?mail|mail|numero de telephone|numero|tel(?:ephone)?|
 OUTILS_ = {"camera": "Caméra", "cam": "Caméra", "appareil": "Appareil photo", "appareil photo": "Appareil photo", "objectif": "Objectifs", "objectifs": "Objectifs", "optiques": "Objectifs", "micro": "Micro", "drone": "Drone", "enregistreur": "Enregistreur",
            "logiciel de montage": "Logiciel de montage", "melangeur": "Mélangeur", "ordinateur": "Ordinateur", "pc": "Ordinateur", "cadence": "Cadence", "format": "Format"}
 
-def fichier(): return os.path.join(G.DOSSIER, "memoire.md")
+def _general(): return os.path.join(G.DOSSIER, "memoire.md")
+def fichier():
+    from . import espaces_travail
+    return espaces_travail.memoire() or _general()                    # dans un espace de travail (GL3), sa mémoire à lui
 _ici = threading.local()
 def sans_trace(oui): _ici.prive = bool(oui)                           # une conversation privée : la mémoire n'est ni lue ni remplie, dans ce fil
 def active(): return G.reglage().get("memoire", True) and not getattr(_ici, "prive", False)
 
-def lire():
+def lire(f=None):
     """[(rubrique, clé, valeur)] ; la clé est vide pour une phrase gardée telle quelle."""
     R = []; rub = DIVERS
-    try: L = open(fichier(), encoding="utf-8", errors="replace").read().splitlines()
+    try: L = open(f or fichier(), encoding="utf-8", errors="replace").read().splitlines()
     except OSError: return []
     for l in L:
         if l.startswith("## "): rub = l[3:].strip() if l[3:].strip() in RUBRIQUES else DIVERS
@@ -36,8 +39,8 @@ def lire():
             c, s, v = l[2:].strip().partition(" : "); R.append((rub, c, v) if s and "«" not in c else (rub, "", l[2:].strip().strip("«» ")))
     return R
 
-def ecrire(R):
-    f = fichier(); os.makedirs(os.path.dirname(f), exist_ok=True); t = "%s.tmp%d" % (f, os.getpid())
+def ecrire(R, f=None):
+    f = f or fichier(); os.makedirs(os.path.dirname(f), exist_ok=True); t = "%s.tmp%d" % (f, os.getpid())
     with open(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as o:
         o.write("# Ce que GUSTAVE retient\nTu peux corriger ou effacer une ligne ici, ou dans GUSTAVE › Réglages › Mémoire.\n")
         for r in RUBRIQUES:
@@ -114,7 +117,7 @@ def _un(o):
     return []
 
 # --- s'en servir
-def moi(cle): return next((v for r, c, v in lire() if r == TOI and c == cle), "")
+def moi(cle): return next((v for r, c, v in lire() if r == TOI and c == cle), "") or (next((v for r, c, v in lire(_general()) if r == TOI and c == cle), "") if cle == "Prénom" else "")          # le prénom vaut partout, même dans un espace
 def prenom(): return moi("Prénom").split(" ")[0] if active() else ""
 
 VAGUE = {"quoi", "moi", "deja", "sais", "souviens", "connais", "connait", "rappelle", "habite", "retenu", "tete", "mon", "ma", "mes", "tu", "te", "qui", "est", "dit", "avait", "actuel", "principal", "principale"}

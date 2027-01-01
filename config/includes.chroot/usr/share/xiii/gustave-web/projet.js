@@ -13,7 +13,7 @@ function nouveauProjet() {
       H("p", { className: "second", textContent: "Le projet s'ouvre, et GUSTAVE attend ton premier message avant de commencer." }), dit, H("div", { className: "b" }, H("button", { type: "button", textContent: "Annuler", onclick: () => b.close() }), va)),
     b = H("dialog", { className: "neufprojet" }, H("div", { className: "ligne" }, H("h2", { id: "nptitre", textContent: "Nouveau projet" }), H("button", { type: "button", className: "rond", ariaLabel: "Fermer", onclick: () => b.close() }, ic("fermer"))), f); b.setAttribute("aria-labelledby", "nptitre"); b.onclose = () => b.remove(); document.body.append(b); b.showModal(); nom.focus();
 }
-async function creerProjet(nom, dossier) { const r = await plusApi("projet_ia", { faire: "ouvrir", nom, dossier }); await ouvrir(r.id); lister(); $("texte").focus(); }
+async function creerProjet(nom, dossier) { const r = await plusApi("projet_ia", { faire: "ouvrir", nom, dossier }); if (espace) await api("/api/conversation", { id: r.id, faire: "espace", espace }).catch(() => {}); await ouvrir(r.id); lister(); $("texte").focus(); }
 /* Un projet neuf : il ne fait rien tant que rien n'est demandé. */
 function projetVide() { $("fil").replaceChildren(H("div", { className: "vide" }, H("h1", { textContent: titre || "Nouveau projet" }), H("p", { textContent: "Dis ce que tu veux obtenir, pour qui, et ce qui compte pour toi. Joins ce que tu as déjà : textes, images, maquettes. GUSTAVE pose ses questions à partir de là, puis écrit la feuille de route." }))); }
 
