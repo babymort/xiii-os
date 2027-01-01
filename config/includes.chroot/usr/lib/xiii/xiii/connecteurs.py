@@ -23,7 +23,7 @@ CATALOGUE = {
     "wix": ("Wix", "Création", "https://mcp.wix.com/mcp", "Gérer le contenu de tes sites.", r"\bwix\b", "compte"),
     "github": ("GitHub", "Code", "https://api.githubcopilot.com/mcp/", "Lire tes dépôts, tes tickets et tes demandes de fusion.", r"github", "jeton"),
     "netlify": ("Netlify", "Code", "https://netlify-mcp.netlify.app/mcp", "Voir tes sites et les mettre en ligne.", r"netlify", "compte"),
-    "supabase": ("Supabase", "Code", "https://mcp.supabase.com/mcp", "Lire tes bases et tes tables.", r"supabase", "compte"),
+    "supabase": ("Supabase", "Code", "https://mcp.supabase.com/mcp?read_only=true", "Lire tes bases et tes tables.", r"supabase", "compte"),
     "sentry": ("Sentry", "Code", "https://mcp.sentry.dev/mcp", "Retrouver les erreurs de tes applications.", r"sentry", "compte"),
     "huggingface": ("Hugging Face", "Savoir", "https://huggingface.co/mcp", "Chercher des modèles, des jeux de données et des articles.", r"hugging ?face", ""),
     "datagouv": ("data.gouv.fr", "Savoir", "https://mcp.data.gouv.fr/mcp", "Chercher et lire les données publiques françaises.", r"data\.?gouv|donnees? publiques?|open ?data", ""),
@@ -181,7 +181,7 @@ def decouvrir(url, tete=""):
         A = {}
     if not A: raise Pas("Ce service ne dit pas comment s'y connecter.")
     if "S256" not in (A.get("code_challenge_methods_supported") or ["S256"]): raise Pas("La connexion de ce service n'est pas assez sûre.")
-    d = {"auth": adresse(A["authorization_endpoint"]), "jeton": adresse(A["token_endpoint"]), "inscrire": A.get("registration_endpoint") and adresse(A["registration_endpoint"]) or "", "emetteur": A.get("issuer") or "", "ressource": str(R.get("resource") or url), "scope": s.group(1) if s else " ".join(map(str, R.get("scopes_supported") or []))}
+    d = {"auth": adresse(A["authorization_endpoint"]), "jeton": adresse(A["token_endpoint"]), "inscrire": A.get("registration_endpoint") and adresse(A["registration_endpoint"]) or "", "emetteur": A.get("issuer") or "", "ressource": str(R.get("resource") or url), "scope": s.group(1) if s else " ".join(x for x in map(str, R.get("scopes_supported") or []) if "secret" not in x)}          # les secrets d'un service ne sont jamais demandés
     if "offline_access" in (A.get("scopes_supported") or []) and d["scope"] and "offline_access" not in d["scope"]: d["scope"] += " offline_access"
     return d
 def _page(titre, dit): return ("<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content='width=device-width'><title>GUSTAVE</title><body style='font:16px/1.5 system-ui,sans-serif;background:#242427;color:#f1f0ee;display:grid;place-content:center;min-height:90vh;text-align:center'><h1 style='font-weight:500;font-size:28px'>%s</h1><p style='color:#b3b1ac'>%s</p>" % (html.escape(titre), html.escape(dit))).encode()
@@ -230,13 +230,13 @@ def rafraichir(x):
 
 # ---------------------------------------------------------------- brancher
 def _sur(i): return i in CATALOGUE
-def _fiche(o, sur):
-    """Ce qu'on garde d'un outil. « lit » : il ne change rien, et c'est un service du catalogue qui le dit."""
+def _fiche(o, sur, ouvert=False):
+    """Ce qu'on garde d'un outil. « lit » : il ne change rien, et c'est un service du catalogue qui le dit, ou un service public sans compte, où il n'y a rien à toi."""
     a = o.get("annotations") if isinstance(o.get("annotations"), dict) else {}; s = o.get("inputSchema") if isinstance(o.get("inputSchema"), dict) else {}; n = str(o["name"])
     return {"nom": n, "titre": str(o.get("title") or a.get("title") or n.replace("_", " ").replace("-", " "))[:80], "dit": re.sub(r"\s+", " ", str(o.get("description") or ""))[:700], "schema": {"type": "object", "properties": s.get("properties") if isinstance(s.get("properties"), dict) else {}, "required": [str(k) for k in s.get("required") or []], **({"$defs": s["$defs"]} if "$defs" in s else {})},
-            "lit": a.get("readOnlyHint") is True and sur, "grave": bool(a.get("readOnlyHint") is not True and (a.get("destructiveHint") is True or GRAVE.search(n))), "paie": bool(PAIE.search(n) and a.get("readOnlyHint") is not True)}
+            "lit": sur and (a.get("readOnlyHint") is True or ouvert and a.get("readOnlyHint") is None and not GRAVE.search(n) and not PAIE.search(n)), "grave": bool(a.get("readOnlyHint") is not True and (a.get("destructiveHint") is True or GRAVE.search(n))), "paie": bool(PAIE.search(n) and a.get("readOnlyHint") is not True)}
 def _finir(x):
-    l = _lien(x); x["nom"] = x["nom"] or l.nom or "Connecteur"; x["outils"] = [_fiche(o, _sur(x["id"])) for o in l.outils()]; x["vu"] = time.time(); x["on"] = x.get("on") is not False; _garder(x); return x
+    l = _lien(x); x["nom"] = x["nom"] or l.nom or "Connecteur"; x["outils"] = [_fiche(o, _sur(x["id"]), _sur(x["id"]) and not CATALOGUE[x["id"]][5]) for o in l.outils()]; x["vu"] = time.time(); x["on"] = x.get("on") is not False; _garder(x); return x
 def _nouveau(nom): i = re.sub(r"[^a-z0-9]+", "", plat(nom))[:18] or "connecteur"; L = {x["id"] for x in charger()} | set(CATALOGUE); return next(i + (str(n) if n else "") for n in range(99) if i + (str(n) if n else "") not in L)
 def brancher(i="", url="", cle="", nom="", prog="", ouvrir=None):
     """Relie un service, à la suite. Lève Pas avec une phrase claire."""

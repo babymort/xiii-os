@@ -91,6 +91,24 @@ def _film(p, dire, son=False):
         x = _dit(ff, p, d, dire); T.append("Ce qui s'y dit :\n" + x if x else "Le son n'a pas été transcrit : l'écoute de ce PC n'est pas installée, ou rien n'y est dit.")
     return "\n".join(T), V
 def _liste(L): return "%d fichiers :\n" % len(L) + "\n".join("- %s (%s)" % (n, taille(t)) for n, t in L[:200]) + ("\n[… %d autres]" % (len(L) - 200) if len(L) > 200 else "")
+PETIT = re.compile(r"\.(?:md|txt|html?|css|js|ts|tsx|jsx|py|json|ya?ml|toml|csv|xml|svg|sql|sh|java|kt|c|cpp|h|ino|go|rs|php|srt)$", re.I); PASSE = ("node_modules", "__pycache__", "dist", "build", "target", "venv")
+def _dossier(p):
+    """Tout ce qu'il contient, sous-dossiers compris, puis les petits textes."""
+    from .outils_gustave import SECRET
+    I = []
+    for d, D, F in os.walk(p):
+        D[:] = sorted(x for x in D if not x.startswith(".") and x not in PASSE)
+        for f in sorted(F):
+            q = os.path.join(d, f)
+            if not f.startswith(".") and not os.path.islink(q): I.append((os.path.relpath(q, p).replace(os.sep, "/"), os.path.getsize(q), q))
+        if len(I) > 2000: break
+    T = [_liste([x[:2] for x in I])]; place = 30000
+    for n, t, q in sorted(I, key=lambda x: (x[0].count("/"), x[0])):
+        if place <= 0: break
+        if t > 60000 or not PETIT.search(n) or ".min." in n or SECRET.search(os.path.realpath(q).replace("\\", "/")): continue
+        with open(q, "rb") as f: x = _texte(f.read())
+        if x: T.append("--- %s ---\n%s" % (n, x[:place])); place -= len(x)
+    return "\n\n".join(T)
 def _paquet(p, e):
     with zipfile.ZipFile(p) as z:
         I = [x for x in z.infolist() if not x.is_dir()]
@@ -147,7 +165,7 @@ def _lire(p, dire):
     from .outils_gustave import SECRET
     n, e = os.path.basename(p), os.path.splitext(p)[1].lower(); r = {"nom": n, "genre": "texte", "texte": "", "images": [], "note": ""}
     if SECRET.search(os.path.realpath(p).replace("\\", "/")) or re.search(r"(?:^|\.)env(?:\.|$)|\.(?:pem|key|p12|pfx|kdbx)$", n, re.I): return dict(r, genre="protege", texte="Fichier protégé (mots de passe ou clés) : GUSTAVE ne le lit pas.")
-    if os.path.isdir(p): return dict(r, genre="dossier", texte=_liste([(x.name, x.stat().st_size) for x in sorted(os.scandir(p), key=lambda x: x.name) if not x.name.startswith(".")]))
+    if os.path.isdir(p): return dict(r, genre="dossier", texte=_dossier(p))
     if not os.path.isfile(p): return dict(r, genre="absent", texte="Ce fichier n'est plus là où il était.")
     if e in IMAGES or e == ".svg" and False: t, V = _photo(p); return dict(r, genre="image", texte=t, images=V)
     if e in FILMS: t, V = _film(p, dire); return dict(r, genre="film", texte=t, images=V)

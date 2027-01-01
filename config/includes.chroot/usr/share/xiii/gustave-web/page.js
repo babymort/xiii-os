@@ -60,12 +60,12 @@ function morceaux(t) {
   } fin(); return R;
 }
 function dessinerMorceau(b) {
-  const L = b.split("\n"), l0 = L.find(l => l.trim()) || ""; if (/^\s*```/.test(l0)) return H("pre", { textContent: L.slice(1, /^\s*```\s*$/.test(L[L.length - 1]) && L.length > 1 ? -1 : undefined).join("\n").trimEnd() });
+  const L = b.split("\n"), l0 = L.find(l => l.trim()) || ""; if (/^\s*```/.test(l0)) { const finie = L.length > 1 && /^\s*```\s*$/.test(L.at(-1)), c = carteDe(l0.trim().slice(3).trim().toLowerCase(), L.slice(1, finie ? -1 : undefined), finie); if (c) return c; } if (/^\s*```/.test(l0)) return H("pre", { textContent: L.slice(1, /^\s*```\s*$/.test(L[L.length - 1]) && L.length > 1 ? -1 : undefined).join("\n").trimEnd() });
   const h = l0.match(/^(#{1,6})\s+(.+)/); if (h) return enLigne(H(h[1].length < 3 ? "h3" : "h4"), h[2].replace(/\s*#+$/, "").replace(/^\*\*(.+)\*\*$/, "$1")); if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(l0)) return H("hr");
   if (/^\s*>/.test(l0)) return enLigne(H("blockquote"), L.map(l => l.replace(/^\s*>\s?/, "")).join(" "));
   if (/^\s*\|/.test(l0)) {
     const T = L.filter(l => l.trim()).map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim())), i = T.findIndex(r => r.every(c => /^:?-{2,}:?$/.test(c))), nb = c => /^[-+]?[\d\s.,]+(?:\s?(?:€|%|[a-zA-Z]{1,4}))?$/.test(c), tete = i === 1 ? T[0] : null, C = T.filter((r, k) => k !== i && !(tete && !k)), t = H("table"); if (i < 0 && !C.length) return H("p");
-    if (tete) t.append(H("thead", {}, H("tr", {}, ...tete.map(c => enLigne(H("th", { scope: "col" }), c))))); t.append(H("tbody", {}, ...C.map(r => H("tr", {}, ...r.map(c => { const d = enLigne(H("td"), c); if (nb(c)) d.className = "nb"; return d; }))))); return H("div", { className: "tableau", tabIndex: 0, role: "region", ariaLabel: "Tableau" }, t);
+    if (tete) t.append(H("thead", {}, H("tr", {}, ...tete.map(c => enLigne(H("th", { scope: "col" }), c))))); t.append(H("tbody", {}, ...C.map(r => H("tr", {}, ...r.map(c => { const d = enLigne(H("td"), c); if (nb(c)) d.className = "nb"; return d; }))))); { triable(t); const v = H("div", { className: "tableau", tabIndex: 0, role: "region", ariaLabel: "Tableau" }, t); return C.length < 4 ? v : H("div", { className: "tableau-bloc" }, v, H("button", { type: "button", className: "lien copier-tab", textContent: "Copier le tableau", onclick: e => copierTableau(t, e.target) })); }
   }
   if (/^\s*(?:[-*•]|\d+[.)])\s/.test(l0)) {
     const pile = []; let racine = null, li = null; for (const l of L) {
@@ -99,8 +99,9 @@ function remonter() {
 }
 function montrer(e) {
   if (!cible) oralVu(e);
-  if (e.t === "flux") { const bas = enBas(); if (!brouillon) brouillon = poser(H("div", { className: "rep" })); ecrireVif(brouillon, e.texte); if (bas) allerBas(); humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
+  if (e.t === "flux") { avEcrit = true; const bas = enBas(); if (!brouillon) brouillon = poser(H("div", { className: "rep" })); ecrireVif(brouillon, e.texte); if (bas) allerBas(); humeurVisi(oral ? "parole" : "ecrit"); return etat("Écrit"); }
   if (brouillon) { brouillon.remove(); brouillon = null; }
+  if (e.t === "avance") return cible ? null : avancer(e);
   if (!["rapides", "fin", "etat", "file", "mesure", "fichiers", "ia"].includes(e.t)) (cible || $("fil")).querySelector(".rapides")?.remove();
   if (e.t === "file") return cible ? null : fileVue(e.L); if (e.t === "ia") return cible ? null : iaVues(e.L); if (e.t === "mesure") return mesureVue(e); if (e.t === "fichiers") return fichiersVus(e);
   if (e.t === "moi") { if (!cible) oublierAnticipe(); const m = poser(H("div", { className: "moi" }, bulleMoi(e.texte), sousQuestion(e))); m.dataset.n = e.n ?? ""; planVu = null; if (cible) return; allerBas(); if (occupe) { etat(mode.avec === "claude" ? "Claude réfléchit" : "Réfléchit"); humeurVisi("reflexion"); } }
@@ -133,7 +134,7 @@ async function arreter(on) { try { await api("/api/arret", { reprendre: !on }); 
 $("arret").onclick = async () => { if ($("arret").dataset.on) return arreter(false); if (await sur("Tout arrêter ? GUSTAVE cesse ce qu'il fait et ne change plus rien sur le PC jusqu'à ce que tu appuies sur Reprendre.")) arreter(true); };
 function occuper(on) { if (on && !occupe) depuisQuand = Date.now(); occupe = on; document.body.classList.toggle("occupe", on); taille(); }
 let gentil = false;                                                    /* il vient d'être remercié */
-function finir() { flux?.close(); flux = null; occuper(false); fileVue([]); iaVues([]); legendeEncres(); $("quand")?.remove(); nVu = -1; pc(); lister(); if (enProjet()) lireProjet(true); humeurVisi("veille"); if (!oral) { gesteVisi(gentil ? "calin" : "oui", true, gentil ? "coeur" : "fini"); finLue(); } gentil = false; }
+function finir() { flux?.close(); flux = null; occuper(false); avanceFinie(); fileVue([]); iaVues([]); legendeEncres(); $("quand")?.remove(); nVu = -1; pc(); lister(); if (enProjet()) lireProjet(true); humeurVisi("veille"); if (!oral) { gesteVisi(gentil ? "calin" : "oui", true, gentil ? "coeur" : "fini"); finLue(); } gentil = false; }
 /* Suit la réponse. Réseau coupé ou téléphone en veille : on reprend au numéro suivant, rien n'est perdu. */
 function suivre() {
   flux?.close(); clearTimeout(attend); const id = ici, s = flux = new EventSource(voie(`/api/suivre?id=${id}&depuis=${suite}`));
@@ -163,7 +164,15 @@ $("texte").oninput = () => { taille(); reveiller(); if (!occupe) humeurVisi($("t
 /* --- fichiers joints --- */
 $("joindre").onclick = () => $("fichiers").click();
 $("fichiers").onchange = e => { for (const f of e.target.files) joindre(f); e.target.value = ""; };
-document.addEventListener("dragover", e => e.preventDefault()); document.addEventListener("drop", e => { e.preventDefault(); if (!$("tout").hidden) for (const f of e.dataTransfer.files) joindre(f); });
+document.addEventListener("dragover", e => e.preventDefault()); document.addEventListener("drop", e => { e.preventDefault(); if ($("tout").hidden) return; const I = [...e.dataTransfer.items || []].map(x => x.kind === "file" ? x.webkitGetAsEntry?.() : null), F = [...e.dataTransfer.files]; if (I.some(x => x?.isDirectory)) I.forEach((x, k) => x?.isDirectory ? joindreDossier(x) : F[k] && joindre(F[k])); else for (const f of F) joindre(f); });
+/* Un dossier déposé part fichier par fichier, et se joint d'un bloc. */
+async function joindreDossier(d) {
+  const j = { nom: d.name }, lot_ = Date.now().toString(36).slice(-5); joints.push(j); dessinerJoints(); let n = 0;
+  try { const L = await contenuDe(d), gros = L.reduce((s, x) => s + x[1].size, 0); if (!L.length) throw Error("Ce dossier est vide"); if (gros > 5e8) throw Error("Ce dossier fait plus de 500 Mo. Choisis-le plutôt avec le bouton dossier, sans le copier."); let c = "";
+    for (const [p, f] of L) { if (!joints.includes(j)) return; if (!f.size) continue; const k = p.lastIndexOf("/"), r = await fetch(voie(`/api/fichier?nom=${encodeURIComponent(p.slice(k + 1))}&lot=${lot_}&dossier=${encodeURIComponent(d.name + "/" + p.slice(0, Math.max(0, k)))}`), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), x = await r.json(); if (!r.ok) throw Error(x.erreur); c ||= x.chemin.slice(0, x.chemin.length - p.length - 1); j.nom = `${d.name}, ${++n} sur ${L.length}`; dessinerJoints(); }
+    if (!n) throw Error("Ce dossier est vide"); j.nom = `${d.name}, ${n} fichiers`; j.chemin = c; }
+  catch (x) { joints = joints.filter(y => y !== j); etat(x.message || "Le dossier n'est pas parti"); } dessinerJoints();
+}
 async function joindre(f) {
   const j = { nom: f.name || "photo.jpg" }; joints.push(j); dessinerJoints();
   try { const r = await fetch(voie("/api/fichier?nom=" + encodeURIComponent(j.nom)), { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } }), d = await r.json(); if (!r.ok) throw Error(d.erreur); j.chemin = d.chemin; }

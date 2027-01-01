@@ -11,7 +11,7 @@ from . import accords as A, config, ecoute, ecran, emprunt, gustave as G, invite
 
 PAGES = config.partage("gustave-web")
 VOIX = re.compile(r"/voix/([a-z0-9-]{2,20}\.mp3)")
-FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/echange.js": "echange.js", "/catalogue.js": "catalogue.js", "/relief.css": "relief.css", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
+FICHIERS = {"/": "index.html", "/rapide": "index.html", "/page.js": "page.js", "/page.css": "page.css", "/icone.png": "icone.png", "/gustave.webmanifest": "gustave.webmanifest", "/veilleur.js": "veilleur.js", "/plus.js": "plus.js", "/projet.js": "projet.js", "/cartes.js": "cartes.js", "/progres.js": "progres.js", "/echange.js": "echange.js", "/catalogue.js": "catalogue.js", "/relief.css": "relief.css", "/oral.js": "oral.js", "/oreille.js": "oreille.js", "/plus.css": "plus.css", "/visi.js": "visi.js", "/visage.js": "visage.js", "/arbre.js": "arbre.js", "/changements.js": "changements.js", "/palette.js": "palette.js", "/copies.js": "copies.js", "/deroules.js": "deroules.js", "/pointer.js": "pointer.js", **{"/ia/%s.svg" % k: "ia/%s.svg" % k for k in ("claude", "chatgpt", "gemini", "grok", "copilot", "opencode", "kiro")}}
 mimetypes.add_type("image/svg+xml", ".svg"); mimetypes.add_type("text/javascript", ".js")          # la base de Windows ne les connaît pas toujours
 VALIDE, ESSAIS, TEXTE, FICHIER = 600, 10, 1 << 18, 200 << 20         # code : dix minutes, dix essais ; fichier joint : 200 Mo au plus
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"                         # sans les signes qui se confondent
@@ -203,9 +203,15 @@ class Fil:
     def enroute(self, t): self.dire("reponse", texte=t, enroute=True, **({"par": self.d.renfort} if self.d.renfort else {}))        # dit en plein travail, avant la réponse
     def outil(self, t):
         from . import reprise
-        self.dire("outil", texte=t.split("\n")[0]); reprise.trace(self, t.split("\n")[0])
+        self.dire("outil", texte=t.split("\n")[0]); reprise.trace(self, t.split("\n")[0]); self.avancer()
     def etat(self, t): self.dire("etat", texte=t)
-    def plan(self, L): self.dire("plan", etapes=[dict(x) for x in L])
+    def plan(self, L): self.dire("plan", etapes=[dict(x) for x in L]); self.avancer()
+    def avancer(self, debut=False):
+        """La barre de progression : où il en est, seulement quand ça change."""
+        from . import progres
+        try: x = progres.suivre(self)
+        except Exception as e: print("progres :", e, file=sys.stderr); return
+        if x and (debut or x != getattr(self, "_avance", None)) and (x.get("L") or debut): self._avance = x; self.dire("avance", **x)
     def rapides(self, L): self.dire("rapides", options=L)
     def ia(self, k, on=True):
         """L'IA d'ailleurs qui travaille en ce moment : la page la montre sous Visi."""
@@ -254,10 +260,10 @@ class Fil:
         if len(t) > 80: self.d.messages.append({"role": "assistant", "content": t + "\n\n*Réponse interrompue par ta nouvelle demande.*", **({"renfort": self.d.renfort} if self.d.renfort else {})}); self.dire("reponse", texte=self.d.messages[-1]["content"], n=len(self.d.messages) - 2, **({"par": self.d.renfort} if self.d.renfort else {}))
     def mesurer(self, t0):
         """Sous la réponse, en petit : les IA, les compétences, les jetons, la vitesse et le temps."""
-        from . import mesures
+        from . import mesures, progres
         m = next((m for m in reversed(self.d.messages) if m["role"] in ("user", "assistant") and m.get("content")), None)
         if not m or m["role"] != "assistant": return
-        x = mesures.bilan(self.d, t0)
+        x = mesures.bilan(self.d, t0); progres.durer(self, x["s"])
         if x["par"] or x["s"] > 1.5: m["mesure"] = x; self.dire("mesure", **x)
 
     def demander(self, texte, travail=False):
@@ -269,7 +275,7 @@ class Fil:
             from . import changements, fils, livraison, reprise, veillee
             q = texte
             while True:
-                t1 = time.time(); self.presse = False; b = len(self.d.messages); fichiers = changements.avant(self); reprise.noter(self, q, fichiers)
+                t1 = time.time(); self.presse = False; self.d.plan = []; self.avancer(True); b = len(self.d.messages); fichiers = changements.avant(self); reprise.noter(self, q, fichiers)
                 try:
                     with veillee.pendant(): self.penser(q)
                 except Exception as e: print("distance :", e, file=sys.stderr); self.erreur = True; self.reponse("Je n'arrive pas à joindre le modèle : %s" % e)
@@ -296,11 +302,14 @@ def fil(cid, creer=False):
             _fils[cid] = Fil(cid)
         return _fils[cid]
 
-def recevoir(nom, n, lire, d=None):
+def _propre(nom): return re.sub(r"[^\w .()-]", "_", nom).strip(" .")[-100:]
+def recevoir(nom, n, lire, d=None, dossier="", lot=""):
     """Range un fichier envoyé par l'appareil dans Téléchargements/GUSTAVE (ou « d »), sans jamais en remplacer un. Rend son chemin, écrit avec ~."""
     from gi.repository import GLib
-    d = d or os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~/Téléchargements"), "GUSTAVE"); os.makedirs(d, exist_ok=True)
-    nom = re.sub(r"[^\w .()-]", "_", os.path.basename(nom.replace("\\", "/"))).strip(" .")[-100:] or "fichier"; b, e = os.path.splitext(nom); i = 1
+    d = d or os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~/Téléchargements"), "GUSTAVE")
+    if dossier:                                                       # un dossier déposé entier : ses fichiers gardent leur place, dans un dossier neuf
+        D_ = [x for x in map(_propre, dossier.replace("\\", "/").split("/")) if x][:12]; lot = re.sub(r"\W", "", lot)[:12]; d = os.path.join(d, *(["%s %s" % (D_[0], lot) if lot else D_[0]] + D_[1:])) if D_ else d
+    os.makedirs(d, exist_ok=True); nom = _propre(os.path.basename(nom.replace("\\", "/"))) or "fichier"; b, e = os.path.splitext(nom); i = 1
     while True:
         p = os.path.join(d, nom if i == 1 else "%s (%d)%s" % (b, i, e))
         try: o = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); break
@@ -538,7 +547,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not 0 < n <= FICHIER: return self.rendre(413, {"erreur": "Fichier vide ou de plus de 200 Mo"})
             if v and (v["role"] != "demander" or not self.demandeur(v)): return self.rendre(403, {"erreur": "Tu peux lire ce projet, pas y déposer de fichier"})
             try:
-                p = recevoir(dict(urllib.parse.parse_qsl(u.query)).get("nom", ""), n, self.rfile.read, os.path.join(v["dossiers"][0], "Reçu de " + v["qui"]) if v else None)
+                q_ = dict(urllib.parse.parse_qsl(u.query)); p = recevoir(q_.get("nom", ""), n, self.rfile.read, os.path.join(v["dossiers"][0], "Reçu de " + v["qui"]) if v else None, q_.get("dossier", ""), q_.get("lot", ""))
                 if v: A.noter(a["nom"], "Fichier déposé", p); w, r = next(iter(invites.vues(v["dossiers"]).items())); p = w + os.path.expanduser(p)[len(r):]
                 return self.rendre(200, {"chemin": p})
             except OSError: return self.rendre(507, {"erreur": "Le fichier n'est pas arrivé en entier, ou le disque du PC est plein"})
