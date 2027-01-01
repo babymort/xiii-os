@@ -243,6 +243,9 @@ class Majordome:
         if self.attente:
             r = self.completer(texte)
             if r is not None: return r
+        from . import cartes
+        r = cartes.ecrire(self, "\n".join([texte] + ["Fichier joint : " + x for x in J_]))
+        if r is not None: return self.dire(r)
         if len(texte) < 160: texte = causette.lisible(texte)
         if not J_ and causette.reprise(texte, self.fil()): return self.discuter(texte)
         x = self.g_filmer(texte) or self.g_atelier(texte) or self.g_programmes(texte)       # avant de couper : « en noir et blanc » n'est pas deux demandes

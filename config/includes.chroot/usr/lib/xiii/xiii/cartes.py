@@ -1,9 +1,10 @@
 # OS XIII — des cartes dans la réponse (GL14) : un quiz à toucher, des fiches à retourner, un petit graphique. Le modèle écrit un bloc simple, la page le dessine (cartes.js).
 #   repondre(t)     un graphique dont la personne a donné les chiffres : dessiné tout de suite, exact, sans modèle
+#   ecrire(m, t)    un quiz ou des fiches par le petit modèle : il remplit une forme imposée, il ne la dessine pas
 #   finir(d, r)     remet d'aplomb un bloc mal écrit : étiquette fausse, question sans bonne réponse, fiches en trop
 #   pour(texte)     la forme à donner au bloc, seulement quand la demande en veut un : les autres réponses n'en portent pas le poids
 # Application développée par Matthieu Lamotte.
-import re
+import json, os, re
 from .francais import plat
 
 FORMES = (
@@ -18,7 +19,7 @@ def pour(texte):
 NOMBRES = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "douze": 12, "quinze": 15, "vingt": 20}
 def combien(texte, mot):
     m = re.search(r"\b(\d{1,2}|%s)\s+(?:%s)" % ("|".join(NOMBRES), mot), plat(texte)); return None if not m else max(1, int(m.group(1)) if m.group(1).isdigit() else NOMBRES[m.group(1)])
-VALEUR = re.compile(r"^\s*(?:(?:et|puis|avec)\s+)?(?:(?:le|la|les|l'|du|de la|des|mes|mon|ma)\s*)?([^\d:=]{1,40}?)\s*(?::|=|,|à)?\s*(\d[\d \u00a0\u202f]*(?:[.,]\d+)?)\s*(€|%|euros?|[^\W\d]{1,12})?\s*$", re.I)
+VALEUR = re.compile(r"^\s*(?:(?:et|puis|avec)\s+)?(?:(?:le|la|les|du|de la|des|mes|mon|ma)\s+|l')?([^\d:=]{1,40}?)\s*(?::|=|,|à)?\s*(\d[\d \u00a0\u202f]*(?:[.,]\d+)?)\s*(€|%|euros?|[^\W\d]{1,12})?\s*$", re.I)
 def repondre(texte):
     """« En graphique : décor 400 €, son 250 € » : les chiffres sont là, rien à demander à un modèle."""
     p = plat(texte)
@@ -50,6 +51,23 @@ def _fiches(L, n):
         if len(x) != 2 or not x[0].strip() or not x[1].strip() or plat(x[0]) in V: continue
         V.add(plat(x[0])); R.append("%s :: %s" % (x[0].strip(), x[1].strip()))
     return "\n".join(R[:n or 20])
+MENEUR = "Tu prépares de quoi réviser, en français. Tu restes sur le sujet demandé. Tu n'écris que des faits dont tu es sûr, courts et exacts. Chaque question est différente des autres."
+def _forme(k, n):
+    T = {"type": "string", "minLength": 2, "maxLength": 160}; o = {"question": T, "juste": T, "fausses": {"type": "array", "items": T, "minItems": 2, "maxItems": 2}, "pourquoi": T} if k == "quiz" else {"question": T, "reponse": T}
+    return {"type": "json_schema", "json_schema": {"name": k, "strict": True, "schema": {"type": "object", "properties": {"L": {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "object", "properties": o, "required": list(o), "additionalProperties": False}}}, "required": ["L"], "additionalProperties": False}}}
+def ecrire(m, texte):
+    """m : le majordome, qui tient le petit modèle. None si la demande n'en est pas une."""
+    from . import pieces
+    q = pieces.sans(texte); p = plat(q); k = "" if len(p) > 400 or ECRIRE.search(p) else "quiz" if re.search(FORMES[0][0], p) else "fiches" if re.search(FORMES[1][0], p) else ""
+    if not k: return None
+    n = min(10, combien(q, "questions?" if k == "quiz" else "fiches?|cartes?") or (5 if k == "quiz" else 6)); J = pieces.jointes(texte)
+    t = "\n\n".join(pieces.lire(x, 5000)["texte"] for x in J[:2])[:6000] if J else ""
+    try: L = json.loads(m.modele(MENEUR, [{"role": "user", "content": ("Texte :\n<<<\n%s\n>>>\nSers-toi seulement de ce texte.\n\n" % t if t else "") + q}], flux=False, temperature=.3, max_tokens=150 * n + 200, response_format=_forme(k, n)))["L"]
+    except (ValueError, KeyError, TypeError): return None
+    u = lambda s: re.sub(r"\s+", " ", str(s)).strip()
+    try: B = ["? %s\n+ %s\n%s\n> %s" % (u(x["question"]), u(x["juste"]), "\n".join("- " + u(f) for f in x["fausses"]), u(x["pourquoi"])) if k == "quiz" else "%s :: %s" % (u(x["question"]).replace("::", ":"), u(x["reponse"]).replace("::", ":")) for x in L]
+    except (KeyError, TypeError): return None
+    return "```%s\n%s\n```" % (k, "\n".join(B)) if B else None
 AVIS = "*Écrit par le petit modèle de ce PC, qui se trompe parfois. Vérifie avant d'apprendre, ou demande à une plus grande IA.*"
 def finir(d, r):
     if "```" not in r: return r
