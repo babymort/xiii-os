@@ -28,7 +28,7 @@ def hacheur(algo):
 def disque_de(chemin):
     """Le disque qui contient ce dossier : identifiant (UUID), source et point de montage."""
     p = chemin
-    while p != "/" and not os.path.exists(p): p = os.path.dirname(p)
+    while p != os.path.dirname(p) and not os.path.exists(p): p = os.path.dirname(p)
     try: d = json.loads(subprocess.run(["findmnt", "-J", "-o", "UUID,SOURCE,TARGET", "-T", p], capture_output=True, text=True, timeout=5).stdout)["filesystems"][0]
     except Exception: return None
     return {"uuid": d.get("uuid") or "", "source": d.get("source") or "", "point": d.get("target") or "/"}
@@ -88,7 +88,7 @@ class Moteur:
             hors = d.startswith(BASES); x = disque_de(d) if hors else None
             r = {"chemin": d, "nom": os.path.basename(d.rstrip("/")) or d, "present": not hors or bool(x and x["point"].startswith(BASES))}
         x = r["chemin"]
-        while x != "/" and not os.path.exists(x): x = os.path.dirname(x)
+        while x != os.path.dirname(x) and not os.path.exists(x): x = os.path.dirname(x)
         try: r["libre"] = shutil.disk_usage(x).free if r["present"] else 0
         except OSError: r["libre"] = 0
         return r

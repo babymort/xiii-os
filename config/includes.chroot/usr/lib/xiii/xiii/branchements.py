@@ -151,8 +151,7 @@ def main():
     from gi.repository import Gtk, GLib
     from . import systeme as S
     from .appli import preparer, page
-    from .ui import boite, bouton, label, vider, etat_vide
-    from .parametres_commun import reglage, groupe_titre
+    from .ui import boite, bouton, label, vider, etat_vide, reglage, groupe_titre
     app = Gtk.Application(application_id="fr.xiii.branchements"); E = {"vu": None}
     FAMILLES = (("Sur les prises USB", "usb-"), ("Disques", "sata-"), ("Dans le PC", "pci-"), ("Réseau", "net-"), ("Écrans", "ecran-"))
     def activer(a):

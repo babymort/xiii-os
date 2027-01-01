@@ -1,0 +1,56 @@
+# XIII pour Windows : assemble les applis, fait l'installateur, l'installe et l'essaie sur un vrai Windows. Rien n'est publié : l'installateur reste un fichier de ce passage.
+name: XIII pour Windows
+on:
+  push:
+    branches: [beta]
+    paths: [".github/workflows/windows.yml", "windows/**", "config/includes.chroot/usr/lib/xiii/xiii/backup.py", "config/includes.chroot/usr/lib/xiii/xiii/dechargement.py", "config/includes.chroot/usr/lib/xiii/xiii/melangeur.py", "config/includes.chroot/usr/lib/xiii/xiii/tally*.py", "config/includes.chroot/usr/lib/xiii/xiii/renomm*.py", "config/includes.chroot/usr/lib/xiii/xiii/prompteur.py", "config/includes.chroot/usr/lib/xiii/xiii/calculatrice.py"]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: windows, cancel-in-progress: true }
+jobs:
+  installateur:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gtk4 mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-gobject mingw-w64-ucrt-x86_64-python-cairo mingw-w64-ucrt-x86_64-python-xxhash mingw-w64-ucrt-x86_64-qrencode mingw-w64-ucrt-x86_64-librsvg mingw-w64-ucrt-x86_64-binutils
+      - name: Assembler
+        shell: msys2 {0}
+        run: python windows/assembler.py windows/dist
+      - name: Faire l'installateur
+        shell: pwsh
+        run: |
+          $i = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $i)) { choco install innosetup -y --no-progress | Out-Null }
+          & $i /Qp windows\xiii.iss; if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem windows\sortie
+      - name: L'installer et l'essayer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force essai | Out-Null
+          $p = Start-Process -Wait -PassThru windows\sortie\Installer-XIII.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TYPE=tout','/TASKS=bureau','/LOG=essai\installation.log'
+          "Installateur : code $($p.ExitCode)" | Tee-Object essai\windows.txt
+          $a = "$env:LOCALAPPDATA\Programs\XIII"; if (-not (Test-Path $a)) { Get-Content essai\installation.log -Tail 40; exit 1 }
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\XIII" | ForEach-Object { "Menu Démarrer : $($_.BaseName)" } | Tee-Object -Append essai\windows.txt
+          # une vraie carte : un disque virtuel, avec sa lettre
+          "create vdisk file=$env:TEMP\carte.vhd maximum=120 type=fixed`nattach vdisk`ncreate partition primary`nformat fs=exfat quick label=CARTE_A001`nassign letter=S" | Set-Content -Encoding ascii "$env:TEMP\carte.txt"; diskpart /s "$env:TEMP\carte.txt" | Select-Object -Last 2
+          # le Python livré, sans rien de MSYS2 dans le chemin : comme chez quelqu'un
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          & "$a\moteur\bin\python.exe" -X utf8 windows\essai.py $a essai 2>&1 | Tee-Object -Append essai\windows.txt; $r = $LASTEXITCODE
+          $u = Start-Process -Wait -PassThru "$a\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'; Start-Sleep 3
+          "Retrait : code $($u.ExitCode), il reste $((Get-ChildItem $a -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count) fichier(s)" | Tee-Object -Append essai\windows.txt
+          exit $r
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: XIII-pour-Windows, path: windows/sortie/Installer-XIII.exe, if-no-files-found: ignore, retention-days: 90, compression-level: 0 }
+      # les captures et le compte rendu, sur une branche de travail : c'est là que la conversation suivante les lit
+      - if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/r" && cp essai/* "$RUNNER_TEMP/r/" 2>/dev/null || true; cd "$RUNNER_TEMP/r"; git init -q; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "Essai Windows de $GITHUB_SHA"; git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:essai-windows

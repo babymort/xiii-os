@@ -99,25 +99,6 @@ def regrouper(racine, cfg):
         for w in suite: b.remove(w); g.append(w)
     passe(racine)
 
-def groupe_titre(t):
-    return label(t, "groupe-titre")
-
-def reglage(icone, titre, sous=None, droite=None, clic=None, gicon=None):
-    bx = boite(False, 16)
-    if gicon is not None: bx.append(gicon_image(gicon, 26))
-    elif icone: bx.append(ico(icone, 20, "c"))
-    v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
-    v.append(label(titre, "reglage-titre", wrap=True))
-    if sous: v.append(label(sous, "reglage-sous", wrap=True))
-    bx.append(v)
-    if droite is not None:
-        droite.set_valign(Gtk.Align.CENTER); bx.append(droite)
-    if clic:
-        bx.append(ico("chevron-right", 16, "d"))
-        b = Gtk.Button(); b.add_css_class("reglage"); b.set_child(bx); b.connect("clicked", lambda *_: clic()); return b
-    bx.add_css_class("reglage")
-    return bx
-
 def info(t):
     b = boite(False, 10, "info-bulle", margin_top=8); b.append(ico("info", 16, "c")); b.append(label(t, wrap=True, hexpand=True)); return b
 

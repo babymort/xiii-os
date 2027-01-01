@@ -6,7 +6,7 @@
 # Arrêt : xiii-melangeur --stop [--id 2]. Plusieurs mélangeurs tournent ensemble, chacun avec son numéro (--id) et son adresse.
 # État : $XDG_RUNTIME_DIR/xiii-melangeur.json (et -2, -3…) · commandes locales : datagrammes sur xiii-melangeur.sock (et -2, -3…)
 # Application développée par Matthieu Lamotte.
-import os, sys, json, socket, struct, threading, time, random, html, argparse
+import errno, os, sys, json, socket, struct, threading, time, random, html, argparse
 import http.server, socketserver, urllib.parse
 
 RUN = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
@@ -578,8 +578,8 @@ def main(argv=None):
     ajoutee = adresse_propre(o.ip)
     try: srv = {"atem": ServeurATEM, "vmix": ServeurVMix, "obs": ServeurOBS}[m.famille](m)
     except OSError as e:
-        m.erreur = ("L'adresse %s n'a pas pu être ajoutée à la carte réseau de ce PC (câble débranché ?)." % o.ip) if e.errno == 99 else \
-                   ("Le port %d est déjà pris (un autre logiciel de régie ?)." % PORTS[m.famille]) if e.errno == 98 else str(e)
+        m.erreur = ("L'adresse %s n'a pas pu être ajoutée à la carte réseau de ce PC (câble débranché ?)." % o.ip) if e.errno == errno.EADDRNOTAVAIL else \
+                   ("Le port %d est déjà pris (un autre logiciel de régie ?)." % PORTS[m.famille]) if e.errno == errno.EADDRINUSE else str(e)
         if ajoutee:
             from . import reseau as R
             R.retirer_adresse(*ajoutee)

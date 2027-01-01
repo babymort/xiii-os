@@ -266,3 +266,23 @@ def glisser_deposer(b, cle, deposer):
 
 if os.environ.get("XIII_LISIBLE"):                              # vérification ZZ : textes et icônes confondus avec leur fond
     from . import lisible; lisible.surveiller()
+
+# ---------------------------------------------------------------- une ligne de réglage : pictogramme, titre, explication, commande à droite
+def groupe_titre(t):
+    return label(t, "groupe-titre")
+
+def reglage(icone, titre, sous=None, droite=None, clic=None, gicon=None):
+    bx = boite(False, 16)
+    if gicon is not None: bx.append(gicon_image(gicon, 26))
+    elif icone: bx.append(ico(icone, 20, "c"))
+    v = boite(True, 2, hexpand=True, valign=Gtk.Align.CENTER)
+    v.append(label(titre, "reglage-titre", wrap=True))
+    if sous: v.append(label(sous, "reglage-sous", wrap=True))
+    bx.append(v)
+    if droite is not None:
+        droite.set_valign(Gtk.Align.CENTER); bx.append(droite)
+    if clic:
+        bx.append(ico("chevron-right", 16, "d"))
+        b = Gtk.Button(); b.add_css_class("reglage"); b.set_child(bx); b.connect("clicked", lambda *_: clic()); return b
+    bx.add_css_class("reglage")
+    return bx

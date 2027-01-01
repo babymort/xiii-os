@@ -4,7 +4,7 @@
 import os, re
 from . import glace as GLACE, relief as RELIEF
 
-LUCIDE = "/usr/share/xiii/lucide"
+LUCIDE = next((d for d in (os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "partage", "lucide"),) if os.path.isdir(d)), "/usr/share/xiii/lucide")          # « partage » : dans les applis pour Windows
 ACCENTS = [("Cuivre XIII", "#f0b378"), ("Ambre", "#f5a623"), ("Corail", "#ff7a59"), ("Rouge régie", "#e57373"),
            ("Framboise", "#e05a8a"), ("Prune", "#ba68c8"), ("Lavande", "#9fa8ff"), ("Bleu", "#4fc3f7"),
            ("Océan", "#3d8bfd"), ("Turquoise", "#26c6b5"), ("Vert", "#81c784"), ("Citron", "#d4e157"),

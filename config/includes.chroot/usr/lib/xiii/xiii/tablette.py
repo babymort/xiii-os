@@ -12,7 +12,6 @@ from . import systeme as S
 from .appli import preparer, page
 from .diffusion import Diffusion
 from .ui import *
-from .parametres_commun import reglage, groupe_titre
 
 PORT = 8792
 NOM = "XIII-Tablette"
