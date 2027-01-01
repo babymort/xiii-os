@@ -39,7 +39,7 @@ def _demande(o, chemin, d=None, delai=4):
     h, vu = _maison(o, delai)
     try:
         h.request("GET" if d is None else "POST", chemin, None if d is None else json.dumps(d).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + o.get("jeton", "")}); r = h.getresponse()
-        return r.status, json.loads(r.read(1 << 20) or b"{}"), vu
+        return r.status, json.loads(r.read(48 << 20 if chemin == "/pilote" else 1 << 20) or b"{}"), vu
     except (http.client.HTTPException, ValueError) as e: raise OSError(str(e))
     finally: h.close()
 

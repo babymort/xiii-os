@@ -170,6 +170,14 @@ class Porte(http.server.BaseHTTPRequestHandler):
             try: n = int(self.headers.get("Content-Length", "")); assert 0 < n <= emprunt.TAILLE; c = json.loads(self.lire(n)); assert isinstance(c, dict)
             except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
             self.request.settimeout(300); return emprunt.preter(self, a["nom"], c)
+        if self.path == "/pilote":                                   # un PC relié pilote celui-ci, s'il l'a permis (pilotage.py)
+            a = self.lie(("voisin",))
+            if not a: return
+            from . import pilotage
+            try: assert 0 < self.reste <= pilotage.MAXI * 2; c = json.loads(self.lire(self.reste)); assert isinstance(c, dict)
+            except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible"})
+            try: return self.rendre(200, pilotage.servir(a["nom"], c))
+            except ValueError as e: return self.rendre(409, {"erreur": str(e)})
         if self.path == "/video":                                    # un PC relié demande une vidéo : un texte entre, un fichier sort (videos.py)
             a = self.lie(("voisin",))
             if not a: return

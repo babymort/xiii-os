@@ -286,7 +286,8 @@ class Dialogue:
                 if not rattraper: raise
 
     def demander(self, texte, contexte=""):
-        from . import souvenirs
+        from . import connexions, souvenirs
+        if any(o[0] == "retenir" for o in self.outils): self.outils = [o for o in self.outils if o[0] not in connexions.NOMS] + connexions.outils()          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
@@ -312,6 +313,7 @@ class Dialogue:
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
             if r is None: r = version.repondre(self, texte)
+            if r is None: r = connexions.repondre(self, texte)       # « allume la lumière du salon », si Home Assistant est relié
             if r is None: r = voisinage.repondre(self, texte)        # « quels appareils sont sur mon réseau ? », « ouvre le NAS »
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
@@ -521,6 +523,9 @@ class Dialogue:
         if o[0] == "lire_page":                                      # une page piégée pourrait faire appeler une adresse qui emporte des données : libres, celles de la recherche et celles que la personne a écrites
             from . import recherche
             return args["adresse"] not in recherche.VUES and args["adresse"].rstrip("/") not in " ".join(m["content"] for m in self.messages if m["role"] == "user")
+        if o[0] == "site_ouvrir":                                    # pareil dans le navigateur de GUSTAVE, sauf pour un site que la personne y a connecté
+            from . import navigateur
+            h = navigateur.domaine(args["adresse_"]); return not any(h == s or h.endswith("." + s) for s in navigateur.sites()) and h not in " ".join(m["content"].lower() for m in self.messages if m["role"] == "user" and m.get("content"))
         if o[0] == "ouvrir":                                         # une adresse que l'utilisateur n'a pas écrite peut emporter des données avec elle
             u = adresse_web(args["cible"]); dit = " ".join(m["content"].lower() for m in self.messages if m["role"] == "user")
             if not u: return False

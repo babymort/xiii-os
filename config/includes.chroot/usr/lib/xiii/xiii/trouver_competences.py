@@ -27,9 +27,24 @@ class Pas(ValueError):
 def _ouvrir(u, delai=20): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "OS-XIII-GUSTAVE", "Accept": "application/vnd.github+json" if "api.github.com" in u else "*/*"}), timeout=delai)
 def _lire(u, maxi=1 << 22):
     with _ouvrir(u) as r: return r.read(maxi + 1)
+_garde = {}                                                           # {chemin: (quand, réponse)} : la même question, dans la journée, ne repart pas vers GitHub
 def _api(chemin):
-    try: return json.loads(_lire("https://api.github.com" + chemin, 1 << 24))
+    f = os.path.join(G.DOSSIER, "github-cache.json")
+    if not _garde:
+        try: _garde.update({k: v for k, v in json.load(open(f, encoding="utf-8")).items() if time.time() - v[0] < 3 * 86400})
+        except (OSError, ValueError, AttributeError): _garde[""] = [0, None]
+    if chemin in _garde and time.time() - _garde[chemin][0] < 86400: return _garde[chemin][1]
+    try:
+        r = json.loads(_lire("https://api.github.com" + chemin, 1 << 24))
+        if "/search/" in chemin: r = {"items": [{k: x.get(k) for k in ("full_name", "name", "description", "topics", "license", "stargazers_count", "pushed_at", "archived", "disabled", "size")} for x in r.get("items", [])]}
+        elif "/git/trees/" in chemin: r = {"tree": [{k: x.get(k) for k in ("path", "type", "size")} for x in r.get("tree", [])][:20000]}
+        _garde[chemin] = [time.time(), r]
+        if len(json.dumps(r)) < 1 << 20:
+            try: os.makedirs(G.DOSSIER, exist_ok=True); K.config.ecrire_json(f, dict(list(_garde.items())[-60:]), 0o600, ensure_ascii=False)
+            except OSError: pass
+        return r
     except urllib.error.HTTPError as e:
+        if e.code in (403, 429) and chemin in _garde: return _garde[chemin][1]          # plutôt la réponse d'hier que rien
         if e.code in (403, 429): raise Pas("GitHub limite le nombre de recherches. Réessaie dans quelques minutes.")
         raise
 def quarantaine(): return os.path.join(G.DOSSIER, "quarantaine")
@@ -100,7 +115,13 @@ def chercher(besoin, dire=lambda t: None):
     if not M: raise Pas("Dis-moi pour quoi faire, en quelques mots. Par exemple : sous-titres, étalonnage DaVinci, factures.")
     dire("Je cherche sur GitHub : %s" % " ".join(M)); R = []
     try: D = _depots(M) or (len(M) > 1 and _depots(M[:1])) or []
-    except (OSError, ValueError) as e: raise e if isinstance(e, Pas) else Pas("Je n'arrive pas à joindre GitHub.")
+    except (OSError, ValueError) as e:                                # GitHub compte les recherches : la boutique, elle, se cherche ici
+        from . import boutique
+        for y in boutique.chercher(besoin, n=3)[0]:
+            try: R.append(_props[boutique.prendre(y["r"], y["p"], y["l"])])
+            except (OSError, ValueError): continue
+        if R: return [fiche(x) for x in R]
+        raise e if isinstance(e, Pas) else Pas("Je n'arrive pas à joindre GitHub.")
     for r in D[:7]:
         if sum(x["note"] == 2 for x in R) >= 3: break
         try: x = _dedans(r, M)

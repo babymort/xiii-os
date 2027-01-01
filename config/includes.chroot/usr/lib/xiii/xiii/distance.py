@@ -387,7 +387,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             from . import cerveau as C, drive, fils
             e = G.lire_etat(); p = G.PAR_CLE.get(e.get("actif")); local = C.moteur()[1] == "gustave"; o = local and emprunt.prendre()
             if a.get("genre") == "ici": from . import puissance, version, vitesse
-            return self.rendre(200, {**({"puissance": puissance.proposition(), "vitesse": vitesse.conseil(), "version": version.etat()["version"], "maj": version.annonce()} if a.get("genre") == "ici" else {}), "pc": socket.gethostname(), "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "oral": bool(parole.reglage()["voix"]), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
+            return self.rendre(200, {**({"puissance": puissance.proposition(), "vitesse": vitesse.conseil(), "version": version.etat()["version"], "maj": version.annonce()} if a.get("genre") == "ici" else {}), "pc": socket.gethostname(), "calcule": o["nom"] if o else "", "appareil": a["nom"], "travaux": self.compte(), "voix": ecoute.possible(), "oral": bool(parole.reglage()["voix"]), "mode": fils.etat(), "ecran": ecran.mode(), "courrier": {"cle": drive.cle_publique(), "app": a["id"], "connu": bool(a.get("courrier"))} if drive.actif() and pousser.possible() and a.get("genre") != "pc" else None, "pret": not local or bool(o) or G.pret(), "message": G.message_etat() if local and not o else "", "arret": A.arrete(), "accords": [{k: d[k] for k in ("n", "t", "texte", "source", "cid")} for d in A.en_attente()], "modele": "%s, sur %s" % (o["modele"] or "Modèle", o["nom"]) if o else (p[1] if p else "") if local else C.EN_LIGNE.get(C.choix(), ("OpenJarvis",))[0]})
         if u.path == "/api/reglages":
             x = A.absence()
             return self.rendre(200, {"possible": pousser.possible(), "cle": pousser.cle_publique() if pousser.possible() else "", "push": bool(a.get("push")), "empreinte": bool(a.get("cles")), "nom": a["nom"], "id": pousser.b64(a["id"].encode()),
@@ -463,7 +463,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
     def vers_pc(self, a, u, n=None):
         """/pc/ID/api/… : la même demande, faite à un PC lié. Seulement depuis une page, jamais d'un PC à un autre par un troisième."""
         m = re.fullmatch(r"/pc/([0-9a-f]{8})(/api/[a-z]+)", u.path); o = ordis.trouver(m.group(1)) if m else None
-        if not o or a.get("genre") == "pc" or m.group(2) not in ordis.PERMIS or m.group(2) == "/api/partout": return self.rendre(404, {"erreur": "Ce PC n'est plus lié"})
+        if not o or a.get("genre") == "pc" or m.group(2) not in ordis.PERMIS or m.group(2) in ("/api/partout", "/api/pilote"): return self.rendre(404, {"erreur": "Ce PC n'est plus lié"})
         if m.group(2) == "/api/suivre": _ouverts[a["id"]] = time.time() + 3600     # la page reste ouverte tant qu'elle suit une réponse
         ordis.relayer(self, o, m.group(2) + ("?" + u.query if u.query else ""), n); m.group(2) == "/api/suivre" and _ouverts.update({a["id"]: time.time()})
 
@@ -573,6 +573,11 @@ class Porte(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/video":                                    # un PC lié sans carte graphique demande une vidéo au nôtre (videos.py)
             from . import videos
             return videos.preter(self, a["nom"], c) if a.get("genre") == "pc" else self.rendre(403, {"erreur": "Refusé"})
+        if u.path == "/api/pilote":                                   # un PC lié pilote celui-ci, s'il l'a permis (pilotage.py)
+            from . import pilotage
+            if a.get("genre") != "pc": return self.rendre(403, {"erreur": "Refusé"})
+            try: return self.rendre(200, pilotage.servir(a["nom"], c))
+            except ValueError as e: return self.rendre(400, {"erreur": str(e)})
         if u.path == "/api/modele":                                   # un PC lié emprunte notre modèle (emprunt.py)
             return emprunt.preter(self, a["nom"], c) if a.get("genre") == "pc" else self.rendre(403, {"erreur": "Refusé"})
         if u.path == "/api/verrouiller": _ouverts.pop(a["id"], None); return self.rendre(200)

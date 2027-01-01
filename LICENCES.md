@@ -27,6 +27,7 @@ La police Astoria n'est plus utilisée (remplacée le 23/11/2026) : plus aucune 
 |---|---|
 | Fiches en français (`/usr/share/xiii/competences/*.md`) | Matthieu Lamotte |
 | 114 skills de référence (`depot.zip`) : obra/superpowers, DietrichGebert/ponytail, nextlevelbuilder/ui-ux-pro-max-skill, theclaymethod/unslop, hamen/material-3-skill, virgiliojr94/book-to-skill, morluto/rea | MIT |
+| Boutique (`boutique.json.gz`) : nom, description courte, licence et adresse de 4 666 compétences publiques, aucun contenu. Chacune se télécharge chez son auteur quand la personne l'ajoute | Celle de chaque compétence, montrée avant l'ajout |
 | gamedev-skills/awesome-gamedev-agent-skills, NVIDIA/SkillEvaluator | Apache-2.0 |
 | D4Vinci/Scrapling | BSD-3-Clause |
 
