@@ -51,7 +51,7 @@ def _fiches(L, n):
         if len(x) != 2 or not x[0].strip() or not x[1].strip() or plat(x[0]) in V: continue
         V.add(plat(x[0])); R.append("%s :: %s" % (x[0].strip(), x[1].strip()))
     return "\n".join(R[:n or 20])
-MENEUR = "Tu prépares de quoi réviser, en français. Tu restes sur le sujet demandé. Tu n'écris que des faits dont tu es sûr, courts et exacts. Chaque question est différente des autres."
+MENEUR = "Tu prépares de quoi réviser, en français. Tu restes sur le sujet demandé. Tu n'écris que des faits dont tu es sûr, courts et exacts. Chaque question est différente des autres. Un mot à plusieurs sens (montage, objectif, cadre) se prend au sens du cinéma, de la photo et de la vidéo."
 def _forme(k, n):
     T = {"type": "string", "minLength": 2, "maxLength": 160}; o = {"question": T, "juste": T, "fausses": {"type": "array", "items": T, "minItems": 2, "maxItems": 2}, "pourquoi": T} if k == "quiz" else {"question": T, "reponse": T}
     return {"type": "json_schema", "json_schema": {"name": k, "strict": True, "schema": {"type": "object", "properties": {"L": {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "object", "properties": o, "required": list(o), "additionalProperties": False}}}, "required": ["L"], "additionalProperties": False}}}
@@ -65,6 +65,7 @@ def ecrire(m, texte):
     try: L = json.loads(m.modele(MENEUR, [{"role": "user", "content": ("Texte :\n<<<\n%s\n>>>\nSers-toi seulement de ce texte.\n\n" % t if t else "") + q}], flux=False, temperature=.3, max_tokens=150 * n + 200, response_format=_forme(k, n)))["L"]
     except (ValueError, KeyError, TypeError): return None
     u = lambda s: re.sub(r"\s+", " ", str(s)).strip()
+    if k == "quiz": L = [x for x in L if isinstance(x, dict) and not any(re.match(r"\W*(?:pourquoi|question|justes?|fausses?)\W*$|@", u(f), re.I) for f in x.get("fausses") or [""])]          # il recopie parfois le nom d'une case
     try: B = ["? %s\n+ %s\n%s\n> %s" % (u(x["question"]), u(x["juste"]), "\n".join("- " + u(f) for f in x["fausses"]), u(x["pourquoi"])) if k == "quiz" else "%s :: %s" % (u(x["question"]).replace("::", ":"), u(x["reponse"]).replace("::", ":")) for x in L]
     except (KeyError, TypeError): return None
     return "```%s\n%s\n```" % (k, "\n".join(B)) if B else None
