@@ -1,0 +1,13 @@
+name: Connecteurs
+# Les vrais services du catalogue de connecteurs répondent-ils encore, et se relient-ils comme prévu ? Sans compte, sans rien écrire.
+on:
+  push: { branches: [beta], paths: ['.github/workflows/connecteurs.yml', 'config/includes.chroot/usr/lib/xiii/xiii/connecteurs.py'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-gi python3-pil >/dev/null
+      - run: /usr/bin/python3 -B tests/connecteurs.py --reel

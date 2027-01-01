@@ -558,6 +558,9 @@ def _moment(t):
 def resume(nom, args):
     """Phrase lisible pour la carte d'autorisation et le fil de la conversation."""
     a = args
+    if nom.startswith("mcp_"):
+        from . import connecteurs
+        return connecteurs.resume(nom, a)
     if nom == "revenir_en_arriere":
         from . import arriere
         return arriere.resume(a.get("quand"))

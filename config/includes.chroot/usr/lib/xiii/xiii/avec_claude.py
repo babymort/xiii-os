@@ -190,6 +190,9 @@ def tenter(d, texte):
     ch = CH.de(d.dossier) if d.dossier else None
     if ch and CH.CONFIER.search(F.plat(texte)) and "alpha" in F.plat(texte): return None
     avant, d.outils = d.outils, CH.outils(ch, d.outils) if ch else d.outils; res = d.resume
+    if not ch:
+        from . import connecteurs
+        d.outils = [o for o in d.outils if not o[0].startswith("mcp_")] + connecteurs.outils(texte, d, True)          # les services que la personne a reliés
     if ch: d.resume = CH.resume
     try: r, raison = converser(d, texte, ch)
     finally: d.outils, d.resume = avant, res
