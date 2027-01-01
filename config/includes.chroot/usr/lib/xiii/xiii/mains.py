@@ -37,6 +37,7 @@ function Fenetres{ ,@(foreach($x in $A::RootElement.FindAll('Children',[Windows.
 function Lire($h){ $script:E=@{}; $r=$A::FromHandle([IntPtr][long]$h); $tete=Programme $r; $cache=$r.Current.IsOffscreen; $q=New-Object Windows.Automation.CacheRequest
  foreach($p in 'Name','ControlType','IsOffscreen','IsPassword','IsEnabled','AutomationId','ClassName'){ $z=$p+'Property'; $q.Add($A::$z) }
  $u=$q.Activate(); try{ $L=$r.FindAll('Descendants',[Windows.Automation.Automation]::ControlViewCondition) }finally{ $u.Dispose() }
+ $hors=0; foreach($x in $L){ try{ if($x.Cached.IsOffscreen){$hors++} }catch{} }; if($hors -eq $L.Count){ $cache=$true }      # certaines fenêtres se disent entièrement hors de l'écran : on les lit quand même
  $n=0; $vus=0; $rate=''; $dits=New-Object Collections.ArrayList; $T=New-Object Collections.ArrayList
  foreach($x in $L){ if($vus++ -gt 2500 -or $n -ge 160){break}; try{ try{ $c=$x.Cached; $null=$c.Name }catch{ $c=$x.Current }; if($c.IsOffscreen -and -not $cache){continue}; $k=$c.ControlType.ProgrammaticName.Substring(12); $m="$($c.Name)"; if($m.Length -gt 100){$m=$m.Substring(0,100)}
    if($k -eq 'Text'){ if($m){ $null=$T.Add("$($c.Name)") }; continue }
@@ -44,7 +45,7 @@ function Lire($h){ $script:E=@{}; $r=$A::FromHandle([IntPtr][long]$h); $tete=Pro
    $v=''; $s=''; if(-not $c.IsPassword -and $k -in 'Edit','Document','ComboBox'){ $w=Prise $x 'Value'; if($w){ $v="$($w.Current.Value)" }; if(-not $v -and $k -ne 'ComboBox'){ $w=Prise $x 'Text'; if($w){ $v=$w.DocumentRange.GetText(8000) } } }
    if($k -eq 'CheckBox'){ $w=Prise $x 'Toggle'; if($w){ $s="$($w.Current.ToggleState)" } }; if($k -in 'RadioButton','TabItem','ListItem'){ $w=Prise $x 'SelectionItem'; if($w -and $w.Current.IsSelected){ $s='On' } }
    if(-not $m -and $k -notin 'Edit','Document','ComboBox'){continue}; $n++; $script:E[$n]=$x; $null=$dits.Add(@{n=$n;g=$k;m=$m;v=$v.Substring(0,[Math]::Min(8000,$v.Length));s=$s;mdp=$c.IsPassword;on=$c.IsEnabled;id="$($c.AutomationId)"}) }catch{ if(-not $rate){ $rate="$k $_" } } }
- @{f=$tete;L=@($dits);x=($T -join "`n");vus=$vus;rate=$rate} }
+ @{f=$tete;L=@($dits);x=($T -join "`n");vus=$vus;hors=$hors;rate=$rate} }
 function Agir($d){ $x=$script:E[[int]$d.n]; if(-not $x){throw 'perdu'}; try{ $c=$x.Current }catch{ throw 'perdu' }; if($c.IsPassword){throw 'secret'}; if(-not $c.IsEnabled){throw 'eteint'}
  $m="$($c.Name)"; if($m.Length -gt 100){$m=$m.Substring(0,100)}; if($d.g -eq 'cliquer' -and $m -ne $d.m){throw 'change'}
  switch($d.g){
@@ -111,7 +112,7 @@ def _lire(f, question="", maxi=7000):
     r = _demander({"f": "lire", "h": f["h"]}); f = r["f"]; L = r["L"] or []
     if refuse(f) or _qui(f) not in _oui(): raise Pas(refuse(f) or "Cette fenêtre n'est plus la même : redemande-moi.")
     if any(x["g"] in ("Edit", "ComboBox") and BARRE.search(plat(x["m"])) for x in L): raise Pas(INTERDITS[1][1])
-    _vue.update(f=f, L=L, vus=r.get("vus"), rate=r.get("rate")); t = "\n".join([r.get("x") or ""] + [x["v"] for x in L if x["g"] == "Document" and x["v"]]).strip()
+    _vue.update(f=f, L=L, vus=(r.get("vus"), r.get("hors")), rate=r.get("rate")); t = "\n".join([r.get("x") or ""] + [x["v"] for x in L if x["g"] == "Document" and x["v"]]).strip()
     if question and len(t) > maxi:
         from .regard import extrait
         t = extrait(t, question, maxi)
