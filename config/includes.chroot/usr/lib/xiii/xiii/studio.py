@@ -142,7 +142,8 @@ CSS = """
 .studio-jour { border-radius: 12px; padding: 8px; background: alpha(currentColor, .04); min-height: 160px; }
 .studio-jour.aujourdhui { border: 2px solid @accent_bg_color; }
 .studio-depot { background: alpha(@accent_bg_color, .15); }
-.studio-progres trough { min-height: 6px; border-radius: 6px; } .studio-progres progress { min-height: 6px; border-radius: 6px; }
+.act-barre { border-radius: 4px 4px 0 0; background: alpha(currentColor, .28); } .act-barre.act-ici { background: currentColor; }
+.studio-progres trough { min-height: 6px; border-radius: 6px; } .studio-progres progress { min-height: 6px; border-radius: 6px; border: none; }
 """
 _css_ok = False
 def css():
@@ -228,7 +229,7 @@ class Horloge(Gtk.DrawingArea):
 class Studio:
     """Studio XIII en un seul objet : self.page(cle) donne la page à afficher (tableau de bord, organiser, tâches, mémos, objectifs)."""
     PAGES = [("bord", "layout-dashboard", "Tableau de bord"), ("organiser", "square-kanban", "Organiser"), ("taches", "list-checks", "Tâches"),
-             ("memos", "sticky-note", "Mémos"), ("objectifs", "trophy", "Objectifs"), ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures")]
+             ("memos", "sticky-note", "Mémos"), ("objectifs", "trophy", "Objectifs"), ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures"), ("activite", "chart-column", "Mon activité")]
 
     def __init__(self, ouvrir_page=None, projet=None, haut_bord=None):
         css(); self.d = Donnees(projet); self.ouvrir_page = ouvrir_page or (lambda k: None); self.haut_bord = haut_bord
@@ -239,9 +240,10 @@ class Studio:
         """Conteneur (ScrolledWindow) de la page, rempli maintenant et à chaque changement."""
         if cle not in self.conteneurs:
             sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True); self.conteneurs[cle] = sc
+            if cle == "activite": sc.connect("map", lambda _s: GLib.idle_add(lambda: (self.remplir(cle), False)[1])); return sc          # lue à chaque ouverture, jamais au démarrage de la session
             k = Gtk.EventControllerKey()          # phase normale : dans un champ de texte, Ctrl+Z reste celui du texte
             k.connect("key-pressed", lambda _c, kv, _code, st: bool(st & Gdk.ModifierType.CONTROL_MASK and kv in (Gdk.KEY_z, Gdk.KEY_Z) and (self.annuler(), True)[1])); sc.add_controller(k)
-        self.remplir(cle)
+        if cle != "activite": self.remplir(cle)
         return self.conteneurs[cle]
 
     def remplir(self, cle):
@@ -749,6 +751,9 @@ class Studio:
     def p_factures(self, v):
         from . import facturo
         facturo.page(v, lambda: self.rafraichir("factures"))
+    def p_activite(self, v):
+        from . import activite
+        self.entete(v, "Mon activité", "Tous projets confondus, d'après les factures, la Boîte et l'agenda de ce PC."); activite.page(v, self.ouvrir_page, self.d.taches())
 
     def p_base(self, v, nom):
         B = BASES[nom]; L = self.d.lire(nom, [])

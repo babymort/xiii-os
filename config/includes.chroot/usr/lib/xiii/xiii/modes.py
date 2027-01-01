@@ -320,7 +320,7 @@ class VueMode:
     PAGES_PROD = [("accueil", "house", "Accueil — tableau de bord"), ("organiser", "square-kanban", "Organiser (tableaux façon Trello)"),
                   ("tableau", "layout-grid", "Tableau des outils"), ("planning", "calendar-days", "Planning et tournage"),
                   ("memos", "sticky-note", "Mémos"), ("taches", "list-checks", "Tâches"), ("objectifs", "trophy", "Objectifs"),
-                  ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures (FACTURO XIII)"),
+                  ("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures (FACTURO XIII)"), ("activite", "chart-column", "Mon activité"),
                   ("direct", "radio-tower", "En direct")]
 
     def ouvrir(self, t, i, nom, ic):

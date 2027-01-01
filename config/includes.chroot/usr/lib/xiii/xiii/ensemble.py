@@ -51,12 +51,12 @@ def main():
         def contenu(i):
             if i in ACTIONS:
                 ic, titre, texte, bt = ACTIONS[i]; from . import systeme as S
-                x = etat_vide(ic, titre, texte, bouton(bt, None, "pilule", rappel=lambda: S.detacher(["gtk-launch", i]))); x.set_vexpand(True); x.set_valign(Gtk.Align.CENTER); return x
+                x = etat_vide(ic, titre, texte, (bt, None, lambda: S.detacher(["gtk-launch", i]))); x.set_vexpand(True); x.set_valign(Gtk.Align.CENTER); return x
             from .espaces import module_de
             from . import hote
             mod, args = module_de(i)
             x = hote.embarquer(mod, args)[0] if mod else None
-            return x or etat_vide("triangle-alert", "Cet outil n'a pas pu s'ouvrir ici", None, bouton("L'ouvrir à part", None, "pilule", rappel=lambda: __import__("subprocess").Popen(["gtk-launch", i])))
+            return x or etat_vide("triangle-alert", "Cet outil n'a pas pu s'ouvrir ici", None, ("L'ouvrir à part", None, lambda: __import__("subprocess").Popen(["gtk-launch", i])))
         for i, o in L:
             B[i] = bouton(o, None, "onglet-haut", rappel=lambda i=i: montrer(i)); barre.append(B[i])
         GLib.idle_add(lambda: (montrer(voulu), False)[1]); w.present()           # après la construction : un ensemble peut lui-même être dans un espace

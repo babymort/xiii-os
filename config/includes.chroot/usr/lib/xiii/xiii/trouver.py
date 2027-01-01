@@ -33,6 +33,7 @@ ACTIONS = [
     ("Mesurer le niveau sonore d'un mixage", "gauge", ["xiii-mesure-audio"], "lufs r128 loudness decibel web youtube"),
     ("Agrandir une image sans la dégrader", "maximize", ["xiii-agrandir"], "upscale ia qualite resolution"),
     ("Faire une facture ou un devis", "receipt", ["xiii-facturo"], "facturer client deviso acompte"),
+    ("Voir mes encaissements, mes retards et ce qui m'attend", "chart-column", ["xiii-studio", "--page", "activite"], "activite chiffre affaires clients relance founder tableau de bord"),
     ("Faire une feuille de service", "file-text", ["xiii-suite", "callsheeto"], "call sheet equipe convocation horaires"),
     ("Mettre un minuteur ou une alarme", "timer", ["xiii-horloge"], "reveil chrono compte a rebours"),
     ("Numériser un document", "scan-line", ["xiii-scanner"], "scanner papier pdf"),

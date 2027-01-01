@@ -58,6 +58,10 @@ K = set(PI.PAR_CLE); dit(PI.AVANCES <= K and set(PI.DANS) <= K and set(PI.REUNIE
 vues = [p for p in PI.PAGES if p[3] and p[0] not in PI.DANS and p[0] not in PI.AVANCES and p[3] in {x[0] for x in PI.CATEGORIES}]
 dit(len(vues) <= 50, "%d réglages visibles d'abord, sur %d pages" % (len(vues), len(PI.PAGES)))
 
+import re, glob
+mal = [os.path.basename(f) for f in glob.glob(os.path.dirname(EN.__file__) + "/*.py") if re.search(r"etat_vide\([^\n]*?, bouton\(", open(f, encoding="utf-8").read())]
+dit(not mal, "écrans vides : le bouton est donné sous la forme (texte, icône, rappel)", mal)          # un widget à cette place faisait planter Diagnostic et Webcam
+
 # --- raccourcis
 RA.RC = RA.SKEL = (os.environ.get("XIII_SKEL") or "/etc/skel") + "/.config/labwc/rc.xml"
 E = RA.essentiels(); dit(len(E) == 12, "douze raccourcis à connaître, tous réglés", len(E))

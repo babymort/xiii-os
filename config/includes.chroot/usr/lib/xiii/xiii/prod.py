@@ -15,7 +15,7 @@ MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août
 # rubriques de la colonne : (section, [(clé de page, icône, nom)])
 SECTIONS = [("ESPACE", [("accueil", "layout-dashboard", "Vue d'ensemble"), ("taches", "list-checks", "Tâches"), ("organiser", "square-kanban", "Organiser"),
                         ("planning", "calendar-days", "Planning"), ("memos", "sticky-note", "Mémos"), ("objectifs", "trophy", "Objectifs")]),
-            ("GESTION", [("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures")]),
+            ("GESTION", [("contacts", "contact", "Contacts"), ("materiel", "package", "Matériel"), ("budget", "wallet", "Budget"), ("factures", "receipt", "Factures"), ("activite", "chart-column", "Mon activité")]),
             ("EN DIRECT", [("direct", "radio-tower", "Tableau en direct")])]
 NOMS = {k: n for _s, L in SECTIONS for k, _i, n in L}
 NOMS["tableau"] = "Tous les outils"
@@ -186,7 +186,7 @@ class Production:
         kc = Gtk.EventControllerKey(); kc.connect("key-pressed", self.touche); V.corps.add_controller(kc)
 
     def pages(self, V, mode):
-        for k in ("organiser", "memos", "taches", "objectifs", "contacts", "materiel", "budget", "factures"): self.pile.add_named(self.studio.page(k), k)
+        for k in ("organiser", "memos", "taches", "objectifs", "contacts", "materiel", "budget", "factures", "activite"): self.pile.add_named(self.studio.page(k), k)
         self.pile.add_named(V.p_tableau(mode), "tableau")
         self.pile.add_named(V.p_widgets(["jour", "plan", "compte", "meteo", "calendrier"]), "planning")
         self.pile.add_named(V.p_widgets(["projet", "offload", "systeme", "conducteur"]), "direct")
