@@ -15,7 +15,7 @@ PACKS = {"supertonic": ("Supertonic 3", "sherpa-onnx-supertonic-3-tts-int8-2026-
          "tom": ("Tom", "vits-piper-fr_FR-tom-medium.tar.bz2", .07, "Piper", "voir la fiche de Piper"),
          "upmc": ("Jessica et Pierre", "vits-piper-fr_FR-upmc-medium.tar.bz2", .08, "Piper, corpus UPMC", "voir la fiche de Piper"),
          # le français de Pocket TTS (Kyutai, Paris), préparé pour sherpa-onnx ; version et empreinte fixées. Essayé le 1er janvier 2027 : relu sans faute par l'écoute, et la voix imitée se reconnaît (0,8 contre 0,1 pour une autre)
-         "pocket": ("Pocket, et ta propre voix", "https://huggingface.co/Duf-1/pocket-tts-sherpa-onnx/resolve/d92afeb9a95280981a81ab4af17f5fd665312419/pocket-french-int8.tar.bz2", .086, "Kyutai", "CC BY 4.0")}
+         "pocket": ("Pocket", "https://huggingface.co/Duf-1/pocket-tts-sherpa-onnx/resolve/d92afeb9a95280981a81ab4af17f5fd665312419/pocket-french-int8.tar.bz2", .086, "Kyutai", "CC BY 4.0")}
 EMPREINTES = {"pocket": "e8ade9d1043dfec6e5d0e85770171cf5363d2def53196e9c19dbb1624095f9ef"}
 # « Gilles » (Piper) a été écarté le 26/12 : son fichier ignore les voyelles nasales, « planning est prêt » devient « plan n'est pas vrai ».
 # (identifiant, prénom donné ici, f ou h, paquet, numéro dans le paquet, ce qu'on entend)
@@ -129,14 +129,22 @@ def _parler(texte, v, vitesse, langue="fr"):
     if not len(a.samples): raise OSError("la voix est restée muette")
     t = threading.Timer(300, _oublier); t.daemon = True; t.start(); return a.samples, a.sample_rate
 _ref = {"f": "", "t": 0, "r": None}
+def _son(b):
+    """([échantillons], par seconde) d'un WAV à une voie, en entiers de 16 bits ou en décimaux : les voix livrées avec Pocket sont de la seconde sorte, que le module wave refuse."""
+    i, genre, bits, hz = 12, 1, 16, 24000
+    while i + 8 <= len(b):
+        n = int.from_bytes(b[i + 4:i + 8], "little"); c = b[i + 8:i + 8 + n]
+        if b[i:i + 4] == b"fmt ": genre, _v, hz, _o, _b, bits = struct.unpack("<HHIIHH", c[:16])
+        elif b[i:i + 4] == b"data": return ([x / 32768 for x in struct.unpack("<%dh" % (len(c) // 2), c[:len(c) // 2 * 2])] if bits == 16 else list(struct.unpack("<%df" % (len(c) // 4), c[:len(c) // 4 * 4]))), hz
+        i += 8 + n + n % 2
+    raise OSError("son illisible")
 def _reference(v):
     """Le son que Pocket imite : la voix de la personne, ou l'une des deux livrées avec."""
     f = _perso() if v[0] == "perso" else next(iter(sorted(glob.glob(_d("pocket", "**", "voices", v[4] + "*.wav"), recursive=True))), "")
     if not f or not os.path.exists(f): raise OSError("cette voix n'est plus là")
     t = os.stat(f).st_mtime_ns
     if (_ref["f"], _ref["t"]) != (f, t):
-        with wave.open(f, "rb") as w: n = w.getnframes(); hz = w.getframerate(); b = w.readframes(n)
-        _ref.update(f=f, t=t, r=([x / 32768 for x in struct.unpack("<%dh" % (len(b) // 2), b[:len(b) // 2 * 2])], hz))
+        _ref.update(f=f, t=t, r=_son(open(f, "rb").read()))
     return _ref["r"]
 PHRASES = ("Ce matin, j'ai ouvert les volets sur un grand ciel gris, et le café était déjà prêt. J'ai relu mes notes, rangé trois câbles, puis je suis parti vers la gare sans me presser.",
            "Quand le soleil baisse derrière la colline, les voix portent plus loin. On entend les enfants du village, un chien quelque part, et le train de dix-neuf heures qui ralentit.",

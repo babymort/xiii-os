@@ -42,6 +42,7 @@ entendu[0] = "Un discours célèbre qui parle de tout autre chose et dure longte
 entendu[0] = "Ce matin j'ai ouvert les volets sur un grand ciel gris et le café était déjà près j'ai relu mes notes rangé trois câbles puis je suis parti vers la gare"; silence = base64.b64encode(b"\0\0" * 48000 + base64.b64decode(son(9)) + b"\0\0" * 72000).decode(); dire(leve(silence, F) == "", "une lecture un peu approximative passe")
 with wave.open(P._perso()) as w: d = w.getnframes() / w.getframerate()
 dire(9 <= d <= 9.6 and P.reglage()["voix"] == "perso" and P.catalogue()["perso"]["la"] and abs(long[-1] / 32000 - d) < .2, "les silences sont coupés, et GUSTAVE prend cette voix", (d, long[-1] / 32000)); dire(sys.platform == "win32" or os.stat(P._perso()).st_mode & 0o77 == 0, "le fichier n'est lisible que par la personne")
+x = P._son(b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0" + struct.pack("<HHIIHH", 3, 1, 24000, 96000, 4, 32) + b"fact\4\0\0\0\0\0\0\0data\x08\0\0\0" + struct.pack("<2f", .5, -.25)); dire(x == ([.5, -.25], 24000) and len(P._son(open(P._perso(), "rb").read())[0]) > 200000, "les deux sortes de son se lisent", x)
 dire(not any(v["id"] == "perso" for v in P.catalogue()["voix"]), "elle n'est pas mêlée aux voix à télécharger"); vu = []; P._parler = lambda t, v, s, l="fr": (vu.append((t, v[0], s)), ([.1] * 2400, 24000))[1]; P.regler({"vitesse": 1.4, "hauteur": 4}); P.dire("Bonjour."); dire(vu == [("Bonjour.", "perso", 1)], "elle garde le rythme et la hauteur de la personne", vu)
 
 def page():
