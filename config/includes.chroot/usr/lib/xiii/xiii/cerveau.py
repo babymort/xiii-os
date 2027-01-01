@@ -411,7 +411,7 @@ class Dialogue:
                 self.messages.append({k: v for k, v in m.items() if k in ("role", "content")})
             if m.get("content") and not m.get("tool_calls"):
                 from . import monde
-                x = monde.secourir(self, texte, m["content"])        # « je n'ai pas accès à Internet » : si, et la recherche se fait
+                x = None if self.fil_ else monde.secourir(self, texte, m["content"])        # « je n'ai pas accès à Internet » : si, et la recherche se fait
                 if x: self.messages.pop(); return self.finir(x)
             if m.get("content"):
                 from . import parle

@@ -16,6 +16,10 @@ Pas essayé : une vraie réunion à plusieurs, le son d'une vraie visio, ZZ.
 Puis (0.101) : décharger une carte au branchement, déroulé créé en le disant, « Envoyer plus tard », sauvegarde fermée par mot de passe, bilan du mois. Dans `deroules.py`, deux genres d'étapes (`copier`, `effacer`) et deux départs (`carte`, `une`).
 Vérifié : `tests/automatiser.py`, avec des dossiers à la place des cartes.
 Pas essayé : une vraie carte dans un vrai lecteur, une vraie limite de Claude qui repart, ZZ.
+Puis (0.102) : la classe. `suivi.py` tient le fil et dit au modèle ce que la phrase attend, `faits.py` est un carnet relu à la main, `tests/classe.py` rejoue 124 conversations (workflow « La classe de GUSTAVE »).
+Vérifié : vrais modèles de 2, 4 et 9 milliards, conversations relues en grande partie, pas toutes. Les compteurs automatiques ne mesurent pas la qualité : il faut lire.
+Reste faux par moments : le 4 milliards invente encore sur ce que le carnet ne couvre pas, le 9 milliards aussi, moins souvent. Une limite de 90 mots rendait le 9 milliards moins bon : retirée.
+Pas essayé : sur la carte graphique de Matthieu, ZZ.
 Ensuite : les idées restantes, R36, UX1, UX2, ZZ.
 
 ## 01/01/2027, après-midi, Claude (conversation GUSTAVE)

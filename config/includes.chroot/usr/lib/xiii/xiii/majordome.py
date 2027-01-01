@@ -263,10 +263,11 @@ class Majordome:
             if r is None and len(parties) > 1: r = self.classer(t)
             if r is None and len(J_) == 1 and len(parties) == 1 and re.search(r"\?\s*$|^(?:que|quel|quelle|qui|quoi|combien|quand|de quoi|resume)\b", plat(texte)): r = self.g_lire(J_, texte)      # une question posée avec un document porte sur lui
             if r is None: r = self.discuter(texte) if not J_ and causette.parle(texte, self.fil(), self.dernier.get("geste")) else self.classer(texte); R = [r]; break
-            if len(parties) == 1 and r.startswith(("Je ne trouve rien qui ressemble", "Je ne trouve pas ce rendez-vous", "Je ne trouve pas cette tâche")) and not re.search(r"\b(?:fichiers?|dossiers?|photos?|videos?|documents?|images?|sons?|musiques?|pdf|rushes|telecharg\w*|bureau|disque|cle|ordi\w*|pc|facture\w*|devis|contrat\w*|note\w*|agenda|rdv|rendez\W?vous|reunion|taches?)\b|\.\w{2,4}\b", plat(t)): r = self.discuter(texte)          # « je cherche des festivals » : pas un fichier de ce PC
             R.append(r)
             if self.attente or self.d.arret.is_set(): break
-        return "\n".join(x for x in R if x)
+        r = "\n".join(x for x in R if x)
+        if len(parties) == 1 and not J_ and r.startswith(("Je ne trouve rien qui ressemble", "Je ne trouve pas ce rendez-vous", "Je ne trouve pas cette tâche")) and not re.search(r"\b(?:fichiers?|dossiers?|photos?|videos?|documents?|images?|sons?|musiques?|pdf|rushes|telecharg\w*|bureau|disque|cle|ordi\w*|pc|facture\w*|devis|contrat\w*|note\w*|agenda|rdv|rendez\W?vous|reunion|taches?)\b|\.\w{2,4}\b", plat(texte)): self.attente = None; return self.discuter(texte)          # « ma chaîne de vélo saute », « je cherche des festivals » : ni un rendez-vous, ni un fichier de ce PC
+        return r
 
     def couper(self, texte):
         """« Crée un dossier Rushes et ajoute une tâche… » → deux demandes."""

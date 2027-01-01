@@ -607,6 +607,8 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Envoyer plus tard | `plus_tard.py`, `plustard.js` | Départ à l'heure ou quand `renfort.repos` tombe. Plus de douze heures de retard : la demande est gardée, pas envoyée. |
 | Sauvegarde | `coffre_gustave.py` | À ne pas confondre avec `sauvegarde.py`, la sauvegarde de l'OS. Liste fermée de fichiers : une nouveauté à sauvegarder s'y ajoute. Comptes, clés et appareils n'y vont jamais. Les déroulés reviennent éteints. |
 | Bilan du mois | `bilan_mois.py` | Les minutes par geste sont une estimation, et la réponse le dit. |
+| Suivre le fil | `suivi.py` | Appelé par `cerveau.suivre` (modèle avec outils) et `majordome.discuter` (petit modèle). `faute` refuse une réponse creuse ou déjà proposée, une seule fois. Les exemples de `majordome.EXEMPLES` ne partent qu'à la première phrase : ensuite, ils débordaient. |
+| Carnet de faits | `faits.py` | Un sujet par ligne, moins de 900 caractères, relu à la main, sans prix ni version. Ne pas y copier les sujets d'un examen avant de l'avoir passé. |
 
 Piège trouvé le 1er janvier : `versions_sans_api` lit le flux public des versions quand GitHub limite les demandes. Les notes d'une version peuvent contenir des liens ; seul le numéro compte.
 Décidé avec Matthieu : avant ZZ, toute l'interface passe par Unslop puis UI/UX Pro Max (UX1, UX2).
