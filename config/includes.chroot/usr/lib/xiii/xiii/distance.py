@@ -263,6 +263,8 @@ class Fil:
     def demander(self, texte, travail=False):
         """« travail » : la file (travaux.py) préviendra elle-même."""
         t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.dicte = False; self.moi(texte)
+        from . import fils
+        if self.id in fils.archivees(): fils.archiver(self.id, False)          # on lui reparle : elle revient dans la liste
         def travail():
             from . import changements, fils, livraison, reprise, veillee
             q = texte
@@ -633,6 +635,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
         """Ce qu'on fait d'une conversation : qui y répond, reprendre une question, changer de version, renommer, effacer."""
         from . import fils, renfort as RF
         q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
+        if q == "archiver": fils.archiver(f.id, c.get("on") is True); return self.rendre(200)
         if q == "epingler": fils.epingler(f.id, c.get("on") is True); return self.rendre(200)
         if f.occupe and q != "renommer": return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
         try:

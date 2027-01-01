@@ -45,7 +45,7 @@ def suivi(cle):
 
 # ---------------------------------------------------------------- les rubriques
 GROUPES = [("perso", "Personnaliser", ("personnalite", "visi", "voix", "micro", "theme")), ("ias", "Équipe d'IA", ("equipe", "hybride", "agents", "grandes", "compteurs", "logiciels")), ("projets", "Projets", ("projets", "metiers")), ("moteur", "Modèle et vitesse", ("modele", "parcourir", "moteurici", "melange", "effort", "vitesse", "utilisation", "moniteur", "dossiers")),
-           ("savoir", "Mémoire et savoir", ("memoire", "lecons", "boutique", "outils", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("deroules", "programmes", "droits", "sujets", "fenetre")), ("connexions", "Connexions extérieures", ("grandes", "cx-mail", "cx-message", "cx-reseau", "cx-bureau", "cx-code", "cx-iaweb", "cx-maison", "mobile", "commun", "cx-perso")), ("appareils", "Appareils", ("parc", "voisins", "mobile", "reseau", "commun", "distance", "gustav0")), ("ce-pc", "Ce PC", ("version", "avis", "pc"))]
+           ("savoir", "Mémoire et savoir", ("memoire", "lecons", "boutique", "outils", "comps", "internet", "visuels")), ("limites", "Droits et tâches", ("deroules", "programmes", "droits", "sujets", "fenetre")), ("connexions", "Connexions extérieures", ("grandes", "cx-mail", "cx-message", "cx-reseau", "cx-bureau", "cx-code", "cx-iaweb", "cx-maison", "mobile", "commun", "cx-perso")), ("appareils", "Appareils", ("parc", "voisins", "mobile", "reseau", "commun", "distance", "gustav0")), ("ce-pc", "Ce PC", ("version", "avis", "pc", "horsligne"))]
 def groupes():
     L = {x["id"]: x for x in liste()}; return [{"id": i, "nom": n, "sous": [L[k] for k in S if k in L]} for i, n, S in GROUPES]
 def _perso():
@@ -66,7 +66,7 @@ def liste():
          ("mobile", "Téléphone", "Relié : %s." % enumerer([a["nom"] for a in TU.telephones()]) if TU.telephones() else "GUSTAVE dans ta poche, de n'importe où.", ""),
          ("reseau", "Réseau de la maison", "Box, NAS, imprimante, télé : qui est là, et y entrer.", "", "reseau"), ("voisins", "PC de la maison", "Emprunter la puissance d'un autre PC, ou prêter celui-ci.", "voisins")]
     if OS: R += [("distance", "Accès par Tailscale, écran et invités", "Lui parler de partout, par une liaison privée.", "")]
-    R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Entretien", "Laisser travailler, relancer, vérifier.", ""),
+    R += [("fenetre", "Fenêtre rapide et longue absence", "Le raccourci clavier, et ce qu'il peut faire sans toi.", "reglages"), ("gustav0", "Gustav0", "Le boîtier de bureau.", ""), ("horsligne", "Prêt sans Internet", "Avant un tournage, ce qui est bien sur ce PC.", ""), ("logiciels", "Clés et autres logiciels", "Clés d'API, la Suite XIII, l'adresse de GUSTAVE.", ""), ("pc", "Entretien", "Laisser travailler, relancer, vérifier.", ""),
           ("melange", "Un modèle par métier", "Code, écriture, images, vidéos.", "melange"), ("vitesse", "Vitesse et mémoire", "Réglé pour ce PC." if VT.profil(e.get("actif")) else "Pas encore réglé pour ce PC.", ""), ("dossiers", "Disques", "Où vivent les modèles, disque par disque.", "", "disques"), ("sujets", "Sujets sensibles", "Parle de tout." if G.reglage().get("sans_filtre") is True else "Prudent.", "")] + _perso()
     return [dict(zip(("id", "nom", "dit", "vers", "page"), (*x, "", "")[:5])) for x in R]
 
@@ -154,6 +154,10 @@ def _droits(_e=""):
 def _programmes(_e=""):
     from . import cerveau as C, francais as F, programmes as P
     n = datetime.datetime.now(); L = [texte("Écris quand, puis quoi. Une demande faite ici est acceptée d'avance, dans les limites affichées."), form("programmer", "Programmer", champ("texte", "Demande", ex="Chaque matin à 8 h, résume mes mails et mon agenda"))]
+    from . import agents as AT
+    if not any("point du matin" in F.plat(x["texte"]) for x in P.lire()): L.append(ligne("Le point du matin", "Chaque matin à 8 h : ton agenda, la météo, ce qui est en retard et les messages qui attendent.", bouton("Ajouter", "programmer:Chaque matin à 8 h, fais-moi le point du matin")))
+    for a in AT.liste()[:6]:
+        if a["on"] and not any(F.plat(a["nom"]) in F.plat(x["texte"]) for x in P.lire()): L.append(ligne("L'agent « %s »" % a["nom"], "Chaque matin à 7 h, résultat prêt à ton réveil. Change l'heure en le programmant toi-même.", bouton("Ajouter", "programmer:Chaque matin à 7 h, lance l'agent %s" % a["nom"])))
     E = {"fait": "fait", "accord": "attend ton accord", "question": "a une question", "rate": "n'a pas marché", "manque": "pas lancée, le PC était éteint"}
     moment = lambda t: "%s à %s" % (F.dire_date(t.date().isoformat()), F.dire_heure(t.strftime("%H:%M")))
     for x in sorted(P.lire(), key=lambda x: (not x["on"], str(P.passage(x["regle"], n, 1)))):
@@ -280,7 +284,11 @@ def _pc(_e=""):
     g = G.reglage(); L += [ligne("Rester éveillé pendant un travail", "Le PC ne se met pas en veille tant que GUSTAVE travaille. Il se rendort dès que c'est fini. L'écran peut s'éteindre.", bascule(g.get("eveil", True) is not False, "eveil")), ligne("Reprendre tout seul un travail coupé", "Après un redémarrage ou une panne de courant. Sinon, GUSTAVE le signale et propose de reprendre.", bascule(g.get("reprise") == "auto", "reprise"))]
     return {"L": L + [ligne("Place prise par les modèles", G.go(n), aller("Voir", "melange")), ligne("Moteur", G.lire_etat().get("moteur") or "Livré avec le système", bouton("Mettre à jour", "moteur"))] + ([texte(suivi("moteur")["dit"], suivi("moteur")["etat"] == "rate")] if suivi("moteur") else []), "suivre": 3 if "encours" in (x.get("etat"), suivi("moteur").get("etat")) else 0}
 
-RUBRIQUES = {"vitesse": _vitesse, "dossiers": _dossiers, "sujets": _sujets, "modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "mobile": _mobile, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
+def _horsligne(_e=""):
+    from . import hors_ligne as H
+    B = H.bilan(); K = sum(not x["ok"] for x in B); return {"L": [texte("Tu peux partir : tout est sur ce PC." if not K else "%d point%s à régler avant de partir." % (K, "s" * (K > 1)), bool(K))] + [ligne(("" if x["ok"] else "À régler : ") + x["nom"], x["dit"], None if x["ok"] else aller("Régler", x["vers"])) for x in B] + [texte(H.PERDU)]}
+
+RUBRIQUES = {"horsligne": _horsligne, "vitesse": _vitesse, "dossiers": _dossiers, "sujets": _sujets, "modele": _modele, "memoire": _memoire, "internet": _internet, "droits": _droits, "programmes": _programmes, "mobile": _mobile, "distance": _distance, "commun": _commun, "gustav0": _gustav0, "logiciels": _logiciels, "pc": _pc}
 
 # ---------------------------------------------------------------- ce que la page demande
 def guetter():
@@ -327,9 +335,9 @@ def _interdire(J, _q, _v, K):
     if not d or not os.path.isdir(os.path.expanduser(d)): raise Pas("Ce dossier n'existe pas.")
     J.interdire(os.path.expanduser(d)); return "GUSTAVE n'y touchera plus."
 def _defaire(J, q, _v, _k): return str(J.annuler([next((x["id"] for x in J.lire(n=200) if str(x["id"]) == q), q)])).replace("**", "").replace("Erreur : ", "")[:200]
-def _programmer(P, _q, _v, K):
+def _programmer(P, q_, _v, K):
     from . import registre as J
-    t = K.get("texte", "").strip(); m = P.moment(t)
+    t = (K.get("texte") or q_ or "").strip(); m = P.moment(t)
     if not m: raise Pas("Je ne comprends pas quand. Exemples : chaque lundi à 9 h, le 1er de chaque mois, demain à 20 h.")
     if not m[1]: raise Pas("%s : il manque ce qu'il faut faire." % P.dire(m[0]).capitalize())
     if J.lecture_seule(): raise Pas("GUSTAVE est en lecture seule : il ne programme rien.")

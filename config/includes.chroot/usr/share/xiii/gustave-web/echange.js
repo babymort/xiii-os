@@ -42,7 +42,7 @@ function fichiersVus(e) {
 /* --- en petit, sous la réponse --- */
 const dureeDe = s => s < 60 ? virgule(s < 10 ? s.toFixed(1) : String(Math.round(s))) + " s" : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`, millier = n => n.toLocaleString("fr-FR");
 function mesureVue(e) {
-  const P = [], qui = [...new Set(e.par.map(x => nomDe(x.ia) + (x.modele ? ` (${x.modele})` : "")))]; if (qui.length) P.push(qui.join(", ")); if (e.skills?.length) P.push("compétences : " + e.skills.join(", ")); if (e.out) P.push(`${e.exact ? "" : "environ "}${millier(e.out)} jetons écrits` + (e.in ? `, ${millier(e.in)} lus` : "")); if (e.v) P.push(virgule(String(e.v)) + " jetons par seconde"); P.push(dureeDe(e.s));
+  const P = [], qui = [...new Set(e.par.map(x => nomDe(x.ia) + (x.modele ? ` (${x.modele})` : "")))]; if (qui.length) P.push(qui.join(", ")); if (e.skills?.length) P.push("compétences : " + e.skills.join(", ")); if (e.out) P.push(`${e.exact ? "" : "environ "}${millier(e.out)} jetons écrits` + (e.in ? `, ${millier(e.in)} lus` : "")); if (e.v) P.push(virgule(String(e.v)) + " jetons par seconde"); P.push(dureeDe(e.s)); if (e.memoire >= 50) P.push(`mémoire de la conversation remplie à ${e.memoire} %`);
   if (qui.length) [...(cible || $("fil")).querySelectorAll(".rep")].pop()?.querySelector(":scope>.par")?.remove();
   poser(H("p", { className: "mesure-rep", textContent: P.join(" · ") }));
 }

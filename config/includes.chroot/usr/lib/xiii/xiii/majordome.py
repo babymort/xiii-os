@@ -232,6 +232,10 @@ class Majordome:
     # ---------------------------------------------------------------- entrée
     def repondre(self, texte, contexte=""):
         """Traite une demande et rend la réponse affichée."""
+        if getattr(self.d, "slash", ""):                              # « /relire … » : la compétence appelée par son nom
+            from . import competences as K
+            x = K.trouver(self.d.slash)
+            if x: self.dernier["competence"] = x["id"]; self.imposee = x; r = self.discuter(texte); self.imposee = None; return r
         self.refus = False; J_ = [os.path.expanduser(x) for x in re.findall(r"^Fichier joint : (.+)$", texte, re.M)]
         if J_:                                                       # venus du téléphone (distance.py) : « ce document », « déplace-le » parlent d'eux
             texte = re.sub(r"\n?^Fichier joint : .+$", "", texte, flags=re.M).strip(); self.attente = None; self.dernier.update(fichiers=J_, geste="chercher")
@@ -841,7 +845,7 @@ class Majordome:
     def savoir(self, texte, nom, p):
         """Le savoir-faire à placer devant la question. « Continue » garde celui d'avant ; une correction ou une traduction n'en a pas besoin."""
         from . import competences as K
-        if nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage", "pourquoi", "soupir", "taquin", "toujours daccord") or not conduite.FAIRE.search(p) and nom not in ("suite", "insistance", "reproche") or conduite.SPECTATEUR.search(p) or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p): return ""
+        if not getattr(self, "imposee", None) and (nom in ("peine", "stress", "deuil", "joie", "toi", "bavardage", "pourquoi", "soupir", "taquin", "toujours daccord") or not conduite.FAIRE.search(p) and nom not in ("suite", "insistance", "reproche") or conduite.SPECTATEUR.search(p) or re.match(r"\W*(?:corrige|tradui|raccourci|simplifie|reformule|resume)", p)): return ""
         imposee = getattr(self, "imposee", None); court_ = self.court() and not imposee
         if court_ and (conduite.ECRIT.match(p) or conduite.PRODUIRE.search(p)):          # le plus petit modèle recopierait la fiche : seulement celles de la personne, qu'elle a écrites pour ça
             mien = next((x for x in K.choisir(texte, 2) if x["origine"] in ("deposee", "apprise")), None)
@@ -1354,8 +1358,12 @@ class Majordome:
         if not n or not n[1]: return None
         R, t = n; q = plat(t); q = DEBUT.sub("", q, 1) or q; que = "que tu" in plat(t)
         m = re.match(AJOUTE + r"\s+(?=.*\b(?:%s)\b)" % RDV, q) if R["type"] in ("jours", "mois") else None
-        if m and "?" not in texte:                                       # l'agenda ne sait pas répéter : le prochain, et on le dit
-            d = P.passage(R, datetime.datetime.now(), 1); return self.g_ajouter_rdv(t[-len(q) + m.end():], quand=d.strftime("%Y-%m-%d %Hh%M")) + "\nSeulement le prochain : je ne sais pas encore répéter un rendez-vous."
+        if m and "?" not in texte:                                       # un rendez-vous qui se répète : un par jour de la semaine cité, que l'agenda répète lui-même
+            J_ = [dict(R, jours=[j]) for j in R["jours"]] if R["type"] == "jours" and len(R["jours"]) < 7 else [R]; D = []
+            try:
+                for x in J_: self.repete = "mois" if R["type"] == "mois" else "jour" if len(R["jours"]) == 7 else "semaine"; D.append(self.g_ajouter_rdv(t[-len(q) + m.end():], quand=P.passage(x, datetime.datetime.now(), 1).strftime("%Y-%m-%d %Hh%M")))
+            finally: self.repete = ""
+            return "\n".join(D)
         if R["type"] == "une":
             if not (P.DANS.search(p) or F.HEURE.search(p)) or re.match(P.RAPPEL, q) or not self.SUR_LE_PC.match(q) or re.search(r"\b(?:%s|tache|agenda|messages? (?:a|de|pour))\b" % RDV, q): return None      # rappel, tâche ou rendez-vous : déjà compris ailleurs
         elif not self.ORDRE.match(q) or re.match(r"(?:note|retiens|resume[rz]?-?moi (?:ce|le) (?:texte|fichier)|ecri)", q) and not re.search(r"fichier|compte rendu|journal", q) or re.match(AJOUTE, q) and re.search(r"\b(?:%s|agenda|planning|calendrier)\b" % RDV, q) or "?" in texte and re.match(r"(?:comment|pourquoi|combien|c'est|est-ce que (?:je|c'est))", p): return None
@@ -1556,6 +1564,7 @@ class Majordome:
         if not L and not T: return self.dire("%s, tu n'as rien de prévu." % quand_)
         lignes = ["- **%s**%s%s%s" % (e["titre"], "" if n == 1 else ", " + dire_date(e["debut"]), "" if e.get("journee") else " à " + dire_heure(e["debut"][11:16]), " · " + e["lieu"] if e.get("lieu") else "") for e in L] + ["- À faire : **%s**%s" % (x["titre"], "" if n == 1 else ", " + dire_date(x["echeance"])) for x in T]
         return self.dire("%s :\n%s" % (quand_, "\n".join(lignes)))
+    repete = ""                                                       # « chaque lundi » : l'agenda répète ce rendez-vous (agenda.REPETE)
     def g_ajouter_rdv(self, titre, quand="", lieu=""):
         d, h, f, _t = F.quand(quand); titre = nu(re.sub(r"(?i)^pour\s+|\s*(?:à|a|dans) (?:mon |l'|l’)?(?:agenda|calendrier|planning)\b", "", titre))
         m = re.search(r"\s+(?:à|au|chez|aux)\s+(?=la [A-ZÉ]|l['’][A-ZÉ]|[A-ZÉ0-9]|(?:la |le |l['’])?(?:salle|studio|bureau|mairie|hôtel|théâtre|gare|café|restaurant|resto|parc|cinéma|école|église|aéroport|port|stade|musée|maison|agence))(.+)$", titre)
@@ -1565,9 +1574,9 @@ class Majordome:
         d = d or datetime.date.today(); m = re.search(r"\b(journee|matinee|apres-midi|soiree)\b", plat(quand + " " + titre))
         if m and not h: h, f = {"journee": ("09:00", "18:00"), "matinee": ("09:00", "12:00"), "apres-midi": ("14:00", "18:00"), "soiree": ("19:00", "23:00")}[m.group(1)]; titre = nu(re.sub(r"(?i)^(?:toute )?(?:la |l['’])?(?:journée|journee|matinée|matinee|après-midi|apres-midi|soirée|soiree)\s*(?:de |du |pour |d['’])?\s*(?:pour )?", "", titre)) or "Occupé"; titre = titre[:1].upper() + titre[1:]
         if not h: return self.demande("À quelle heure, %s ?" % dire_date(d), "ajouter_rdv_heure", "heure", titre=titre, lieu=lieu, jour=d.isoformat())
-        r = self.faire("ajouter_evenement", titre=titre, debut="%sT%s" % (d.isoformat(), h), **dict({"fin": "%sT%s" % (d.isoformat(), f)} if f else {}, **({"lieu": lieu} if lieu else {})))
+        r = self.faire("ajouter_evenement", titre=titre, debut="%sT%s" % (d.isoformat(), h), **dict({"fin": "%sT%s" % (d.isoformat(), f)} if f else {}, **({"lieu": lieu} if lieu else {}), **({"repete": self.repete} if self.repete else {})))
         from . import agenda as AG
-        L = AG.locaux(); self.note("ajouter_rdv", rdv=L[-1]["id"] if L else None); return self.dire(self.suite(r, "C'est noté : **%s**, %s à %s%s." % (titre, dire_date(d), dire_heure(h), ", " + lieu if lieu else "")))
+        L = AG.locaux(); self.note("ajouter_rdv", rdv=L[-1]["id"] if L else None); return self.dire(self.suite(r, "C'est noté : **%s**, %s à %s%s%s." % (titre, dire_date(d), dire_heure(h), ", " + lieu if lieu else "", ", puis " + AG.REPETE[self.repete][0].lower() if self.repete else "")))
     def g_ajouter_rdv_heure(self, heure, titre, lieu, jour):
         h = quand(heure)[1] or (re.fullmatch(r"\D*(\d{1,2})\D*", heure) and quand(re.search(r"\d+", heure).group() + "h")[1]) or "09:00"; return self.g_ajouter_rdv(titre, "%s %sh%s" % (jour, h[:2], h[3:]), lieu)
     def g_deplacer_rdv(self, quel, quand=""):
@@ -1579,7 +1588,7 @@ class Majordome:
     def g_annuler_rdv(self, quel):
         e = self.rdv(quel)
         if not e: return self.dire("Je ne trouve pas ce rendez-vous dans ton agenda.")
-        r = self.faire("modifier_evenement", titre=e["titre"], annuler=True); return self.dire(self.suite(r, "**%s** (%s à %s) est retiré de l'agenda." % (e["titre"], dire_date(e["debut"]), dire_heure(e["debut"][11:16]))))
+        r = self.faire("modifier_evenement", titre=e["titre"], annuler=True); return self.dire(self.suite(r, "**%s** (%s à %s) est retiré de l'agenda%s." % (e["titre"], dire_date(e["debut"]), dire_heure(e["debut"][11:16]), ", avec toutes ses répétitions" if e.get("repete") else "")))
     def g_memos(self, q):
         """Les mémos, ou celui qui contient tous les mots de la question."""
         from .studio_donnees import Donnees

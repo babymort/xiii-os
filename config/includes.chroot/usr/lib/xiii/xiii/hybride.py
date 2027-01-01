@@ -1,5 +1,6 @@
 # OS XIII — la réponse hybride (HY) : plusieurs IA pour une seule réponse.
 #   addition    toutes reçoivent la question entière, en même temps. Une IA réunit leurs réponses en une seule, et signale les désaccords
+#   relecture   la première répond, une autre relit, la première corrige
 #   séquençage  la question est découpée en parts ; chaque IA traite celle qui lui va le mieux, en même temps ; puis tout est assemblé
 # Une IA qui lâche n'arrête pas les autres. Ce que chacune a répondu reste consultable sous la réponse.
 # Application développée par Matthieu Lamotte.
@@ -85,6 +86,16 @@ def repondre(d, texte):
     """La réponse hybride, ou None si moins de deux IA ont répondu à quelque chose."""
     P = [k for k in EQ.participants() if k == "gustave" or not RF.repos(k)]; mode = EQ.hybride()["mode"]
     if len(P) < 2: return None
+    if mode == "relecture":
+        from . import verifier
+        d.ecran.outil("Hybride, relecture : %s écrit, %s relit" % (EQ.NOMS[P[0]], EQ.NOMS[P[1]])); R = _ensemble(d, [(P[0], texte)])
+        if d.arret.is_set(): return ""
+        if not R: return None
+        r, avis = R[0][1], verifier.relire(d, P[1], texte, R[0][1])
+        if avis and not verifier.RAS.search(avis): r2, _p = reunir(d, texte, [(P[0], r), (P[1], "Relecture, ce qui ne va pas :\n" + avis)], chef=P[0], consigne="Rends la première réponse, corrigée de ce que la relecture a trouvé de juste. Garde le reste tel quel."); r = r2 or r
+        d.renfort = "hybride"
+        if EQ.hybride()["montrer"]: d.voix = [{"par": P[0], "texte": R[0][1][:20000]}] + ([{"par": P[1], "texte": avis[:8000]}] if avis else [])
+        return r
     d.ecran.outil("Hybride, %s : %s" % (EQ.MODES[mode][0].lower(), ", ".join(EQ.NOMS[k] for k in P))); T = decouper(d, texte, P) if mode == "sequence" else []
     if d.arret.is_set(): return ""
     if T:

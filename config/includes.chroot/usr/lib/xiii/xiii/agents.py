@@ -6,7 +6,7 @@
 #   mener(d, texte)     le travail complet, ou None s'il n'y a pas d'agent pour ça
 # Une tâche qui échoue n'arrête pas les autres. Aucun droit de plus : une image ou une page sont créées, rien d'autre n'est changé sur ce PC.
 # Application développée par Matthieu Lamotte.
-import copy, re, secrets, threading, time
+import copy, json, re, secrets, threading, time
 from . import equipe as EQ, gustave as G, hybride as HY, renfort as RF
 from .francais import plat
 
@@ -50,6 +50,12 @@ def ordonner(c):
     f = c.get("faire")
     if f == "garder": return {"agent": garder(c.get("agent") or {})}
     if f == "neuf": return {"agent": garder({"nom": "Nouvel agent", "taches": [{"nom": "Première tâche"}]})}
+    if f == "donner": a = next((a for a in liste() if a["id"] == str(c.get("id"))), None); return {"nom": a["nom"], "fichier": json.dumps({"gustave": "agent", "version": 1, "agent": a}, ensure_ascii=False, indent=1)} if a else {}
+    if f == "recevoir":                                              # il arrive éteint : ses consignes se relisent avant
+        try: x = json.loads(str(c.get("fichier") or "")[:200000]); a = x["agent"] if x.get("gustave") == "agent" and isinstance(x.get("agent"), dict) else None
+        except (ValueError, AttributeError): a = None
+        if not a: raise ValueError("Ce fichier n'est pas un agent de GUSTAVE.")
+        return {"agent": garder(dict(a, id="", on=False))}
     if f == "effacer": effacer(str(c.get("id")))
     elif f == "exemple": return {"agent": exemple(str(c.get("nom")))}
     elif f == "ranger":
@@ -66,7 +72,7 @@ def score(a, texte):
     for k in re.split(r"[,;\n]+", plat(a["mots"])):
         K = _mots(k)
         if K and all(any(m == x or len(x) > 4 and m.startswith(x) or len(m) > 4 and x.startswith(m) and len(x) - len(m) < 3 for m in M) for x in K): s += 1 + len(K)
-    n = _mots(plat(a["nom"])); direct = bool(n) and re.search(r"\b(?:lance|demarre|utilise|fais tourner|avec|appelle)\b.{0,20}\b(?:l'agent|agent|mon agent)?\s*%s\b" % r"\W+".join(map(re.escape, n)), p); return 100 if direct else s
+    n = _mots(plat(a["nom"])); direct = bool(n) and re.search(r"\b(?:lance|demarre|utilise|fais tourner|avec|appelle)\b.{0,20}\b(?:l'agent|agent|mon agent)?\s*%s\b" % r"\W+(?:\w{1,2}\W+)*".join(map(re.escape, n)), p); return 100 if direct else s
 def trouver(texte):
     if len(texte) > 2000: return None
     L = sorted(((score(a, texte), a) for a in liste() if a["on"] and a["taches"]), key=lambda x: -x[0]); return L[0][1] if L and L[0][0] else None
@@ -144,14 +150,15 @@ def assembler(d, a, texte, T, R):
     r, _p = HY.reunir(d, texte, [("gustave", "Part « %s » :\n%s" % x) for x in textes], True, k, " ".join(x for x in (a["consigne"], f["consigne"]) if x) or "Rends un tout suivi.", f["modele"]); return r
 
 def mener(d, texte):
-    if d.origine or not RF._complet(d) or getattr(d.ecran, "voix", False): return None
+    prog = str(d.origine or "").startswith("prog-") and re.search(r"\bl'agent\b", plat(texte))          # « chaque matin à 7 h, lance l'agent Météo » : la personne l'a écrit elle-même, et l'a programmé
+    if d.origine and not prog or not RF._complet(d) and not prog or getattr(d.ecran, "voix", False): return None
     a = trouver(texte)
     if not a: return None
     T = [t for t in toutes_taches(a["taches"]) if t["on"]]
     if not T: return None
     qui = ", ".join(dict.fromkeys(EQ.NOMS[t["ia"]] for t in T)); perso = RF.PERSO.search(plat(texte)) and EQ.perso() != "libre" and any(t["ia"] != "gustave" for t in T)
     if perso and EQ.perso() == "ici": return None
-    if a["passe"] == "demander" or perso:
+    if (a["passe"] == "demander" and not prog) or perso:
         if not d.ecran.autoriser("Lancer l'agent « %s » ?\n%s%d tâche%s, avec %s.\n\n%s" % (a["nom"], "Cette demande semble personnelle.\n" if perso else "", len(T), "s" * (len(T) > 1), qui, texte[:700])): return None if not d.arret.is_set() else ""
     d.ecran.outil("Agent « %s » : %s" % (a["nom"], qui)); etats = {t["id"]: "a_faire" for t in T}; un = threading.Lock(); fin = {"etat": "a_faire"}
     def dire():

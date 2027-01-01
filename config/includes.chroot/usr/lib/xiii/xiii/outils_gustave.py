@@ -309,13 +309,13 @@ def o_agenda(jours=7):
     L = AG.evenements(d0, d0 + dt.timedelta(days=int(jours)))
     return "\n".join("%s %s%s" % (e["debut"][:16].replace("T", " "), e["titre"], " · " + e["lieu"] if e.get("lieu") else "") for e in L) or "Rien à l'agenda"
 
-def o_ajouter_evenement(titre, debut, fin="", lieu="", notes=""):
+def o_ajouter_evenement(titre, debut, fin="", lieu="", notes="", repete="", jusqu=""):
     from . import agenda as AG, studio
     import datetime as dt
     d0 = dt.datetime.fromisoformat(_date(debut, True)); d1 = dt.datetime.fromisoformat(_date(fin, True)) if fin else d0 + dt.timedelta(hours=1)
     if d0.tzinfo is None: d0, d1 = d0.replace(tzinfo=AG.ICI), d1.replace(tzinfo=AG.ICI)
-    i = studio.nid(); J.trace("fiche", "agenda", "", i, None); L = AG.locaux(); L.append({"id": i, "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False})
-    AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s" % (titre, d0.strftime("%d/%m à %H:%M"))
+    i = studio.nid(); J.trace("fiche", "agenda", "", i, None); L = AG.locaux(); L.append({"id": i, "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False, **({"repete": repete, "sauf": []} if repete in AG.REPETE else {}), **({"jusqu": _date(jusqu)[:10]} if repete in AG.REPETE and jusqu else {})})
+    AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s%s" % (titre, d0.strftime("%d/%m à %H:%M"), ", " + AG.REPETE[repete][0].lower() if repete in AG.REPETE else "")
 
 def o_boite():
     from . import boite as B
@@ -517,7 +517,7 @@ OUTILS = [
     ("retenir", "Garde pour les prochaines conversations un fait durable que l'utilisateur dit de lui, de son équipe, de son matériel, d'un projet ou de ses préférences, dans ses mots.", P_("texte", texte="string"), True, o_retenir),
     ("oublier", "Efface de la mémoire ce qui correspond à ces mots.", P_("texte", texte="string"), True, o_oublier),
     ("modifier_tache", "Termine une tâche, la supprime ou change son échéance.", P_("titre", titre="string", statut=CHOIX("fait", "a_faire", "en_cours", "supprimer"), echeance="string"), True, o_modifier_tache),
-    ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string"), True, o_ajouter_evenement),
+    ("ajouter_evenement", "Ajoute un rendez-vous (début et fin AAAA-MM-JJTHH:MM).", P_("titre debut", titre="string", debut="string", fin="string", lieu="string", repete={"type": "string", "enum": ["jour", "semaine", "quinzaine", "mois", "an"]}, jusqu="string"), True, o_ajouter_evenement),
     ("modifier_evenement", "Déplace un rendez-vous de l'agenda (debut : AAAA-MM-JJTHH:MM) ou l'annule.", P_("titre", titre="string", debut="string", annuler="boolean"), True, o_modifier_evenement),
     ("competence", "Lit la méthode d'un métier avant de faire un travail soigné : textes, mails, CV, présentations, tableurs, graphiques, sites, code, débogage, jeux, films, son, lumière, marketing, devis, contrats, études… et celles que la personne a ajoutées. nom : le sujet en quelques mots.",
      P_("nom", nom="string", fichier={"type": "string", "description": "un autre fichier de cette compétence, si elle en annonce"}), False, o_competence),

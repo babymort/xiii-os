@@ -70,5 +70,8 @@ def prevenir(texte):
     """Le rappel montré avec la réponse, quand le filtre est coupé et que le sujet le demande."""
     return "Sujet sensible, sans filtre. Vérifie ce qui compte, et parles-en à un professionnel si ta santé ou ta sécurité est en jeu" if sans_filtre() and SENSIBLE.search(plat(texte)) else ""
 
-def panneau(): return {"choix": choisie(), "L": [{"id": "auto", "nom": AUTO[0], "dit": AUTO[1], "ex": ""}] + [{"id": k, "nom": P[k][0], "dit": P[k][1], "ex": P[k][3]} for k in ORDRE] + [{"id": "perso", "nom": PERSO[0], "dit": PERSO[1], "ex": ""}], "texte": texte_perso(), "sans_filtre": sans_filtre()}
+def _voix():
+    from . import parole as PA
+    return {"voix": [[v[0], v[1]] for v in PA.PAR_ID.values() if PA.la(v)], "par": PA.reglage()["par"]}
+def panneau(): return {"choix": choisie(), "L": [{"id": "auto", "nom": AUTO[0], "dit": AUTO[1], "ex": ""}] + [{"id": k, "nom": P[k][0], "dit": P[k][1], "ex": P[k][3]} for k in ORDRE] + [{"id": "perso", "nom": PERSO[0], "dit": PERSO[1], "ex": ""}], "texte": texte_perso(), "sans_filtre": sans_filtre(), **_voix()}
 def ordonner(c): regler(c); return panneau()

@@ -89,6 +89,14 @@ def epinglees():
 def epingler(i, on):
     """En haut de la liste, dans l'ordre où elles ont été épinglées."""
     L = [x for x in epinglees() if x != i]; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_epingles(), L + [i] if on else L)
+def _rangees(): return os.path.join(G.DOSSIER, "archivees.json")
+def archivees():
+    try: L = json.load(open(_rangees(), encoding="utf-8")); return [x for x in L if isinstance(x, str)] if isinstance(L, list) else []
+    except (OSError, ValueError): return []
+def archiver(i, on):
+    """Hors de la liste, sans rien effacer. Lui reparler la fait revenir."""
+    L = [x for x in archivees() if x != i]; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_rangees(), L + [i] if on else L)
+    if on and i in epinglees(): epingler(i, False)
 def ranger(L):
     """La liste des conversations, les épinglées devant. Une épinglée trop ancienne pour les cent dernières est relue."""
     from .cerveau import HISTO
@@ -99,7 +107,7 @@ def ranger(L):
         try: la[i] = {"id": i, "titre": json.load(open(p, encoding="utf-8")).get("titre", "Conversation"), "date": int(os.path.getmtime(p)), "occupe": False}
         except (OSError, ValueError, AttributeError): pass
     from . import projet_ia as PI
-    return [dict(x, projet=True) if PI.est(x["id"]) else x for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
+    Z = set(archivees()); return [dict(x, **({"projet": True} if PI.est(x["id"]) else {}), **({"archivee": True} if x["id"] in Z else {})) for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
 
 def dans_copie(i):
     from . import copies
@@ -116,5 +124,6 @@ def effacer(f):
         for p in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", c + ".jsonl")): os.remove(p)
     if os.path.exists(f.fichier): os.remove(f.fichier)
     if f.id in epinglees(): epingler(f.id, False)
+    if f.id in archivees(): archiver(f.id, False)
     from . import changements, projet_ia; projet_ia.oublier(f.id); changements.oublier(f.id)
     with D._verrou: D._fils.pop(f.id, None)

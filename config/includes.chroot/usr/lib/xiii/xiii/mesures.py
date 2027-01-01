@@ -31,6 +31,11 @@ def usage(fin):
     n = lambda *K: sum(int(u[k]) for k in K if isinstance(u.get(k), (int, float)))
     e, s = n("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "prompt_tokens") or n("inputTokens", "promptTokens"), n("output_tokens", "completion_tokens") or n("outputTokens", "completionTokens"); return (e, s) if e or s else None
 
+def _pleine(d, L):
+    """La part de la mémoire de conversation déjà prise, en %, quand c'est le modèle de ce PC qui répond. Au-delà, les plus vieux échanges sont résumés."""
+    X = [x for x in L if x["ia"] in ("gustave", "GUSTAVE", "")]
+    try: return min(100, round(100 * max(x["in"] + x["out"] for x in X) / max(1, d.ctx()))) if X else 0
+    except (TypeError, KeyError, AttributeError): return 0
 def bilan(d, t0):
     """{par: [{ia, modele, out, v}], in, out, v, s, skills, exact} pour cette réponse."""
     with _un: L = [x for x in _L if x["t"] >= t0 and (x["arret"] is None or x["arret"] is d.arret or getattr(x["arret"], "de", None) is d.arret)]
@@ -41,7 +46,7 @@ def bilan(d, t0):
     for c in (getattr(d, "comp", None), *(getattr(d, "comps_servies", None) or [])):
         t = c if isinstance(c, str) else (c or {}).get("titre") if isinstance(c, dict) else ""
         if t and t not in K: K.append(t)
-    t = sum(x["s"] for x in L); return {"par": [{"ia": c["ia"], "modele": c["modele"], "n": c["n"]} for c in P.values()], "in": sum(x["in"] for x in L), "out": o, "v": max((x["v"] for x in L), default=0) if len(L) == 1 else round(o / t, 1) if t > .5 else 0, "s": round(s, 1), "exact": all(x["exact"] for x in L), "skills": K[:6]}
+    t = sum(x["s"] for x in L); return {"par": [{"ia": c["ia"], "modele": c["modele"], "n": c["n"]} for c in P.values()], "in": sum(x["in"] for x in L), "out": o, "v": max((x["v"] for x in L), default=0) if len(L) == 1 else round(o / t, 1) if t > .5 else 0, "s": round(s, 1), "exact": all(x["exact"] for x in L), "skills": K[:6], "memoire": _pleine(d, L)}
 
 # ---------------------------------------------------------------- le PC, de temps en temps
 _disque = {}

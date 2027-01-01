@@ -285,8 +285,10 @@ class Dialogue:
                 self.perdre(e)
                 if not rattraper: raise
 
+    slash = ""                                                        # « /relire … » : la compétence appelée par son nom
     def demander(self, texte, contexte=""):
         from . import competences, connexions, souvenirs
+        self.slash, texte = competences.appelee(texte)
         if any(o[0] == "retenir" for o in self.outils) and not competences.INVITE: self.outils = [o for o in self.outils if o[0] not in connexions.NOMS] + connexions.outils(texte, self)          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
@@ -306,13 +308,16 @@ class Dialogue:
             r = projet_ia.mener(self, texte)
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import causette, monde, version, video_web, voisinage
+            from . import causette, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
             if r is None: r = version.repondre(self, texte)
+            if r is None: r = verifier.repondre(self, texte)
+            if r is None: r = point_matin.repondre(self, texte)
+            if r is None: r = hors_ligne.repondre(self, texte)
             if r is None: r = video_web.repondre(self, texte)       # un lien de vidéo : la définition, le débit, puis le fichier
             if r is None: r = connexions.repondre(self, texte)       # « allume la lumière du salon », si Home Assistant est relié
             if r is None: r = voisinage.repondre(self, texte)        # « quels appareils sont sur mon réseau ? », « ouvre le NAS »
@@ -449,7 +454,10 @@ class Dialogue:
         if not any(o[0] == "competence" for o in self.outils): return
         from . import competences as K
         ctx = self.ctx()
-        try: b, N = K.pour(texte, 14000 if ctx > 20000 else 5200 if ctx > 9000 else 2400); a = K.annonce() if sum(m["role"] == "user" for m in self.messages) == 1 else ""
+        try:
+            if self.slash: x = K.trouver(self.slash); b, N = ("[Savoir-faire demandé : %s]\n%s" % (x["titre"], K.contenu(x)[:14000 if ctx > 20000 else 5200]), [x]) if x else ("", [])
+            else: b, N = K.pour(texte, 14000 if ctx > 20000 else 5200 if ctx > 9000 else 2400)
+            a = K.annonce() if sum(m["role"] == "user" for m in self.messages) == 1 else ""
         except (OSError, ValueError, KeyError) as e: return print("compétences :", e, file=sys.stderr)
         x = methode.pour(texte, 9000 if ctx > 20000 else 3400 if ctx > 9000 else 1500) if not self.petit() else ""; b = "\n\n".join(y for y in (b, x and "[Ta méthode pour cette demande]\n" + x) if y)
         if self.danger: b = "[%s]" % conduite.ENSUITE; N = []

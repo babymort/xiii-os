@@ -34,14 +34,29 @@ def sauver(L):
 # ------------------------------------------------------------------ rendez-vous qui se répètent : "repete" (clé de REPETE), "jusqu" (date ISO, facultative), "sauf" (dates retirées)
 REPETE = {"jour": ("Chaque jour", "DAILY", 1), "semaine": ("Chaque semaine", "WEEKLY", 1), "quinzaine": ("Toutes les deux semaines", "WEEKLY", 2), "mois": ("Chaque mois", "MONTHLY", 1), "an": ("Chaque année", "YEARLY", 1)}
 
+def _passages(d0, freq, pas, a, z):
+    """Les répétitions de d0 entre a et z. Sans dépendance : GUSTAVE sous Windows s'en sert aussi. Un 31 n'existe pas chaque mois : il est sauté, comme dans les autres agendas."""
+    if freq in ("DAILY", "WEEKLY"):
+        n = pas * (7 if freq == "WEEKLY" else 1); k = max(0, -((d0 - a).days) // n - 1)
+        while (x := d0 + dt.timedelta(days=k * n)) <= z:
+            if x >= a: yield x
+            k += 1
+        return
+    n = pas * (12 if freq == "YEARLY" else 1); k = max(0, ((a.year - d0.year) * 12 + a.month - d0.month) // n - 1)
+    while True:
+        m = d0.month - 1 + k * n; y, m = d0.year + m // 12, m % 12 + 1; k += 1
+        if dt.datetime(y, m, 1) > z: return
+        try: x = d0.replace(year=y, month=m)
+        except ValueError: continue
+        if a <= x <= z: yield x
+
 def dates(e, debut, fin):
     """Débuts et fins d'un rendez-vous local entre debut et fin. L'heure reste celle de la montre quand on passe à l'heure d'été."""
     d0, d1 = (dt.datetime.fromisoformat(e[k]).astimezone(ICI).replace(tzinfo=None) for k in ("debut", "fin")); duree = d1 - d0; nu = lambda x: x.astimezone(ICI).replace(tzinfo=None)
     L = [d0]
     if e.get("repete") in REPETE:
-        from dateutil import rrule
         _n, freq, pas = REPETE[e["repete"]]; u = dt.datetime.combine(dt.date.fromisoformat(e["jusqu"]), dt.time.max) if e.get("jusqu") else None
-        L = [x for x in rrule.rrule(getattr(rrule, freq), dtstart=d0, interval=pas, until=u).between(nu(debut) - duree, nu(fin), inc=True) if x.date().isoformat() not in (e.get("sauf") or [])]
+        L = [x for x in _passages(d0, freq, pas, nu(debut) - duree, min(nu(fin), u) if u else nu(fin)) if x.date().isoformat() not in (e.get("sauf") or [])]
     return [(x.replace(tzinfo=ICI), (x + duree).replace(tzinfo=ICI)) for x in L if x < nu(fin) and x + duree > nu(debut)]
 
 

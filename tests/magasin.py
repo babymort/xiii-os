@@ -2,6 +2,7 @@
 #   python3 tests/magasin.py [CHEMINS DU CERVEAU] [--vues=DOSSIER]        --reel : installe un vrai petit outil (rclone) par winget, Flathub ou Homebrew
 # Application développée par Matthieu Lamotte.
 import json, os, sys, tempfile, threading, time
+VRAIS = dict(os.environ)
 VRAI = os.path.expanduser("~"); H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "GUSTAVE_MODELES")]; os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.environ.get("LOCALAPPDATA", VRAI), "ms-playwright") if sys.platform == "win32" else os.path.join(VRAI, ".cache/ms-playwright"))
 ICI = [a for a in sys.argv[1:] if not a.startswith("--")] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii")]; sys.path[:0] = ICI; sys.dont_write_bytecode = True
 if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H)
@@ -43,5 +44,7 @@ if "--reel" not in sys.argv:
             g.click(".mod .essayer"); g.wait_for_timeout(300); dire("script Blender" in g.input_value("#texte") and not g.is_visible("#hub"), "l'exemple part dans une nouvelle conversation", g.input_value("#texte")); dire(not E, "aucune erreur dans la page", E); b.close()
     page()
 else:
-    x = next(x for x in X if x["id"] == "rclone"); print("INFO      par", M.moyen(x)); t = time.time(); M.ordonner({"faire": "installer", "id": "rclone"}); attendre(lambda: not M._T["id"], 600); M.regarder(True); attendre(lambda: not M._la["encours"], 90); dire("rclone" in M._la["L"], "un vrai outil s'installe et se retrouve (%.0f s)" % (time.time() - t), (M._T["rates"], sorted(M._la["L"]))); print("INFO      déjà là :", sorted(M._la["L"]))
+    os.environ.update(VRAIS); x = next(x for x in X if x["id"] == "rclone")
+    if not M.moyen(x)[0]: print("SAUTÉ     rien pour installer sur cette machine"); sys.stdout.flush(); os._exit(0)
+    print("INFO      par", M.moyen(x)); t = time.time(); M.ordonner({"faire": "installer", "id": "rclone"}); attendre(lambda: not M._T["id"], 600); M.regarder(True); attendre(lambda: not M._la["encours"], 90); dire("rclone" in M._la["L"], "un vrai outil s'installe et se retrouve (%.0f s)" % (time.time() - t), (M._T["rates"], sorted(M._la["L"]))); print("INFO      déjà là :", sorted(M._la["L"]))
 print("\n%s" % ("Tout est bon." if not rates else "%d échec(s)" % len(rates))); sys.stdout.flush(); os._exit(1 if rates else 0)

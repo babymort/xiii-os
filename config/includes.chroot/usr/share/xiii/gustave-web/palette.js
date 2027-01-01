@@ -41,3 +41,23 @@ function coupeVue(e) {
   const faire = async f => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await plusApi("reprise", { faire: f, fil: ici }); await ouvrir(ici); } catch (x) { etat(x.message); b.querySelectorAll("button").forEach(y => { y.disabled = false; }); } };
   const b = H("div", { className: "accord coupe" }, H("div", {}, H("b", { textContent: "Coupé avant la fin" }), H("p", { className: "second", textContent: e.fait.length ? "Il en était là :" : "Rien n'avait encore été fait." }), e.fait.length ? H("ul", {}, ...e.fait.slice(-5).map(t => H("li", { textContent: t }))) : null), invite || !enMain() ? null : H("div", { className: "b" }, H("button", { textContent: "Laisser", onclick: () => faire("laisser") }), H("button", { className: "fort", textContent: "Reprendre", onclick: () => faire("reprendre") }))); poser(b);
 }
+
+/* --- « / » : appeler une compétence par son nom --- */
+let appelables = null;
+function menuAppels() {
+  const T = $("texte"), m = /^\/([\w-]*)$/.exec(T.value), vieux = $("appels"); if (!m || invite || typeof local === "undefined" || !local) return vieux?.remove();
+  if (!appelables) { appelables = []; plusApi("appels").then(r => { appelables = r.L; menuAppels(); }, () => { appelables = null; }); return; }
+  const q = palNu(m[1].replace(/-/g, " ")).split(" ").filter(Boolean), V = appelables.map(x => ({ ...x, n: q.length ? palNote(q, x.titre, x.id + " " + x.dit) : 1 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 7); vieux?.remove(); if (!V.length) return;
+  const d = H("div", { id: "appels", role: "listbox", ariaLabel: "Compétences" }, ...V.map((x, i) => { const b = H("button", { type: "button", role: "option", id: "appel" + i, tabIndex: -1, onmousedown: e => e.preventDefault(), onclick: () => prendreAppel(x.id) }, H("b", { textContent: x.titre }), H("small", { textContent: x.dit })); b.ariaSelected = String(!i); b.dataset.id = x.id; return b; }));
+  $("ecrire").append(d); T.setAttribute("aria-controls", "appels"); T.setAttribute("aria-activedescendant", "appel0");
+}
+function prendreAppel(id) { const T = $("texte"); T.value = `/${id} `; $("appels")?.remove(); T.removeAttribute("aria-activedescendant"); taille(); T.focus(); }
+addEventListener("DOMContentLoaded", () => {
+  const T = $("texte"); T.addEventListener("input", menuAppels); T.addEventListener("blur", () => setTimeout(() => $("appels")?.remove(), 150));
+  T.addEventListener("keydown", e => {
+    const d = $("appels"); if (!d || e.isComposing) return; const L = [...d.children], i = L.findIndex(b => b.ariaSelected === "true");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { const k = (i + (e.key === "ArrowDown" ? 1 : L.length - 1)) % L.length; L.forEach((b, j) => { b.ariaSelected = String(j === k); }); L[k].scrollIntoView({ block: "nearest" }); T.setAttribute("aria-activedescendant", L[k].id); }
+    else if (e.key === "Enter" || e.key === "Tab") prendreAppel(L[i].dataset.id); else if (e.key === "Escape") d.remove(); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+});

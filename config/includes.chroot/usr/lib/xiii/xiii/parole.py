@@ -33,9 +33,18 @@ def _perso(): return os.path.join(G.DOSSIER, "ma-voix.wav")                # à 
 def la(v): return present(v[3]) and (v[0] != "perso" or os.path.exists(_perso()))
 def reglage():
     r = G.reglage().get("voix"); r = r if isinstance(r, dict) else {}; v = str(r.get("voix") or "")
-    return {"voix": v, "vitesse": min(1.5, max(.7, float(r.get("vitesse") or 1))), "hauteur": min(6, max(-6, int(r.get("hauteur") or 0))), "auto": r.get("auto") is True}
+    return {"voix": v, "vitesse": min(1.5, max(.7, float(r.get("vitesse") or 1))), "hauteur": min(6, max(-6, int(r.get("hauteur") or 0))), "auto": r.get("auto") is True, "par": {k: x for k, x in (r.get("par") or {}).items() if x in PAR_ID}}
+def de_personnalite():
+    """La voix donnée à la personnalité du moment, si elle est installée. « » : la voix habituelle."""
+    from . import personnalite
+    v = reglage()["par"].get(personnalite.choisie()); return v if v and la(PAR_ID[v]) else ""
 def regler(c):
     r = reglage()
+    if "par" in c:
+        from . import personnalite
+        k, v = str(c["par"]), str(c.get("valeur") or "")
+        if k not in personnalite.P and k != "perso" or v and (v not in PAR_ID or not la(PAR_ID[v])): raise ValueError("Télécharge d'abord cette voix.")
+        r["par"].pop(k, None); r["par"].update({k: v} if v else {})
     if "voix" in c:
         v = str(c["voix"])
         if v and v not in PAR_ID and not v.startswith("systeme"): raise ValueError("Voix inconnue")
@@ -187,7 +196,7 @@ def a_lire(t):
     from . import lecture
     return lecture.a_dire(t)
 def dire(texte, voix="", vitesse=None, hauteur=None):
-    r = reglage(); v = PAR_ID.get(voix or r["voix"])
+    r = reglage(); v = PAR_ID.get(voix or de_personnalite() or r["voix"])
     if not v or not la(v): raise ValueError("Aucune voix n'est installée. Réglages, Personnaliser, Voix.")
     from . import lecture
     M = lecture.morceaux(str(texte)[:4000])
@@ -230,7 +239,7 @@ def ordonner(c):
     f = c.get("faire")
     if f == "installer": installer(str(c.get("pack")))
     elif f == "retirer": retirer(str(c.get("pack")))
-    elif f == "regler": regler({k: c[k] for k in ("voix", "vitesse", "hauteur", "auto") if k in c})
+    elif f == "regler": regler({k: c[k] for k in ("voix", "vitesse", "hauteur", "auto", "par", "valeur") if k in c})
     elif f == "apprendre": apprendre(str(c.get("son") or ""), str(c.get("phrase") or ""))
     elif f == "effacer": effacer()
     elif f == "taire": taire(); return {}

@@ -224,6 +224,10 @@ def choisir(texte, n=2, invite=False):
     S = sorted(((noter(x, p, M), rang[x["origine"]], i, x) for i, x in enumerate(toutes(invite)) if x["actif"] and not x["toujours"]), key=lambda t: (-(t[0] + t[1]) if t[0] else 0, t[2]))
     return [x for s, _r, _i, x in S if s][:n]
 
+def appelee(texte):
+    """(« identifiant », demande) pour « /relire mon texte » ; (« », texte) sinon."""
+    m = re.match(r"/([\w-]{2,60})(?:\s+(.*))?$", texte.strip(), re.S); x = m and next((x for x in toutes() if x["id"].lower() == m.group(1).lower() and not x["alerte"]), None)
+    return (x["id"], (m.group(2) or "").strip() or "Sers-toi de « %s » pour ce dont on vient de parler." % x["titre"]) if x else ("", texte)
 def contenu(x, fichier=""):
     """Le texte d'une compétence, ou d'un des fichiers livrés avec elle."""
     if x["origine"] == "reference":

@@ -20,7 +20,7 @@ INTERDITS = [(re.compile(m, re.I), dit) for m, dit in (
     (r"^(?:regedit|mmc|taskmgr|secpol|gpedit|msconfig|systemsettings|control|securityhealth|sechealth|consent|credentialui|logonui|useraccountcontrol|msiexec|setup|install|unins)", "Ce sont les réglages ou la sécurité de Windows. Je peux te dire où cliquer, mais c'est toi qui le fais."),
     (r"^explorer$", "Pour les fichiers, j'ai mes propres gestes, et ils se défont. Dis-moi ce qu'il faut ranger."),
     (r"ledger|exodus|metamask|trezor|electrum|binance|metatrader|^tws$|teamviewer|anydesk|mstsc|parsec|rustdesk|vncviewer|vmware|virtualbox", "Argent, ou commande d'un autre PC : je ne m'en sers pas."))]
-CLASSES = re.compile(r"^(?:ConsoleWindowClass|CASCADIA_HOSTING_WINDOW_CLASS|mintty|VirtualConsoleClass|PuTTY|RegEdit)", re.I); BARRE = re.compile(r"\b(?:barre d.adresse|address (?:and search )?bar|omnibox)\b")
+CLASSES = re.compile(r"^(?:ConsoleWindowClass|CASCADIA_HOSTING_WINDOW_CLASS|mintty|VirtualConsoleClass|PuTTY|RegEdit)", re.I); CADRE = re.compile(r"(?:system|systeme|minimi[sz]e\w*|reduire|agrandir|maximize|restore|restaurer|niveau inferieur|close|fermer|deplacer|taille|application)?$"); BARRE = re.compile(r"\b(?:barre d.adresse|address (?:and search )?bar|omnibox)\b")
 FRANC = re.compile(r"^(?:ok|oui|yes|continuer|continue|suivant|next|terminer|finish|appliquer|apply|executer|run|lancer|installer|install|desinstaller|uninstall|remplacer|replace|ecraser|overwrite|formater|format|reinitialiser|reset|vider|empty|quitter|quit|exit|fermer|close|tout\b.*|ne pas enregistrer|don.?t save|imprimer|print|exporter|export|ouvrir|open|redemarrer|restart|abandonner|discard|rejeter|reject|nettoyer|clear|clean|corbeille|trash|desactiver|disable|activer|enable|mettre a jour|update|couper|cut|coller|paste|rendu|render|demarrer|start|arreter|stop|diffuser|stream|live|direct)\b")
 MOTS = re.compile(r"\b(?:fenetres?|programmes?|logiciels?|applis?|applications?|boutons?|clique\w*|coche\w*|decoche\w*|menus?|bloc.?notes|notepad|calculatrice|excel|word|powerpoint|outlook|onenote|resolve|premiere|after effects|photoshop|lightroom|audition|reaper|audacity|obs|vmix|atem|vlc|steam|discord|spotify|teams|slack|zoom|blender|unreal|unity|davinci|companion|qlab|propresenter|dans (?:le |la |mon |ma |l.)?\w+ (?:ouvert|ouverte))\b")
 
@@ -117,7 +117,7 @@ def _lire(f, question="", maxi=7000):
     r = _demander({"f": "lire", "h": f["h"]}); f = r["f"]; L = r["L"] or []
     if refuse(f) or _qui(f) not in _oui(): raise Pas(refuse(f) or "Cette fenêtre n'est plus la même : redemande-moi.")
     if any(x["g"] in ("Edit", "ComboBox") and BARRE.search(plat(x["m"])) for x in L): raise Pas(INTERDITS[1][1])
-    if not L and len((r.get("x") or "").strip()) < 40:                # rien à lire par l'assistance : ses yeux et ta souris, si tu le veux bien
+    if not [x for x in L if not CADRE.match(plat(x["m"]))] and len((r.get("x") or "").strip()) < 40:                # rien à lire par l'assistance : ses yeux et ta souris, si tu le veux bien
         from . import souris
         if souris.possible() and souris.accorder(f): L = souris.elements(f)
     _vue.update(f=f, L=L, vus=(r.get("vus"), r.get("hors")), rate=r.get("rate")); t = "\n".join([r.get("x") or ""] + [x["v"] for x in L if x["g"] == "Document" and x["v"]]).strip()

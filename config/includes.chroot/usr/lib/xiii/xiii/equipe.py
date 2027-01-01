@@ -15,7 +15,7 @@ NOMS = {"gustave": "GUSTAVE", "claude": "Claude", "chatgpt": "ChatGPT", "gemini"
 CHEZ = {"claude": "Anthropic", "chatgpt": "OpenAI", "gemini": "Google", "grok": "xAI", "copilot": "GitHub", "opencode": "l'éditeur du modèle choisi", "kiro": "Amazon"}
 FORT = {"gustave": "Agit sur ton PC, connaît tes fichiers. Rien ne sort.", "claude": "Longues analyses, textes, code. Se sert des outils de GUSTAVE.", "chatgpt": "Polyvalent, crée des images. Ne touche pas à ton PC.", "gemini": "Recherche et actualité, crée des images. Ne touche pas à ton PC.", "grok": "Actualité et ce qui se dit sur X. Ne touche pas à ton PC.", "copilot": "Code et questions courtes, avec un compte GitHub. Ne touche pas à ton PC.", "opencode": "Des modèles gratuits, sans compte. Ce qu'on leur envoie peut servir à les améliorer.", "kiro": "L'agent de code d'Amazon, avec un compte gratuit. Ne touche pas à ton PC.", "hybride": "Plusieurs IA pour une seule réponse."}
 PASSES = ("auto", "demander"); PERSO = {"demander": "Me demander avant", "ici": "Garder sur ce PC", "libre": "Comme les autres"}
-MODES = {"addition": ("Addition", "Toutes reçoivent la question entière. GUSTAVE réunit leurs réponses en une seule."), "sequence": ("Séquençage", "La question est découpée. Chaque IA traite la part qui lui va le mieux, puis tout est assemblé.")}
+MODES = {"addition": ("Addition", "Toutes reçoivent la question entière. GUSTAVE réunit leurs réponses en une seule."), "sequence": ("Séquençage", "La question est découpée. Chaque IA traite la part qui lui va le mieux, puis tout est assemblé."), "relecture": ("Relecture", "La première répond, une autre cherche ce qui ne va pas, puis la réponse est corrigée. Deux questions au lieu de quatre.")}
 
 # ---------------------------------------------------------------- réglages
 def possibles():
@@ -49,7 +49,24 @@ def montrer(d=None):
     for x in liste(d):
         k = x["id"]; r = RF.repos(k) if k in RF.IA else 0; m = (G.lire_etat().get("nom") or "") if k == "gustave" else modele(k, True)
         L.append(dict(x, nom=NOMS[k], dit=FORT[k] if k != "hybride" else "%s : %s." % (MODES[hybride()["mode"]][0], ", ".join(NOMS[y] for y in participants())), modele=m, repos=RF.heure(r) if r else ""))
-    return {"liste": L, "propre": bool(getattr(d, "equipe", None)), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "hybride": hybride(), "modes": {k: list(v) for k, v in MODES.items()}, "perso": perso(), "persos": PERSO, "noms": {k: NOMS[k] for k in ("gustave", *RF.actives())}, "resume": resume(d)}
+    return {"liste": L, "propre": bool(getattr(d, "equipe", None)), "pretes": pretes(d), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "hybride": hybride(), "modes": {k: list(v) for k, v in MODES.items()}, "perso": perso(), "persos": PERSO, "noms": {k: NOMS[k] for k in ("gustave", *RF.actives())}, "resume": resume(d)}
+def pretes(d=None):
+    """Des ordres tout faits, et ceux que la personne a nommés. « la » : c'est celui de cette conversation."""
+    A = RF.actives(); ici = [(x["id"], x["on"], x["passe"]) for x in liste(d) if x["on"]]; un = lambda k, p="auto", on=True: {"id": k, "on": on, "passe": p}; R = []
+    if A:
+        R = [{"id": "econome", "nom": "Économe", "dit": "GUSTAVE d'abord. Les autres seulement avec ton accord, Claude en dernier.", "liste": [un("gustave")] + [un(k, "demander") for k in sorted(A, key=lambda k: k == "claude")]},
+             {"id": "qualite", "nom": "Qualité", "dit": "%s prend tout ce qui demande réflexion." % NOMS[sorted(A, key=lambda k: k != "claude")[0]], "liste": [un(k) for k in sorted(A, key=lambda k: k != "claude")] + [un("gustave")]},
+             {"id": "ici", "nom": "Hors ligne", "dit": "GUSTAVE seul. Rien ne sort de ce PC.", "liste": [un("gustave")] + [un(k, "demander", False) for k in A]}]
+    for n, l in (G.reglage().get("equipes") or {}).items(): R.append({"id": "mien:" + n, "nom": n, "dit": "", "liste": _tout(_propre(l)), "mien": True})
+    return [dict(x, la=[(y["id"], y["on"], y["passe"]) for y in x["liste"] if y["on"]] == ici) for x in R]
+def nommer(nom, L):
+    """Garde cet ordre sous un nom ; liste vide : l'oublie."""
+    nom = re.sub(r"\s+", " ", str(nom or "")).strip()[:24]; E = dict(G.reglage().get("equipes") or {})
+    if not nom: raise ValueError("Donne-lui un nom.")
+    if not L: E.pop(nom, None)
+    elif len(E) >= 8 and nom not in E: raise ValueError("Huit équipes au plus : oublies-en une d'abord.")
+    else: E[nom] = _propre(L)
+    G.regler(equipes=E)
 def resume(d=None):
     """En quelques mots, pour le bouton : « GUSTAVE, puis Claude »."""
     L = [NOMS[x["id"]] for x in liste(d) if x["on"]]; return "%s seul" % L[0] if len(L) == 1 else "%s, puis %s" % (L[0], L[1]) + (" et %d autre%s" % (len(L) - 2, "s" * (len(L) > 3)) if len(L) > 2 else "")
@@ -257,6 +274,7 @@ def ordonner(c):
     f = c.get("faire")
     if f == "liste": regler(c.get("liste"))
     elif f == "hybride": regler_hybride(c)
+    elif f == "nommer": nommer(c.get("nom"), c.get("liste"))
     elif f == "perso" and c.get("valeur") in PERSO: G.regler(equipe_perso=c["valeur"])
     elif f == "modele" and c.get("ia") in RF.IA:
         k, v = c["ia"], str(c.get("valeur") or "")

@@ -2,8 +2,8 @@
 #   lecture()            une photo de l'instant, pour la page et pour GUSTAVE lui-même. Rien ne tourne en fond : on mesure quand on regarde
 #   repondre(texte)      « pourquoi tu prends autant de mémoire ? » : une réponse faite de mesures, sans demander à un modèle. None si la question est autre
 # Application développée par Matthieu Lamotte.
-import functools, glob, os, re, shutil, subprocess, sys, threading, time
-from . import gustave as G
+import functools, glob, json, os, re, shutil, subprocess, sys, threading, time
+from . import config, gustave as G
 from .francais import plat
 WIN = sys.platform == "win32"
 
@@ -150,9 +150,41 @@ def repondre(texte):
     if QUESTION.search(p): return dire_moi(lecture())
     return dire_pc(lecture(True)) if PC.search(p) else None
 def o_consommation(): r = lecture(True); return dire_pc(r) + "\n" + dire_moi(r)
-def panneau(): return lecture(True)
+# ---------------------------------------------------------------- prévenir, et se souvenir de la journée
+def _journee(): return os.path.join(G.DOSSIER, "moniteur-24h.json")
+def historique():
+    """[[heure, processeur, mémoire, carte]] des dernières vingt-quatre heures, un point toutes les cinq minutes."""
+    try: return [x for x in json.load(open(_journee(), encoding="utf-8")) if x[0] > time.time() - 86400]
+    except (OSError, ValueError, TypeError, IndexError): return []
+_dits = {}
+def juger(r, avant=None):
+    """[(clé, titre, texte)] : ce qui mérite d'être dit. Un pic ne compte pas : il faut que la lecture d'avant le montre aussi."""
+    L = []; deux = lambda f: f(r) and avant is not None and f(avant); g = r["carte"] or {}
+    for d in r["disques"]:
+        reste = d["total"] - d["utilise"]
+        if d["total"] > 30e9 and reste < max(5e9, min(20e9, d["total"] * .04)): L.append(("disque-" + d["nom"], "Le disque %s est presque plein" % d["nom"], "Il reste %s sur %s. Demande-moi « qu'est-ce qui prend de la place ? »." % (go(reste), go(d["total"]))))
+    if deux(lambda x: (x["ram"]["utilise"] / max(1, x["ram"]["total"])) > .95): L.append(("ram", "La mémoire de ce PC est pleine", "%s en prend le plus (%s). Ferme-le si tu n'en as pas besoin." % (r["gourmands"][0]["nom"], go(r["gourmands"][0]["ram"])) if r.get("gourmands") else "Ferme un programme dont tu n'as pas besoin."))
+    if deux(lambda x: ((x["carte"] or {}).get("degres") or 0) >= 88): L.append(("carte", "La carte graphique chauffe", "%d °C. Vérifie que l'air passe, et que rien ne bouche les grilles." % g["degres"]))
+    if deux(lambda x: (x["cpu"]["degres"] or 0) >= 95): L.append(("cpu", "Le processeur chauffe", "%d °C. Il va ralentir pour se protéger. Un coup d'air dans le ventilateur aide souvent." % r["cpu"]["degres"]))
+    return L
+def veiller():
+    def boucle():
+        avant = None; time.sleep(60)
+        while True:
+            try:
+                r = lecture(True); H = historique() + [[round(r["t"]), r["cpu"]["part"], round(100 * r["ram"]["utilise"] / max(1, r["ram"]["total"])), round(r["carte"]["part"] or 0) if r["carte"] else None]]; config.ecrire_json(_journee(), H[-300:], 0o600)
+                if G.reglage().get("alertes_pc", True) is not False:
+                    from . import avis
+                    for k, t, x in juger(r, avant):
+                        if time.time() - _dits.get(k, 0) > 6 * 3600: _dits[k] = time.time(); avis.dire(t, x, "alerte", "moniteur", "pc-" + k)
+                avant = r
+            except Exception as e: print("moniteur :", e, file=sys.stderr)
+            time.sleep(300)
+    threading.Thread(target=boucle, daemon=True).start()
+def panneau(): return dict(lecture(True), journee=historique(), alertes=G.reglage().get("alertes_pc", True) is not False)
 def ordonner(c):
     """« Rendre la mémoire » : le modèle se retire tout de suite, et revient à la prochaine question."""
+    if c.get("faire") == "alertes": G.regler(alertes_pc=c.get("valeur") is True); return panneau()
     if c.get("faire") != "liberer": raise ValueError("Demande inconnue")
     if not G.ceder(): raise ValueError("GUSTAVE répond en ce moment. Réessaie juste après.")
     return panneau()
