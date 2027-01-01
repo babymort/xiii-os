@@ -79,11 +79,11 @@ def repondre(d, texte):
     T = [x for x in L if all(w in plat(x["nom"] + " " + x["genre"] + " " + x["id"]) for w in M)]
     if not T: return None                                            # rien de ce nom dans la maison : ce n'était pas pour elle
     t = o_maison(geste, " ".join(M), ("tous " if re.search(r"\b(?:toutes?|tous|les)\b", r) else "") + (n.group(1) if n else "")); d.ecran.outil("Maison : " + t); return t.removeprefix("Erreur : ")[:1].upper() + t.removeprefix("Erreur : ")[1:]
-NOMS = {"site_ouvrir", "site_agir", "site_capture", "maison", "autre_pc"}
-def outils():
+NOMS = {"site_ouvrir", "site_agir", "site_capture", "maison", "autre_pc", "programme_regarder", "programme_agir"}
+def outils(texte="", d=None):
     T = {"type": "string"}
-    from . import pilotage
-    return N.outils() + pilotage.outils() + ([("maison", "Lit ou commande les appareils de la maison (lumières, prises, volets, chauffage, scènes) par Home Assistant. regler : intensité, température ou volume.", {"type": "object", "properties": {"geste": {"type": "string", "enum": ["etat", *GESTES]}, "appareil": T, "valeur": T}, "required": ["geste"]}, False, lambda **a: o_maison(**a))] if _ha() else [])
+    from . import mains, pilotage
+    return N.outils() + pilotage.outils() + mains.outils(texte, d) + ([("maison", "Lit ou commande les appareils de la maison (lumières, prises, volets, chauffage, scènes) par Home Assistant. regler : intensité, température ou volume.", {"type": "object", "properties": {"geste": {"type": "string", "enum": ["etat", *GESTES]}, "appareil": T, "valeur": T}, "required": ["geste"]}, False, lambda **a: o_maison(**a))] if _ha() else [])
 
 # ---------------------------------------------------------------- la page
 def panneau():

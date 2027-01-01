@@ -286,8 +286,8 @@ class Dialogue:
                 if not rattraper: raise
 
     def demander(self, texte, contexte=""):
-        from . import connexions, souvenirs
-        if any(o[0] == "retenir" for o in self.outils): self.outils = [o for o in self.outils if o[0] not in connexions.NOMS] + connexions.outils()          # les sites et la maison que la personne a branchés
+        from . import competences, connexions, souvenirs
+        if any(o[0] == "retenir" for o in self.outils) and not competences.INVITE: self.outils = [o for o in self.outils if o[0] not in connexions.NOMS] + connexions.outils(texte, self)          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
