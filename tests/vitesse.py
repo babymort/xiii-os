@@ -22,7 +22,7 @@ class Ecran:
     def __getattr__(s, n): return lambda *a, **k: None
 vu = {"n": 0, "lu": 0, "t": 0.0}
 def faux(url, messages, modele, cle="", outils=None, flux=None, arret=None, **k):
-    t = time.perf_counter(); vu["n"] += 1; vu["lu"] += sum(len(str(m.get(x) or "")) for m in messages for x in ("content", "jour", "ton", "contexte")) + (len(json.dumps(C.schemas(outils), ensure_ascii=False)) if outils else 0); r = {"role": "assistant", "content": '{"action": "discuter"}' if k.get("response_format") else "Voici une réponse claire et suffisante, écrite par le modèle pour cet essai."}; vu["t"] += time.perf_counter() - t; return r
+    t = time.perf_counter(); vu["n"] += 1; vu["lu"] += sum(len(str(m.get(x) or "")) for m in messages for x in ("content", "jour", "ton", "contexte", "suivi")) + (len(json.dumps(C.schemas(outils), ensure_ascii=False)) if outils else 0); r = {"role": "assistant", "content": '{"action": "discuter"}' if k.get("response_format") else "Voici une réponse claire et suffisante, écrite par le modèle pour cet essai."}; vu["t"] += time.perf_counter() - t; return r
 C.appel = faux
 def etalon():
     t = time.perf_counter(); x = b"x" * 1000
