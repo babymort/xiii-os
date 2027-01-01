@@ -764,7 +764,7 @@ class Majordome:
 
     def discuter(self, texte):
         """Conversation, conseil, rédaction : le modèle seul, sans outil ni moyen d'en réclamer un. Sur le tournage, une fiche vérifiée passe devant."""
-        from . import cerveau as C, fiches_tournage as T, mise_en_page, suivi
+        from . import cerveau as C, faits, fiches_tournage as T, mise_en_page, suivi
         p = plat(texte); F_ = self.d.fil_ = None if self.d.danger else suivi.lire(self.d.messages[1:-1], texte); f = None if F_ and F_.U and F_.geste not in ("question", "demande") else None if re.search(r"\b(?:factur\w*|tarif\w*|prix|devis|coute|payer|combien je)\b", p) or re.match(r".{0,25}\b(?:ecri|redige|traduis|corrige|reformule)", p) else T.fiche(texte, self.dernier.get("sujet", "") if self.dernier.get("geste") == "discuter" else "")
         if f: self.note("discuter", sujet="obturateur" if "obturateur" in f else "fiche"); return f
         from . import recherche as R, renfort
@@ -777,6 +777,8 @@ class Majordome:
         if x is not None: self.note("discuter", sujet=""); return x
         H = self.fil(); suite_ = causette.reprise(texte, H)
         if suite_ or conduite.situation(texte, H)[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "critique", "pourquoi", "reproche") or getattr(self, "imposee", None): F_ = self.d.fil_ = None
+        fait_ = faits.pour((suivi.lire(self.d.messages[1:-1], texte).U if H else []) + [texte], 1 if self.court() else 2) if not suite_ and not self.d.danger and not conduite.ECRIT.match(p) and not suivi.FERME.match(p) and suivi.lire(self.d.messages[1:-1], texte).genre != "creation" else ""
+        if fait_: fait_ = "[Faits vérifiés : sers-t'en, ne les contredis pas, ne récite que ce qui répond à ma phrase]\n%s\n\n" % fait_
         fil_ = F_.note() if F_ and (F_.U or F_.genre == "probleme") else ""
         if not fil_: F_ = self.d.fil_ = None
         q_ = F_.question_web() if F_ and R.mode() == "auto" else ""; web_ = ""
@@ -820,7 +822,7 @@ class Majordome:
         if m: texte_ = "Voici ce que tu as proposé :\n<<<\n%s\n>>>\n\nPropose %s, du même genre mais vraiment différent%s. Donne seulement le nouveau, sans commentaire." % (suite_[:3000], "trois autres idées" if m.group(1) == "d'" else m.group(0).strip(), "" if m.group(1) in ("un", "une") else "s")
         nue_ = r_ is None and not suite_ and R.comparer(texte)         # deux appareils précis, et aucune page à lire : de mémoire, il se trompe de capteur et de prix
         if nue_: bloc, consigne, taille = "", "Dis en deux ou trois phrases ce qui distingue ces appareils pour cet usage, seulement ce dont tu es sûr. Aucun chiffre, aucune fiche technique, aucun tableau.", 180
-        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + (web_ + fil_ + "\n\n[Ma dernière phrase] " if F_ else "") + texte_}]
+        q = [{"role": "user", "content": date + (bloc + "\n" if bloc else "") + ("[Consigne : %s]\n" % consigne if consigne else "") + fait_ + (web_ + fil_ + "\n\n[Ma dernière phrase] " if F_ else "[Ma phrase] " if fait_ else "") + texte_}]
         o = {"max_tokens": 900 if long else 520 if bloc else taille or 320,  "dry_multiplier": 0 if re.search(r"\b(?:programme|script|code|commande)", p) else .6}         # freine les répétitions en boucle, sauf dans du code
         niveau = self.d.niveau if nom not in ("deuil", "peine", "stress", "joie", "bavardage", "danger", "toi") and not (self.d.niveau == "moyen" and self.d.niveau_de == "auto") else ""        # on ne réfléchit pas dix secondes devant quelqu'un qui pleure
         r = self.modele(DISCUTER, H + q, temperature=.3, niveau=niveau, **o)

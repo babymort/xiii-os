@@ -473,15 +473,19 @@ class Dialogue:
     fil_ = None
     def suivre(self, texte):
         """Joint à la phrase le fil de la conversation (suivi.py) : d'où l'on est parti, ce qui a échoué, ce qu'elle attend."""
-        from . import suivi
+        from . import faits, suivi
         self.fil_ = None
-        if self.danger or self.dossier or getattr(self.ecran, "oral", False) or not any(o[0] == "chercher_web" for o in self.outils) or conduite.situation(texte, [1])[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "reproche"): return
-        F_ = suivi.lire(self.messages[1:-1], texte); n = F_.note() if F_.U or F_.genre == "probleme" else ""
+        if self.danger or self.dossier or getattr(self.ecran, "oral", False) or not any(o[0] == "chercher_web" for o in self.outils): return
+        if not conduite.ECRIT.match(plat(texte)): self.messages[-1]["ton"] = "\n".join(x for x in (self.messages[-1].get("ton"), suivi.AVEC_TU) if x)
+        F_ = suivi.lire(self.messages[1:-1], texte); f_ = "" if suivi.PC.search(F_.p) and not F_.U or F_.geste == "ferme" or F_.genre == "creation" else faits.pour(F_.U + [texte])
+        if f_: self.messages[-1]["suivi"] = "[Faits vérifiés : sers-t'en, ne les contredis pas, ne récite que ce qui répond à ma phrase]\n" + f_; f_ = self.messages[-1]["suivi"] + "\n\n"
+        if conduite.situation(texte, [1])[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "reproche"): return
+        n = F_.note() if F_.U or F_.genre == "probleme" else ""
         if F_.U and not F_.reste("discuter") and F_.geste != "ferme" or suivi.PC.search(F_.p) and not F_.U: n = ""          # une action à faire sur l'ordinateur : les outils s'en chargent
         if n:
             self.fil_ = F_; q = F_.question_web()
             if q: n += " Commence par chercher sur Internet avec chercher_web : « %s »." % q
-            self.messages[-1]["suivi"] = n
+            self.messages[-1]["suivi"] = f_ + n
     def savoir(self, texte):
         """Joint à la question le savoir-faire qui lui convient ; à la première, le nom des compétences que la personne a ajoutées."""
         if not any(o[0] == "competence" for o in self.outils): return
