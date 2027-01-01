@@ -12,16 +12,16 @@ WINDOWS = sys.platform == "win32"; LOCAUX = set()                     # LOCAUX :
 class Pas(ValueError):
     """Impossible, avec la raison."""
 INTERDITS = [(re.compile(m, re.I), dit) for m, dit in (
-    (r"gustave|^pythonw?$|^claude|^chatgpt|^codex|^ollama|lm.?studio", "C'est une fenêtre où l'on m'accorde des droits, ou celle d'une autre IA : je n'y touche pas."),
-    (r"^(?:chrome|msedge|firefox|brave|opera|vivaldi|arc|zen|librewolf|waterfox|chromium|iexplore|thorium|floorp|tor)", "C'est ton navigateur, avec tes comptes. Pour un site, j'ai le mien : Réglages, Connexions extérieures."),
+    (r"gustave|^pythonw?$|shellexperience|startmenuexperience|searchhost|searchapp|textinputhost|lockapp|^claude|^chatgpt|^codex|^ollama|lm.?studio", "C'est une fenêtre où l'on m'accorde des droits, ou celle d'une autre IA : je n'y touche pas."),
+    (r"^(?:chrome|msedge|firefox|brave|opera|vivaldi|librewolf|waterfox|chromium|iexplore|thorium|floorp|(?:arc|zen|tor|torbrowser|comet|dia)$)", "C'est ton navigateur, avec tes comptes. Pour un site, j'ai le mien : Réglages, Connexions extérieures."),
     (r"1password|bitwarden|keepass|dashlane|lastpass|nordpass|proton.?pass|enpass|roboform|authenticator|authy", "C'est ton coffre de mots de passe : je n'y entre pas."),
-    (r"^(?:cmd|powershell|pwsh|windowsterminal|wt|conhost|openconsole|mintty|putty|conemu|alacritty|wezterm|hyper|tabby|wsl|ubuntu|bash)", "C'est un terminal. Pour une commande, demande-la-moi : je te la montre avant de la lancer."),
-    (r"^(?:code|cursor|windsurf|zed|devenv|idea|pycharm|webstorm|phpstorm|rider|clion|studio64|sublime_text|antigravity|trae)", "C'est un éditeur de code, avec un terminal dedans. Dis-moi plutôt quel fichier changer."),
-    (r"^(?:regedit|mmc|taskmgr|secpol|gpedit|msconfig|systemsettings|control|securityhealth|sechealth|consent|credentialui|logonui|lockapp|useraccountcontrol|msiexec|setup|install|unins)", "Ce sont les réglages ou la sécurité de Windows. Je peux te dire où cliquer, mais c'est toi qui le fais."),
+    (r"^(?:cmd|powershell|pwsh|windowsterminal|conhost|openconsole|mintty|putty|conemu|alacritty|wezterm|(?:wt|hyper|tabby|wsl|ubuntu|bash|warp)$)", "C'est un terminal. Pour une commande, demande-la-moi : je te la montre avant de la lancer."),
+    (r"^(?:code(?:$| -)|cursor$|windsurf|zed$|devenv|idea|pycharm|webstorm|phpstorm|rider|clion|studio64|sublime_text|antigravity|trae)", "C'est un éditeur de code, avec un terminal dedans. Dis-moi plutôt quel fichier changer."),
+    (r"^(?:regedit|mmc|taskmgr|secpol|gpedit|msconfig|systemsettings|control|securityhealth|sechealth|consent|credentialui|logonui|useraccountcontrol|msiexec|setup|install|unins)", "Ce sont les réglages ou la sécurité de Windows. Je peux te dire où cliquer, mais c'est toi qui le fais."),
     (r"^explorer$", "Pour les fichiers, j'ai mes propres gestes, et ils se défont. Dis-moi ce qu'il faut ranger."),
     (r"ledger|exodus|metamask|trezor|electrum|binance|metatrader|^tws$|teamviewer|anydesk|mstsc|parsec|rustdesk|vncviewer|vmware|virtualbox", "Argent, ou commande d'un autre PC : je ne m'en sers pas."))]
 CLASSES = re.compile(r"^(?:ConsoleWindowClass|CASCADIA_HOSTING_WINDOW_CLASS|mintty|VirtualConsoleClass|PuTTY|RegEdit)", re.I); BARRE = re.compile(r"\b(?:barre d.adresse|address (?:and search )?bar|omnibox)\b")
-FRANC = re.compile(r"^(?:ok|oui|yes|continuer|continue|suivant|next|terminer|finish|appliquer|apply|executer|run|lancer|installer|install|desinstaller|uninstall|remplacer|replace|ecraser|overwrite|formater|format|reinitialiser|reset|vider|empty|quitter|quit|exit|fermer|close|tout\b.*|ne pas enregistrer|don.?t save|imprimer|print|exporter|export|ouvrir|open|couper|cut|coller|paste|rendu|render|demarrer|start|arreter|stop|diffuser|stream|live|direct)\b")
+FRANC = re.compile(r"^(?:ok|oui|yes|continuer|continue|suivant|next|terminer|finish|appliquer|apply|executer|run|lancer|installer|install|desinstaller|uninstall|remplacer|replace|ecraser|overwrite|formater|format|reinitialiser|reset|vider|empty|quitter|quit|exit|fermer|close|tout\b.*|ne pas enregistrer|don.?t save|imprimer|print|exporter|export|ouvrir|open|redemarrer|restart|abandonner|discard|rejeter|reject|nettoyer|clear|clean|corbeille|trash|desactiver|disable|activer|enable|mettre a jour|update|couper|cut|coller|paste|rendu|render|demarrer|start|arreter|stop|diffuser|stream|live|direct)\b")
 MOTS = re.compile(r"\b(?:fenetres?|programmes?|logiciels?|applis?|applications?|boutons?|clique\w*|coche\w*|decoche\w*|menus?|bloc.?notes|notepad|calculatrice|excel|word|powerpoint|outlook|onenote|resolve|premiere|after effects|photoshop|lightroom|audition|reaper|audacity|obs|vmix|atem|vlc|steam|discord|spotify|teams|slack|zoom|blender|unreal|unity|davinci|companion|qlab|propresenter|dans (?:le |la |mon |ma |l.)?\w+ (?:ouvert|ouverte))\b")
 
 # ---------------------------------------------------------------- l'aide, côté Windows : elle lit une demande par ligne et répond par une ligne
@@ -87,7 +87,7 @@ def refuse(f):
     """Pourquoi cette fenêtre n'est pas pour lui, ou « »."""
     p = str(f.get("p") or "")
     if p.lower() in LOCAUX: return ""
-    if re.search(r"gustave", f.get("t") or "", re.I): return INTERDITS[0][1]
+    if re.match(r"\W*gustave\b(?!.*\.\w{2,4}\b)", f.get("t") or "", re.I): return INTERDITS[0][1]          # sa propre fenêtre ; « GUSTAVE notes.txt » ouvert dans le Bloc-notes, lui, se lit
     if not p or p == "ApplicationFrameHost": return "Windows ne me dit pas quel programme c'est : je n'y touche pas."
     return next((dit for m, dit in INTERDITS if m.search(p)), "") or (INTERDITS[3][1] if CLASSES.search(f.get("k") or "") else "")
 def _d(): return N._d()
