@@ -56,3 +56,4 @@ def ordonner(c):
     elif f == "annuler": _T["L"] = []
     else: raise ValueError("Demande inconnue")
     return panneau()
+
