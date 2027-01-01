@@ -10,13 +10,22 @@ if os.name == "nt":
     import ctypes; ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("fr.xiii." + nom)          # une icône par appli dans la barre des tâches
 
 def polices():
-    """Les polices livrées avec l'appli, pour elle seule : rien n'est ajouté à Windows."""
+    """Les polices livrées avec l'appli, pour elle seule : rien n'est ajouté à Windows. Si Inter manque quand même, celle de Windows."""
+    d = os.path.join(ICI, "partage", "polices"); L = [os.path.join(d, x) for x in os.listdir(d) if x.endswith((".ttf", ".otf"))] if os.path.isdir(d) else []
+    if os.name == "nt": [ctypes.windll.gdi32.AddFontResourceExW(f.replace("/", "\\"), 0x10, None) for f in L]          # avant Pango, qui fait sa liste une seule fois
     import gi; gi.require_version("PangoCairo", "1.0")
     from gi.repository import PangoCairo
-    d = os.path.join(ICI, "partage", "polices"); f = PangoCairo.FontMap.get_default()
-    for x in os.listdir(d) if os.path.isdir(d) and hasattr(f, "add_font_file") else []:
-        try: f.add_font_file(os.path.join(d, x))
-        except Exception as e: print("police", x, ":", e)
+    m = PangoCairo.FontMap.get_default(); noms = {x.get_name() for x in m.list_families()}
+    if "Inter" not in noms and hasattr(m, "add_font_file"):
+        for f in L:
+            try: m.add_font_file(f)
+            except Exception as e: print("police", os.path.basename(f), ":", e)
+        noms = {x.get_name() for x in m.list_families()}
+    print("police :", sorted(n for n in noms if n.startswith(("Inter", "Space G"))) or "Segoe UI", type(m).__name__)
+    if os.name == "nt" and "Inter" not in noms:
+        from xiii import palettes
+        for s in palettes.SKINS.values():
+            if s.get("police") == "Inter": s["police"] = "Segoe UI"
 
 def apparence():
     """Clair ou sombre, comme Windows."""
