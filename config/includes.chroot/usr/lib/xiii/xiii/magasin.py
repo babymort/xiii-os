@@ -76,9 +76,12 @@ def installer(i):
     if libre: threading.Thread(target=_tourner, daemon=True).start()
     return x
 
+AGIR = re.compile(r"\b(?:convert\w*|encod\w*|reencod\w*|compress\w*|extrai\w*|extrac\w*|coupe\w*|decoupe\w*|assembl\w*|fusionn\w*|redimension\w*|renomm\w*|telecharg\w*|transform\w*|enleve\w*|retire\w*|supprim\w*|nettoi\w*|change\w*|ajout\w*|incrust\w*|analys\w*|lance\w*|genere\w*|cree\w*|fais|traite\w*|mets|passe\w*|ffmpeg|commande|ligne de commande)\b.{0,80}(?:\.\w{2,4}\b|\b(?:fichiers?|dossiers?|videos?|films?|rushes|photos?|images?|sons?|audio|sous-?titres?|silences?|mp[34]|mov|wav|pdf|prores|proxy|gif|metadonnees)\b)|ffmpeg|ligne de commande")
 def pour(texte):
     """Une ligne pour le modèle : les commandes installées qui peuvent servir à cette demande. Il les lance avec executer_commande, donc avec accord."""
-    p = plat(texte); L = ["« %s » (%s)" % (x["commande"], x["nom"]) for x in liste()[0] if x["commande"] in MOTS and re.search(r"\b(?:%s)" % MOTS[x["commande"]], p) and shutil.which(x["commande"])][:4]
+    p = plat(texte)
+    if not AGIR.search(p): return ""          # « à quoi sert le log ? », « j'ai deux films à monter » : il en parlait à tout propos
+    L = ["« %s » (%s)" % (x["commande"], x["nom"]) for x in liste()[0] if x["commande"] in MOTS and re.search(r"\b(?:%s)" % MOTS[x["commande"]], p) and shutil.which(x["commande"])][:4]
     return "Installé sur ce PC et utilisable en ligne de commande : %s." % ", ".join(L) if L else ""
 
 # ---------------------------------------------------------------- la page

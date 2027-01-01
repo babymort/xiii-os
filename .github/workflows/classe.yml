@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['leger 1/1 --examen2', 'leger 1/1 --examen2 --avant', 'mini 1/1 --examen2', 'standard 1/3 --carte --examen2', 'standard 2/3 --carte --examen2', 'standard 3/3 --carte --examen2', 'standard 1/3 --carte --examen2 --avant', 'standard 2/3 --carte --examen2 --avant', 'standard 3/3 --carte --examen2 --avant', 'leger 1/2 --examen', 'leger 2/2 --examen']
+        partie: ['leger 1/1 --examen2', 'mini 1/1 --examen2', 'standard 1/3 --carte --examen2', 'standard 2/3 --carte --examen2', 'standard 3/3 --carte --examen2', 'standard 1/4 --carte --examen', 'standard 2/4 --carte --examen', 'standard 3/4 --carte --examen', 'standard 4/4 --carte --examen']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4

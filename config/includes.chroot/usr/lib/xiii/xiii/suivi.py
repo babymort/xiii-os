@@ -23,7 +23,7 @@ _QUESTION = re.compile(r"\?\s*$|" + _TETE + r"(?:qui|que|qu'|quoi|quel\w*|quand|
 _DEMANDE = re.compile(_TETE + r"(?:tu (?:peux |pourrais |me |m')?)?(?:aide|donne|dis|fai[st]|refai[st]|ecri[st]|reecri[st]|montre|trouve|cherche|propose|explique|decris|pose|ajoute|remplace|redonne|retire|enleve|prouve|garde|rappelle|liste|compare|mets|change|corrige|raconte|invente|resume|question suivante)\w*\b")
 NEUF = re.compile(r"^\W*(?:au fait|rien a voir|autre (?:question|sujet)|sinon[ ,]+(?:tu|est|c'est|quel)|changeons de sujet|nouveau sujet|question bete|bref[ ,]+(?:le|la|l')|a partir de maintenant)\b")
 # quelqu'un qui attend de l'aide le dit rarement avec un point d'interrogation
-BESOIN = re.compile(r"\b(?:pas|plus|rien|trop|lente?|plante\w*|planter?|bloque\w*|erreur|bug\w*|problemes?|decale\w*|decolle\w*|tremble\w*|perd\w*|rate\w*|casse\w*|efface\w*|eteint|brulant\w*|souffle|sale|moche|noir|fuit|lache|mal|peur|dois|doit|veux|veut|voudrais|aimerais|faut|besoin|cherche|aide|comment|entretien|demenage|samedi|demain|dimanche|lundi|dans (?:un|une|deux|\d+) (?:jours?|semaines?|mois|heures?)|bruit|mauvais\w*|trompe\w*|par erreur|refuse\w*|annule\w*|client|faux|recu|jamais|seul|dort|traine|permission|denied|error|failed|idee de|embrouille|reveille|pleure\w*|sais pas|arrive (?:pas|a rien)|galere\w*|boss)\b|^\W*j'ai (?:du|des|de la|de l'|une?|deux|trois|quatre|\d+) ")
+BESOIN = re.compile(r"\b(?:pas|plus|rien|trop|lente?|plante\w*|planter?|bloque\w*|erreur|bug\w*|problemes?|decale\w*|decolle\w*|tremble\w*|perd\w*|rate\w*|casse\w*|efface\w*|eteint|brulant\w*|souffle|sale|moche|noir|fuit|lache|mal|peur|dois|doit|veux|veut|voudrais|aimerais|faut|besoin|cherche|aide|comment|entretien|demenage|samedi|demain|dimanche|lundi|dans (?:un|une|deux|\d+) (?:jours?|semaines?|mois|heures?)|bruit|mauvais\w*|trompe\w*|par erreur|refuse\w*|annule\w*|client|faux|recu|jamais|seul|dort|traine|permission|denied|error|failed|idee de|embrouille|reveille|pleure\w*|sais pas|arrive (?:pas|a rien)|galere\w*|boss|saute\w*|resonne\w*|pubs?|virus|pique\w*|coule\w*|gratte\w*|grince\w*|livre mais)\b|^\W*j'ai (?:du|des|de la|de l'|une?|deux|trois|quatre|\d+) ")
 FAIT = re.compile(r"\bj'ai (?:achete|vu|fini|gagne|reussi|eu|decroche|recu mon|trouve)\b|\bil fait (?:beau|froid|chaud)\b|^\W*(?:salut|coucou|bonjour|hello|hey|cc)\b.{0,30}$")
 _PERSO = re.compile(r"\b(?:copine|copain|mari|femme|mere|pere|maman|papa|potes?|amie?s?|patron\w*|collegues?|fils|fille|enfants?|bebe|frere|soeur|voisine?s?|client\w*|embrouille\w*|seule?|triste|dormir|dors|sante|douleur|mal (?:au|aux|a)|salaire|loyer)\b")
 _TECHNIQUE = re.compile(r"\b(?:pc|ordi\w*|windows|linux|mac|usb|wi-?fi|box|ecran|imprimante|premiere|davinci|resolve|export\w*|rendu|logiciel|carte|disque|nas|camera|boitier|objectif|micro|son|audio|telephone|batterie|arduino|raspberry|servo|moteur|python|script|code|excel|imprimante 3d|plateau|drone|voiture|velo|colle|mayonnaise|plante|machine|appareil|four|robinet|chaudiere|site|serveur|obs|stream\w*|mp4|codec|git|commit\w*|branche|montage)\b")
@@ -33,9 +33,10 @@ PC = re.compile(r"\b(?:fichiers?|dossiers?|bureau|corbeille|telechargements?|age
 IDENTIFIER = re.compile(r"\b(?:(?:c'est quoi|quel est|comment s'appelle|je cherche|retrouve\w*|trouve\w*)\b.{0,40}\b(?:film|livre|roman|chanson|musique|jeu|serie|manga|anime|dessin anime|acteur|actrice|chanteu\w+|objet|outil|mot|expression)\b.{0,30}\b(?:avec|ou|dans|qui|dont|quand|de sf|sur)\b)")
 FORME = re.compile(r"\b(?:a partir de maintenant|desormais|dorenavant|maintenant|toujours|pour la suite)\b.{0,50}\b(?:en )?(une seule phrase|une phrase|deux phrases|un mot)\b|\b(?:reponds?|parle)\b.{0,20}\b(?:toujours|desormais|a partir)\b.{0,20}\ben (une seule phrase|une phrase|deux phrases|un mot)\b")
 
+PANNE = re.compile(r"\b(?:ne|n'|pas|plus|saute\w*|noire?s?|casse\w*|fuit|coule\w*|bloque\w*|erreur|plante|rame|trembl\w*|grince\w*|resonne\w*|sale|tombe\w*|perd\w*|pubs|virus|chauffe\w*|brul\w*|moisi\w*|jaun\w*|tache\w*|colle\w*|decoll\w*|s'eteint|clignote\w*)\b")
 VIDES = set("avec pour dans cette plus tout tous bien fait faire etre avoir peux veux comme quand encore alors aussi donc mais sans sous chez entre vers leur leurs elle elles nous vous sont etait cela celui celle autre autres juste tres trop deja toujours jamais chaque peut dois doit falloir faut essaie essaye verifie verifier utilise utiliser regarde voir mets mettre".split())
 def racines(t): return {m[:6] for m in re.findall(r"[a-z0-9]{4,}", plat(t)) if m not in VIDES}
-AVEC_TU = "(Tutoie-moi : « tu », jamais « vous ». Moins de 90 mots, sauf si je demande un texte, une liste ou une explication complète. Si je dis une chose fausse, corrige-la d'abord. Un appareil en panne dont je parle n'est pas ce PC : ne l'examine que si je le demande.)"
+AVEC_TU = "(Tutoie-moi : « tu », jamais « vous ». Va droit au but, sans redire ce que tu as déjà dit, mais donne les gestes, les valeurs et les raisons qui servent. Si je dis une chose fausse, corrige-la d'abord. Un appareil en panne dont je parle n'est pas ce PC : ne l'examine que si je le demande. Ne propose ni commande ni FFmpeg si je n'en parle pas.)"
 def _dit(t, n=150):
     t = re.sub(r"```.*?(?:```|$)", "[programme]", str(t or ""), flags=re.S); t = re.sub(r"\n+Sources? :.*", "", t, flags=re.S); t = re.sub(r"[*_#`]|\[(\d+)\]", "", t); t = re.sub(r"\s+", " ", t).strip(); return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
 
@@ -104,7 +105,7 @@ class Fil:
         if k == "info" and g == "creation": return "C'est une précision pour ce que tu es en train de me proposer. Refais ta proposition avec, tout de suite, sans commentaire.", 320
         if k == "info" and g == "savoir": return "Cette phrase complète ce qu'on disait. Dis ce qu'elle change à ta réponse, avec un choix ou un geste précis. Si tu ne sais pas, dis-le : n'invente rien.", 260
         if k == "info" and g == "probleme": return "C'est une précision sur ma situation de départ, pas un nouveau sujet. Dis ce qu'elle change, puis donne la prochaine étape concrète, avec les gestes ou les réglages exacts. Pas de politesse, pas de commentaire sur ma phrase.", 340
-        if k == "depart" and g == "probleme": return "J'attends une aide concrète, même si je ne pose pas de question. Commence par la cause la plus probable ou la première chose utile à faire, avec les gestes exacts. Termine, seulement si la suite en dépend, par une question précise.", 340
+        if k == "depart" and g == "probleme": return "J'attends une aide concrète, même si je ne pose pas de question. Commence par la cause la plus probable ou la première chose utile à faire, avec les gestes exacts, que je ferai moi-même. Termine, seulement si la suite en dépend, par une question précise.", 340
         return "", 0
 
     def note(self, avec_propos=True):
@@ -120,12 +121,15 @@ class Fil:
                 if P and self.geste != "decide": L.append("Tu as déjà répondu, à ne pas redire : " + " ; ".join("« %s »" % x for x in P))
         return ("[Rappel de notre conversation]\n%s\n" % "\n".join(L) if L else "") + "[Ce que j'attends] " + c
 
-    def question_web(self):
+    sources = ()
+    def question_web(self, sans_fait=False):
         """Ce qu'il faut chercher quand deux solutions ont échoué, ou pour retrouver un titre ; « » si ça ne regarde qu'eux."""
         d = plat(self.depart)
         if IDENTIFIER.search(d) and (self.geste in ("depart", "echec", "refus", "info")):
             X = [self.depart] + [u for u in self.U[1:] + [self.texte] if not REFUS.match(plat(u)) and not ECHEC.search(plat(u))] if self.U else [self.depart]
             return re.sub(r"(?i)^\W*(?:c'est quoi|quel est|comment s'appelle|je cherche)\s+(?:le (?:nom|titre) (?:du|de la|de l'|d'un)\s*|un |une |le |la )?", "", " ".join(x.strip(" ?!.") for x in X))[:200]
+        if sans_fait and self.genre == "probleme" and not _PERSO.search(d) and PANNE.search(d) and (self.geste == "depart" or self.geste in ("echec", "question", "decide") and self.echecs < 2 and len(self.U) == 2):          # une panne sur laquelle le carnet (faits.py) ne dit rien : des pages, pas une supposition
+            return " ".join([self.depart.strip(" ?!.")] + [u.strip(" ?!.") for u in self.U[1:] if not _QUESTION.search(plat(u))][:1] + [self.texte.strip(" ?!.")] * (self.geste == "echec"))[:160] + " que faire"
         if self.geste != "echec" or self.echecs < 2 or self.genre not in ("probleme",) or _PERSO.search(d) or not _TECHNIQUE.search(d): return ""
         P = [u.strip(" ?!.") for u in self.U[1:] if not ECHEC.search(plat(u)) and not REFUS.match(plat(u)) and not _QUESTION.search(plat(u))][:2]; return (" ".join([self.depart.strip(" ?!.")] + P) + " solution")[:200]
 
@@ -150,6 +154,9 @@ class Fil:
         f = self.forme()
         if f in ("une phrase", "une seule phrase") and "```" not in r:
             P = [x for x in re.split(r"(?<=[.!?…])\s+|\n+", r.strip()) if re.search(r"\w", x)]; r = re.sub(r"^[-*•\d.)\s]+", "", P[0]) if P else r
+        if self.sources and r and "Sources :" not in r:
+            from . import recherche as R
+            r += "\n\nSources : " + ", ".join("[%s](%s)" % (re.sub(r"[\[\]]", "", s["titre"])[:60] or R.site(s["url"]), s["url"]) for s in self.sources[:3])
         return r
 VIDE = re.compile(r"\W*(?:(?:ah|oh|oui|ok|super|hou|oups|tu as raison|d'accord)[ ,!.]+)?(?:(?:c'est|ca|cela|c'etait) (?:(?:est|peut etre|devient|vraiment|tout a fait|souvent|parfois|aussi|deja|une?|tres|bien|un peu|assez|plutot|toujours|la|le|les|des)\s+)*(?:frustrant|dommage|bizarre|etrange|malin|defi|vrai|vraie|bonne?|excellente?|super|solide|classique|logique|normal|note|interessante?|passionnante?|genial|impressionnant|dur|delicat\w*|detail|genre|cas|premier pas|erreur classique|problemes? classiques?|age|niveau|rythme|programme|point|situation|decevant|comprehensible|leger|chaud|joue|grand|gros|casse-tete)\b|(?:je comprends|bien recu|desole|ravi|content|tu as (?:une|deja|prevu|reussi|teste|un)))")
 

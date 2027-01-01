@@ -263,7 +263,7 @@ class Majordome:
             if r is None and len(parties) > 1: r = self.classer(t)
             if r is None and len(J_) == 1 and len(parties) == 1 and re.search(r"\?\s*$|^(?:que|quel|quelle|qui|quoi|combien|quand|de quoi|resume)\b", plat(texte)): r = self.g_lire(J_, texte)      # une question posée avec un document porte sur lui
             if r is None: r = self.discuter(texte) if not J_ and causette.parle(texte, self.fil(), self.dernier.get("geste")) else self.classer(texte); R = [r]; break
-            if len(parties) == 1 and r.startswith("Je ne trouve rien qui ressemble") and not re.search(r"\b(?:fichiers?|dossiers?|photos?|videos?|documents?|images?|sons?|musiques?|pdf|rushes|telecharg\w*|bureau|disque|cle|ordi\w*|pc|facture\w*|devis|contrat\w*|note\w*)\b|\.\w{2,4}\b", plat(t)): r = self.discuter(texte)          # « je cherche des festivals » : pas un fichier de ce PC
+            if len(parties) == 1 and r.startswith(("Je ne trouve rien qui ressemble", "Je ne trouve pas ce rendez-vous", "Je ne trouve pas cette tâche")) and not re.search(r"\b(?:fichiers?|dossiers?|photos?|videos?|documents?|images?|sons?|musiques?|pdf|rushes|telecharg\w*|bureau|disque|cle|ordi\w*|pc|facture\w*|devis|contrat\w*|note\w*|agenda|rdv|rendez\W?vous|reunion|taches?)\b|\.\w{2,4}\b", plat(t)): r = self.discuter(texte)          # « je cherche des festivals » : pas un fichier de ce PC
             R.append(r)
             if self.attente or self.d.arret.is_set(): break
         return "\n".join(x for x in R if x)
@@ -782,11 +782,11 @@ class Majordome:
         if fait_: fait_ = "[Faits vérifiés : sers-t'en, ne les contredis pas, ne récite que ce qui répond à ma phrase]\n%s\n\n" % fait_
         fil_ = F_.note() if F_ and (F_.U or F_.genre == "probleme") else ""
         if not fil_: F_ = self.d.fil_ = None
-        q_ = F_.question_web() if F_ and R.mode() == "auto" else ""; web_ = ""
+        q_ = F_.question_web(not fait_) if F_ and R.mode() == "auto" else ""; web_ = ""
         if q_:                                                       # deux solutions ont échoué, ou un titre à retrouver : Internet apporte du neuf, la mémoire du modèle tourne en rond
             self.faire("chercher_web", libre=True, question=q_, maxi=2200); V_ = R.derniere
             if self.d.arret.is_set(): return ""
-            if V_: web_ = "[Trouvé sur Internet à l'instant. Prends-y ce qui répond à ma situation, sans citer de numéro]\n%s\n\n" % R.extraits(V_)[:3200]
+            if V_: F_.sources = V_; web_ = "[Trouvé sur Internet à l'instant. Prends-y ce qui répond à ma situation, sans citer de numéro]\n%s\n\n" % R.extraits(V_)[:3200]
         if not suite_ and not web_ and (not F_ or F_.geste == "question") and self.dernier.get("geste") == "web" and self.dernier.get("question") and R.mode() == "auto" and not self.d.danger and len(texte.split()) < 12 and not conduite.ECRIT.match(p) and conduite.situation(texte, H)[0] in ("", "insistance", "choix", "explique", "pourquoi") and ("?" in texte or re.match(r"\W*(?:et|contre|avec|qui|quand|ou|combien|quel\w*|depuis)\b", p) or R.soluce(self.dernier["question"]) and len(texte.split()) < 9):          # « contre qui ? » après une recherche : la question entière, puis une autre recherche
             q_ = self.suivre(texte); r = self.g_web(q_, seul=True) if q_ else None
             if r and "pas trouvé clairement" not in r: return r
@@ -843,7 +843,6 @@ class Majordome:
             for a, b in ((r"nous sommes (?:bien )?arrivée?s", "nous arriverons"), (r"je suis (?:bien )?arrivée?", "j'arriverai")): r = re.sub(a, b, r, flags=re.I)
         self.note("discuter", sujet=""); r = causette.tutoyer(self.d.soigner(texte, self.finir(self.honnete(texte, r))), texte); doute = R.fragile(texte) and not F_
         if F_: r = F_.nettoyer(r)
-        if web_ and r: r += "\n\nSources : " + ", ".join("[%s](%s)" % (re.sub(r"[\[\]]", "", s_["titre"])[:60] or R.site(s_["url"]), s_["url"]) for s_ in V_[:3])
         if nue_: vus_ = set(re.findall(r"\d+", texte)); r = " ".join(y for y in re.split(r"(?<=[.!?…])\s+|\n+", r) if y.strip() and "|" not in y and set(re.findall(r"\d+", y)) <= vus_); r = "Je n'ai pas réussi à lire de page là-dessus, donc sans chiffres. " + r if len(r.split()) > 5 else "Je n'ai pas réussi à lire de page là-dessus, et je préfère ne pas inventer une fiche technique. Repose-moi la question dans un moment."
         x = None if self.d.arret.is_set() else renfort.au_besoin(self.d, texte, "Je ne sais pas" if (doute or nue_) and (renfort.reglage()["mode"] == "auto" or getattr(self.d, "avec", "") == "auto") else r)
         if x is not None: return x
