@@ -67,6 +67,14 @@ Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-mê
 | KoboldCpp | AGPL-3.0 | Si la personne ajoute la création d'images. Programme à part, non modifié |
 | python-build-standalone (Python 3.13) | PSF et licences de ses composants | Par l'installateur, sur Mac et Linux |
 
+Récupérer une vidéo par son lien, au premier usage et seulement alors, chacun lancé comme un programme à part :
+
+- yt-dlp (https://github.com/yt-dlp/yt-dlp), domaine public (Unlicense).
+- ffmpeg 6.1.1, paquet ffmpeg-static (https://github.com/eugeneware/ffmpeg-static), GPL 3 ou suivante. Celui de ce PC est pris s'il existe.
+- Deno (https://github.com/denoland/deno), licence MIT.
+
+Boutique d'outils : chaque logiciel vient de son auteur, par winget, Flathub, Homebrew ou Debian. Sa licence est écrite sur sa fiche.
+
 ## Logiciels tiers non libres ou à conditions
 | Logiciel | Conditions à respecter | État |
 |---|---|---|

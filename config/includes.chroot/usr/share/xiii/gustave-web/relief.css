@@ -25,7 +25,7 @@
   /* ce qui se lit */
   & .moi>div:not(.editer,.sous){background:var(--fond);box-shadow:var(--petit)}& .moi{padding:2px 4px}
   & :is(.accord,.carte-page,.message,.travail,.grande,.ia,.undisque,.fiche,.der,.der-e,.cpt,.agent,.mesure,.nouvelle,.livres li,#quand,#correction,.pc,.comp,.bandeau,.chg-bas,.suite,.duel,.barre-ia,.menuici,#bulles .mot,.apv,.projet,.modele-carte,.tuile,.mod){background:var(--fond);border-color:transparent;box-shadow:var(--petit)}
-  & #bulles>*{box-shadow:var(--haut)}& #bulles>:last-child:not(#attente)::after{background:var(--fond)}
+  & #bulles>:not(#attente),& #attente>*{box-shadow:var(--haut)}& #bulles>:last-child:not(#attente)::after,& #bulles>#attente:last-child>:last-child::after{background:var(--fond)}
   & .carte-page:active{box-shadow:var(--creux)}& .vide button{border-color:transparent;padding:12px 20px}
   & .rep pre,& .accord pre{background:var(--fond);box-shadow:var(--fin)}& .rep code:not(pre code){background:var(--moi);border-radius:5px;padding:1px 5px}
   /* la structure */

@@ -71,6 +71,14 @@ Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-mê
 | Inter (Rasmus Andersson), avec ces mêmes applis | SIL Open Font License 1.1 | `windows/polices`, avec sa licence |
 | Plugged (TriptoAfsin) | AGPL-3.0 | Seulement si la personne l'installe. Programme à part, non modifié. La page Branchements reprend l'idée, pas le code |
 
+Récupérer une vidéo par son lien, au premier usage et seulement alors, chacun lancé comme un programme à part :
+
+- yt-dlp (https://github.com/yt-dlp/yt-dlp), domaine public (Unlicense).
+- ffmpeg 6.1.1, paquet ffmpeg-static (https://github.com/eugeneware/ffmpeg-static), GPL 3 ou suivante. Celui de ce PC est pris s'il existe.
+- Deno (https://github.com/denoland/deno), licence MIT.
+
+Boutique d'outils : chaque logiciel vient de son auteur, par winget, Flathub, Homebrew ou Debian. Sa licence est écrite sur sa fiche.
+
 ## Logiciels tiers non libres ou à conditions
 | Logiciel | Conditions à respecter | État |
 |---|---|---|
