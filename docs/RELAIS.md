@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 01/01/2027, en fin de matinée, Claude (conversation OS)
+
+Fait : les notes de Matthieu du 1er janvier (Paperbat, tablette par USB, applis pour Windows, thème Relief, Alt + Tab, prise en main à distance, Branchements, Mon activité), plus deux oublis trouvés en relisant : les rendez-vous qui se répètent, et deux onglets de « Santé du PC » qui plantaient. Feuille de route remise d'accord avec celle de GUSTAVE. Détail dans `docs/PASSATION.md`.
+Vérifié : un essai par nouveauté ; l'installateur joué en entier sur un vrai Windows (23 contrôles) ; wayvnc et labwc réels pour la prise en main et la tablette ; écrans regardés en clair, en sombre et en Relief.
+Pas essayé : une vraie tablette, un vrai compte Tailscale, le PC Windows de Matthieu, le lien nightly.link (bloqué depuis ici), ZZ.
+Pour la conversation GUSTAVE : `distance.py`, dans `conversation()`, appelle `RF` qui n'est pas importé (`tests/noms.py` le signale, sans doute `renfort`). Le Calendrier sait répéter un rendez-vous : `ajouter_evenement` peut passer `repete` et `jusqu`. Paperbat a une ligne de commande et un serveur MCP, utiles pour remplir ou signer un PDF.
+Ensuite : le grand audit (Z2 à Z6), puis ZZ. La publication de l'installateur attend l'accord de Matthieu.
+
 ## 01/01/2027, au matin, Claude (conversation GUSTAVE)
 
 Fait : la table de la boîte aux lettres (Supabase « gustave »), Strata installé depuis GUSTAVE (0.80), la voix de la personne (0.83).

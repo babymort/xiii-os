@@ -481,6 +481,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 - Erreurs passées sous silence : `rapport.py` les note déjà. Aucune sur les 67 applis et les 92 pages.
 - Restent gros : `majordome.py` et `pages_suite.py`, communs avec la conversation GUSTAVE.
 
+## Notes de Matthieu du 1er janvier (01/01)
+
+- **Ce qui vient d'où** : Paperbat = TargetZero1/paperbat (hook 1210, version et somme fixées). « USB-display » = l'idée des projets `adb reverse`, refaite dans `tablette.py` et `diffusion.py`. « Extension plugged » = TriptoAfsin/plugged, réécrit dans `branchements.py`. FounderOS = Bennettxai/FounderOS, dont `activite.py` reprend la vue d'ensemble. Ces deux derniers noms sont une lecture de sa note : à lui de confirmer.
+- **Mon activité** (`activite.py`, page `activite` de Studio et du mode Production) : lue à chaque ouverture, jamais au démarrage de la session. `etat_vide(icône, titre, aide, (texte, icône, rappel))` : le 4e élément est un triplet, pas un bouton. `tests/clarte.py` le vérifie.
+- **Calendrier** : un rendez-vous local peut porter `repete` (clé de `agenda.REPETE`), `jusqu` (date ISO) et `sauf` (dates retirées). `agenda.dates()` les déplie. GUSTAVE peut s'en servir (GU10b).
+- **Prise en main à distance** : `main_distance.py` n'écoute que sur l'adresse Tailscale. Ne pas confondre avec `distance.py`, de GUSTAVE.
+- **XIII pour Windows** (`windows/`) : le même code que l'OS, avec `compat.py` qui répond à la place de Linux. `assembler.py` prépare, `xiii.iss` installe, `.github/workflows/windows.yml` installe, lance, met à jour et retire sur un vrai Windows, puis pose les captures sur la branche `essai-windows`. Polices : Inter en fichiers séparés, car la version variable change de nom sous Windows. Non signé.
+- **Relief** : `relief.py`, thèmes `relief`, `reliefnuit`, `reliefauto`. Studio reste par défaut.
+
 ## Suites des outils (25/12)
 
 - Mélangeurs : `melangeur.py`, numéro `--id` 1 à 8 ; `lire_etat(n)`, `commande(txt, n)`, `en_marche()`. Sans numéro, c'est le premier. `outils_gustave.o_melangeur` lit encore le premier seulement : avec plusieurs mélangeurs, passer `--id` et lire le même numéro.
