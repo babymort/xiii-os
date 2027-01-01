@@ -23,7 +23,7 @@
   & .segment{background:var(--fond);box-shadow:var(--fin);padding:4px}& .segment [aria-checked=true]{background:var(--fond);box-shadow:var(--petit);color:var(--accent)}
   & .inter{background:var(--fond);box-shadow:var(--fin);border:1px solid color-mix(in srgb,var(--contour) 60%,transparent)}& .inter::after{background:var(--contour);top:2px;left:2px;box-shadow:1px 1px 3px var(--ombre)}& .inter[aria-checked=true]{background:var(--accent);border-color:var(--accent)}& .inter[aria-checked=true]::after{background:var(--fond)}
   /* ce qui se lit */
-  & .moi>div:not(.editer){background:var(--fond);box-shadow:var(--petit)}& .moi{padding:2px 4px}
+  & .moi>div:not(.editer,.sous){background:var(--fond);box-shadow:var(--petit)}& .moi{padding:2px 4px}
   & :is(.accord,.carte-page,.message,.travail,.grande,.ia,.undisque,.fiche,.der,.der-e,.cpt,.agent,.mesure,.nouvelle,.livres li,#quand,#correction,.pc,.comp,.bandeau,.chg-bas,.suite,.duel,.barre-ia,.menuici,#bulles .mot,.apv,.projet,.modele-carte,.tuile,.mod){background:var(--fond);border-color:transparent;box-shadow:var(--petit)}
   & #bulles>*{box-shadow:var(--haut)}& #bulles>:last-child:not(#attente)::after{background:var(--fond)}
   & .carte-page:active{box-shadow:var(--creux)}& .vide button{border-color:transparent;padding:12px 20px}

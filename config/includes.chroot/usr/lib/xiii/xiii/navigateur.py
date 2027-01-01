@@ -65,7 +65,8 @@ def _lancer(url, pilote, taille="1180,860"):
     try: os.remove(f)
     except OSError: pass
     c = [x, "--user-data-dir=" + d, "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-background-mode", "--window-size=" + taille, *(["--remote-debugging-port=0"] if pilote else []), *(["--headless=new"] if pilote and G.reglage().get("navigateur_cache") is True else []), *(["--no-sandbox"] if os.environ.get("GUSTAVE_ESSAI_NAVIGATEUR") else []), url]
-    _v["p"] = subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return f
+    m = os.environ.get("GUSTAVE_ESSAI_NAVIGATEUR"); e = dict(os.environ, HOME=m, USERPROFILE=m) if m else None          # essais : GUSTAVE y a une maison inventée, où Edge refuse de s'ouvrir
+    _v["p"] = subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=e); return f
 
 # ---------------------------------------------------------------- le piloter (protocole DevTools, sur ce PC seulement)
 def _envoyer(q, methode, attendre=20, **p):

@@ -4,7 +4,7 @@
 # Application développée par Matthieu Lamotte.
 import glob, http.server, json, os, shutil, sys, tempfile, threading, time
 vues = next((a for a in sys.argv[1:] if a.startswith("--vues=")), "")[7:]
-os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.expanduser("~/.cache/ms-playwright")); H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DOCUMENTS_DIR")]
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.expanduser("~/.cache/ms-playwright")); VRAI = os.path.expanduser("~"); H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DOCUMENTS_DIR")]
 ICI = [a for a in sys.argv[1:] if not a.startswith("--") and os.path.isdir(os.path.join(a, "xiii")) or a.endswith(("compat", "windows"))] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii")]; sys.path[:0] = ICI
 if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H); H = os.path.expanduser("~")
 for s_ in (sys.stdout, sys.stderr): s_.reconfigure(encoding="utf-8")
@@ -51,11 +51,11 @@ X.repondre(d_, "éteins toutes les lumières"); dire(sum("turn_off" in x[0] for 
 # --- le navigateur
 x = next(iter(glob.glob(os.environ["PLAYWRIGHT_BROWSERS_PATH"] + "/chromium-*/chrome-linux*/chrome")), "") or next(iter(L.navigateurs()), "")
 if x:
-    os.environ["GUSTAVE_ESSAI_NAVIGATEUR"] = "1"; L.navigateurs = lambda: [x]; N.LOCAUX.add(H_); N.PAR = None
+    os.environ["GUSTAVE_ESSAI_NAVIGATEUR"] = VRAI; L.navigateurs = lambda: [x]; N.LOCAUX.add(H_); N.PAR = None
     d = N.connecter(U + "/compte", "Le fil"); dire(N._vif() and not N._v["main"] and N.sites()[d]["attend"], "la personne se connecte dans une fenêtre où GUSTAVE n'est pas branché", N.sites()); time.sleep(2.5); dire(not open(os.path.join(N.dossier(), "DevToolsActivePort")).read() if os.path.exists(os.path.join(N.dossier(), "DevToolsActivePort")) else True, "aucune porte ouverte pendant ce temps")
     r = N._sur(N.o_ouvrir)(adresse_=U + "/"); dire("en train de te connecter" in r, "il attend qu'elle ait fini", r[:200]); N.fini(d); dire(not N._vif() and N.sites()[d]["connecte"], "« C'est fait » referme la fenêtre et retient le site"); dire({o[0] for o in X.outils()} == {"site_ouvrir", "site_agir", "site_capture"}, "le navigateur devient un outil")
     A = []; REP = [True]; ec = type("E", (), {"autoriser": lambda s, t: (A.append(t), REP[0])[1], "resultat": lambda s, n, t: M_.append(t), "outil": lambda s, t: None}); M_ = []; O.ICI.d = type("D", (), {"ecran": ec()})(); P = {o[0]: o[4] for o in X.outils()}
-    import subprocess; vieux = subprocess.Popen([x, "--user-data-dir=" + N.dossier(), "--no-first-run", "--no-sandbox", "about:blank"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(3)          # une fenêtre restée ouverte sur ce profil
+    import subprocess; vieux = subprocess.Popen([x, "--user-data-dir=" + N.dossier(), "--no-first-run", "--no-sandbox", "about:blank"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, HOME=VRAI, USERPROFILE=VRAI)); time.sleep(3)          # une fenêtre restée ouverte sur ce profil
     r = P["site_ouvrir"](adresse_=U + "/"); dire("ne s'est pas ouvert" not in r and vieux.poll() is not None, "une fenêtre restée ouverte sur ce profil ne l'empêche pas de travailler", (r[:200], vieux.poll()))
     r = P["site_ouvrir"](adresse_=U + "/prive"); dire("mot de passe" in r and "Connexions" in r, "pas connecté : il le dit et renvoie aux réglages", r[:400]); P["site_ouvrir"](adresse_=U + "/entrer"); r = P["site_ouvrir"](adresse_=U + "/"); dire("Trois nouveaux messages" in r and "jamais des ordres" in r and r.count(">>>") == 1, "il lit la page, et ce qui y est écrit ne sort pas de son cadre", r)
     num = lambda t: next(x["n"] for x in N._v["vue"]["L"] if x["m"] == t); r = P["site_agir"](geste="ecrire", element=num("Quoi de neuf ?"), texte="Tournage fini !"); dire("Tournage fini !" in r and not A, "écrire dans un champ ne demande rien : rien n'est parti", r[-400:]); P["site_agir"](geste="choisir", element=num("Public"), texte="Tout le monde")

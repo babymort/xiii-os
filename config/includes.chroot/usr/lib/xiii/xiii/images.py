@@ -8,7 +8,8 @@ from . import config, gustave as G
 
 PORT = 8014
 DOSSIER = os.path.join(G.DOSSIER, "images")
-MOTEUR = os.path.join(DOSSIER, "koboldcpp" + (".exe" if G.WINDOWS else "")); FICHIER_MOTEUR = "koboldcpp-linux-x64-nocuda" if not G.WINDOWS else "koboldcpp-nocuda.exe"
+MOTEUR = os.path.join(DOSSIER, "koboldcpp" + (".exe" if G.WINDOWS else "")); FICHIER_MOTEUR = "koboldcpp-nocuda.exe" if G.WINDOWS else "koboldcpp-mac-arm64" if sys.platform == "darwin" else "koboldcpp-linux-x64-nocuda"
+SANS_IMAGES = not G.WINDOWS and G.ARM != (sys.platform == "darwin")          # Mac Intel, Raspberry Pi : ce moteur n'existe pas pour eux
 _K = "https://huggingface.co/koboldcpp/imgmodel/resolve/main/"
 # (clé, nom, adresse, taille en Go, étapes, échantillonneur) : SDXS dessine en une étape, DreamShaper LCM en six, plus soigné
 MODELES = {"rapide": ("Rapide (SDXS)", "https://huggingface.co/koboldcpp/imgmodel/resolve/main/sdxs-512-tinySDdistilled_Q8_0.gguf", 0.65, 1, "Euler"),
@@ -69,6 +70,7 @@ def bibliotheque(module, paquet, dire=lambda t: None):
 
 def preparer_moteur(dire=lambda t: None):
     if not os.path.exists(MOTEUR):
+        if SANS_IMAGES: raise OSError("le moteur d'images n'existe pas pour ce processeur. Relie un autre PC de la maison, ou demande l'image à une IA en ligne")
         q = urllib.request.Request("https://api.github.com/repos/LostRuins/koboldcpp/releases/latest", headers={"User-Agent": "OS-XIII-GUSTAVE"})
         try: a = next(x for x in json.load(urllib.request.urlopen(q, timeout=30))["assets"] if x["name"] == FICHIER_MOTEUR)
         except urllib.error.HTTPError: a = {"browser_download_url": "https://github.com/LostRuins/koboldcpp/releases/latest/download/" + FICHIER_MOTEUR}      # API de GitHub saturée

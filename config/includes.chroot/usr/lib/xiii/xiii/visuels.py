@@ -34,6 +34,9 @@ def creer(titre, html, id=""):
     if len(html) > MAXI: raise ValueError("cette page est trop lourde")
     d = _lire(); i = str(id or ""); vieux = d.get(i)
     if not vieux: i = secrets.token_hex(4)
+    try:
+        if vieux and open(vieux["f"][-1], encoding="utf-8").read() == html: return i          # la même page : pas une version de plus
+    except (OSError, IndexError): pass
     rep = dossier(); os.makedirs(rep, exist_ok=True); b = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", titre).strip(" .") or "Page"; f = os.path.join(rep, "%s.html" % b); k = 2
     while os.path.exists(f): f = os.path.join(rep, "%s (%d).html" % (b, k)); k += 1
     with open(f, "w", encoding="utf-8", newline="\n") as o: o.write(html)

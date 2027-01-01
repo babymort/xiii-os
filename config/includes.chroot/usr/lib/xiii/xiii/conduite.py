@@ -133,9 +133,10 @@ def autrement(r):
     """Le mot glissé au modèle qui vient de se répéter."""
     return "[Réagis à cette phrase avec une idée nouvelle, en une ou deux phrases. N'écris pas « %s » ni rien d'approchant, et ne parle pas de cette consigne.]" % re.sub(r"\s+", " ", r)[:160]
 FAUTE = ("Je t'ai déjà tout dit là-dessus. Donne-moi un détail de plus, ou prends-le par un autre bout, et je repars de là.", "Là, je tournerais en rond. Dis-moi ce qui te manque dans ma réponse.", "Je n'ai rien de neuf à ajouter là-dessus. On regarde autre chose ?"); NOTE = ("Ça marche.", "Bien reçu.", "C'est noté.", "D'accord.")
+ATTEND = re.compile(r"\W*(?:(?:et|ok|alors|bon|maintenant|ensuite|puis|gustave|stp|sinon)\W+)*(?:qui|que|quoi|quel\w*|quand|ou|combien|comment|pourquoi|(?:re)?(?:dis|donne|fai[st]|raconte|explique|montre|ecri[st]|trouve|cherche|propose|liste|resume|traduis|cree|refais|continue|corrige|invente|lis|calcule|compare|ajoute|prepare)(?:-| )?(?:moi|nous)?)\b")          # une question ou une demande : « Ça marche. » n'y répond pas
 def a_defaut(texte, messages):
     """Même en s'y reprenant, il se répète : une phrase courte, jamais deux fois la même de suite."""
-    vues = [plat(a) for a in _avant(messages, 4)]; return next((x for x in (FAUTE if "?" in texte or re.match(r"\W*(?:qui|que|quoi|quel\w*|quand|ou|combien|comment|pourquoi)\b", plat(texte)) else NOTE) if plat(x) not in vues), "Hmm.")
+    vues = [plat(a) for a in _avant(messages, 4)]; return next((x for x in (FAUTE if "?" in texte or ATTEND.match(plat(texte)) else NOTE) if plat(x) not in vues), "Hmm.")
 
 # une fiche de savoir-faire ne sert que si on veut faire ou savoir quelque chose. « Je galère sur un boss dans Elden Ring » n'appelle pas la fiche « concevoir un jeu ».
 FAIRE = re.compile(r"\b(?:comment|donne\w*|recettes?|aide\w*|m'aides?|ecri\w*|redige\w*|fai[st]|faire|cree\w*|prepare\w*|amelior\w*|organise\w*|conseil\w*|astuces?|methodes?|regle\w*|choisir|combien|calcul\w*|quel\w*|explique\w*|difference|quoi (?:faire|dire|mettre)|des? idees?|propose\w*|trouve\w*|corrige\w*|critique\w*|(?:peux|dois|droit|risque|possible)|mal (?:a|au|aux)|pay\w*|factur\w*|que faire|plan|devis|contrat|lettre|mail)\b")

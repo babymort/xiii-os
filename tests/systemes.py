@@ -39,6 +39,7 @@ for quoi, win, arm, pf, vk, attendu in (("Windows", True, False, "win32", False,
         except Exception as e: sys.platform = vrai[4]; dire(False, quoi, e); continue
         dire(pris[-1] == "llama-%s-bin-%s" % (V, attendu) and any("llama-server" in f for _a, _b, F in os.walk(d) for f in F), quoi + ("" if api else ", quand GitHub limite les demandes"), pris[-1])
 G.WINDOWS, G.ARM, G.telecharger, G.urllib.request.urlopen = vrai[:4]; m = G.materiel(); dire(m["ram"] > 1 and m["coeurs"] >= 1, "la mémoire et les cœurs de cette machine se lisent (%.1f Go, %d)" % (m["ram"], m["coeurs"]), m)
+from xiii import images as I; dire(I.FICHIER_MOTEUR == ("koboldcpp-nocuda.exe" if G.WINDOWS else "koboldcpp-mac-arm64" if sys.platform == "darwin" else "koboldcpp-linux-x64-nocuda") and I.SANS_IMAGES == (not G.WINDOWS and (sys.platform == "darwin") != G.ARM), "le moteur d'images qui va à ce système", (I.FICHIER_MOTEUR, I.SANS_IMAGES))
 if "--vrai" in sys.argv:
     G.installer_moteur(); x = G.serveur_llama(); r = subprocess.run([x, "--version"], capture_output=True, text=True, timeout=60, env=dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(x))) if x else None; dire(r and "version" in (r.stdout + r.stderr).lower(), "le vrai moteur se télécharge et démarre ici", r and (r.returncode, r.stderr[-300:])); print((r.stderr + r.stdout).strip()[:200] if r else "")
 print("\n%d raté(s)" % len(rates)); sys.exit(min(len(rates), 9))
