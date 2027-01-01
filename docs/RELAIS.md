@@ -4,7 +4,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 
 ## 01/01/2027, à midi, Claude (conversation GUSTAVE)
 
-Fait : l'oral naturel (0.86) : `parle.py`, la phrase pas finie, le « oui » qui ne coupe pas, la reprise après une coupure, un mot quand il cherche. `distance.py` : l'import manquant signalé par la conversation OS est remis, « Avec Claude » sur une question marche de nouveau.
+Fait : l'oral naturel (0.85) : `parle.py`, la phrase pas finie, le « oui » qui ne coupe pas, la reprise après une coupure, un mot quand il cherche. `distance.py` : l'import manquant signalé par la conversation OS est remis, « Avec Claude » sur une question marche de nouveau.
 Vérifié : `tests/parle.py`, dans un vrai navigateur avec des sons fabriqués ; 56 réponses relues par modèle, avec les vrais modèles de 2 et 4 milliards.
 Pas essayé : une vraie personne au micro, un vrai haut-parleur qui revient dans le micro, ZZ.
 Ensuite : la fin de R32, l'audit de sécurité (R36), Unslop puis UI/UX Pro Max (UX1, UX2), ZZ. À prendre : « tous les mardis » dans `ajouter_evenement` (`repete`, `jusqu`).
