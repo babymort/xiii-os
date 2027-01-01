@@ -28,6 +28,17 @@ for x in r[1]["liste"]:
     if x["page"]:                                                    # dessinée par la fenêtre, à partir de son module
         m = {"visi": "apparence", "theme": "apparence", "voix": "parole", "micro": "oreille", "disques": "emplacements", "reseau": "voisinage", "version": "version", "hybride": "equipe", "projets": "projet_ia", "metiers": "projet_ia", "utilisation": "mesures", "parc": "pilotage", "moteurici": "moteur_ici"}.get(x["page"], x["page"]); p = dem("GET", "/api/plus/" + m); dire(p[0] == 200 and isinstance(p[1], dict) and "erreur" not in p[1], "Rubrique « %s »" % x["nom"], p); continue
     p = dem("GET", "/api/regler?s=" + x["id"]); ok = p[0] == 200 and p[1]["L"] and all(l["t"] in ("titre", "texte", "ligne", "form", "code", "etat") for l in p[1]["L"]); dire(ok, "Rubrique « %s »" % x["nom"], p[1])
+# Rien ne s'efface d'un clic : chaque geste qui retire quelque chose demande d'abord, et dit ce qui se perd
+import inspect, re
+NU = [m.group(0)[:70] for m in re.finditer(r'bouton\("(?:Retirer|Oublier|Tout oublier|Effacer|Annuler|Remettre)[^\n]{0,90}', inspect.getsource(R)) if "sur=" not in m.group(0)]; dire(not NU, "Chaque bouton qui retire ou efface pose une question", NU)
+WEB = config.partage("gustave-web"); EXPRES = ("Oublié", "pas branché pendant ce temps", "Revenir à celui de GUSTAVE", 'plusApi("avis"', "Effacer l'agent"); NU = []          # la liste des nouvelles, un agent (la question est plus haut), la note d'une leçon qui vient d'arriver, une connexion qu'on n'a pas finie, un choix qui se refait d'un clic
+for n in sorted(os.listdir(WEB)):
+    if not n.endswith(".js") or n.startswith("xterm"): continue
+    s_ = open(os.path.join(WEB, n), encoding="utf-8").read()
+    for m in re.finditer(r'(?:faire|quoi): "(?:retirer|effacer|oublier|vider|zero|jeter|congedier|maison-retirer)"', s_):
+        avant = s_[max(0, m.start() - 620):m.start()]; i = max(avant.rfind("onclick"), avant.rfind("async () =>"), avant.rfind("corbeille")); geste = avant[max(0, i - 260):]
+        if not re.search(r"sur\(|\.sur\b", geste) and not any(x in s_[max(0, m.start() - 420):m.end() + 60] for x in EXPRES): NU.append("%s : %s" % (n, s_[max(0, m.start() - 90):m.end()]))
+dire(not NU, "Dans la page aussi", NU)
 dire(dem("GET", "/api/regler?s=nimporte")[0] == 400 and dem("POST", "/api/regler", {"s": "memoire", "f": "nimporte"})[0] == 400 and dem("POST", "/api/regler", {"s": "memoire", "f": "web", "v": "auto"})[0] == 400, "Une demande inconnue est refusée")
 dire(dem("POST", "/api/regler", {"s": "memoire", "f": "memoire", "v": False}, Origin="https://site-piege.example")[0] == 403, "Un autre site ne peut rien régler")
 d = D.Serveur(("127.0.0.1", 0), D.Porte); threading.Thread(target=d.serve_forever, daemon=True).start(); dire(dem("GET", "/api/regler", p=d.server_port)[0] in (401, 404) and dem("POST", "/api/regler", {"s": "droits", "f": "lecture", "v": False}, p=d.server_port)[0] in (401, 404), "La porte des téléphones ne connaît pas ces réglages")

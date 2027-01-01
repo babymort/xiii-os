@@ -9,7 +9,12 @@ from .francais import plat
 
 UA = {"User-Agent": "OS-XIII/1.0 (assistant local)"}
 def _lire(u, delai=10):
-    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=delai) as r: return json.load(r)
+    for encore in (True, False):                                      # un service gratuit a des trous d'une seconde : un deuxième essai suffit presque toujours
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=delai) as r: return json.load(r)
+        except urllib.error.HTTPError: raise
+        except OSError:
+            if not encore: raise
 def en_ligne():
     """Ce PC est-il relié à Internet, là, maintenant ? Deux adresses connues, une seconde et demie au plus chacune."""
     for a in (("1.1.1.1", 443), ("8.8.8.8", 443)):

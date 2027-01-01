@@ -551,13 +551,15 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
 Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.
 
-## GUSTAVE : les retours du 1er janvier (0.65 à 0.71)
+## GUSTAVE : les retours du 1er janvier (0.65 à 0.72)
 Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux autres projets, et pourquoi : `docs/comparatif-projets.html`.
 
 | Sujet | Modules | À savoir |
 |---|---|---|
 | Pièces jointes, fichiers rendus | `pieces.py`, `livraison.py`, `echange.js` | `pieces.lire` rend du texte et des images JPEG, prêts pour n'importe quelle IA. |
 | Modèles | `parcourir.py`, `catalogue.js`, `modeles/catalogue.json` | Recherche sur Hugging Face, file de téléchargement, relais automatique vers un modèle non censuré. `conduite.py` passe toujours avant. |
+| Nouveaux modèles | `parcourir.sorties` | Chaque semaine : sortis depuis 45 jours chez sept préparateurs connus, 2 000 téléchargements au moins, et qui tiennent ici. Proposés, jamais installés d'office. |
+| Effacer | `sur()` dans `plus.js`, `sur=` dans `reglages.py` | Tout geste qui retire ou efface pose une question. `tests/reglages.py` relit le code et échoue si l'un d'eux l'oublie. |
 | Il apprend | `lecons.py` | Sur une preuve prise dans l'échange, jamais sur une affirmation ni une panne passagère. |
 | Voix | `lecture.py`, `orthographe.py`, `oral.js`, `oreille.py` | L'écoute de fond prend la suite de la page : ne pas rouvrir le trou entre deux phrases. |
 | Connexions, navigateur | `connexions.py`, `navigateur.py` | La personne entre ses identifiants dans une fenêtre où GUSTAVE n'est pas branché. Champs de mot de passe, de code et de carte, contrôles « pas un robot » : fermés. Publier, envoyer, supprimer : accord. Dans un essai, Edge a besoin du vrai dossier personnel (`GUSTAVE_ESSAI_NAVIGATEUR`). |

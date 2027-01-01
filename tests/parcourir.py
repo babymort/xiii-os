@@ -28,7 +28,7 @@ P.ordonner({"faire": "tout"}); L_ = M.etat()["a_prendre"]; dire(len(L_) > 5 and 
 for c in ({"faire": "installer", "id": "rien"}, {"faire": "regler", "cle": "x", "valeur": 1}, {"faire": "zzz"}):
     try: P.ordonner(c); dire(False, "demande absurde refusée", c)
     except ValueError: pass
-M._hf = lambda u: [{"id": "auteur/Truc-Uncensored-GGUF", "downloads": 9, "tags": ["license:mit"]}, {"id": "auteur/NSFW-chose-GGUF", "downloads": 9, "tags": []}, {"id": "auteur/Sage-GGUF", "downloads": 3, "tags": []}]
+HF = M._hf; M._hf = lambda u: [{"id": "auteur/Truc-Uncensored-GGUF", "downloads": 9, "tags": ["license:mit"]}, {"id": "auteur/NSFW-chose-GGUF", "downloads": 9, "tags": []}, {"id": "auteur/Sage-GGUF", "downloads": 3, "tags": []}]
 r = P.chercher("truc"); dire([x["depot"] for x in r] == ["auteur/Truc-Uncensored-GGUF", "auteur/Sage-GGUF"] and r[0]["libre"] and not r[1]["libre"], "la recherche montre les non censurés avec leur étiquette, jamais les pornographiques", r)
 
 # --- le plus capable de ceux qui sont là
@@ -62,6 +62,18 @@ AL.dire = AL_dire; f = M.fiche("coder-7b"); M._hf = lambda u: [{"path": M.fiche(
 dodo = time.sleep; time.sleep = lambda s: None; n = P.verifier(); time.sleep = dodo; dire(set(n) >= {"coder-7b"} and n["coder-7b"]["sha256"] == "a" * 64 and D is not None, "une version plus récente se remarque", n)
 G.telecharger = lambda u, la, *a, **k: open(la, "wb").write(b"neuf"); G.verifier = lambda *a: None; dire(P.appliquer("coder-7b") and open(G.modele_local(G.PAR_CLE["coder-7b"]), "rb").read() == b"neuf" and "coder-7b" not in P.etat()["neufs"], "elle remplace l'ancienne quand personne ne s'en sert")
 
+# --- les modèles qui viennent de sortir
+hier = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - 86400)); vieux = "2024-01-01T00:00:00.000Z"; GR = {"Gros-400B-GGUF": 230e9}
+def hf(u):
+    if "author=" in u: return [{"id": "%s/%s" % (u.split("author=")[1].split("&")[0], n), "createdAt": t, "downloads": nb, "pipeline_tag": g} for n, t, nb, g in (("Neuf-8B-GGUF", hier, 90000, "text-generation"), ("Gros-400B-GGUF", hier, 80000, "text-generation"), ("Vieux-7B-GGUF", vieux, 999999, "text-generation"), ("Inconnu-3B-GGUF", hier, 12, "text-generation"), ("Voix-1B-GGUF", hier, 50000, "text-to-speech"), (G.PAR_CLE["coder-7b"][2].split("/")[1], hier, 70000, None))] if "unsloth" in u or "bartowski" in u else []
+    n = u.split("/")[4].split("?")[0]; return [{"path": n.replace("-GGUF", "") + "-Q4_K_M.gguf", "size": int(GR.get(n, 5e9)), "lfs": {"oid": "b" * 64}}] if "/tree/" in u else {"tags": ["license:mit"], "gguf": {}}
+M._hf = hf; time.sleep = lambda s: None; S = P.sorties(); encore = P.sorties(); time.sleep = dodo; r = P.panneau()["sorties"]
+dire([x["nom"] for x in S] == ["Neuf 8B"] and r == S and S[0]["go"] == 5 and not encore, "un modèle neuf, suivi et qui tient ici se propose une fois ; trop gros, ancien, inconnu ou déjà au catalogue : non", (S, encore))
+def coupe(u): raise M.Pas("coupé")
+M._hf = coupe; dire(P.sorties() == [] and P.panneau()["sorties"] == r and "joindre" in P.panneau()["sorties_dit"], "sans Internet, la liste d'avant reste")
+
+if "--reel" in sys.argv: M._hf = HF; P._garder(sorties_vues=[]); R_ = P.sorties(); print("À lire    les vrais modèles récents pour une RTX 4070 : " + ("; ".join("%s, %s Go, %s, %s" % (x["depot"], x["go"], x["quand"], x["telechargements"]) for x in R_) or P.etat().get("sorties_dit") or "aucun"), flush=True); M._hf = coupe
+
 # --- le nom des conversations
 for q, a in (("Bonjour, peux-tu me faire un planning de tournage pour samedi ?", "Un planning de tournage pour samedi ?"), ("GUSTAVE, explique-moi la colorimétrie en LOG", "La colorimétrie en LOG"), ("ok", "Ok"), ("Je voudrais que tu cherches un hôtel à Lyon. Pas trop cher.", "Cherches un hôtel à Lyon")): r = N.regle(q); dire(r.strip("?  ") == a.strip("? "), "« %s » devient « %s »" % (q[:40], r), r)
 dire(N.propre('Titre : "Planning de tournage".') == "Planning de tournage" and N.propre("Voici un titre très long qui raconte toute la conversation depuis le début") == "" and len(N.regle("mot " * 60)) < 52, "un nom reste court")
@@ -83,7 +95,7 @@ if sync_playwright:
     s = L.ouvrir(0); err = []; photo = lambda p, n: vues and p.screenshot(path=os.path.join(vues, "m-%s.png" % n)); M._etat(telecharge={"cle": "coder-14b", "nom": "x", "fait": 30, "total": 100}, a_prendre=["coder-14b"])
     with sync_playwright() as w:
         b = w.chromium.launch(args=["--no-sandbox"]); p = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); p.on("pageerror", lambda e: err.append(str(e))); p.goto(L.adresse(s.server_port, "")); p.wait_for_selector("#neufprojet:not([hidden])", state="attached", timeout=20000); p.wait_for_timeout(400)
-        p.evaluate("ouvrirHub('modele')"); p.wait_for_selector("#hupage >> text=Parcourir"); photo(p, "modele"); p.locator("#hupage button", has_text="Parcourir").click(); p.wait_for_selector(".mod"); p.wait_for_timeout(300); photo(p, "parcourir"); n = p.locator(".mod").count(); dire(n > 40 and p.locator(".mod progress").count() == 1, "la page montre tout, et où en est le téléchargement", n)
+        p.evaluate("ouvrirHub('modele')"); p.wait_for_selector("#hupage >> text=Parcourir"); photo(p, "modele"); p.locator("#hupage button", has_text="Parcourir").click(); p.wait_for_selector(".mod"); p.wait_for_timeout(300); dire("Neuf 8B" in p.inner_text("#hupage"), "les modèles récents sont en haut de la page"); photo(p, "parcourir"); n = p.locator(".mod").count(); dire(n > 40 and p.locator(".mod progress").count() == 1, "la page montre tout, et où en est le téléchargement", n)
         p.locator(".mod-outils button", has_text="Non censurés").click(); p.wait_for_timeout(150); dire(p.locator(".mod").count() == 1 and "Dolphin" in p.inner_text(".mod"), "le filtre des non censurés"); photo(p, "libres"); p.locator(".mod-outils button", has_text="Tous").click(); p.fill(".mod-outils input", "coder"); dire(0 < p.locator(".mod").count() < 10, "filtrer par nom"); p.wait_for_timeout(3000); dire(p.input_value(".mod-outils input") == "coder" and p.evaluate("document.activeElement.type") == "search", "la page qui se rafraîchit ne vole pas la saisie")
         p.evaluate("document.querySelector('#hupage').scrollTop = 1e6"); photo(p, "bas"); p.evaluate("ouvrirHub('utilisation')"); p.wait_for_selector("#hupage .colonnes"); p.wait_for_timeout(300); photo(p, "utilisation"); dire("GUSTAVE" in p.inner_text("#hupage") and "jetons" in p.inner_text("#hupage"), "l'utilisation se lit")
         q = b.new_context(viewport={"width": 390, "height": 800}, color_scheme="dark").new_page(); q.on("pageerror", lambda e: err.append(str(e))); q.goto(L.adresse(s.server_port, "")); q.wait_for_timeout(1200); q.evaluate("ouvrirHub('parcourir')"); q.wait_for_selector(".mod"); q.wait_for_timeout(300); photo(q, "etroit"); dire(q.evaluate("document.querySelector('#hupage').scrollWidth <= document.querySelector('#hupage').clientWidth + 1"), "rien ne déborde sur un écran étroit"); q.evaluate("ouvrirHub('utilisation')"); q.wait_for_selector("#hupage .mesures"); q.wait_for_timeout(300); photo(q, "etroit-util"); dire(not err, "aucune erreur dans la page", err); b.close()

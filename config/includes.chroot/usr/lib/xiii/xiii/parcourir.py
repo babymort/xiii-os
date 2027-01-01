@@ -82,7 +82,7 @@ def panneau():
     m = G.materiel(); L = [_ligne(k, p) for k, p in sorted(G.PAR_CLE.tous().items(), key=lambda x: x[1][4]) if k != "essai"]
     try: libre_ = round(shutil.disk_usage(G.dossier_modeles()).free / 1e9)
     except OSError: libre_ = None
-    return {"L": L + _studios(), "reglage": reglage(), "place": libre_, "pris": round(sum(x["go"] for x in L if x["la"]), 1), "ram": round(m["ram"]), "vram": round(m["vram"]), "gpu": m["gpu"], "ideal": next((k for k in [_ideal()] if k), ""), "metiers": {k: v[0] for k, v in M.METIERS.items()}, "debloque": bool(libre()), "encours": bool(M.etat().get("telecharge") or M.etat().get("a_prendre")), "maj": etat().get("dit", "")}
+    return {"L": L + _studios(), "reglage": reglage(), "place": libre_, "pris": round(sum(x["go"] for x in L if x["la"]), 1), "ram": round(m["ram"]), "vram": round(m["vram"]), "gpu": m["gpu"], "ideal": next((k for k in [_ideal()] if k), ""), "metiers": {k: v[0] for k, v in M.METIERS.items()}, "debloque": bool(libre()), "encours": bool(M.etat().get("telecharge") or M.etat().get("a_prendre")), "maj": etat().get("dit", ""), "sorties": [x for x in etat().get("sorties") or [] if not any(p[2] == x["depot"] for p in G.PAR_CLE.tous().values())], "sorties_dit": etat().get("sorties_dit", "")}
 def _ideal():
     from . import puissance as PU
     try: return PU.ideal() if PU.lue() else G.choisir()
@@ -114,7 +114,7 @@ def ordonner(c):
         elif n == "libre" and v in ("auto", "non"): G.regler(modele_libre=v)
         elif n == "maj" and v in ("auto", "proposer", "non"): G.regler(modeles_maj=v)
         else: raise ValueError("Réglage inconnu")
-    elif f == "verifier": threading.Thread(target=lambda: verifier(True), daemon=True).start(); _garder(dit="Je regarde les versions en ligne…")
+    elif f == "verifier": threading.Thread(target=lambda: (verifier(True), sorties()), daemon=True).start(); _garder(dit="Je regarde les versions en ligne…")
     elif f == "maj": threading.Thread(target=appliquer, args=(k,), daemon=True).start()
     else: raise ValueError("Demande inconnue")
     return panneau()
@@ -143,6 +143,30 @@ def verifier(voir=False):
         if re.fullmatch(r"[0-9a-f]{64}", h) and h != (etat().get("poses") or {}).get(k, f["sha256"]): N[k] = {"sha256": h, "octets": a.get("size", 0)}
         time.sleep(.3)
     _garder(neufs=N, t=time.time(), dit=("%d modèles ont une version plus récente." % len(N) if len(N) > 1 else "Un modèle a une version plus récente.") if N else "Tous les modèles installés sont à jour."); return N
+MAISONS = ("unsloth", "ggml-org", "bartowski", "lmstudio-community", "mistralai", "Qwen", "google")      # ceux qui préparent des modèles pour ce moteur, et dont les fichiers sont suivis par beaucoup de monde
+def _court(n): return re.sub(r"[^a-z0-9]", "", re.sub(r"(?i)[-_.](gguf|qat|ud|it|instruct)(?![a-z0-9])", "", re.sub(r"(?i)^[a-z]+_", "", n.split("/")[-1])).lower())
+def sorties(jours=45):
+    """Les modèles sortis récemment, déjà suivis par du monde et qui tiennent ici : [{depot, nom, auteur, go, licence, voit, quand, telechargements}]. Rien ne s'installe : ils sont proposés."""
+    import calendar
+    la = {_court(p[2]) for p in G.PAR_CLE.tous().values()}; C = {}; joint = 0
+    for a in MAISONS:
+        try: D = M._hf("/api/models?author=%s&filter=gguf&sort=createdAt&direction=-1&limit=25" % a); joint += 1
+        except ValueError: continue
+        for d in D:
+            i, n = str(d.get("id", "")), _court(str(d.get("id", "")))
+            try: t = calendar.timegm(time.strptime(str(d.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S"))
+            except ValueError: continue
+            if MO.DEPOT.fullmatch(i) and time.time() - t < jours * 86400 and d.get("downloads", 0) >= 2000 and d.get("pipeline_tag") in (None, "text-generation", "image-text-to-text", "any-to-any") and n not in la and d["downloads"] > C.get(n, (0,))[0]: C[n] = (d["downloads"], i, t)
+    if not joint: _garder(sorties_dit="Je n'arrive pas à joindre Hugging Face."); return []
+    R = []
+    for n, (nb, i, t) in sorted(C.items(), key=lambda x: -x[1][0])[:14]:
+        try: x = M.regarder(i)
+        except ValueError: continue
+        if not M.avis(MO.ligne(x), True): R.append({"depot": i, "nom": x["nom"], "auteur": x["auteur"], "go": x["go"], "licence": x["licence"], "voit": bool(x.get("vision")), "quand": time.strftime("%Y-%m-%d", time.gmtime(t)), "telechargements": nb})
+        if len(R) == 5: break
+        time.sleep(.3)
+    vus = etat().get("sorties_vues") or []; neufs = [x for x in R if x["depot"] not in vus]; _garder(sorties=R, t_sorties=time.time(), sorties_vues=(vus + [x["depot"] for x in neufs])[-200:], sorties_dit="")
+    return neufs
 def tranquille(k):
     """Personne ne s'en sert : ni conversation en cours, ni modèle chargé."""
     from . import distance as D
@@ -171,6 +195,10 @@ def veiller():
                     elif N:
                         from . import avis
                         avis.dire("%d modèle%s à mettre à jour" % (len(N), "s" * (len(N) > 1)), "%s. Ça se fait pendant que tu ne t'en sers pas." % ", ".join(G.PAR_CLE[k][1] for k in list(N)[:4]), "info", "parcourir", "modeles-maj")
+                if r != "non" and time.time() - etat().get("t_sorties", 0) > 7 * 86400:
+                    from . import avis
+                    S = sorties()
+                    if S: avis.dire("Un nouveau modèle tient sur ton PC" if len(S) == 1 else "%d nouveaux modèles tiennent sur ton PC" % len(S), "%s. Tu peux les essayer dans « Parcourir les modèles »." % ", ".join(x["nom"] for x in S[:3]), "info", "parcourir", "modeles-sortis")
             except Exception as e: print("parcourir :", e, file=sys.stderr)
             time.sleep(3600)
     threading.Thread(target=boucle, daemon=True).start()

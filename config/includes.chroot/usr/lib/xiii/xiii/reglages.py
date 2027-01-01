@@ -105,7 +105,7 @@ def _vitesse(_e=""):
     e = V.etat(); k = G.lire_etat().get("actif"); p = G.PAR_CLE.get(k); x = V.profil(k); enc = V.en_cours(); m = G.materiel(); r = str(G.reglage().get("repos", "10")); M = V.moteurs(); mo = G.reglage().get("moteur", "auto")
     L = [{"t": "etat", "nom": "GUSTAVE s'essaie" if enc else "Réglé pour ce PC" if x else "Pas encore réglé pour ce PC", "dit": e["dit"] if enc or e["etape"] == "rate" else V.bilan(x) if x else "Il essaie son moteur de plusieurs façons, avec ton modèle, et garde la plus rapide. Trois à quinze minutes. Une question l'interrompt.", "part": e["part"] if enc else None}]
     L.append(ligne("Régler GUSTAVE pour ce PC", "À refaire après un changement de carte graphique, de pilote ou de modèle." + (" Le moteur NVIDIA, environ 1 Go, se télécharge s'il manque." if V.nvidia() and "cuda" not in M and not enc else ""), bouton("Arrêter", "stop") if enc else bouton("Refaire" if x else "Lancer", "regler", not x)))
-    if x: L.append(ligne("Le réglage gardé", "Moteur %s. Lecture par lots de %d, %d cœur%s. %d mots-machine lus et %d écrits par seconde%s." % ("NVIDIA (CUDA)" if x["moteur"] == "cuda" else "de la puce graphique intégrée" if x["moteur"] == "puce" else "Vulkan" if G.moteur_vulkan(M.get("base")) and x.get("puce", 1) else "processeur", x["lot"], x["fils"], "s" * (x["fils"] > 1), x["l"], x["v"], ". Avant : %d et %d" % tuple(x["avant"]) if x.get("avant") else "") + (" Il devine jusqu'à %d mots d'avance, et les vérifie." % x["devine"] if x.get("devine") else ""), bouton("Oublier", "oublier")))
+    if x: L.append(ligne("Le réglage gardé", "Moteur %s. Lecture par lots de %d, %d cœur%s. %d mots-machine lus et %d écrits par seconde%s." % ("NVIDIA (CUDA)" if x["moteur"] == "cuda" else "de la puce graphique intégrée" if x["moteur"] == "puce" else "Vulkan" if G.moteur_vulkan(M.get("base")) and x.get("puce", 1) else "processeur", x["lot"], x["fils"], "s" * (x["fils"] > 1), x["l"], x["v"], ". Avant : %d et %d" % tuple(x["avant"]) if x.get("avant") else "") + (" Il devine jusqu'à %d mots d'avance, et les vérifie." % x["devine"] if x.get("devine") else ""), bouton("Oublier", "oublier", sur="Oublier ce réglage ? GUSTAVE revient au réglage courant, et il faudra refaire la mesure.")))
     if V.nvidia(): L.append(ligne("Moteur", "Vulkan marche partout. CUDA est celui de NVIDIA. L'essai les compare tous les deux.", choix(mo, (("auto", "Le plus rapide à l'essai"), ("base", "Vulkan seulement"), ("cuda", "NVIDIA (CUDA)")), "moteur")))
     L += [titre("Quand il ne sert pas"), ligne("Rendre la mémoire après", "Son modèle occupe la mémoire vive et la carte graphique même sans rien dire. Il les rend, puis revient en quelques secondes dès que tu commences à écrire.", choix(r if r in V.REPOS else "10", V.REPOS.items(), "repos"))]
     if sys.platform == "win32": L.append(ligne("Se retirer pendant un jeu", "Un jeu ou un logiciel 3D en plein écran : GUSTAVE laisse toute la carte graphique.", bascule(G.reglage().get("mode_jeu") is not False, "jeu")))
@@ -117,7 +117,7 @@ def _dossiers(_e=""):
     d = EM.familles(); e = d["etat"]; enc = e["etape"] == "encours"; L = [texte("Choisis un autre disque pour ce qui pèse lourd. GUSTAVE copie, vérifie, puis efface l'ancien. Il répond pendant ce temps.")]
     if e["dit"]: L.append({"t": "etat", "nom": "Déplacement", "dit": e["dit"], "part": e["part"] if enc else None})
     for x in d["L"]:
-        L += [titre(x["nom"]), ligne(court(x["dossier"]), "Ce disque n'est pas branché : rebranche-le, ou choisis un autre dossier." if x["absent"] else "%s utilisés%s." % (G.go(x["go"]) if x["go"] >= .1 else "Moins de 100 Mo", ", %s libres sur ce disque" % G.go(x["libre"]) if x["libre"] is not None else ""), bouton("Ouvrir", "ouvrir:" + x["id"]), bouton("Remettre à l'origine", "origine:" + x["id"]) if x["choisi"] and not enc else None)]
+        L += [titre(x["nom"]), ligne(court(x["dossier"]), "Ce disque n'est pas branché : rebranche-le, ou choisis un autre dossier." if x["absent"] else "%s utilisés%s." % (G.go(x["go"]) if x["go"] >= .1 else "Moins de 100 Mo", ", %s libres sur ce disque" % G.go(x["libre"]) if x["libre"] is not None else ""), bouton("Ouvrir", "ouvrir:" + x["id"]), bouton("Remettre à l'origine", "origine:" + x["id"], sur="Remettre ce dossier à sa place d'origine ? Ses fichiers déménagent, et ça peut durer.") if x["choisi"] and not enc else None)]
         if not enc: L.append(form("deplacer:" + x["id"], "Déplacer ici", champ("dossier", "Nouveau dossier", "dossier", ex="D:\\GUSTAVE" if G.WINDOWS else "/media/disque/GUSTAVE"), fort=False))
     return {"L": L + [texte("Pour changer aussi le dossier du programme, relance l'installateur : il propose l'emplacement.")] if G.WINDOWS else L, "suivre": 1 if enc else 0}
 
@@ -133,7 +133,7 @@ def _memoire(_e=""):
     if not R: L.append(texte("Rien pour l'instant. Dis par exemple « je m'appelle… », « ma caméra c'est… » ou « retiens que… »."))
     for rub in M.RUBRIQUES:
         ici = [(i, x) for i, x in enumerate(R) if x[0] == rub]
-        if ici: L += [titre(rub)] + [ligne(x[1] or x[2][:1].upper() + x[2][1:], x[2] if x[1] else "", bouton("Oublier", "oublier:%d:%s" % (i, _marque(x)))) for i, x in ici]
+        if ici: L += [titre(rub)] + [ligne(x[1] or x[2][:1].upper() + x[2][1:], x[2] if x[1] else "", bouton("Oublier", "oublier:%d:%s" % (i, _marque(x)), sur="Oublier ce souvenir ?")) for i, x in ici]
     return L + ([ligne("Tout effacer", "GUSTAVE ne saura plus rien de toi.", bouton("Ouvrir le fichier", "fichier-memoire"), bouton("Tout oublier", "oublier-tout", sur="Effacer tout ce que GUSTAVE a retenu ?"))] if R else [])
 def _marque(x): import hashlib; return hashlib.sha256("|".join(map(str, x)).encode()).hexdigest()[:10]
 
@@ -148,7 +148,7 @@ def _droits(_e=""):
     H = J.lire(n=100)
     if not H: return L + [texte("Rien pour l'instant. Chaque fichier déplacé, chaque tâche ajoutée ou réglage changé par GUSTAVE apparaîtra ici.")]
     E = {"refuse": "tu as refusé", "bloque": "bloqué", "rate": "n'a pas marché"}
-    for x in H: L.append(ligne(x["phrase"].split("\n")[0], ", ".join(y for y in (quand(x["t"]), x.get("auteur"), "annulé" if x["annule"] else E.get(x["etat"], "")) if y), bouton("Annuler", "defaire:" + str(x["id"])) if J.annulable(x) else None))
+    for x in H: L.append(ligne(x["phrase"].split("\n")[0], ", ".join(y for y in (quand(x["t"]), x.get("auteur"), "annulé" if x["annule"] else E.get(x["etat"], "")) if y), bouton("Annuler", "defaire:" + str(x["id"]), sur="Défaire ce geste ? Le PC revient à ce qu'il était avant.") if J.annulable(x) else None))
     return L + [ligne("Effacer le journal", "", bouton("Effacer", "vider-journal", sur="Effacer le journal ? Tu ne pourras plus rien annuler."))]
 
 def _programmes(_e=""):
@@ -159,7 +159,7 @@ def _programmes(_e=""):
     for x in sorted(P.lire(), key=lambda x: (not x["on"], str(P.passage(x["regle"], n, 1)))):
         q = P.passage(x["regle"], n, 1) if x["on"] else None; z = x.get("dernier"); D = [v for k, _m, v in P.DROITS if k in x.get("droits", [])]
         L.append(ligne(x["texte"], ". ".join(y for y in (P.dire(x["regle"]).capitalize() + (", prochaine fois %s" % moment(q) if q and x["regle"]["type"] != "une" else "" if q or x["regle"]["type"] == "une" else ", en pause"), "Dernière fois : %s, %s" % (moment(datetime.datetime.fromtimestamp(z["t"])), E.get(z["etat"], "")) if z else "", "Il peut, sans redemander : %s" % enumerer(D) if D else "") if y) + ".",
-                       {"g": "aller", "nom": "Voir", "vers": "conversation:prog-" + x["id"]} if z and os.path.exists(os.path.join(C.HISTO, "prog-%s.json" % x["id"])) else None, bouton("Lancer", "jouer:" + x["id"]), bouton("Retirer", "deprogrammer:" + x["id"]), bascule(x["on"], "pause:" + x["id"]) if x["regle"]["type"] != "une" or q else None))
+                       {"g": "aller", "nom": "Voir", "vers": "conversation:prog-" + x["id"]} if z and os.path.exists(os.path.join(C.HISTO, "prog-%s.json" % x["id"])) else None, bouton("Lancer", "jouer:" + x["id"]), bouton("Retirer", "deprogrammer:" + x["id"], sur="Retirer cette tâche programmée ?"), bascule(x["on"], "pause:" + x["id"]) if x["regle"]["type"] != "une" or q else None))
     return L + [texte("Elles se lancent tant que GUSTAVE est ouvert%s. Si le PC était éteint à l'heure prévue, il rattrape au retour, jusqu'à 12 heures après." % (", ou tout le temps avec « Laisser ce PC travailler »" if OS else ""))]
 
 def _distance(e=""):
@@ -182,7 +182,7 @@ def _distance(e=""):
         return {"L": L, "suivre": 3 if x.get("etat") == "encours" else 0}
     L += [ligne("Accès à distance", st[1], bascule(True, "couper")), ligne("Ajouter un appareil", "Un code à viser avec le téléphone, ou à recopier.", bouton("Afficher le code", "etape:distance/ajouter", True))]
     a = A.absence()
-    if a: L.append(ligne("Autorisation d'absence", "Dans %s, sans redemander : %s. Jusqu'au %s." % (court(a["dossier"]), ", ".join(A.GESTES[k][0].lower() for k in a["gestes"]), quand(a["fin"])), bouton("Retirer", "fin-absence")))
+    if a: L.append(ligne("Autorisation d'absence", "Dans %s, sans redemander : %s. Jusqu'au %s." % (court(a["dossier"]), ", ".join(A.GESTES[k][0].lower() for k in a["gestes"]), quand(a["fin"])), bouton("Retirer", "fin-absence", sur="Retirer cette autorisation ? GUSTAVE redemandera ton accord, et un travail en cours peut attendre.")))
     Q = [y for y in D.appareils() if not y.get("genre")]
     if Q: L += [titre("Appareils associés")] + [ligne(y["nom"], "Associé le %s. Vu le %s." % (time.strftime("%d/%m/%Y", time.localtime(y["depuis"])), quand(y["vu"])), bouton("Retirer", "oter-appareil:" + y["id"], sur="Retirer %s ?" % y["nom"])) for y in Q]
     L.append(titre("Mes ordinateurs"))
@@ -194,7 +194,7 @@ def _distance(e=""):
     else: L.append(ligne("Dossier GUSTAVE dans Drive", "Il faut d'abord ajouter ton compte Google à cet ordinateur, avec « Fichiers » activé.", bouton("Ajouter mon compte", "compte-google")))
     L += [titre("Écran de ce PC"), ligne("Voir et prendre la main", "Depuis la page, quand quelque chose bloque. Ce PC prévient à chaque fois. Tes invités n'y ont jamais accès.", choix(EC.mode(), EC.MODES.items(), "ecran")), titre("Invités sur un projet")]
     for y in IN.liste():
-        i = y["invite"]; L.append(ligne("%s, projet %s" % (i["qui"], i["projet"]), "%s. Dossier %s%s." % (IN.ROLES[i["role"]], enumerer([court(z) for z in i["dossiers"]]), ", jusqu'au %s" % time.strftime("%d/%m/%Y", time.localtime(i["fin"])) if i["fin"] else "") if IN.valable(y) else "Invitation finie.", bouton("Retirer", "oter-invite:" + y["id"])))
+        i = y["invite"]; L.append(ligne("%s, projet %s" % (i["qui"], i["projet"]), "%s. Dossier %s%s." % (IN.ROLES[i["role"]], enumerer([court(z) for z in i["dossiers"]]), ", jusqu'au %s" % time.strftime("%d/%m/%Y", time.localtime(i["fin"])) if i["fin"] else "") if IN.valable(y) else "Invitation finie.", bouton("Retirer", "oter-invite:" + y["id"], sur="Retirer %s ? Il ne pourra plus ouvrir ce projet." % i["qui"])))
     L.append(ligne("Inviter une personne", "Elle ne voit que les fichiers du projet.", bouton("Inviter", "etape:distance/inviter"))); R = A.demandes(30)
     if R: L += [titre("Demandes reçues")] + [ligne(y["texte"] or y["genre"], ", ".join(z for z in (quand(y["t"]), y["appareil"] or "appareil inconnu", y["genre"].lower() if y["texte"] else "") if z)) for y in R]
     return L
@@ -255,12 +255,12 @@ def _gustav0(e=""):
 CLES = {"claude": "https://console.anthropic.com/settings/keys", "chatgpt": "https://platform.openai.com/api-keys", "gemini": "https://aistudio.google.com/apikey"}
 def _logiciels(_e=""):
     from . import ia_code as IC, pont as PT
-    r = IC.reglages(); L = [titre("Autres logiciels reliés")] + [ligne(PT.SITES.get(x["site"], x["site"]), "Peut poser des questions à GUSTAVE, sans toucher à ce PC. Associée le %s." % time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), bouton("Retirer", "oter-site:" + x["id"])) for x in PT.sites()]
+    r = IC.reglages(); L = [titre("Autres logiciels reliés")] + [ligne(PT.SITES.get(x["site"], x["site"]), "Peut poser des questions à GUSTAVE, sans toucher à ce PC. Associée le %s." % time.strftime("%d/%m/%Y", time.localtime(x["depuis"])), bouton("Retirer", "oter-site:" + x["id"], sur="Retirer ce logiciel ? Il ne pourra plus poser de question à GUSTAVE.")) for x in PT.sites()]
     if not PT.sites(): L.append(ligne("Suite XIII", "Dans la Suite, ouvre Connexion IA puis choisis GUSTAVE : un code s'affichera ici."))
     L += [ligne("Adresse et clé de GUSTAVE", "Pour un logiciel compatible OpenAI : %s, modèle « gustave ». La clé le protège des pages web et des autres comptes de ce PC." % G.API, {"g": "copier", "nom": "Copier la clé", "f": "cle"}), titre("Clés d'API"),
           texte("Une clé se paie à l'usage, à part de ton abonnement. Elle reste sur ce PC, lisible par toi seul. Pour ton abonnement, va plutôt dans « Comptes d'IA ».")]
     for k, n, m in IC.FOURNISSEURS[1:4]:
-        L += [form("cle-api:" + k, "Enregistrer", champ("cle", "Clé %s" % n, "secret", ex="Déjà enregistrée" if r["cles"].get(k) else ""), champ("modele", "Modèle", v=r["modeles"].get(k, ""), ex=m), fort=False), ligne(n, "Gratuite avec des limites ; à éviter pour des données sensibles." if k == "gemini" else "Facturée à l'usage.", {"g": "lien", "nom": "Obtenir une clé", "url": CLES[k]}, *([bouton("Tester", "tester-cle:" + k), bouton("Effacer la clé", "effacer-cle:" + k)] if r["cles"].get(k) else []))]
+        L += [form("cle-api:" + k, "Enregistrer", champ("cle", "Clé %s" % n, "secret", ex="Déjà enregistrée" if r["cles"].get(k) else ""), champ("modele", "Modèle", v=r["modeles"].get(k, ""), ex=m), fort=False), ligne(n, "Gratuite avec des limites ; à éviter pour des données sensibles." if k == "gemini" else "Facturée à l'usage.", {"g": "lien", "nom": "Obtenir une clé", "url": CLES[k]}, *([bouton("Tester", "tester-cle:" + k), bouton("Effacer la clé", "effacer-cle:" + k, sur="Effacer cette clé ? Il faudra la recopier pour t'en resservir.")] if r["cles"].get(k) else []))]
         x = suivi("cle-" + k)
         if x: L.append(texte(x["dit"], x["etat"] == "rate"))
     if IC.openjarvis_installe(): L += [titre("OpenJarvis"), form("openjarvis", "Enregistrer", champ("url", "Adresse du serveur", v=r["openjarvis_url"]), fort=False)]
