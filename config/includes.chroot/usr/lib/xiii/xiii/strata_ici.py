@@ -19,7 +19,7 @@ def memo():
     try: d = json.load(open(_f(), encoding="utf-8")); return d if isinstance(d, dict) else {}
     except (OSError, ValueError): return {}
 def _garder(**k): os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_f(), {**memo(), **k}, 0o600, ensure_ascii=False)
-def _env(): return {**{k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "STRATA_NO_PATH": "1"}
+def _env(): return {**{k: v for k, v in os.environ.items() if not k.startswith("PYTHON") and k.upper() != "PSMODULEPATH"}, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "STRATA_NO_PATH": "1"}
 def _ouvrir(c, **k): return subprocess.Popen(c, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **({"creationflags": 0x08000000} if WIN else {"start_new_session": True}), **k)
 def _couper(p):
     """Lui et ce qu'il a lancé : sous Windows, arrêter le .cmd laisserait le téléchargement continuer tout seul."""

@@ -75,7 +75,7 @@ class Porte(D.Porte):
         if not self.entree(True) or not self.lie(): return
         from . import version; version.touche()
         try:
-            n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
+            n = int(self.headers.get("Content-Length", "")); assert 0 < n <= (30_000_000 if self.path == "/api/melange" else 2_500_000 if self.path == "/api/plus/parole" else D.TEXTE) and self.headers.get("Content-Type", "").startswith("application/json"); c = json.loads(self.rfile.read(n)); assert isinstance(c, dict)
         except (ValueError, AssertionError): return self.rendre(400, {"erreur": "Demande illisible ou trop longue"})
         from . import accords as A, cerveau as C, regard as V, renfort
         try:

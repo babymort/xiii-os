@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 01/01/2027, au matin, Claude (conversation GUSTAVE)
+
+Fait : la table de la boîte aux lettres (Supabase « gustave »), Strata installé depuis GUSTAVE (0.80), la voix de la personne (0.81).
+Vérifié : poser et prendre dans la boîte avec le rôle public ; le vrai installateur de Strata et son vrai plan ; la vraie voix Pocket, relue par l'écoute.
+Pas essayé : Strata avec une vraie carte et son modèle de 28 Go, la voix d'une vraie personne, une demande laissée depuis un vrai téléphone.
+Ensuite : R30 (parler plus naturellement), la fin de R32, R36, puis Unslop, UI/UX Pro Max et ZZ.
+
 ## 01/01/2027, dans la nuit, Claude (conversation GUSTAVE)
 
 Fait : les retours de Matthieu du 1er janvier, versions 0.65 à 0.79 (R1 à R29, R32 pour une bonne part, R37 de la feuille de route), et le comparatif des projets. Détail dans `docs/PASSATION.md`, dernière partie.

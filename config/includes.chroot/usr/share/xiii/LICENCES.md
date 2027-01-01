@@ -63,6 +63,7 @@ Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-mê
 | Programme | Licence | Quand |
 |---|---|---|
 | llama.cpp | MIT | Au premier démarrage, sous Windows, Mac et Linux |
+| Pocket TTS, français (Kyutai ; préparé pour sherpa-onnx par Duf-1), voix Estelle et Fabien | CC BY 4.0 ; voix CC0 | Si la personne télécharge la voix Pocket |
 | KoboldCpp | AGPL-3.0 | Si la personne ajoute la création d'images. Programme à part, non modifié |
 | python-build-standalone (Python 3.13) | PSF et licences de ses composants | Par l'installateur, sur Mac et Linux |
 

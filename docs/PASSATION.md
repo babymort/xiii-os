@@ -551,7 +551,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
 Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.
 
-## GUSTAVE : les retours du 1er janvier (0.65 à 0.79)
+## GUSTAVE : les retours du 1er janvier (0.65 à 0.81)
 Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux autres projets, et pourquoi : `docs/comparatif-projets.html`.
 
 | Sujet | Modules | À savoir |
@@ -562,6 +562,8 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Effacer | `sur()` dans `plus.js`, `sur=` dans `reglages.py` | Tout geste qui retire ou efface pose une question. `tests/reglages.py` relit le code et échoue si l'un d'eux l'oublie. |
 | Il apprend | `lecons.py` | Sur une preuve prise dans l'échange, jamais sur une affirmation ni une panne passagère. |
 | Voix | `lecture.py`, `orthographe.py`, `oral.js`, `oreille.py` | L'écoute de fond prend la suite de la page : ne pas rouvrir le trou entre deux phrases. |
+| Ta propre voix | `parole.apprendre`, `maVoix` dans `plus.js` | Pocket TTS par sherpa-onnx 1.13.8, paquet fixé par son empreinte. La voix est dans `ma-voix.wav`, à côté de la mémoire. Ne jamais ajouter de dépôt de fichier : la phrase lue au micro tient lieu d'accord. |
+| Installer Strata | `strata_ici.py` | Deux accords : le programme, puis le modèle avec sa taille. Arrêter coupe aussi ce que le programme a lancé. |
 | Connexions, navigateur | `connexions.py`, `navigateur.py` | La personne entre ses identifiants dans une fenêtre où GUSTAVE n'est pas branché. Champs de mot de passe, de code et de carte, contrôles « pas un robot » : fermés. Publier, envoyer, supprimer : accord. Dans un essai, Edge a besoin du vrai dossier personnel (`GUSTAVE_ESSAI_NAVIGATEUR`). |
 | Autres PC | `pilotage.py` | Chaque geste de loin est dans une liste, à l'arrivée. Mémoire, comptes, droits et clés n'y seront jamais. |
 | Programmes ouverts | `mains.py` | Windows seulement, par UI Automation : une aide PowerShell lit une demande par ligne. Accord gardé sur la conversation (`mains_ok`). La table des programmes classiques se pose après une première lecture, sinon Windows ne montre que des cadres ; les variables PowerShell ne distinguent pas les majuscules. Essai rapide : workflow « Programmes sous Windows » (une minute). Ne jamais ouvrir `INTERDITS` à une fenêtre où l'on accorde des droits. Une fenêtre qui pourrait en être une, mais qui ne se reconnaît pas, reste fermée. |
