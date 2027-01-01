@@ -366,7 +366,7 @@ def test():
     F = depuis_deviso(d, P); assert len(F) == 1 and F[0]["type"] == "acompte" and F[0]["client"]["adresse"] == "1 rue Y"
     t = totaux(F[0]); assert (t["ht"], t["tva"], t["ttc"], t["du"]) == (300, 60, 360, 240), t
     assert not depuis_deviso(d, P), "doublon"
-    del P["factu"]["inv"]; G = depuis_deviso(d, P); assert totaux(G[0])["ht"] == 580, totaux(G[0])
+    del P["factu"]["inv"]; G = depuis_deviso(d, P); assert totaux(G[0])["ht"] == 580, totaux(G[0]); G[0]["date"] = "2026-11-02"          # une année civile, une suite de numéros : l'essai ne dépend pas de la date du jour
     assert emettre(d, F[0]) == "FAC-2026-001" and emettre(d, G[0]) == "FAC-2026-002" and emettre(d, F[0]) == "FAC-2026-001"
     try: import cairo  # noqa
     except ImportError: print("(pas de pycairo ici : PDF non vérifié)")

@@ -73,6 +73,7 @@ class Actions:
         if len(L) == 1 and p.lower().endswith(".pdf"):           # comme Aperçu (macOS) / Edge (Windows) : surligner, écrire, dessiner, signer, remplir
             items += [("signature" if os.path.exists("/usr/share/xiii/lucide/signature.svg") else "pen-line", "Annoter, remplir ou signer",
                        lambda: S.detacher(["firefox-esr", "--new-window", p] if shutil.which("firefox-esr") else ["xdg-open", p]))]
+            items += [("file-pen", "Modifier le texte, les images, les pages (Paperbat)", lambda: S.detacher(["xiii-pack", "paperbat", p]))]
             items += [("pen-tool", "Annoter à main levée (Xournal++)", lambda: S.detacher(["xiii-pack", "xournalpp", p]))]
             items += [("file-stack", "Fusionner, découper, OCR… (Stirling PDF)", lambda: S.detacher(["xiii-pack", "stirling"]))]
         if len(L) == 1 and re.search(r"\.(mp4|mkv|mov|webm|avi|m4v|mxf|mts)$", p, re.I):

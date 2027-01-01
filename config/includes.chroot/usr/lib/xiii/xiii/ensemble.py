@@ -7,8 +7,8 @@ import os, sys
 
 # clé : (nom, icône, phrase, [(raccourci, onglet)])
 ENSEMBLES = {
-    "sante": ("Santé du PC", "xiii-sante", "État, matériel, pilotes, réparation, diagnostic et webcam",
-              [("xiii-sante", "État"), ("xiii-bilan", "Matériel"), ("xiii-pilotes", "Pilotes"), ("xiii-reparer", "Réparer"), ("xiii-diagnostic", "Diagnostic"), ("xiii-webcam", "Webcam")]),
+    "sante": ("Santé du PC", "xiii-sante", "État, matériel, branchements, pilotes, réparation, diagnostic et webcam",
+              [("xiii-sante", "État"), ("xiii-bilan", "Matériel"), ("xiii-branchements", "Branchements"), ("xiii-pilotes", "Pilotes"), ("xiii-reparer", "Réparer"), ("xiii-diagnostic", "Diagnostic"), ("xiii-webcam", "Webcam")]),
     "ecrans": ("Partager un écran", "xiii-diffuser", "Diffuser, recevoir, tablette en second écran, écran du téléphone",
                [("xiii-diffuser", "Diffuser"), ("xiii-recevoir", "Recevoir"), ("xiii-tablette", "Tablette"), ("xiii-miroir", "Téléphone")]),
     "envoyer": ("Envoyer", "xiii-envoi", "Aux appareils proches, par lien ou code, presse-papiers du téléphone",

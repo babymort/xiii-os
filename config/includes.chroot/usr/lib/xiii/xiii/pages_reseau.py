@@ -444,10 +444,52 @@ class PagesReseau:
         from . import reseau as R
         S.en_fond(R.regler_duo, lambda ok: (self.toast("XIII Duo réglé" if ok else "Réglage annulé"), self.aller("duo", False) if recharger else None), conf)
 
+    def _installer_tailscale(self, c, page):
+        """Une ancienne installation, ou une image construite sans Internet : un bouton suffit."""
+        def poser():
+            self.toast("Installation de Tailscale…"); S.en_fond(lambda: subprocess.run(["pkexec", "/usr/local/sbin/xiii-liaison"], capture_output=True, text=True), lambda r: (self.toast("Tailscale est installé" if not isinstance(r, Exception) and not r.returncode else "Échec : %s" % ((r.stdout.strip() or "installation annulée") if not isinstance(r, Exception) else r)), self.aller(page, False)))
+        c.append(reglage("download", "Installer Tailscale", "Il manque sur ce PC. Une minute, avec votre mot de passe.", droite=bouton("Installer", None, "pilule", rappel=poser)))
+
+    def p_mainadistance(self, c, cle):
+        """Trois étapes, la suivante n'apparaît que quand la précédente est faite : Tailscale, l'interrupteur, l'autre appareil."""
+        from . import main_distance as MD, assistance as AS
+        c.append(info("L'écran, la souris et le clavier de ce PC, depuis un téléphone ou un autre ordinateur. Tout passe par Tailscale : rien n'est ouvert sur Internet ni sur le Wi-Fi."))
+        if not shutil.which("tailscale") and not S.DEMO: self._installer_tailscale(c, "mainadistance"); return
+        try: st = json.loads(S.out(["tailscale", "status", "--json"], 6) or "{}")
+        except Exception: st = {}
+        if S.DEMO: st = {"BackendState": "Running", "Self": {"TailscaleIPs": ["100.84.12.7"]}, "Peer": {"a": {"HostName": "pc-atelier", "OS": "linux", "Online": True, "TailscaleIPs": ["100.84.12.9"]}, "b": {"HostName": "pixel-9", "OS": "android", "Online": True, "TailscaleIPs": ["100.84.12.11"]}}}
+        if st.get("BackendState") != "Running":
+            c.append(reglage("shield", "1. Relier ce PC à votre compte Tailscale", "Gratuit, avec votre compte Google, Microsoft ou Apple. Une seule fois.", clic=lambda: self.aller("tailscale"))); return
+        on = bool(self.cfg.get("main_distance")); ip = ((st.get("Self") or {}).get("TailscaleIPs") or [""])[0]
+        c.append(reglage("screen-share", "Laisser prendre la main sur ce PC", "Allumé, aussi après un redémarrage, dès que votre session est ouverte" if on else "Éteint : personne ne peut se connecter",
+                         droite=interrupteur(on, lambda v: (MD.regler(v), GLib.timeout_add(900, lambda: (self.cfg.update(main_distance=v), self.aller("mainadistance", False), False)[2])))))
+        if on:
+            m = MD.mot_de_passe() if not S.DEMO else "k7mp-x3ra-9fhd-w2te"; cp = lambda t, d: (Gdk.Display.get_default().get_clipboard().set_text(t), self.toast(d))
+            c.append(groupe_titre("Depuis l'autre appareil"))
+            c.append(reglage("log-in", "Installer Tailscale dessus, avec le même compte", "Téléphone : Play Store ou App Store. Windows et Mac : tailscale.com/download", droite=bouton("Ouvrir", None, "fantome", rappel=lambda: S.detacher(["xdg-open", "https://tailscale.com/download"]))))
+            q = boite(False, 18, "carte"); f = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "xiii-main.png")          # dossier privé : le code contient le mot de passe
+            try: S.sh(["qrencode", "-o", f, "-s", "6", "-m", "2", MD.lien(ip) if not S.DEMO else "vnc://100.84.12.7:5900"]); im = Gtk.Picture.new_for_filename(f); im.set_size_request(150, 150); im.set_can_shrink(True); im.set_halign(Gtk.Align.START); q.append(im)
+            except Exception: pass
+            t = boite(True, 6, hexpand=True, valign=Gtk.Align.CENTER); t.append(label("Téléphone Android", "gras"))
+            t.append(label("Installez l'appli libre AVNC, puis scannez ce code avec l'appareil photo : ce PC s'ajoute tout seul. Sur iPhone ou iPad, prenez RealVNC Viewer et recopiez l'adresse.", "petit", "attenue", wrap=True))
+            t.append(label("Windows et Mac", "gras")); t.append(label("TigerVNC Viewer, libre et gratuit, avec l'adresse ci-dessous.", "petit", "attenue", wrap=True)); q.append(t); c.append(q)
+            c.append(reglage("network", "Adresse", "%s · identifiant : xiii" % ip, droite=bouton("Copier", "copy", "fantome", rappel=lambda: cp(ip, "Adresse copiée"))))
+            r = boite(False, 6); r.append(bouton("Copier", "copy", "fantome", rappel=lambda: cp(m, "Mot de passe copié"))); r.append(bouton("Changer", "refresh-cw", "fantome", rappel=lambda: (MD.relancer(), self.toast("Nouveau mot de passe : les appareils connectés sont coupés"), self.aller("mainadistance", False))))
+            c.append(reglage("key-round", "Mot de passe", m, droite=r))
+        P = [p_ for p_ in (st.get("Peer") or {}).values() if p_.get("OS") in ("linux", "windows", "macOS") and p_.get("Online")]
+        if P:
+            c.append(groupe_titre("Prendre la main sur un autre ordinateur"))
+            for p_ in sorted(P, key=lambda x: x.get("HostName", "")):
+                a = (p_.get("TailscaleIPs") or [""])[0]
+                def voir(a=a): v = AS.visionneuse(a); S.detacher(v) if v else self.toast("Aucune visionneuse installée : faites une mise à jour d'OS XIII")
+                c.append(reglage("monitor", p_.get("HostName", "?"), "%s · il doit avoir allumé le même réglage" % a, droite=bouton("Se connecter", None, "fantome", rappel=voir)))
+        c.append(groupe_titre("À savoir")); c.append(info("Ce PC doit être allumé, réveillé, et votre session ouverte. Une notification apparaît ici à chaque connexion, avec un bouton Couper."))
+        c.append(reglage("shield", "Tailscale", "Appareils reliés, réseau de tournage à distance, votre propre serveur", clic=lambda: self.aller("tailscale")))
+
     def p_tailscale(self, c, cle):
         """Tailscale à la souris : connexion, appareils, sortie Internet."""
         if not shutil.which("tailscale"):
-            c.append(info("Tailscale n'est pas installé.")); c.append(reglage("download", "Installer Tailscale", "Logiciels", droite=bouton("Ouvrir", None, "pilule", rappel=lambda: S.detacher("xiii-logiciels")))); return
+            self._installer_tailscale(c, "tailscale"); return
         try: st = json.loads(S.out(["tailscale", "status", "--json"], 6) or "{}")
         except Exception: st = {}
         etat = st.get("BackendState", "Stopped"); moi = st.get("Self") or {}
@@ -492,6 +534,7 @@ class PagesReseau:
                              droite=interrupteur(bool(prefs.get("RouteAll")), lambda on: S.en_fond(R.utiliser_reseaux_partages, lambda r: self.toast(("Activé" if on else "Désactivé") if r[0] else "Échec : " + r[1]), on))))
             c.append(info("Une fois le partage activé, ouvrez la console Tailscale › Machines › ce PC › Edit route settings et cochez les réseaux. "
                           "Sous Windows et macOS, les réseaux partagés sont utilisés sans réglage."))
+            c.append(reglage("screen-share", "Prendre la main à distance", "Voir et commander ce PC depuis un autre appareil", clic=lambda: self.aller("mainadistance")))
         else:
             c.append(reglage("log-in", "Se connecter à Tailscale", "Le navigateur s'ouvre pour vous connecter (Google, Microsoft, GitHub, Apple…)", droite=bouton("Connecter", None, "pilule", rappel=connecter)))
         c.append(groupe_titre("Votre propre serveur (Headscale)"))

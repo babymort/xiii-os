@@ -659,7 +659,7 @@ class Suite(Gtk.Application):
             c = config.charger()
             if c.get("suite_theme_commun", True) and m.get("theme") in ("light", "dark") and m["theme"] != self.theme_suite(c):
                 th = str(c.get("theme")); clair = m["theme"] == "light"          # jour ou nuit dans la même famille : Studio reste Studio, Glace reste Glace
-                config.modifier(theme=("studio" if clair else "studionuit") if th.startswith("studio") else ("glace" if clair else "glacenuit") if th.startswith("glace") else "clair" if clair else "sombre")
+                config.modifier(theme=("studio" if clair else "studionuit") if th.startswith("studio") else ("glace" if clair else "glacenuit") if th.startswith("glace") else ("relief" if clair else "reliefnuit") if th.startswith("relief") else "clair" if clair else "sombre")
             return
         if m.get("type") == "horaires":
             from . import horaires

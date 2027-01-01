@@ -7,8 +7,8 @@ echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-s
 LISTE="iperf3 remmina"      # édition légère : Firefox suffit, Chromium et Thunderbird s'installent d'un clic (−470 Mo sur l'ISO)
 [ "$ED" = leger ] || LISTE="chromium chromium-l10n thunderbird thunderbird-l10n-fr wireshark iperf3 kismet remmina input-leap kdeconnect"
 for p in $LISTE; do apt-get install -y --no-install-recommends "$p" || echo "absent : $p"; done
-# Tailscale (dépôt officiel) — édition légère : installé d'un clic depuis Paramètres › Tailscale (−75 Mo)
-if [ "$ED" != leger ] && curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg; then
+# Tailscale (dépôt officiel) — dans toutes les éditions, Raspberry Pi et légère comprises : Paramètres › Prendre la main à distance en dépend (+75 Mo)
+if curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg; then
   curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
   apt-get update -qq && apt-get install -y tailscale || echo "Tailscale : non installé"
   # tailscaled démarre quand on se connecte (Paramètres › Tailscale)

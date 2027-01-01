@@ -371,7 +371,7 @@ class Emojis:
 
 # ================================================================================ ALT + TAB (vignettes, logo en haut)
 class AltTab:
-    """Alt + Tab : même fonctionnement (Alt maintenu, Tab pour avancer, relâcher Alt pour choisir), mais en grandes cartes :
+    """Alt + Tab : même fonctionnement (Alt maintenu, Tab pour avancer, relâcher Alt pour choisir), mais en petites cartes, sur plusieurs lignes s'il le faut :
     logo de l'appli en haut, nom, aperçu de la fenêtre. Maj + Tab ou ← pour reculer, Échap pour annuler, clic pour choisir."""
     def __init__(self, shell):
         self.shell = shell; self.w = None; self.fen = []; self.i = 0; self.cartes = []; self.mru = []
@@ -399,7 +399,7 @@ class AltTab:
         # sans le clavier au bout de 0,7 s (aucune touche reçue), la liste ne reste pas affichée
         GLib.timeout_add(700, lambda: (self.fermer() if self.w.get_visible() and not self.w.is_active() and not getattr(self, "_src", 0) else None, False)[1])
 
-    STYLES = [("vignettes", "Vignettes en ligne", "Grandes vignettes centrées, titre dessous (Windows 11)"),
+    STYLES = [("vignettes", "Vignettes en ligne", "Petites vignettes centrées, sur plusieurs lignes s'il y en a beaucoup"),
               ("liste", "Liste compacte", "Icône, nom, titre et mémoire sur une ligne : rapide sur un PC modeste"),
               ("applis", "Par appli", "Une icône par logiciel, sa fenêtre la plus récente")]
 
@@ -412,14 +412,14 @@ class AltTab:
                 if f.app_id not in vus: vus[f.app_id] = 0; L.append(f)
                 vus[f.app_id] += 1
             self.fen, self._nb = L, vus; self.i = min(self.i, len(L) - 1)
-        # toutes les fenêtres tiennent à l'écran : plusieurs lignes, et des cartes plus petites s'il y en a beaucoup
-        le, he = self.ecran(); L_, H_ = 240, 126; self.par_ligne = 1
-        if st == "applis": self.par_ligne = max(1, int((le * .92 - 36) // 154))
+        # petites cartes ; la ligne pleine, on passe à la suivante, et les cartes rapetissent encore s'il y a trop de lignes
+        le, he = self.ecran(); L_, H_ = 156, 84; self.par_ligne = 1
+        if st == "applis": self.par_ligne = max(1, int((le * .8 - 24) // 104))
         elif st != "liste":
-            for L_, H_ in ((240, 126), (200, 105), (160, 84)):
-                self.par_ligne = max(1, int((le * .92 - 36) // (L_ + 40)))
-                if -(-len(self.fen) // self.par_ligne) * (H_ + 110) <= he * .84: break
-        bx = boite(True, 2, "panneau", "alttab", "alttab-liste") if st == "liste" else boite(True, 14, "panneau", "alttab", "alttab-" + st)
+            for L_, H_ in ((156, 84), (132, 70), (112, 58)):
+                self.par_ligne = max(1, int((le * .8 - 24) // (L_ + 28)))
+                if -(-len(self.fen) // self.par_ligne) * (H_ + 92) <= he * .8: break
+        bx = boite(True, 2, "panneau", "alttab", "alttab-liste") if st == "liste" else boite(True, 6, "panneau", "alttab", "alttab-" + st)
         self.cartes = []; ram = []; rangee = bx
         for n, f in enumerate(self.fen):
             a = apps.pour_fenetre(f.app_id)
@@ -427,28 +427,28 @@ class AltTab:
             nom = a.get_display_name() if a else (f.app_id or "Application")
             lr = label("", "petit", "attenue", "chiffre"); ram.append((lr, f.app_id, a.get_executable() if a else None))
             if st == "liste":
-                c = boite(False, 10, "alttab-carte", "alttab-ligne"); c.set_size_request(560, -1)
-                c.append(icone(24)); v = boite(True, 0, hexpand=True); v.append(label(nom, "gras", xalign=0, ellipsize=True))
+                c = boite(False, 10, "alttab-carte", "alttab-ligne"); c.set_size_request(460, -1)
+                c.append(icone(20)); v = boite(True, 0, hexpand=True); v.append(label(nom, "gras", xalign=0, ellipsize=True))
                 v.append(label(f.titre or "", "petit", "attenue", xalign=0, ellipsize=True, largeur=60)); c.append(v); c.append(lr)
             elif st == "applis":
-                c = boite(True, 6, "alttab-carte", "alttab-appli", valign=Gtk.Align.START); c.set_size_request(112, -1); im = icone(40); im.set_halign(Gtk.Align.CENTER); c.append(im)
-                c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=14))
+                c = boite(True, 6, "alttab-carte", "alttab-appli", valign=Gtk.Align.START); c.set_size_request(84, -1); im = icone(32); im.set_halign(Gtk.Align.CENTER); c.append(im)
+                c.append(label(nom, "petit", xalign=0.5, ellipsize=True, largeur=11))
                 k = self._nb.get(f.app_id, 1); c.append(label("%d fenêtres" % k if k > 1 else " ", "petit", "attenue", xalign=0.5))
             else:
-                c = boite(True, 8, "alttab-carte"); c.set_size_request(L_, -1)
-                h = boite(False, 8); h.append(icone(20))
-                h.append(label(nom, "gras", "petit", hexpand=True, ellipsize=True, largeur=18)); h.append(lr)
+                c = boite(True, 5, "alttab-carte"); c.set_size_request(L_, -1)
+                h = boite(False, 6); h.append(icone(16))
+                h.append(label(nom, "gras", "petit", hexpand=True, ellipsize=True, largeur=max(8, L_ // 13)))
                 h.append(bouton(None, "x", "plat", taille=12, role="d", tip="Fermer la fenêtre", rappel=lambda f=f: self.fermer_fenetre(f)))
                 c.append(h)
                 mp = self.shell.miniatures.chemin(f) if getattr(self.shell, "miniatures", None) else None
                 if mp:
-                    pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(L_ - 16, H_); pic.add_css_class("miniature"); c.append(pic)
+                    pic = Gtk.Picture.new_for_filename(mp); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(L_, H_); pic.add_css_class("miniature"); c.append(pic)
                 else:
-                    ph = boite(True, 6, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(L_ - 16, H_)
-                    im = icone(64); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im); c.append(ph)
-                c.append(label(f.titre or "", "petit", "attenue", xalign=0.5, ellipsize=True, largeur=28))
+                    ph = boite(True, 6, "alttab-vide", valign=Gtk.Align.CENTER); ph.set_size_request(L_, H_)
+                    im = icone(36); im.set_vexpand(True); im.set_valign(Gtk.Align.CENTER); ph.append(im); c.append(ph)
+                b = boite(False, 6); b.append(label(f.titre or "", "petit", "attenue", xalign=0, hexpand=True, ellipsize=True, largeur=L_ // 13)); b.append(lr); c.append(b)
             g = Gtk.GestureClick(); g.connect("released", lambda *_a, n=n: (setattr(self, "i", n), self.choisir())); c.add_controller(g)
-            if st != "liste" and n % self.par_ligne == 0: rangee = boite(False, 14, halign=Gtk.Align.CENTER); bx.append(rangee)
+            if st != "liste" and n % self.par_ligne == 0: rangee = boite(False, 6, halign=Gtk.Align.CENTER); bx.append(rangee)
             self.cartes.append(c); rangee.append(c)
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, propagate_natural_height=True); sc.set_max_content_height(int(he * .88))
         sc.set_child(bx); self.sc = sc; self.bx = bx; self.w.set_child(sc); self.marquer()
@@ -474,7 +474,7 @@ class AltTab:
         ok, r = self.cartes[self.i].compute_bounds(self.bx); va = self.sc.get_vadjustment()        # la fenêtre choisie reste visible
         if ok and va.get_page_size() > 1:
             if r.get_y() < va.get_value(): va.set_value(r.get_y() - 8)
-            elif r.get_y() + r.get_height() > va.get_value() + va.get_page_size(): va.set_value(r.get_y() + r.get_height() - va.get_page_size() + 8)
+            elif r.get_y() + r.get_height() > va.get_value() + va.get_page_size(): va.set_value(r.get_y() + r.get_height() - va.get_page_size() + 30)
 
     def ecran(self):
         """Taille de l'écran où s'affiche la liste."""

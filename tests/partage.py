@@ -31,7 +31,7 @@ if shutil.which("node"):
     js = re.findall(r"<script>(.*?)</script>", p, re.S)[0]
     essai = """
 let joue=[],ferme=0; class AC{constructor(){this.currentTime=0;this.destination={}}resume(){}close(){ferme++}createBuffer(c,n){const d=[new Float32Array(n),new Float32Array(n)];return{getChannelData:k=>d[k],n,d}}createBufferSource(){return{connect(){},start(t){joue.push([t,this.buffer.n,this.buffer.d[0][0],this.buffer.d[1][0]])}}}}
-const window={AudioContext:AC},E={};const document={getElementById:i=>E[i]||(E[i]={}),documentElement:{}};
+const window={AudioContext:AC},E={};const document={getElementById:i=>E[i]||(E[i]={}),documentElement:{},addEventListener(){}};
 const M=[new Uint8Array([0,64,0,192,0,64]),new Uint8Array([0,192])];const fetch=async()=>({ok:true,body:{getReader:()=>({read:async()=>M.length?{value:M.shift()}:{done:true},cancel(){}})}});
 """
     r = subprocess.run(["node", "-e", essai + js + ";E.s.onclick();setTimeout(()=>console.log(JSON.stringify([joue,ferme,E.s.textContent])),200)"], capture_output=True, text=True)

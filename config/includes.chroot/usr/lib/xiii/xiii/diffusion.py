@@ -5,7 +5,7 @@
 # Moteur : wf-recorder (capture Wayland) en MJPEG, sinon grim image par image ; serveur HTTP en flux « multipart » (aucune
 # appli à installer côté spectateur, quelques dixièmes de seconde de retard).
 # Application développée par Matthieu Lamotte.
-import os, sys, time, socket, secrets, html, shutil, subprocess, threading, http.server, socketserver, select, tempfile
+import json, os, sys, time, socket, secrets, html, shutil, subprocess, threading, http.server, socketserver, select, tempfile
 
 PORT = 8791
 
@@ -32,6 +32,27 @@ s.onclick=function(){
       if(quand<c.currentTime+.02)quand=c.currentTime+.12;           // en retard : on reprend avec un peu d'avance
       if(quand<c.currentTime+.6){var q=c.createBufferSource();q.buffer=b;q.connect(c.destination);q.start(quand);quand+=n/48000}}   // trop d'avance : on saute, le son reste avec l'image
     return lire()})})()}).then(function(){if(c===ctx)taire()}).catch(function(){if(c===ctx){taire();s.textContent='Son indisponible'}})};
+if({TOUCHER}){                    // tablette en second écran : le doigt fait la souris, deux doigts font défiler, un appui long fait le clic droit
+  e.style.touchAction='none';e.draggable=false;var F=new Map(),file=[],part=false,long=0,att=0,bas=false,y2=0,x0=0,y0=0;
+  var ou=function(v){var r=e.getBoundingClientRect(),L=e.naturalWidth||16,H=e.naturalHeight||10,k=Math.min(r.width/L,r.height/H),w=L*k,h=H*k;
+    return [Math.round(Math.max(0,Math.min(1,(v.clientX-r.left-(r.width-w)/2)/w))*65535),Math.round(Math.max(0,Math.min(1,(v.clientY-r.top-(r.height-h)/2)/h))*65535)]};
+  var vider=function(){if(part||!file.length)return;part=true;var l=file;file=[];fetch('/{CODE}/doigt',{method:'POST',body:JSON.stringify(l)}).catch(function(){}).then(function(){part=false;vider()})};
+  var dire=function(g){if(g[0]=='m'&&file.length&&file[file.length-1][0]=='m')file.pop();file.push(g);vider()};
+  var presser=function(){clearTimeout(att);if(att&&!bas){att=0;dire(['b',0,1]);bas=true}};          // un instant d'attente : deux doigts qui arrivent ne doivent pas cliquer
+  var lever=function(){clearTimeout(long);clearTimeout(att);att=0;if(bas){dire(['b',0,0]);bas=false}};
+  e.oncontextmenu=function(v){v.preventDefault()};
+  e.onpointerdown=function(v){v.preventDefault();e.setPointerCapture(v.pointerId);F.set(v.pointerId,v);x0=v.clientX;y0=v.clientY;
+    if(!document.fullscreenElement&&v.pointerType=='touch')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(function(){});
+    if(F.size==1){var p=ou(v);dire(['m',p[0],p[1]]);if(v.button==2){dire(['b',1,1]);dire(['b',1,0]);return}att=setTimeout(presser,v.pointerType=='touch'?110:0);
+      long=setTimeout(function(){lever();dire(['b',1,1]);dire(['b',1,0])},650)}
+    else{lever();y2=v.clientY}};
+  e.onpointermove=function(v){if(!F.has(v.pointerId)&&v.pointerType=='touch')return;
+    if(Math.abs(v.clientX-x0)+Math.abs(v.clientY-y0)>12){clearTimeout(long);if(F.size==1)presser()}
+    if(F.size>1){if(F.keys().next().value!=v.pointerId)return;var d=v.clientY-(F.y||y2);if(Math.abs(d)>24){dire(['r',d>0?-1:1]);F.y=v.clientY}return}
+    var p=ou(v);dire(['m',p[0],p[1]])};
+  e.onpointerup=e.onpointercancel=function(v){F.delete(v.pointerId);F.y=0;if(!F.size)presser();lever()};
+  e.onwheel=function(v){v.preventDefault();dire(['r',v.deltaY>0?1:-1])}}
+var veille=function(){if(navigator.wakeLock&&document.visibilityState=='visible')navigator.wakeLock.request('screen').catch(function(){})};document.addEventListener('visibilitychange',veille);veille();          // l'écran de la tablette reste allumé
 </script>
 </body></html>"""
 
@@ -70,6 +91,7 @@ class Diffusion:
     def __init__(self, port=PORT, sortie=None, largeur=1280, ips=15, geometrie=None, nom="Écran", son=False):
         self.port, self.sortie, self.largeur, self.ips, self.geometrie, self.nom = port, sortie, largeur, ips, geometrie, nom
         self.code = nouveau_code()          # sans lui, personne d'autre sur le réseau ne voit l'écran
+        self.geste = None          # geste([…]) : reçoit les gestes de la page ; sans lui, elle ne fait que montrer
         self.son = son; self.lecteurs = set(); self.televiseurs = 0
         self.image = None; self.n = 0; self.spectateurs = 0; self.actif = False; self.moteur = ""
         self.cond = threading.Condition(); self.proc = None; self.httpd = None
@@ -97,9 +119,17 @@ class Diffusion:
                     try: return self.verser("video/mpeg", d.commande_tv(), (("transferMode.dlna.org", "Streaming"), ("contentFeatures.dlna.org", "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=8D100000000000000000000000000000")))
                     finally:
                         with d.cond: d.televiseurs -= 1
-                b = PAGE.replace("{SON}", "inline" if d.son else "none").replace("{NOM}", html.escape(d.nom)).replace("{CODE}", d.code).encode()
+                b = PAGE.replace("{SON}", "inline" if d.son else "none").replace("{TOUCHER}", "true" if d.geste else "false").replace("{NOM}", html.escape(d.nom)).replace("{CODE}", d.code).encode()
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b)))
                 self.end_headers(); self.wfile.write(b)
+
+            def do_POST(self):                          # les gestes, seulement si cet écran les accepte, avec le code, et depuis notre page
+                n = int(self.headers.get("Content-Length") or 0); o = self.headers.get("Origin") or ""
+                ok = d.geste and self.path == "/%s/doigt" % d.code and 0 < n < 20000 and o.split("://")[-1] == (self.headers.get("Host") or "")
+                if ok:
+                    try: d.geste(json.loads(self.rfile.read(n)))
+                    except Exception as x: print("[xiii] geste refusé :", x); ok = False
+                self.send_response(204 if ok else 404); self.end_headers()
 
             def do_HEAD(self):                          # un téléviseur demande d'abord ce qu'il va recevoir
                 ok = self.path.split("/")[1:] == [d.code, "tv.ts"]; self.send_response(200 if ok else 404)

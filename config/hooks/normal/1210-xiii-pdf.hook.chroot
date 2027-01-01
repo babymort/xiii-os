@@ -1,0 +1,14 @@
+#!/bin/sh
+# xiii-maj: relancer (mise à jour d'OS XIII : ce script est relancé quand il change)
+# Paperbat (TargetZero1, licence MIT) : modifier un PDF sans Internet. 10 Mo, présent dès l'installation de l'édition complète sur PC.
+# Ailleurs (édition légère), il s'installe au premier clic depuis le menu. Pas encore de version ARM chez l'auteur.
+# Version fixée et contrôlée par son empreinte : des copies piégées circulent sous le même nom, l'auteur les signale dans son dépôt.
+V=1.1.7; H=453bfc24e1381ee6ec690fcad6faff412eab2a57334fc0c5b3b519d20dcb1343
+[ "$(cat /etc/xiii/edition 2>/dev/null)" = leger ] && exit 0
+[ "$(dpkg --print-architecture)" = amd64 ] || exit 0
+[ "$(dpkg-query -W -f='${Version}' paperbat 2>/dev/null)" = "$V" ] && exit 0
+f=$(mktemp --suffix=.deb)
+if curl -fsSL --retry 3 --max-time 180 -o "$f" "https://github.com/TargetZero1/paperbat/releases/download/v$V/Paperbat_${V}_amd64.deb" && echo "$H  $f" | sha256sum -c --status; then
+  chmod 644 "$f"; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$f" || echo "Paperbat : non installé"
+else echo "Paperbat : téléchargement absent ou différent de l'original, non installé"; fi
+rm -f "$f"; exit 0

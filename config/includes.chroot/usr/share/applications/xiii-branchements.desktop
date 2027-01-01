@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Branchements
+Comment=Ce qui est branché, et si chaque appareil va à sa vraie vitesse
+Exec=xiii-branchements
+Icon=xiii-bilan
+Type=Application
+Categories=System;Settings;XIII;
+Keywords=Plugged;usb;vitesse;lent;lecteur de cartes;prise;cable;disque;pcie;sata;hdmi;port;

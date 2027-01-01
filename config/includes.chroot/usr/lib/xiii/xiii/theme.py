@@ -49,7 +49,8 @@ def _ecrire(chemin, texte):
 FONDS_XIII = {"sombre": "/usr/share/xiii/wallpapers/xiii-sombre.png", "clair": "/usr/share/xiii/wallpapers/xiii-clair.png",
               "sobre": "/usr/share/xiii/wallpapers/xiii-sobre.png", "studio": "/usr/share/xiii/wallpapers/xiii-studio-clair.jpg",
               "studionuit": "/usr/share/xiii/wallpapers/xiii-studio-nuit.jpg",
-              "glace": "/usr/share/xiii/wallpapers/xiii-glace-clair.jpg", "glacenuit": "/usr/share/xiii/wallpapers/xiii-glace-nuit.jpg"}
+              "glace": "/usr/share/xiii/wallpapers/xiii-glace-clair.jpg", "glacenuit": "/usr/share/xiii/wallpapers/xiii-glace-nuit.jpg",
+              "relief": "/usr/share/xiii/wallpapers/xiii-relief-clair.jpg", "reliefnuit": "/usr/share/xiii/wallpapers/xiii-relief-nuit.jpg"}
 
 FONDS_GENERES = os.path.join(GLib.get_user_data_dir(), "xiii", "fonds-themes")
 
@@ -79,7 +80,7 @@ def image_verrou(src, p):
 def fond_theme(cfg):
     """Fond d'écran assorti au thème : fourni (Sombre, Clair, Sobre) ou dessiné (fond du thème, lueur de l'accent, logo XIII en filigrane)."""
     t = theme_effectif(cfg)
-    if t in FONDS_XIII and (cfg.get("accent", "#f0b378").lower() == "#f0b378" or t.startswith("glace")):
+    if t in FONDS_XIII and (cfg.get("accent", "#f0b378").lower() == "#f0b378" or t.startswith(("glace", "relief"))):
         return FONDS_XIII[t]
     im = IMIT.de(t)
     if im:      # Façon Windows 11 / macOS : fond dessiné (rubans bleus, collines au crépuscule)
@@ -267,7 +268,7 @@ selection-foreground={h(p['sur_accent'])}
     if cfg.get("fen_projet", True) and cfg.get("projet_actif"):
         from .projets import couleur
         cp = couleur(cfg["projet_actif"], cfg); titre_actif = melange(titre_fond, cp, .16 if p["clair"] else .24); bord_actif = cp if bw else bord_actif
-    encre = p.get("studio") and not p.get("glace"); E = p["texte"] if encre else A; SE = p["fond"] if encre else p["sur_accent"]
+    encre = p.get("studio") and not p.get("couleur_forte"); E = p["texte"] if encre else A; SE = p["fond"] if encre else p["sur_accent"]
     if imit:
         IMIT.ecrire_theme_labwc(imit, p, _ecrire)
         _ecrire(f"{conf}/labwc/themerc-override", "# Façon %s : tout est dans ~/.local/share/themes\n" % IMIT.NOMS[imit])

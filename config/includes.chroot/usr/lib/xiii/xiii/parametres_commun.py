@@ -157,7 +157,7 @@ def avatar(taille, nom):
 
 def apercu_theme(cle, accent, cfg=None):
     c = dict(cfg or {}); c.update(theme=cle, accent=accent, transparence=True)
-    if cle in ("auto", "studioauto", "glaceauto"): c["theme"] = theme.theme_effectif(c)
+    if cle in ("auto", "studioauto", "glaceauto", "reliefauto"): c["theme"] = theme.theme_effectif(c)
     p = theme.palette(c); accent = p["accent"]
     da = Gtk.DrawingArea(); da.set_size_request(168, 94); da.add_css_class("apercu-theme")
     def dessin(area, cr, w, h):

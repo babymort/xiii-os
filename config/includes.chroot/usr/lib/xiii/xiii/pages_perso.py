@@ -41,7 +41,7 @@ class ApercuBureau(Gtk.DrawingArea):
         L, HF = min(430, W * .56), 160; x, y = (W - L) / 2, 40; r = ray("rayon", 14); carre(x, y + 5, L, HF, r); coul("#000000", .16); cr.fill(); carre(x, y, L, HF, r); coul(p["panneau_plein"], .86 if g else 1); cr.fill()
         texte("Rushes du jour", x + 20, y + 24, 14, p["texte"], True); texte("Trois cartes copiées et vérifiées", x + 20, y + 44, 11.5, p["attenue"])
         carre(x + 20, y + 60, L - 40, 42, max(4, r * .7)); coul(p["carte2"]); cr.fill(); texte("Caméra 1", x + 34, y + 81, 12, p["texte"]); texte("128 Go", x + L - 34, y + 81, 12, p["attenue"], droite=True)
-        carre(x + 20, y + 116, 104, 28, ray("rayon_petit", 8) if not p.get("studio") else 14); encre = p.get("studio") and not g; coul(p["texte"] if encre else p["accent"]); cr.fill(); texte("Décharger", x + 42, y + 130, 11.5, p["fond"] if encre else p["sur_accent"], True)
+        carre(x + 20, y + 116, 104, 28, ray("rayon_petit", 8) if not p.get("studio") else 14); encre = p.get("studio") and not p.get("couleur_forte"); coul(p["texte"] if encre else p["accent"]); cr.fill(); texte("Décharger", x + 42, y + 130, 11.5, p["fond"] if encre else p["sur_accent"], True)
         carre(x + L - 58, y + 120, 38, 20, 10); coul(p["accent"]); cr.fill(); cr.arc(x + L - 30, y + 130, 8, 0, 7); coul("#ffffff"); cr.fill()
         LB = 210; carre((W - LB) / 2, H - 38, LB, 30, r); coul(p["panneau_plein"], .7 if g else 1); cr.fill()
         for i in range(6): carre((W - LB) / 2 + 14 + i * 32, H - 32, 18, 18, 5); coul(p["accent"] if i == 0 else p["attenue"], 1 if i == 0 else .55); cr.fill()
@@ -89,6 +89,7 @@ class PagesPerso:
     # ================================================================== PERSONNALISATION
     CATEGORIES_THEMES = [("Studio (par défaut)", ("studio", "studionuit", "studioauto")),
                          ("Verre pastel", ("glace", "glacenuit", "glaceauto")),
+                         ("Relief (neumorphisme)", ("relief", "reliefnuit", "reliefauto")),
                          ("Essentiels", ("sombre", "clair", "auto", "verre", "sobre", "sobrec")),
                          ("Modernes", ("colloid", "papier", "encre")),
                          ("À la manière d'un autre système", ("onze", "macos", "xp", "w2k", "mac9")),

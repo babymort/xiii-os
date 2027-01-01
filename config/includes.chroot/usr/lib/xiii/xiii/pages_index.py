@@ -35,6 +35,7 @@ PAGES = [
     ("iface", "Réglage de l'interface", "network", "interfaces", "Adresse IP, rôle Internet", "ip fixe dhcp"),
     ("profilsreseau", "Profils réseau", "bookmark", "reseau", "Réglages par lieu appliqués en un clic", "profil lieu regie bureau reseau"),
     ("plateau", "Réseau de plateau", "layers", "reseau", "Plusieurs adresses sur une prise, routes vers d'autres réseaux", "plusieurs adresses ip alias meme prise rj45 sous-reseau route passerelle gateway regie atem plateau vlan"),
+    ("mainadistance", "Prendre la main à distance", "screen-share", "reseau", "Voir et commander ce PC depuis un téléphone ou un autre ordinateur, où que vous soyez", "controler pc distance telecommande vnc bureau a distance tailscale teamviewer anydesk ecran telephone"),
     ("tailscale", "Tailscale", "shield", "reseau", "Réseau privé entre vos appareils, partout, et partage du réseau de tournage", "tailscale vpn reseau prive acces distance nas maison exit node routeur sous-reseau tournage plateau"),
     ("duo", "XIII Duo", "network", "reseau", "Plusieurs liens ensemble : secours, répartition, Plexo", "agregation plexo double bande passante secours repartition 4g partage"),
     ("perso", "Personnalisation", "palette", None, "Thème, couleurs, fond, barre des tâches", "personnaliser apparence"),

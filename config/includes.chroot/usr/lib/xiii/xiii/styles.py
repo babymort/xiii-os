@@ -2,7 +2,7 @@
 # theme.py reprend tout ce qui est ici.
 # Application développée par Matthieu Lamotte.
 import re
-from . import glace as GLACE, imitation as IMIT
+from . import glace as GLACE, relief as RELIEF, imitation as IMIT
 from .palettes import NOMS_THEMES, contraste, hex_rgb, lisible, lum, melange, palette, rgb_hex, rgba, sur_accent
 
 def css_prod(p):
@@ -133,7 +133,7 @@ button.tuile.on label {{ color: {p['texte']}; }}
 button.tuile.on .tuile-rond {{ background: {e}; }}
 .tuile-sous {{ color: {p['attenue']}; opacity: 1; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['texte']}, .07); border-color: {p['texte']}; }}
-.alttab-carte {{ border-radius: 14px; }}
+.alttab-carte {{ border-radius: 10px; }}
 .tuile-fenetre.actif, .vue-active {{ border-color: {p['texte']}; }}
 .ligne-curseur {{ background: {mute}; border-radius: 16px; padding: 10px 14px; }}
 .pile-notif {{ background: {p['carte']}; border: 1px solid {p['bord']}; border-radius: 16px; box-shadow: {o1}; }}
@@ -307,7 +307,7 @@ window.xiii-surface {{ background: transparent; }}
 .pastille-nom {{ background: alpha({p['accent']},0.18); border-radius: 999px; padding: 0 8px; }}
 .pastille-nom label {{ color: {p['accent_texte']}; font-weight: 700; font-size: 13px; }}
 .haut-titre {{ font-weight: 600; font-size: 13px; }}
-.alttab {{ padding: 18px; border-radius: 20px; }}
+.alttab {{ padding: 12px; border-radius: 18px; }}
 .tuile-grande {{ min-height: 232px; }} .tuile-grande image {{ -gtk-icon-size: 56px; }}
 .etapes {{ border-radius: {p['rayon']}; }} .etape {{ padding: 14px; margin-right: 10px; border-radius: {p['rayon']}; background: alpha({p['texte']},0.03); border: 1px solid {p['bord']}; }}
 .etape-num {{ min-width: 24px; min-height: 24px; border-radius: 12px; background: {p['accent']}; color: {p['sur_accent']}; font-weight: 700; font-size: 13px; }}
@@ -320,11 +320,11 @@ window.xiii-surface {{ background: transparent; }}
 .barre-tc {{ padding: 0 10px; margin: 4px 4px; border-radius: 6px; background: alpha({p['texte']},0.06); }}
 .barre-tc-l {{ font-family: "{p['mono']}", monospace; font-size: 13px; font-weight: 600; }}
 .barre-rec {{ color: #e5484d; font-size: 12px; }}
-.alttab-carte {{ padding: 14px 10px; border-radius: 12px; border: 2px solid transparent; }}
-.alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 10px; }}
+.alttab-carte {{ padding: 7px 8px; border-radius: 10px; border: 2px solid transparent; }}
+.alttab-vide {{ border-radius: 12px; background: alpha({p['texte']},0.05); border: 1px dashed alpha({p['texte']},0.12); padding: 4px; }}
 .alttab-carte.alttab-sel {{ background: alpha({p['accent']},0.18); border-color: {p['accent']}; }}
-.alttab-liste {{ padding: 8px; }} .alttab-ligne {{ padding: 8px 12px; border-radius: 8px; }}
-.alttab-appli {{ padding: 12px 8px; }}
+.alttab-liste {{ padding: 6px; }} .alttab-ligne {{ padding: 5px 10px; border-radius: 8px; }}
+.alttab-appli {{ padding: 8px 6px; }}
 .scene-barre {{ background: transparent; }}
 .flash-ecran {{ background: alpha({p['accent']},0.45); }}
 .lanceur {{ padding: 10px; border-radius: 12px; }} .lanceur-champ {{ font-size: 17px; min-height: 40px; }}
@@ -439,7 +439,7 @@ button.dispo-zone:hover {{ background: {p['accent']}; }}
 .pile-ouverte {{ background: alpha({p['accent']},0.20); }}
 .icone-bureau label {{ color: {'#1d1b19' if p['clair'] and not cfg.get('fond_dynamique') else '#ffffff'}; text-shadow: 0 1px 3px {'rgba(255,255,255,0.95)' if p['clair'] and not cfg.get('fond_dynamique') else 'rgba(0,0,0,0.9)'}; }}
 button.emoji {{ font-size: 22px; padding: 2px; min-width: 36px; min-height: 36px; }}
-""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p) + GLACE.css(p)
+""" + __import__("xiii.barre_tournage", fromlist=["CSS"]).CSS.format(rouge="#e5534b", acc=p["accent_texte"]) + (IMIT.css_shell(p, cfg) if p.get("imitation") else "") + css_prod(p) + css_studio(p) + GLACE.css(p) + RELIEF.css(p)
 
 # --------------------------------------------------------------------------------------------- CSS Paramètres
 def nuit(cfg):
@@ -509,7 +509,7 @@ button.vignette:hover {{ border-color: alpha({p['accent']},0.5); }}
 .journal {{ font-family: "{p['mono']}", monospace; font-size: 13px; background: {p['carte2']}; color: {p['attenue']}; }}
 .credit {{ font-size: 13px; color: {p['attenue']}; }}
 .info-bulle {{ background: alpha({p['accent']},0.10); border: 1px solid alpha({p['accent']},0.35); border-radius: {p['rayon_petit']}; padding: 10px 14px; }}
-""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p) + GLACE.css(p) + css_densite(p)
+""" + (IMIT.css_commun_imitation(p) + IMIT.css_parametres(p) if p.get("imitation") else "") + css_studio(p) + css_studio_parametres(p) + GLACE.css(p) + RELIEF.css(p) + css_densite(p)
 
 def unifier(css, p):
     """Une seule famille de titres et une seule à chasse fixe dans toutes les applications, celles du thème ; rien sous 11 px."""
@@ -611,7 +611,7 @@ scrollbar slider {{ background: alpha({tx},0.28); }}
 
 def css_couleurs(p):
     """Couleurs nommées de GTK 4 (champs, boutons, menus de base). Dans gtk.css pour les applis, et dans le style du bureau : lui ne relit pas gtk.css."""
-    pan = p["panneau_plein"]; bord = couleur_pleine(p["bord"], pan); clair = p["clair"]; A = p["accent"]; encre = p.get("studio") and not p.get("glace")
+    pan = p["panneau_plein"]; bord = couleur_pleine(p["bord"], pan); clair = p["clair"]; A = p["accent"]; encre = p.get("studio") and not p.get("couleur_forte")
     return f"""@define-color accent_color {p['texte'] if encre else p.get('accent_lien') or p['accent_texte']};
 @define-color accent_bg_color {p['texte'] if encre else A};
 @define-color accent_fg_color {p['fond'] if encre else p['sur_accent']};

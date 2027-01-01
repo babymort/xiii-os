@@ -1,4 +1,5 @@
 [Default Applications]
+application/pdf=Paperbat.desktop;firefox-esr.desktop
 x-scheme-handler/mailto=thunderbird.desktop;xiii-pack-thunderbird.desktop;
 message/rfc822=thunderbird.desktop;xiii-pack-thunderbird.desktop;
 application/zip=xiii-archives.desktop

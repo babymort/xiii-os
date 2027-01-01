@@ -2,7 +2,7 @@
 # theme.py reprend tout ce qui est ici : les autres programmes écrivent toujours « theme.palette(…) ».
 # Application développée par Matthieu Lamotte.
 import os, re
-from . import glace as GLACE
+from . import glace as GLACE, relief as RELIEF
 
 LUCIDE = "/usr/share/xiii/lucide"
 ACCENTS = [("Cuivre XIII", "#f0b378"), ("Ambre", "#f5a623"), ("Corail", "#ff7a59"), ("Rouge régie", "#e57373"),
@@ -16,6 +16,9 @@ THEMES = [("studio", "Studio", "Clair et sobre : surfaces blanches, gris doux, o
           ("glace", "Glace", "Verre pastel : surfaces translucides, bords lumineux, pastilles et dégradé d'accent"),
           ("glacenuit", "Glace nuit", "Le Glace en bleu nuit, reflets lilas"),
           ("glaceauto", "Glace auto", "Glace le jour, Glace nuit le soir (lever et coucher du soleil)"),
+          ("relief", "Relief", "Neumorphisme : tout est taillé dans la même matière, les boutons ressortent, les champs se creusent"),
+          ("reliefnuit", "Relief nuit", "Graphite en relief, boutons orange qui luisent, lueur chaude"),
+          ("reliefauto", "Relief auto", "Relief le jour, Relief nuit le soir (lever et coucher du soleil)"),
           ("sombre", "Sombre", "Verre sombre, lueur cuivre — le thème signature de la suite"),
           ("verre", "Verre XIII", "Verre liquide : panneaux translucides, reflets irisés, mouvements doux — ambre et brun XIII"),
           ("clair", "Clair", "Papier chaud, verre beige, lueur ambre"),
@@ -49,6 +52,7 @@ SKINS = {
     "studionuit": dict(fond="#0b0b0d", panneau="#161618", carte="#1c1c1f", carte2="#232327", texte="#f2f2f4", attenue="#98989f", bord="rgba(255,255,255,0.08)",
                        acc=None, r=16, plat=True, police="Inter", studio=True, acc_defaut="#c8ef3f", encre="#f2f2f4"),
     "glace": GLACE.CLAIR, "glacenuit": GLACE.NUIT,          # Glace (25/12) : même disposition que le Studio, habillage de verre pastel
+    "relief": RELIEF.JOUR, "reliefnuit": RELIEF.NUIT,      # Relief (01/01) : même disposition, neumorphisme
     "sombre": dict(fond="#1e1e1e", panneau="#1c1b1a", carte="#2a2928", carte2="#232221", texte="#eee9e3", attenue="#9b938a", bord="rgba(255,255,255,0.08)", acc=None, r=12, verre=True),
     "verre": dict(fond="#17120e", panneau="#1d1712", carte="#2a221b", carte2="#221b15", texte="#f3ece4", attenue="#a89a8b", bord="rgba(255,236,214,0.14)", acc=None, r=12, verre=True, liquide=True),
     "clair": dict(fond="#eef0f2", panneau="#faf9f7", carte="#ffffff", carte2="#f3f1ee", texte="#1d1b19", attenue="#6d675f", bord="rgba(0,0,0,0.14)", acc=None, r=12, verre=True, clair=True),
@@ -185,6 +189,7 @@ def theme_effectif(cfg):
     if t == "auto": return "clair" if jour() else "sombre"
     if t == "studioauto": return "studio" if jour() else "studionuit"
     if t == "glaceauto": return "glace" if jour() else "glacenuit"
+    if t == "reliefauto": return "relief" if jour() else "reliefnuit"
     if t in IMIT.DISPOSITIONS: return IMIT.variante(t, cfg, jour)
     return t if (t in SKINS or t == "perso") else "sombre"
 
@@ -256,4 +261,7 @@ def palette(cfg):
         if s.get("glace"):                # Glace : l'encre laisse la place à l'accent, toujours lisible sur blanc comme sur le verre
             p.update(glace=True, pilule=A, sur_encre=sur_accent(A), panneau=s["panneau"], accent_haut=melange(A, "#ffffff", .04 if sur_accent(A) == "#ffffff" else .28), accent_bas=melange(A, "#1b1460", .16) if sur_accent(A) == "#ffffff" else A,
                      accent_lien=lisible(A, s["fond"]), ombre="rgba(60,70,130,0.18)" if clair else "rgba(4,6,20,0.55)", survol=rgba(s["texte"], .06))
+        if s.get("relief"):               # Relief : l'accent sert aux boutons principaux et aux choix en cours
+            p.update(relief=True, pilule=A, sur_encre=sur_accent(A), panneau=s["panneau"], accent_haut=melange(A, "#ffffff", .04 if sur_accent(A) == "#ffffff" else .22), accent_bas=A, accent_lien=lisible(A, s["carte2"]), barre_fond=s["panneau"])
+        p["couleur_forte"] = bool(s.get("glace") or s.get("relief"))
     return p

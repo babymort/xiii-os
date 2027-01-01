@@ -63,6 +63,12 @@ Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-mê
 | KoboldCpp | AGPL-3.0 | Si la personne ajoute la création d'images. Programme à part, non modifié |
 | python-build-standalone (Python 3.13) | PSF et licences de ses composants | Par l'installateur, sur Mac et Linux |
 
+## Programmes libres ajoutés à l'OS
+| Programme | Licence | Quand |
+|---|---|---|
+| Paperbat (TargetZero1) | MIT | Avec l'édition complète, depuis le dépôt de l'auteur, empreinte vérifiée |
+| Plugged (TriptoAfsin) | AGPL-3.0 | Seulement si la personne l'installe. Programme à part, non modifié. La page Branchements reprend l'idée, pas le code |
+
 ## Logiciels tiers non libres ou à conditions
 | Logiciel | Conditions à respecter | État |
 |---|---|---|

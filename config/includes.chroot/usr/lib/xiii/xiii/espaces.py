@@ -52,7 +52,7 @@ ESPACES = {
         ("Notes et calculs", [("app", "xiii-ensemble-notes", None), ("app", "xiii-calculatrice", "Calculatrice"), ("pack", "appflowy", None), ("pack", "excalidraw", None)])]),
     "documents": ("Documents et PDF", "file-text", "Écrire, numériser, archiver, signer, garder ses mots de passe", [
         ("Écrire", [("pack", "onlyoffice", None), ("pack", "joplin", None), ("pack", "rnote", None)]),
-        ("PDF et numérisation", [("pack", "stirling", None), ("pack", "xournalpp", None), ("app", "xiii-scanner", "Numériser"), ("pack", "gimagereader", None),
+        ("PDF et numérisation", [("pack", "paperbat", "Modifier un PDF"), ("pack", "stirling", None), ("pack", "xournalpp", None), ("app", "xiii-scanner", "Numériser"), ("pack", "gimagereader", None),
                                  ("app", "xiii-archives", "Archives (.zip…)")]),
         ("Classer", [("pack", "paperless", None), ("pack", "immich", None), ("pack", "calibre", None)]),
         ("Mots de passe", [("app", "xiii-coffre", "Mots de passe"), ("pack", "keepassxc", None), ("pack", "bitwarden", None)]),

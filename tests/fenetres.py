@@ -4,7 +4,7 @@
 import sys, os, re, json, glob, time, shutil, tempfile, subprocess, concurrent.futures as F
 X = sys.argv[1] if len(sys.argv) > 1 else "/usr/lib/xiii"
 SANS_TITRE = {"antenne", "calculatrice", "capture", "ensemble", "ltc", "mires", "multiview", "photos", "presse_telephone", "regie", "retour"}        # plein écran de régie, ou titre de fenêtre suffisant
-A_PART = {"parametres", "suite", "console", "hote", "accueil", "antivol", "acces", "annoter", "apercu", "film", "gustave", "pack", "sites_web", "versions"}      # demandent un fichier, une session ou WebKit
+A_PART = {"parametres", "suite", "console", "hote", "accueil", "antivol", "acces", "annoter", "apercu", "film", "gustave", "pack", "sites_web", "versions", "vitre"}      # demandent un fichier, une session ou WebKit
 
 if len(sys.argv) > 2:
     mod = sys.argv[2]; H = tempfile.mkdtemp(prefix="xiii-fen-")
