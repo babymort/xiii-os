@@ -99,7 +99,9 @@ def page():
     from xiii import renfort as RF
     G.ecrire_etat(actif="mini", ctx=8192, nom="Rapide", etape="pret", places=1); G.pret = G.repond = lambda: True; G.guide = lambda k: False; G.materiel = lambda: {"ram": 15.8, "avx2": True, "vram": 0, "gpu": "", "coeurs": 4}; G.regler(puissance_vue=1); RF.programme = lambda k: None; O.veiller = lambda: None
     os.makedirs(P._d("siwis")); open(P._d("siwis", "pret"), "w").close(); P.regler({"voix": "siwis"}); lus = []; entendus = []; TX = ["Quel est le premier jour du tournage ?", "Et le dernier ?", "Merci Gustave."]; tons = []
-    def dire_(t, *a, **k): lus.append(t); return bip()
+    def dire_(t, *a, **k):
+        if t not in ("Attends, je regarde.", "Laisse-moi deux secondes.", "Hmm, je réfléchis."): lus.append(t)          # sur une machine lente, il prévient qu'il cherche : tests/parle.py s'en occupe
+        return bip()
     P.dire = dire_; P.jouer = lambda w: lus.append("PC"); E.transcrire = lambda s: (entendus.append(len(s)), TX[min(len(entendus), len(TX)) - 1])[1]
     REP = "Le tournage commence mardi. Prévois la lumière douce dès huit heures ! Tu veux la liste ?"
     def tour(s):
