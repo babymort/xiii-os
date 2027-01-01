@@ -560,7 +560,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
 Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.
 
-## GUSTAVE : les retours du 1er janvier (0.65 à 0.87)
+## GUSTAVE : les retours du 1er janvier (0.65 à 0.89)
 Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux autres projets, et pourquoi : `docs/comparatif-projets.html`.
 
 | Sujet | Modules | À savoir |
@@ -573,6 +573,11 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Voix | `lecture.py`, `orthographe.py`, `oral.js`, `oreille.py` | L'écoute de fond prend la suite de la page : ne pas rouvrir le trou entre deux phrases. |
 | À voix haute | `parle.py`, `conduite.PARLE_PETIT`, `oral.js` | `parle.dire` transforme ce qu'un modèle écrit en ce qui se dit ; ce qui est déjà lu ne doit jamais changer (`tests/parle.py` le vérifie lettre par lettre). Il ne touche pas aux réponses toutes faites (`dicte`). Ne jamais citer de mots dans la consigne d'un petit modèle : il les recopie (« Et le deuxième ? »). Relire de vraies conversations : workflow « GUSTAVE à voix haute ». |
 | Première question | `prechauffe.py` | 4 s après la fenêtre, 20 s après la fenêtre rapide (plus tôt, elle ne s'affichait plus sur un PC lent). Charge en arrière-plan ce que le cerveau importe en route. Mesuré sur le Windows des essais : 9 s avant le premier mot au premier message, 0,1 à 0,4 s ensuite. `tests/oral.py` affiche cette durée. |
+| Vidéos du web | `video_web.py` | yt-dlp, ffmpeg et Deno, pris au premier usage, empreinte vérifiée. Ni compte, ni cookie, ni contournement de protection : ne pas en ajouter. Essai réel : `tests/video_web.py --reel`, sur un petit site local, car YouTube refuse les machines de GitHub. |
+| Boutique d'outils | `magasin.py`, `competences/outils.json` | La liste est vérifiée par `gustave/outils/outils_choisis.py` (Suite XIII, workflow « Liste des outils »), qui la rend dans son journal. Pour ajouter un outil : là-bas, puis recopier le JSON. Lue aussi par `store_github.py`. |
+| Souris | `souris.py`, `mains.py` | Seulement si l'accès d'assistance ne donne rien. Un accord par programme et par conversation ; clic refusé si une autre fenêtre est devant ou si la souris bouge. |
+| Modèle en plusieurs morceaux | `adaptateur` dans `catalogue.json` | Un réglage LoRA livré à part (Ajax), chargé par `vitesse.options`. |
+| Petites idées | `verifier.py`, `point_matin.py`, `hors_ligne.py`, `appels.py`, `equipe.pretes`, `fils.archiver`, `moniteur.juger` | Un seul essai : `tests/petites_idees.py`. |
 | Ta propre voix | `parole.apprendre`, `maVoix` dans `plus.js` | Pocket TTS par sherpa-onnx 1.13.8, paquet fixé par son empreinte. La voix est dans `ma-voix.wav`, à côté de la mémoire. Ne jamais ajouter de dépôt de fichier : la phrase lue au micro tient lieu d'accord. |
 | Installer Strata | `strata_ici.py` | Deux accords : le programme, puis le modèle avec sa taille. Arrêter coupe aussi ce que le programme a lancé. |
 | Connexions, navigateur | `connexions.py`, `navigateur.py` | La personne entre ses identifiants dans une fenêtre où GUSTAVE n'est pas branché. Champs de mot de passe, de code et de carte, contrôles « pas un robot » : fermés. Publier, envoyer, supprimer : accord. Dans un essai, Edge a besoin du vrai dossier personnel (`GUSTAVE_ESSAI_NAVIGATEUR`). |

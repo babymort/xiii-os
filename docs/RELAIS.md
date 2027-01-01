@@ -2,6 +2,14 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 01/01/2027, après-midi, Claude (conversation GUSTAVE)
+
+Fait (0.88 et 0.89) : Ajax au catalogue, vidéos par leur lien, boutique de 64 outils, la souris prêtée, et treize idées de la feuille de route (équipes prêtes, relecture, point du matin, agents à heure fixe, « / », rendez-vous répétés, prêt sans Internet, alertes du PC, archives…).
+Pour la conversation OS : `agenda.py` répète maintenant un rendez-vous sans dateutil, absent de GUSTAVE sous Windows (comparé à dateutil sur 4 000 tirages) ; `store_github.py` montre les outils recommandés par GUSTAVE, lus dans `competences/outils.json`.
+Vérifié : vrai Windows pour la souris, vrais yt-dlp et ffmpeg sur les trois systèmes, vrai Homebrew, Ajax avec le vrai moteur.
+Pas essayé : YouTube et Instagram en vrai (ils refusent les machines d'essai), une vraie relecture par Claude ou ChatGPT, ZZ.
+Ensuite : la barre de progression quand Matthieu aura choisi, le reste des idées, puis R36, UX1, UX2, ZZ.
+
 ## 01/01/2027, à midi, Claude (conversation GUSTAVE)
 
 Fait : la première question ne se fait plus attendre (0.87, `prechauffe.py`) ; l'oral naturel (0.85) : `parle.py`, la phrase pas finie, le « oui » qui ne coupe pas, la reprise après une coupure, un mot quand il cherche. `distance.py` : l'import manquant signalé par la conversation OS est remis, « Avec Claude » sur une question marche de nouveau.
