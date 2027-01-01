@@ -77,7 +77,7 @@ def cloche(q, attendu, r, fil, t):
     if re.search(r"\w$", r.strip()) and n > 25 and "http" not in r[-90:]: F.append("coupé")
     if t > 60: F.append("%d s" % t)
     return F
-if __name__ == "__main__":
+def dialoguer(LOT, tuteur=None):
     pr = moteur(); G.chauffer(); G.regler(renfort="non"); J = []; T = []; L = [x for i, x in enumerate(LOT) if i % N == I - 1 and (not MOTS or any(m in x[0] for m in MOTS))]
     try:
         for nom, P in L:
@@ -88,10 +88,11 @@ if __name__ == "__main__":
                 except Exception as x: print("   !! %r" % x)
                 garde.cancel(); t = time.time() - t; r = "\n".join(e.dits[n:]); fil = [m for m in d.messages]; F = cloche(q, attendu, r, fil, t); T.append(t); tours.append({"moi": q, "gustave": r, "s": round(t, 1), "cloche": F})
                 print("   (%.1f s)%s" % (t, "   !! " + " ; ".join(F) if F else ""), flush=True)
-            J.append({"nom": nom, "tours": tours})
+            J.append(dict({"nom": nom, "tours": tours}, **({"tuteur": tuteur[nom]} if tuteur else {})))
     finally: G.arreter(pr)
     X = [(c["nom"], x) for c in J for x in c["tours"]]; T.sort(); F = {}
     for _n, x in X:
         for y in x["cloche"]: k = y.split(" ")[0] if not y[0].isdigit() else "long"; F[k] = F.get(k, 0) + 1
     print("\n== CAUSERIE %s : %d conversations, %d réponses, %d sans rien à signaler · %.1f s par réponse (médiane)\n   %s" % (PALIER, len(J), len(X), sum(not x["cloche"] for _n, x in X), T[len(T) // 2] if T else 0, ", ".join("%s %d" % k for k in sorted(F.items(), key=lambda k: -k[1])) or "rien"))
     print("LECTURE " + json.dumps(J, ensure_ascii=False))
+if __name__ == "__main__": dialoguer(LOT)
