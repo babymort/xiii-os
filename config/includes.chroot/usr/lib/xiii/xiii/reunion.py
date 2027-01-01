@@ -44,7 +44,9 @@ def trier(R, dits):
     """Réunit les parts et retire ce qui ne se retrouve pas dans ce qui a été dit."""
     B = {"points": [], "decisions": [], "actions": [], "questions": []}
     for r, s in zip(R, dits):
-        S = _mots(s); p = " %s " % re.sub(r"[^a-z0-9]+", " ", plat(s))
+        S = _mots(s); D = s.split("\n")
+        def autour(x):
+            M = _mots(x); i = max(range(len(D)), key=lambda k: len(M & _mots(D[k]))); return " %s " % re.sub(r"[^a-z0-9]+", " ", plat("\n".join(D[max(0, i - 1):i + 1])))
         for k in ("points", "decisions", "questions"):
             for x in r.get(k) or []:
                 x = _propre(x)
@@ -54,6 +56,7 @@ def trier(R, dits):
             quoi, qui, quand = (_propre(a.get(k)) for k in ("quoi", "qui", "quand"))
             if VIDE.fullmatch(plat(quoi)) or not _dit(quoi, S): continue
             Q = [m for m in re.findall(r"[a-z0-9]{2,}", plat(qui))]; W = [m for m in re.findall(r"[a-z]{3,}|\d+", plat(quand)) if m not in ("avant", "pour", "les", "fin", "dans", "d'ici")]
+            p = autour(quoi)                                          # un nom dit ailleurs dans la réunion ne suffit pas : il doit l'être là où l'on parle de cette tâche
             qui = "" if VIDE.fullmatch(plat(qui)) or not Q or not all(" %s " % m in p for m in Q) else qui; quand = "" if VIDE.fullmatch(plat(quand)) or not W or not all(" %s " % m in p for m in W) else quand
             _ajouter(B["actions"], {"qui": qui, "quoi": quoi, "quand": quand}, lambda y: y["quoi"])
     return B

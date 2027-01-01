@@ -30,6 +30,7 @@ def _modele(d):
     o = alpha.chef(d); return None if o and o["par"] == "compte" else o
 def reecrire(d, passage, remarque, avant="", apres="", page=False):
     from . import alpha
+    remarque = re.sub(r"(?i)^\W*(?:mets[- ](?:le|la|les) )?en (anglais|fran[cç]ais|espagnol|italien|allemand|portugais|n[ée]erlandais|arabe)\W*$", r"Traduis ce passage en \1.", remarque)          # « en anglais » seul : un petit modèle l'ajoutait à la phrase
     r = alpha.dire(d, _modele(d), SYSTEME + ("\nLe passage vient d'une page web : garde exactement les mêmes balises, dans le même ordre." if page and _BALISE.search(passage) else ""),
                    "Ce qui précède, pour comprendre seulement :\n<<<\n%s\n>>>\n\nCe qui suit, pour comprendre seulement :\n<<<\n%s\n>>>\n\nLe passage à réécrire :\n<<<\n%s\n>>>\n\nLa remarque : %s" % (avant[-500:], apres[:300], passage, remarque), maxi=min(3000, 400 + len(passage)), temperature=.3)
     r = re.sub(r"^```\w*\n|\n```$", "", (r or "").strip()).strip(); r = re.sub(r"^<<<\s*|\s*>>>$", "", r).strip()

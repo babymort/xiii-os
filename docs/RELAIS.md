@@ -10,6 +10,9 @@ Pas essayé : une connexion avec un vrai compte (Notion, Canva…), ZZ.
 Puis (0.94) : barre collée activée, dossiers et fusion de conversations, réponses côte à côte, curseur avant et après. Puis (0.95) : style d'écriture, reprise de mémoire d'une autre IA, diapo dans une présentation existante, mesure de vitesse à chaque version.
 Puis (0.98) : agent de code dans tout dossier, sous-agents, code avec le petit modèle, logo seul sous Visi. Les idées de la feuille de route sont passées en « à faire ». Dans `cerveau.py`, `demander` appelle `chantier.ombrer` quand un dossier est choisi.
 Vérifié : vrais modèles de 2 et 4 milliards sur six corrections, le code exécuté ensuite. Le modèle de 2 milliards en rate une ou deux sur six.
+Puis (0.99) : espaces de travail, réflexion à déplier, écrire partout, passage surligné, compte rendu de réunion. `souvenirs.lire` et `ecrire` acceptent un fichier.
+Vérifié : vrais modèles de 2 et 4 milliards sur onze textes et une réunion écrite.
+Pas essayé : une vraie réunion à plusieurs, le son d'une vraie visio, ZZ.
 Ensuite : les idées restantes, R36, UX1, UX2, ZZ.
 
 ## 01/01/2027, après-midi, Claude (conversation GUSTAVE)
