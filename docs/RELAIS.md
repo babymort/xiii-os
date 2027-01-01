@@ -4,7 +4,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 
 ## 01/01/2027, fin d'après-midi, Claude (conversation GUSTAVE)
 
-Fait (0.91) : connecteurs MCP, cartes dans la réponse, tableaux à trier, dossier joint entier, moteur de la barre de progression (cachée tant que Matthieu n'a pas choisi sa forme).
+Fait (0.91 et 0.92) : connecteurs MCP, cartes dans la réponse, tableaux à trier, dossier joint entier, moteur de la barre de progression (cachée tant que Matthieu n'a pas choisi sa forme).
 Vérifié : les dix-neuf services du catalogue répondent et disent comment s'y connecter ; vrais appels à data.gouv.fr, DeepWiki et Microsoft Learn ; connexion complète sur un faux service.
 Pas essayé : une connexion avec un vrai compte (Notion, Canva…), ZZ.
 Ensuite : `progres.FORME` dès sa réponse, puis les idées restantes, R36, UX1, UX2, ZZ.

@@ -117,14 +117,18 @@ class Lien:
         if not isinstance(r, dict): raise Pas("Ce service n'a pas répondu comme prévu.")
         if r.get("error"): raise Pas(str((r["error"] if isinstance(r["error"], dict) else {}).get("message") or "erreur")[:300])
         return r.get("result") if isinstance(r.get("result"), dict) else {}
+    def _mort(self):
+        """Sa sortie est fermée : il finit de s'éteindre, sinon on l'éteint. Sous Windows, ça prend un instant."""
+        try: self.p.wait(2)
+        except subprocess.SubprocessError: self.p.kill(); self.p.wait(2)
     def _par_programme(self, d, n, delai):
         try: self.p.stdin.write(json.dumps(d).encode() + b"\n"); self.p.stdin.flush()
-        except OSError as e: raise Pas("Ce programme s'est arrêté.") from e
+        except OSError as e: self._mort(); raise Pas("Ce programme s'est arrêté.") from e
         fin = time.time() + delai
         while True:
             try: l = self.Q.get(timeout=max(.1, fin - time.time()))
             except queue.Empty: raise Pas("Ce programme met trop de temps à répondre.") from None
-            if l is None: raise Pas("Ce programme s'est arrêté.")
+            if l is None: self._mort(); raise Pas("Ce programme s'est arrêté.")
             try: x = json.loads(l)
             except ValueError: continue                                # un programme bavard écrit parfois autre chose
             if isinstance(x, dict) and x.get("id") == n and "method" not in x: return x

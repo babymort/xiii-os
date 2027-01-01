@@ -308,10 +308,12 @@ class Dialogue:
             r = projet_ia.mener(self, texte)
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import causette, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
+            from . import cartes, causette, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
+            if r is not None: return self.finir(r)
+            r = cartes.repondre(texte)                               # un graphique dont les chiffres sont dans la demande
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
             if r is None: r = version.repondre(self, texte)
@@ -473,7 +475,8 @@ class Dialogue:
         """Range la réponse dans la conversation, avec le nom de la grande IA si c'est elle qui l'a écrite."""
         if self.arret.is_set(): return self.ecran.etat("Arrêté")
         from . import parle
-        r = parle.rendre(self, r); self.messages.append(dict({"role": "assistant", "content": r}, **({"renfort": self.renfort} if self.renfort else {}))); self.traces(); self.ecran.reponse(r); self.proposer()
+        from . import cartes
+        r = cartes.finir(self, parle.rendre(self, r)); self.messages.append(dict({"role": "assistant", "content": r}, **({"renfort": self.renfort} if self.renfort else {}))); self.traces(); self.ecran.reponse(r); self.proposer()
 
     def traces(self):
         """Le plan suivi et les choix touchés restent avec la réponse, pour qui rouvre la conversation."""
