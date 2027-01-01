@@ -124,7 +124,7 @@ def _parler(texte, v, vitesse, langue="fr"):
             g = S.GenerationConfig(); g.sid, g.speed, g.num_steps = v[4], vitesse, 6; g.extra = {"lang": langue}; a = T.generate(texte, g)
         elif v[3] == "pocket":
             import sherpa_onnx as S
-            r = _reference(v); g = S.GenerationConfig(); g.reference_audio, g.reference_sample_rate, g.num_steps = r[0], r[1], 3; g.extra = {"frames_after_eos": 4, "max_reference_audio_len": 15}; a = T.generate(texte if texte.rstrip()[-1:] in ".!?…" else texte.rstrip(" ,;:") + ".", g)
+            r = _reference(v); g = S.GenerationConfig(); g.reference_audio, g.reference_sample_rate, g.num_steps = r[0], r[1], 3; g.extra = {"frames_after_eos": "4", "max_reference_audio_len": "15"}; a = T.generate(texte if texte.rstrip()[-1:] in ".!?…" else texte.rstrip(" ,;:") + ".", g)
         else: a = T.generate(texte, sid=v[4], speed=vitesse)
     if not len(a.samples): raise OSError("la voix est restée muette")
     t = threading.Timer(300, _oublier); t.daemon = True; t.start(); return a.samples, a.sample_rate
