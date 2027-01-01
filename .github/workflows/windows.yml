@@ -41,6 +41,10 @@ jobs:
           # le Python livré, sans rien de MSYS2 dans le chemin : comme chez quelqu'un
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
           & "$a\moteur\bin\python.exe" -X utf8 windows\essai.py $a essai 2>&1 | Tee-Object -Append essai\windows.txt; $r = $LASTEXITCODE
+          # une mise à jour par-dessus, appli ouverte
+          Start-Process "$a\moteur\bin\pythonw.exe" -ArgumentList "-X","utf8","$a\lancer.py","calculatrice"; Start-Sleep 6
+          $m = Start-Process -Wait -PassThru windows\sortie\Installer-XIII.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/COMPONENTS=backup,tally"
+          "Mise à jour par-dessus : code $($m.ExitCode), menu Démarrer : $((Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\XIII" | ForEach-Object { $_.BaseName }) -join ", ")" | Tee-Object -Append essai\windows.txt
           $u = Start-Process -Wait -PassThru "$a\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'; Start-Sleep 3
           "Retrait : code $($u.ExitCode), il reste : $((Get-ChildItem $a -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', ')" | Tee-Object -Append essai\windows.txt
           exit $r

@@ -26,6 +26,7 @@ UninstallDisplayIcon={app}\icones\xiii.ico
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
+CloseApplications=no
 
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
@@ -84,6 +85,30 @@ Type: filesandordirs; Name: "{app}\moteur"
 Type: filesandordirs; Name: "{app}\__pycache__"
 
 [Code]
+{ Seulement les programmes lancés depuis ce dossier : ceux d'un autre logiciel portant le même nom ne sont pas touchés. }
+function Applis(Dossier, Suite: String): Integer;
+begin
+  if not Exec('powershell.exe', '-NoProfile -Command "$l = @(Get-Process pythonw, python, gdbus -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ''' + Dossier + '\*'' }); ' + Suite + '"', '', SW_HIDE, ewWaitUntilTerminated, Result) then Result := 0;
+end;
+
+function Fermer(Dossier: String; Muet: Boolean): Boolean;
+begin
+  Result := True;
+  if (Applis(Dossier, 'exit @($l | Where-Object Name -ne gdbus).Count') > 0) and not Muet then
+    Result := MsgBox('Des applis XIII sont ouvertes : elles vont se fermer.'#13#10#13#10'Si Backup copie une carte, répondez Non et laissez-le finir.', mbConfirmation, MB_YESNO) = IDYES;
+  if Result then Applis(Dossier, '$l | Stop-Process -Force; Start-Sleep 1');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  if not Fermer(ExpandConstant('{app}'), WizardSilent) then Result := 'Une appli XIII est encore ouverte. Fermez-la, puis recommencez.';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := Fermer(ExpandConstant('{app}'), UninstallSilent);
+end;
+
 { GUSTAVE a son propre installateur, tenu à jour à part : il est pris au moment où on en a besoin. Sans Internet, le reste s'installe quand même. }
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
