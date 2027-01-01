@@ -27,10 +27,11 @@ MOTS = re.compile(r"\b(?:fenetres?|programmes?|logiciels?|applis?|applications?|
 # ---------------------------------------------------------------- l'aide, côté Windows : elle lit une demande par ligne et répond par une ligne
 _PS = r"""
 $ErrorActionPreference='Stop'; Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-# sans cette table, Windows décrit tous les boutons d'un programme classique comme de simples cadres
-try{ Add-Type -AssemblyName UIAutomationClientsideProviders; [Windows.Automation.ClientSettings]::RegisterClientSideProviders([UIAutomationClientsideProviders.UIAutomationClientSideProviders]::ClientSideProviderDescriptionTable) }catch{}
 Add-Type -Namespace G -Name W -MemberDefinition '[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeoutW(IntPtr h,uint m,IntPtr w,string l,uint f,uint t,out IntPtr r); [DllImport("user32.dll",EntryPoint="SendMessageTimeoutW")] public static extern IntPtr Choisir(IntPtr h,uint m,IntPtr w,IntPtr l,uint f,uint t,out IntPtr r);'
-$A=[Windows.Automation.AutomationElement]; $E=@{}; $esp='System.Windows.Automation.'
+$A=[Windows.Automation.AutomationElement]; $E=@{}; $esp='System.Windows.Automation.'; $table=''
+# sans cette table, Windows décrit tous les boutons d'un programme classique comme de simples cadres. Elle se pose après une première lecture : avant, Windows l'oublie
+try{ $null=$A::RootElement.FindAll('Children',[Windows.Automation.Condition]::TrueCondition).Count; foreach($x in $A::RootElement.FindAll('Children',[Windows.Automation.Condition]::TrueCondition)){ $null=$x.FindFirst('Children',[Windows.Automation.Condition]::TrueCondition) }
+ Add-Type -AssemblyName UIAutomationClientsideProviders; [Windows.Automation.ClientSettings]::RegisterClientSideProviders([UIAutomationClientsideProviders.UIAutomationClientSideProviders]::ClientSideProviderDescriptionTable) }catch{ $table="$_" }
 function Prise($x,$n){ $r=$null; $p=([type]($esp+$n+'Pattern'))::Pattern; if($x.TryGetCurrentPattern($p,[ref]$r)){$r}else{$null} }
 function Programme($x){ $c=$x.Current; $i=$c.ProcessId; $p=(Get-Process -Id $i -ErrorAction SilentlyContinue).ProcessName
  if($p -eq 'ApplicationFrameHost'){ $q=New-Object Windows.Automation.PropertyCondition($A::ClassNameProperty,'Windows.UI.Core.CoreWindow'); $y=$x.FindFirst('Children',$q); if($y){ $i=$y.Current.ProcessId; $p=(Get-Process -Id $i -ErrorAction SilentlyContinue).ProcessName } }
@@ -47,7 +48,7 @@ function Lire($h){ $script:E=@{}; $r=$A::FromHandle([IntPtr][long]$h); $tete=Pro
    $v=''; $s=''; if(-not $c.IsPassword -and $k -in 'Edit','Document','ComboBox'){ $w=Prise $x 'Value'; if($w){ $v="$($w.Current.Value)" }; if(-not $v -and $k -ne 'ComboBox'){ $w=Prise $x 'Text'; if($w){ $v=$w.DocumentRange.GetText(8000) } } }
    if($k -eq 'CheckBox'){ $w=Prise $x 'Toggle'; if($w){ $s="$($w.Current.ToggleState)" } }; if($k -in 'RadioButton','TabItem','ListItem'){ $w=Prise $x 'SelectionItem'; if($w -and $w.Current.IsSelected){ $s='On' } }
    if(-not $m -and $k -notin 'Edit','Document','ComboBox'){continue}; $n++; $script:E[$n]=$x; $null=$dits.Add(@{n=$n;g=$k;m=$m;v=$v.Substring(0,[Math]::Min(8000,$v.Length));s=$s;mdp=$c.IsPassword;on=$c.IsEnabled;id="$($c.AutomationId)"}) }catch{ if(-not $rate){ $rate="$k $_" } } }
- @{f=$tete;L=@($dits);x=($T -join "`n");vus=$vus;hors=$hors;rate=$rate} }
+ @{f=$tete;L=@($dits);x=($T -join "`n");vus=$vus;hors=$hors;rate="$table $rate"} }
 function Agir($d){ $x=$script:E[[int]$d.n]; if(-not $x){throw 'perdu'}; try{ $c=$x.Current }catch{ throw 'perdu' }; if($c.IsPassword){throw 'secret'}; if(-not $c.IsEnabled){throw 'eteint'}
  $m="$($c.Name)"; if($m.Length -gt 100){$m=$m.Substring(0,100)}; if($d.g -eq 'cliquer' -and $m -ne $d.m){throw 'change'}
  switch($d.g){
