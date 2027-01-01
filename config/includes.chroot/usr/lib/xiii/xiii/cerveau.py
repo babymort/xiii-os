@@ -341,6 +341,9 @@ class Dialogue:
                 if r is None: r = renfort.explicite(self, texte)     # « demande à Claude… »
                 if r is None: r = agents.mener(self, texte)
                 if r is not None: return self.finir(r)
+            if self.dossier:
+                from . import chantier
+                chantier.ombrer(self, texte)                         # un dossier de code sans Git : il devient un vrai chantier
             r = equipe.mener(self, texte)
             if r is not None: return self.finir(r)
             if self.relais: contexte = (contexte + "\n\n" + self.relais).strip(); self.messages[-1]["contexte"] = contexte          # Claude a été coupé : la suite se fait ici, avec ce qu'il avait commencé
@@ -549,7 +552,7 @@ class Dialogue:
             return not re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(h), dit.replace("www.", "")) and not (nu and re.search(r"\b%s\b" % re.escape(h.split(".")[0]), dit))
         if o[0].startswith("projet_"):                               # dans la copie de travail de GUSTAVE, git garde tout : l'accord se donne à l'envoi
             from . import chantier
-            if o[0] in chantier.LIBRES and (c := chantier.de(F.travail())) and c.a_nous or o[0] == "projet_essayer" and not args.get("essai"): return False
+            if o[0] in chantier.LIBRES and (c := chantier.de(F.travail())) and (c.a_nous or c.ombre) or o[0] == "projet_essayer" and not args.get("essai"): return False
         from .accords import couvre                                  # autorisation d'absence : un dossier, des gestes, une durée
         return o[3] == "chaque" or (bool(o[3]) and (not self.toujours or reserve(args)) and not couvre(o, args))
 

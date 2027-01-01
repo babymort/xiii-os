@@ -67,7 +67,7 @@ function barreIA(e, ancre) {
 }
 
 /* --- l'IA qui travaille, sous Visi --- */
-function iaVues(L) { let b = $("vi-ia"); if (!L.length || !$("visi")) return b?.remove(); b ||= $("visi").appendChild(H("span", { id: "vi-ia" })); b.replaceChildren(...L.slice(0, 3).map(k => logoIA(k, "petit")), H("span", { textContent: L.length > 1 ? L.length + " IA" : nomDe(L[0]) })); b.title = L.map(nomDe).join(", "); }
+function iaVues(L) { let b = $("vi-ia"); if (!L.length || !$("visi")) return b?.remove(); b ||= $("visi").appendChild(H("span", { id: "vi-ia" })); b.replaceChildren(...L.slice(0, 4).map(k => logoIA(k, "petit"))); b.title = L.map(nomDe).join(", "); b.role = "img"; b.ariaLabel = b.title + (L.length > 1 ? " travaillent" : " travaille"); }
 
 /* --- la dernière demande, comme dans un terminal --- */
 let rang = -1, brouillonTexte = "";

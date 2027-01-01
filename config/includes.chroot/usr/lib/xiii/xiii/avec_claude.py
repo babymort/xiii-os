@@ -37,7 +37,7 @@ class Pret(socketserver.ThreadingTCPServer):
     daemon_threads = True; allow_reuse_address = False
     def __init__(self, d, journal): self.d, self.journal, self.jeton, self.un, self.occupe, self.faits = d, journal, secrets.token_urlsafe(24), threading.Lock(), 0, {}; self.tour = True; super().__init__(("127.0.0.1", 0), Demande); threading.Thread(target=self.serve_forever, daemon=True).start()
     def liste(self):
-        L = [{"name": n, "description": t, "inputSchema": p} for n, t, p, _c, _f in self.d.outils if n not in ("grande_ia", "chercher_web", "regarder_image")]          # il cherche et regarde lui-même
+        L = [{"name": n, "description": t, "inputSchema": p} for n, t, p, _c, _f in self.d.outils if n not in ("grande_ia", "sous_agents", "chercher_web", "regarder_image")]          # il cherche et regarde lui-même
         return {"tools": L + [{"name": "voir_image", "description": "Te montre une image de ce PC, telle quelle.", "inputSchema": {"type": "object", "properties": {"fichier": {"type": "string"}}, "required": ["fichier"]}}]}
     def appeler(self, p):
         n, a = str(p.get("name")), p.get("arguments") or {}; dit = lambda t, mal=False: {"content": [{"type": "text", "text": t}], "isError": mal}

@@ -43,7 +43,7 @@ def dossier(f):
     from . import chantier as CH, projet_ia as PI
     p = PI.lire(f.id) if PI.est(f.id) else None; d = os.path.realpath(p["dossier"]) if p else f.d.dossier
     if not d or not os.path.isdir(d) or d in (os.path.realpath(os.path.expanduser("~")), os.path.realpath("/")): return "", False
-    c = CH.de(d); return (c.racine, True) if c else (d, False)
+    c = CH.de(d); return (c.racine, True) if c and not c.ombre else (d, False)
 
 def _photo(ou, git):
     """L'état des fichiers. Dans un dépôt, Git connaît déjà le reste : on ne garde que ce qui diffère de lui."""
