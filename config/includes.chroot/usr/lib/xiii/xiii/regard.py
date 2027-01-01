@@ -138,12 +138,13 @@ def etat():
     from . import oreille
     v = vue(); return {"appel": oreille.appel(), "parle": oreille.reglage()["raccourci"], "ecran": bool(v), "titre": v.titre if v else "", "vue": int(v.quand * 1000) if v else 0, **({"raccourci": raccourci[0][0]()} if raccourci[0] else {})}
 
-def demander(cid, texte, ecran, oral=False):
+def demander(cid, texte, ecran, oral=False, coupe=""):
     """Une question de la fenêtre rapide. Rend le numéro de la conversation, qui se retrouve ensuite avec les autres."""
     import uuid
+    from . import parle
     with D._verrou:
         cid = cid or time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]; f = D._fils.get(cid)
         if f and f.occupe: raise ValueError("GUSTAVE répond encore")
         if not isinstance(f, FilRapide):
             f = D._fils[cid] = FilRapide(cid)
-    f.ecran = ecran if isinstance(ecran, bool) else None; f.oral = oral; f.demander(texte); return cid
+    f.ecran = ecran if isinstance(ecran, bool) else None; f.oral = oral; f.coupe = parle.coupee(coupe) if oral else ""; f.demander(texte); return cid

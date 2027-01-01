@@ -318,7 +318,7 @@ class Dialogue:
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
-        if getattr(self.ecran, "oral", False): t = (t + "\n" + conduite.PARLE).strip()
+        if getattr(self.ecran, "oral", False): t = (t + "\n" + conduite.PARLE + ("\n(On vient de te couper la parole, juste après : « %s ». Réponds à ce qui est dit maintenant, sans reprendre ta phrase depuis le début.)" % self.ecran.coupe if getattr(self.ecran, "coupe", "") else "")).strip()
         from . import lecons
         t = (t + "\n" + lecons.pour(texte, ("facon",))).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
         if x_: contexte = (contexte + "\n\n" + x_).strip(); self.messages[-1]["contexte"] = contexte
@@ -386,7 +386,8 @@ class Dialogue:
                 x = monde.secourir(self, texte, m["content"])        # « je n'ai pas accès à Internet » : si, et la recherche se fait
                 if x: self.messages.pop(); return self.finir(x)
             if m.get("content"):
-                if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = self.proposer_retour(texte, self.soigner(texte, m["content"]))
+                from . import parle
+                if not m.get("tool_calls"): m["content"] = self.messages[-1]["content"] = parle.rendre(self, self.proposer_retour(texte, self.soigner(texte, m["content"])))
                 if not m.get("tool_calls"): self.traces()
                 self.ecran.reponse(m["content"])
             if not m.get("tool_calls"):
@@ -460,7 +461,8 @@ class Dialogue:
     def finir(self, r):
         """Range la réponse dans la conversation, avec le nom de la grande IA si c'est elle qui l'a écrite."""
         if self.arret.is_set(): return self.ecran.etat("Arrêté")
-        self.messages.append(dict({"role": "assistant", "content": r}, **({"renfort": self.renfort} if self.renfort else {}))); self.traces(); self.ecran.reponse(r); self.proposer()
+        from . import parle
+        r = parle.rendre(self, r); self.messages.append(dict({"role": "assistant", "content": r}, **({"renfort": self.renfort} if self.renfort else {}))); self.traces(); self.ecran.reponse(r); self.proposer()
 
     def traces(self):
         """Le plan suivi et les choix touchés restent avec la réponse, pour qui rouvre la conversation."""

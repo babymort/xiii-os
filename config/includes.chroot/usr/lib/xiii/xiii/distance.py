@@ -155,6 +155,8 @@ def _montrer(messages):
 
 class Fil:
     """Une conversation suivie depuis la page. Sert d'« écran » au dialogue : ce qu'il dit part en événements numérotés, qu'on peut reprendre après une coupure."""
+    dicte = False                                                      # à l'oral : cette réponse est écrite par un modèle
+    coupe = ""                                                         # à l'oral : la phrase que la personne a interrompue
     oral = False                                                      # la question a été dite, et la réponse sera lue : courte, sans liste
     def __init__(self, cid):
         from . import cerveau as C
@@ -190,6 +192,10 @@ class Fil:
 
     # l'écran du dialogue
     def flux(self, t):
+        if self.oral:
+            from . import parle
+            self.dicte = True
+            t = parle.dire(t, next((m.get("content") or "" for m in reversed(self.d.messages) if m["role"] == "user"), ""), False) if not self.d.danger else t
         with self.c: self.brouillon = t; self.c.notify_all()
     def moi(self, t): V = self.versions or []; self.dire("moi", texte=t, n=len(self.d.messages) - 1, **({"versions": len(V) + 1, "rang": len(V)} if V else {}))
     def reponse(self, t): self.dire("reponse", texte=t, **({"par": self.d.renfort} if self.d.renfort else {}), **({"voix": self.d.voix} if self.d.voix else {}))
@@ -256,7 +262,7 @@ class Fil:
 
     def demander(self, texte, travail=False):
         """« travail » : la file (travaux.py) préviendra elle-même."""
-        t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.moi(texte)
+        t0 = time.time(); self.erreur = False; self.relire(); self.base = len(self.d.messages); self.occupe = True; self.file.clear(); self.E.clear(); self.dicte = False; self.moi(texte)
         def travail():
             from . import changements, fils, livraison, reprise, veillee
             q = texte
@@ -734,7 +740,8 @@ class Porte(http.server.BaseHTTPRequestHandler):
                     fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
                     if isinstance(c.get("projet"), dict): from . import projet_ia; x = projet_ia.creer(f.id, c["projet"].get("nom"), c["projet"].get("dossier")); f.titre = x["nom"]; f.d.dossier = x["dossier"]
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
-            f.oral = c.get("oral") is True; f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
+            from . import parle
+            f.oral = c.get("oral") is True; f.coupe = parle.coupee(c.get("coupe")) if f.oral else ""; f.demander("\n".join([t.strip() or "Voici un fichier."] + ["Fichier joint : " + x[:300] for x in J]))
         self.rendre(200, {"id": f.id})
 
 def arreter_fils():

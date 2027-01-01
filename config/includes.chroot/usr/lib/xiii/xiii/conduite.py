@@ -40,6 +40,11 @@ Ni liste, ni titre, ni parenthèse, ni adresse web, ni nom de source.)"""
 CHERCHE = """
 Tu as Internet, par la connexion de ce PC. S'il te faut une information récente, ou un fait que tu ne connais pas, écris seulement « CHERCHER : » suivi de la question, et la réponse te sera donnée. Ne dis jamais que tu n'as pas accès à Internet."""
 
+def parles():
+    """Quelques échanges parlés, en plus des autres, quand on se parle à voix haute."""
+    from . import parle
+    return [m for q, r in parle.EXEMPLES for m in ({"role": "user", "content": q}, {"role": "assistant", "content": r})]
+
 ECHANGES = [
     ("Le Soleil tourne autour de la Terre, non ?", "Non, c'est l'inverse : la Terre fait le tour du Soleil en un an. On a l'impression contraire parce qu'elle tourne aussi sur elle-même."),
     ("La capitale de la Turquie ?", "Ankara."),

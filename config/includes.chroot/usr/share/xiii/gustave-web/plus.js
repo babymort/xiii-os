@@ -156,9 +156,9 @@ async function lire(t, b, plus = {}) {
 }
 function jouer(u, L) {
   return new Promise((ok, non) => {
-    const a = L.a = new Audio(u); a.onended = a.onpause = ok; a.onerror = () => non(Error("Ce son ne se lit pas")); humeurVisi("parole");
+    const a = L.a = new Audio(u); L.passe = ok; a.onended = ok; a.onpause = () => { if (!L.pause) ok(); }; a.onerror = () => non(Error("Ce son ne se lit pas")); humeurVisi("parole");
     try { const c = jouer.c ||= new AudioContext(), s = c.createMediaElementSource(a), n = c.createAnalyser(), v = new Uint8Array(n.fftSize = 512); s.connect(n); n.connect(c.destination); c.resume(); const battre = () => { if (a.paused || !L.vif) return; n.getByteTimeDomainData(v); visi?.voice(Math.min(1, Math.max(...v.map(x => Math.abs(x - 128))) / 70)); requestAnimationFrame(battre); }; a.onplaying = battre; } catch { }
-    a.play().catch(non); a.onloadedmetadata = () => setTimeout(ok, 1000 * (Number.isFinite(a.duration) ? a.duration : 30) + 2500);          /* un son que le navigateur laisse en suspens ne bloque pas la conversation */
+    a.play().catch(non); a.onloadedmetadata = () => { const garde = () => L.pause ? setTimeout(garde, 1000) : ok(); setTimeout(garde, 1000 * (Number.isFinite(a.duration) ? a.duration : 30) + 2500); };          /* un son que le navigateur laisse en suspens ne bloque pas la conversation */
   });
 }
 function finLue() { if (!voixR?.auto || !voixR.voix || !local) return; const r = [...$("fil").querySelectorAll(".rep")].at(-1), b = r && [...r.querySelectorAll(".petit")].find(x => x.textContent === "Écouter"); b?.click(); }

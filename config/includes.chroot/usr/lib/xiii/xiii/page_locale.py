@@ -100,7 +100,7 @@ class Porte(D.Porte):
                 if not isinstance(t, str) or not t.strip(): raise ValueError("Écrivez une demande")
                 if A.arrete(): return self.rendre(409, {"erreur": "Tout est arrêté. Appuyez sur Reprendre pour continuer."})
                 if C.moteur()[1] == "gustave" and not emprunt.capable(): return self.rendre(503, {"erreur": G.message_etat()})
-                A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"), c.get("oral") is True)})
+                A.noter("Ce PC", "Demande", t); return self.rendre(200, {"id": V.demander(cid, t.strip(), c.get("ecran"), c.get("oral") is True, **({"coupe": c["coupe"]} if c.get("coupe") else {}))})
             else: raise ValueError("Demande inconnue")
         except (ValueError, OSError) as e: return self.rendre(400, {"erreur": str(e)})
         self.rendre(200)

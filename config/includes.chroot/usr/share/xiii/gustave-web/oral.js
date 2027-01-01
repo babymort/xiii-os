@@ -6,6 +6,9 @@ let oral = null, oralVoix = false, appelVu = 0;
 const ORAL = { ouvre: "Un instant", appel: "Je t'écoute", ecoute: "Je t'écoute", entend: "Je t'écoute", transcrit: "Je transcris", pense: "Je réfléchis", parle: "Je te réponds", accord: "J'attends ton accord", coupe: "Micro coupé" };
 const nuOral = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/’/g, "'").replace(/[^a-z' -]+/g, " ").replace(/\s+/g, " ").trim();
 const ORAL_FIN = /^(?:(?:ok|bon|non|super|parfait|d'accord) )*(?:merci(?: beaucoup| bien)?|c'est (?:bon|tout)|au revoir|bonne nuit|a plus(?: tard)?|a demain|termine)(?: (?:merci|gustave|c'est tout|c'est bon))*$/, ORAL_TAIS = /^(?:(?:ok|non) )*(?:stop|arrete|arrete-toi|tais-toi|chut|silence|attends)(?: gustave)?$/;
+/* Une phrase qui s'arrête sur « et », « de » ou « euh » n'est pas finie : il attend la suite au lieu de répondre à la moitié. Un « oui » ou un « mhm » pendant qu'il parle ne le coupe pas. */
+const ORAL_OUVERTE = /(?:^| )(?:et|ou|mais|donc|car|de|du|des|le|les|un|une|que|qui|pour|avec|dans|sur|par|a|au|aux|en|je|tu|il|mon|ma|mes|ton|ta|ce|cette|parce que|quand|comme|euh|heu|hum|genre|enfin|alors)$/, ORAL_ACQUIESCE = /^(?:(?:oui|ouais|ok|okay|d'accord|mh+m*|hm+|hum|ah|oh|bien|super|voila|exactement|carrement|c'est vrai|je vois|ah bon|ah oui|haha|mdr)(?: |$))+$/;
+const ORAL_PATIENCE = ["Attends, je regarde.", "Laisse-moi deux secondes.", "Hmm, je réfléchis."];
 const enMain = () => surPc() || !!window.LOIN;
 const surPc = () => !window.LOIN && typeof local !== "undefined" && local || typeof RAPIDE !== "undefined" && RAPIDE;
 
@@ -22,7 +25,7 @@ async function oralLibre() { if (!occupe) return; await api("/api/arreter", { id
 /* --- ouvrir et fermer --- */
 async function ouvrirOral(par = {}) {
   if (oral) return; if (lecture) lecture.fin(); if (prise) prise.stop(); $("ofil").replaceChildren(); document.body.classList.toggle("ile", RAPIDE && !!par.appel);
-  const o = oral = { vif: true, etat: "", coupe: false, avant: [], son: null, debut: 0, calme: 0, voix: 0, bruit: .004, hz: 16000, file: [], dit: "", fini: true, attend: false, options: null, appel: !!par.appel, suite: true };
+  const o = oral = { vif: true, etat: "", coupe: false, avant: [], son: null, debut: 0, calme: 0, voix: 0, bruit: .004, hz: 16000, file: [], dit: "", fini: true, attend: false, options: null, appel: !!par.appel, suite: true, reste: "", coupee: "", lue: "", tours: 0, patient: -9 };
   $("oral").hidden = false; document.body.classList.add("a-voix-haute"); $("ocouper").ariaPressed = "false"; oralDit(""); $("ovoix").hidden = true; oralEtat(par.appel ? "appel" : "ouvre"); oralVisi();
   if (surPc()) { const tenir = () => plusApi("oreille", { faire: "pause", duree: 9, geste: !!navigator.userActivation?.hasBeenActive }).catch(() => {}); if (!par.appel) tenir(); o.tenir = setInterval(() => { if (!(o.appel && ["appel", "ecoute", "ouvre"].includes(o.etat))) tenir(); if (o.flux && !o.coupe && o.etat === "ecoute" && Date.now() - (o.vu || Date.now()) > 3000) { o.vu = Date.now(); o.flux.getTracks().forEach(t => { t.onended = null; t.stop(); }); o.ctx?.close().catch(() => {}); o.flux = null; oralMicro(o); } }, 4000);          /* un micro qui ne donne plus rien se rouvre */ plusApi("oreille", { faire: "chauffer" }).then(r => { oralVoix = r.voix; if (oral === o) $("ovoix").hidden = r.voix || !local; }, () => {}); lireVoix(); }
   if (!par.appel) await oralMicro(o);
@@ -48,7 +51,7 @@ async function oralLire(o) {
   }
 }
 function fermerOral(dit, garder) {
-  const o = oral; if (!o) return; oral = null; o.vif = false; clearTimeout(o.fin); clearInterval(o.tenir); oralTaire(o); o.flux?.getTracks().forEach(t => t.stop()); o.ctx?.close().catch(() => {});
+  const o = oral; if (!o) return; oral = null; o.vif = false; clearTimeout(o.fin); clearTimeout(o.ouverte); clearTimeout(o.attente); clearInterval(o.tenir); oralTaire(o); o.flux?.getTracks().forEach(t => t.stop()); o.ctx?.close().catch(() => {});
   $("oral").hidden = true; document.body.classList.remove("a-voix-haute", "ile"); if (surPc()) plusApi("oreille", { faire: "reprendre" }).catch(() => {}); visiVue?.destroy(); visiVue = visi = null; logerBulles(); $("ovisi").querySelector("canvas")?.remove(); humeurVisi("veille"); if (allure) poserVisi();
   if (dit) { etat(dit); if (/refus|branch|sait pas|répond pas/.test(dit)) avertir({ titre: "Conversation à voix haute arrêtée", texte: dit, genre: "erreur", vers: "micro" }); } if (!garder) $("texte").focus();
 }
@@ -60,19 +63,36 @@ async function oralVisi() {
 const unir = L => { const r = new Float32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { r.set(x, i); i += x.length; } return r; };
 function entendre(o, x) {
   if (oral !== o) return; o.vu = Date.now(); let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const e = Math.sqrt(s / x.length), ms = 1000 * x.length / o.hz; o.bruit = e < o.bruit ? Math.max(5e-4, e) : Math.min(.03, o.bruit * (1 + ms / 8000));
-  const parle = o.etat === "parle", libre = !o.coupe && (o.etat === "ecoute" || o.etat === "entend" || parle && !o.sourd); $("oniveau").style.transform = `scale(${libre && !parle ? 1 + Math.min(.34, Math.max(0, .22 * Math.log10(e / Math.max(.002, o.bruit)))) : 1})`;
+  const parle = o.etat === "parle", libre = !o.coupe && (o.etat === "ecoute" || o.etat === "entend" || o.etat === "transcrit" || o.etat === "pense" && o.attend && !o.options || parle && !o.sourd); $("oniveau").style.transform = `scale(${libre && !parle ? 1 + Math.min(.34, Math.max(0, .22 * Math.log10(e / Math.max(.002, o.bruit)))) : 1})`;
   if (!libre) { o.avant = []; o.son = null; o.debut = 0; return; }
-  const fort = e > Math.max(parle ? .02 : .0045, o.bruit * (parle ? 5 : 2.8));
+  const pense = o.etat === "pense", fort = e > Math.max(parle ? .02 : pense ? .01 : .0045, o.bruit * (parle ? 5 : pense ? 4 : 2.8));
   if (!o.son) {
-    o.avant.push(x); if (o.avant.length * ms > 420) o.avant.shift(); o.debut = fort ? o.debut + ms : Math.max(0, o.debut - ms); if (o.debut < (parle ? 260 : 110)) return;
-    o.son = o.avant; o.avant = []; o.voix = o.debut; o.debut = o.calme = 0; clearTimeout(o.fin); if (parle) oralTaire(o); oralEtat("entend"); return;
+    o.avant.push(x); if (o.avant.length * ms > 420) o.avant.shift(); o.debut = fort ? o.debut + ms : Math.max(0, o.debut - ms); if (o.debut < (parle || pense ? 260 : 110)) return;
+    o.son = o.avant; o.avant = []; o.voix = o.debut; o.debut = o.calme = 0; clearTimeout(o.fin); clearTimeout(o.ouverte); if (parle || pense) o.retour = o.etat; if (parle) oralPause(o); oralEtat("entend"); return;
   }
-  o.son.push(x); if (fort) { o.calme = 0; o.voix += ms; } else o.calme += ms; if (o.calme > 850 || o.son.length * ms > 50000) phraseFinie(o);
+  o.son.push(x); if (fort) { o.calme = 0; o.voix += ms; } else o.calme += ms; if (o.calme > 650 || o.son.length * ms > 50000) phraseFinie(o);
 }
 async function phraseFinie(o) {
-  const L = o.son; o.son = null; if (o.voix < 200) return reecouter(o); oralEtat("transcrit");             /* une porte, un clavier : trop court pour être un mot */
-  try { const t = await transcrireSon(unir(L), o.hz); if (oral === o) t ? oralRecu(o, t) : reecouter(o); } catch (x) { if (oral !== o) return; oralDit(x.message); reecouter(o, true); }
+  const L = o.son; o.son = null; if (o.voix < 200) return oralReprendre(o); oralEtat("transcrit");             /* une porte, un clavier : trop court pour être un mot */
+  const tour = o.ecrit = (o.ecrit || Promise.resolve()).then(async () => {             /* deux bouts de phrase se transcrivent dans l'ordre où ils ont été dits */
+    try {
+      const dit = await transcrireSon(unir(L), o.hz); if (oral !== o) return; if (!dit) return o.son || o.reste ? oralAttendre(o) : oralReprendre(o);
+      if (o.retour && !o.reste && ORAL_ACQUIESCE.test(nuOral(dit)) && !(o.retour === "parle" && o.lue.endsWith("?"))) return o.son ? undefined : oralReprendre(o);
+      o.reste = o.reste ? o.reste.replace(/[\s.…,]+$/, "") + " " + dit.replace(/^\p{Lu}(?=\p{Ll}|['’ ])/u, c => c.toLowerCase()) : dit; if (o.son || tour !== o.ecrit) return;             /* la suite arrive déjà */
+      if (ORAL_OUVERTE.test(nuOral(dit)) || /(?:…|\.\.\.|,)$/.test(dit)) { oralDit(`«\u00a0${o.reste}\u00a0»`); return oralAttendre(o); } oralPartir(o);
+    } catch (x) { if (oral !== o) return; oralDit(x.message); o.reste = ""; oralTaire(o); o.retour = ""; reecouter(o, true); }
+  });
 }
+function oralPartir(o) { clearTimeout(o.ouverte); const t = o.reste; o.reste = ""; const coupe = o.retour === "parle"; o.retour = ""; if (coupe) { o.coupee = o.lue; oralTaire(o); } if (t) oralRecu(o, t); else reecouter(o); }
+function oralAttendre(o) { if (o.son) return; oralEtat("ecoute"); clearTimeout(o.ouverte); o.ouverte = setTimeout(() => { if (oral === o && !o.son && o.reste) oralPartir(o); }, 2200); }
+/* Un bruit ou un simple « oui » : il reprend là où il en était. */
+function oralReprendre(o) {
+  if (o.reste) return oralAttendre(o); const r = o.retour; o.retour = ""; if (r === "parle" && o.lect?.pause) { o.lect.pause = false; oralEtat("parle"); if (o.lect.a && !o.lect.a.ended) o.lect.a.play().catch(() => o.lect.passe?.()); return; }
+  if (r && o.attend) return oralEtat(o.joue ? "parle" : "pense"); reecouter(o);
+}
+function oralPause(o) { if (o.lect) { o.lect.pause = true; o.lect.a?.pause(); } }
+/* Rien à dire depuis deux secondes et demie : un mot pour qu'on sache qu'il a entendu. Jamais deux fois de suite. */
+function oralPatience(o) { clearTimeout(o.attente); if (!oralVoix || o.tours - o.patient < 3) return; o.attente = setTimeout(() => { if (oral !== o || o.etat !== "pense" || !o.attend || o.joue || o.file.length) return; o.patient = o.tours; o.file.push(o.attends = ORAL_PATIENCE[o.tours % ORAL_PATIENCE.length]); oralParler(o); }, 2500); }
 async function transcrireSon(f, hz) {
   if (hz !== 16000) { const o = new OfflineAudioContext(1, Math.max(1, Math.ceil(f.length * 16000 / hz)), 16000), b = o.createBuffer(1, f.length, hz), s = o.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(o.destination); s.start(); f = (await o.startRendering()).getChannelData(0); }
   const b = new Int16Array(f.length); for (let i = 0; i < f.length; i++) b[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
@@ -88,9 +108,9 @@ function finirOral(o) { const a = o.appel; fermerOral("", a); if (RAPIDE && a) c
 /* --- la question --- */
 async function oralRecu(o, t) {
   const n = nuOral(t); oralDit(`«\u00a0${t}\u00a0»`); oralFil(t, true); if (ORAL_FIN.test(n)) return finirOral(o); if (ORAL_TAIS.test(n)) { if (occupe) api("/api/arreter", { id: ici }).catch(() => {}); return reecouter(o); }
-  Object.assign(o, { file: [], dit: "", fini: false, attend: true, repondu: true, long: 0 }); oralEtat("pense");
+  Object.assign(o, { file: [], dit: "", fini: false, attend: !!o.options, repondu: true, long: 0 }); o.tours++; oralEtat("pense");
   if (o.options) { const e = o.options; o.options = null; try { await conversation0("/api/choisir", { n: e.n, valeur: t }); } catch (x) { oralDit(x.message); reecouter(o, true); } return; }
-  await oralLibre(); if (oral !== o) return; Object.assign(o, { file: [], dit: "", fini: false, attend: true }); const avant = $("texte").value; await envoyer(t); if (avant && avant !== t) { $("texte").value = avant; taille(); } if (oral === o && !occupe) { oralDit($("etat").textContent); reecouter(o, true); }
+  await oralLibre(); if (oral !== o) return; Object.assign(o, { file: [], dit: "", fini: false, attend: true }); oralPatience(o); const avant = $("texte").value; await envoyer(t); o.coupee = ""; if (avant && avant !== t) { $("texte").value = avant; taille(); } if (oral === o && !occupe) { oralDit($("etat").textContent); reecouter(o, true); }
 }
 
 /* --- la réponse : chaque phrase part dès qu'elle est finie, pendant que la suite s'écrit --- */
@@ -112,15 +132,15 @@ async function oralParler(o) {
   o.joue = true; const L = o.lect = { vif: true, a: null }; let prete = null; const cherche = x => { const p = sonOral(x); p.catch(() => {}); return { x, p }; };
   try {
     while (oral === o && L.vif) {
-      const x = o.file.shift(); if (!x) { if (o.fini) break; await new Promise(r => setTimeout(r, 50)); continue; }
-      const u = await (prete?.x === x ? prete : cherche(x)).p; prete = o.file[0] ? cherche(o.file[0]) : null; if (!L.vif || oral !== o) break; oralEtat("parle"); oralDit(x.replace(/[*_#`]+/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim()); oralFil(x.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
+      if (L.pause || o.son || o.etat === "transcrit") { await new Promise(r => setTimeout(r, 50)); continue; } const x = o.file.shift(); if (!x) { if (o.fini) break; await new Promise(r => setTimeout(r, 50)); continue; }
+      const u = await (prete?.x === x ? prete : cherche(x)).p; prete = o.file[0] ? cherche(o.file[0]) : null; while ((L.pause || o.son || o.etat === "transcrit") && L.vif) await new Promise(r => setTimeout(r, 50)); if (!L.vif || oral !== o) break; o.lue = x.trim(); oralEtat("parle"); oralDit(x.replace(/[*_#`]+/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim()); oralFil(x.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
       try { await jouer(u, L); } catch (y) { if (y.name !== "NotAllowedError" || !surPc()) throw y; o.sourd = true; await plusApi("parole", { faire: "dire", texte: x, ici: true }); }          /* sans clic, certains navigateurs se taisent : c'est alors le PC qui parle */
-      URL.revokeObjectURL(u);
+      URL.revokeObjectURL(u); if (x === o.attends) { o.attends = ""; if (L.vif && !o.file.length && o.attend && o.etat === "parle") oralEtat("pense"); }
     }
   } catch (x) { o.file = []; avertir({ titre: "GUSTAVE n'a pas pu parler", texte: x.message, genre: "erreur", vers: "voix" }); }
-  o.joue = false; if (oral === o && L.vif) { if (o.accord) oralEtat("accord"); else if (o.attend && !o.options) oralEtat("pense"); else reecouter(o); }
+  if (o.lect === L) o.joue = false; if (oral === o && L.vif) { if (o.accord) oralEtat("accord"); else if (o.attend && !o.options) oralEtat("pense"); else reecouter(o); }
 }
-function oralTaire(o) { if (o.lect) { o.lect.vif = false; o.lect.a?.pause(); } if (o.sourd) plusApi("parole", { faire: "taire" }).catch(() => {}); o.file = []; o.joue = false; }
+function oralTaire(o) { if (o.lect) { o.lect.vif = false; o.lect.pause = false; o.lect.a?.pause(); o.lect.passe?.(); } if (o.sourd) plusApi("parole", { faire: "taire" }).catch(() => {}); o.file = []; o.joue = false; }
 
 /* --- « Gustave, … » : la fenêtre rapide vient de s'ouvrir toute seule --- */
 async function oralAppel(r) {
