@@ -59,7 +59,8 @@ def greffer(f, t, a, z, neuf, texte):
             except SyntaxError: pass                                  # mal écrit : il sera posé, contrôlé, retiré, et l'erreur exacte lui revient
             else: raise ValueError("ce n'est pas la fonction demandée")
         r = next((r for r in R if nom and r[0] == nom.group(1)), None)
-        if r and len(R) > 1 and a > 1: neuf = textwrap.dedent("\n".join(neuf.split("\n")[r[1] - 1:r[2]]))          # il a recopié le reste autour
+        if r:                                                         # il recopie parfois le haut du fichier ou la fonction voisine : seule la sienne compte
+            N = neuf.split("\n"); plus = [l for l in N[:r[1] - 1] if re.match(r"(?:import|from) ", l) and l not in L]; neuf = textwrap.dedent("\n".join(N[r[1] - 1:r[2]])); L = L[:a - 1] + [marge + l if l.strip() else l for l in neuf.split("\n")] + L[z:]; return "\n".join(plus + L)
     return "\n".join(L[:a - 1] + [marge + l if l.strip() else l for l in neuf.split("\n")] + L[z:])
 def _essai(ch, f):
     """L'essai qui parle de ce fichier, ou « »."""
@@ -103,5 +104,7 @@ def repondre(d, ch, texte):
         faute = _dire(lance, reste(lance))
     if d.arret.is_set(): return ""
     if bon is None: return "Je n'ai pas réussi à changer %s sans l'abîmer, alors je n'y ai rien laissé. Dis-moi plus précisément quoi changer, ou choisis un modèle plus capable en bas du chat." % f
-    fin = " L'essai « %s » passe." % essai if lance and lance.startswith("RÉUSSI") else " L'essai « %s » échoue encore, mais pour ce qui échouait déjà avant%s." % (essai, " : " + F.liste(echecs(lance)[:3]) if echecs(lance) != ["?"] else "") if lance and lance.startswith("ÉCHEC") and not reste(lance) else " Mais l'essai « %s » échoue encore : relis le changement, ou annule-le sous ma réponse." % essai if lance and lance.startswith("ÉCHEC") else " Je n'ai pas d'essai pour le prouver : regarde le changement sous ma réponse." if not essai else " L'essai « %s » n'a pas été lancé." % essai
+    if lance and reste(lance):
+        CH._ecrire(ch, p, depart); return "Je n'y suis pas arrivé : l'essai « %s » échoue encore%s. J'ai remis %s comme avant. Décris-moi plus précisément le résultat attendu, ou choisis un modèle plus capable en bas du chat." % (essai, " (%s)" % F.liste(reste(lance)[:3]) if reste(lance) != ["?"] else "", f)
+    fin = " L'essai « %s » passe." % essai if lance and lance.startswith("RÉUSSI") else " L'essai « %s » échoue encore, mais pour ce qui échouait déjà avant%s." % (essai, " : " + F.liste(echecs(lance)[:3]) if echecs(lance) != ["?"] else "") if lance and lance.startswith("ÉCHEC") and not reste(lance) else " Je n'ai pas d'essai pour le prouver : regarde le changement sous ma réponse." if not essai else " L'essai « %s » n'a pas été lancé." % essai
     d.chantier_fait = "Changement dans %s : %s" % (f, texte[:300]); return "C'est changé dans %s.%s" % (ou, fin)
