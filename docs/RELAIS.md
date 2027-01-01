@@ -4,7 +4,7 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 
 ## 01/01/2027, au matin, Claude (conversation GUSTAVE)
 
-Fait : la table de la boîte aux lettres (Supabase « gustave »), Strata installé depuis GUSTAVE (0.80), la voix de la personne (0.81).
+Fait : la table de la boîte aux lettres (Supabase « gustave »), Strata installé depuis GUSTAVE (0.80), la voix de la personne (0.83).
 Vérifié : poser et prendre dans la boîte avec le rôle public ; le vrai installateur de Strata et son vrai plan ; la vraie voix Pocket, relue par l'écoute.
 Pas essayé : Strata avec une vraie carte et son modèle de 28 Go, la voix d'une vraie personne, une demande laissée depuis un vrai téléphone.
 Ensuite : R30 (parler plus naturellement), la fin de R32, R36, puis Unslop, UI/UX Pro Max et ZZ.
