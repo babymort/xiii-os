@@ -31,7 +31,7 @@ for n in ("mobile", "calculatrice", "prompteur", "renommer", "tally", "melangeur
         except Exception as e: dit(False, "la page du téléphone répond sur le port 8790", e)
     p.terminate(); p.wait()
 
-j = journal("backup"); dit("'Inter'" in j or "'Inter Variable'" in j, "la police livrée est prise", j[:400])
+j = journal("backup"); dit("'Inter'" in j, "la police livrée est prise", j[:400])
 
 # --- en sombre, comme Windows
 import winreg
