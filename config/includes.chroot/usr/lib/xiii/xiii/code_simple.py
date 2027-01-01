@@ -64,6 +64,13 @@ def greffer(f, t, a, z, neuf, texte):
 def _essai(ch, f):
     """L'essai qui parle de ce fichier, ou « »."""
     E = [k for k in CH.essais(ch) if not k.startswith(("lancer ", "npm build", "npm lint"))]; s = os.path.basename(f).rsplit(".", 1)[0].lower(); return next((k for k in E if s in k.lower()), E[0] if len(E) == 1 else "")
+def echecs(r):
+    """Les essais qui échouent, par leur nom ; « ? » quand le programme d'essai ne les nomme pas."""
+    return list(dict.fromkeys(a or b for a, b in re.findall(r"(?m)^(?:FAIL|ERROR): (\w+)|^FAILED \S*?(\w+)(?= - |$)", r))) or ["?"] if r.startswith("ÉCHEC") else []
+def _dire(r, N):
+    """Le détail des seuls essais qui regardent ce changement."""
+    if not N: return ""
+    B = [x for x in re.split(r"={20,}", r.split("\n…\n")[-1]) if any(re.search(r"(?:FAIL|ERROR): %s\b" % n, x) for n in N)]; return "\n".join(B)[-900:] or r[-900:]
 def _agir(d, nom, **a): return d.agir({"name": nom, "arguments": json.dumps(a, ensure_ascii=False)}, {})
 def repondre(d, ch, texte):
     v = viser(ch, texte)
@@ -73,11 +80,15 @@ def repondre(d, ch, texte):
     def modele(consigne, q, maxi, flux=False): return d.appeler([{"role": "system", "content": consigne}, {"role": "user", "content": q}], flux=flux, plus={"temperature": .2, "max_tokens": maxi}).get("content") or ""
     if codeur.QUESTION.match(plat(texte)): return modele(EXPLIQUER, "Passage de %s :\n```\n%s\n```\n\n%s" % (ou, passage(depart), texte), 400, True)
     essai = _essai(ch, f); faute = ""; bon = None; lance = None
-    if essai and codeur.VERIF.match(plat(texte)): lance = _agir(d, "projet_essayer", essai=essai); faute = lance[-900:] if lance.startswith("ÉCHEC") else ""
-    sale = passage(depart)
+    avant = _agir(d, "projet_essayer", essai=essai) if essai else ""          # ce qui échouait déjà ne doit pas pousser le modèle à tout changer
+    essai_ok = avant.startswith(("RÉUSSI", "ÉCHEC"))
+    nom = re.search(r"(?:def|class|function)\s+(\w+)", passage(depart)) if (a, z) != (1, len(depart.split("\n"))) else None; cible = plat(nom.group(1)) if nom else ""; deja = echecs(avant)
+    repare = bool(codeur.VERIF.match(plat(texte)) or re.search(r"\b(?:repar|corrig|bug|bogue|faux|fausse|plante)", plat(texte)))
+    def reste(r): return [n for n in echecs(r) if n not in deja or repare and (not cible or cible in plat(n) or n == "?")]          # les échecs qui regardent ce changement
+    faute = _dire(avant, reste(avant)); sale = passage(depart); tete = "\n".join(l for l in depart.split("\n")[:a - 1] if re.match(r"(?:import|from) |[A-Za-z_]\w* *= *\S", l))[:900] if cible else ""
     for tour in range(3):
         d.ecran.etat("Corrige" if tour else "Écrit le changement")
-        r = codeur.bloc(modele(ECRIRE % f, "Passage actuel :\n```\n%s\n```\n\n%sDemande : %s" % (sale, "L'essai du projet donne ceci :\n%s\n\n" % faute if faute else "", texte), 2600))
+        r = codeur.bloc(modele(ECRIRE % f, "%sPassage actuel :\n```\n%s\n```\n\n%sDemande : %s" % ("Plus haut dans le fichier, à ne pas recopier :\n%s\n\n" % tete if tete else "", sale, "L'essai du projet donne ceci :\n%s\n\n" % faute if faute else "", texte), 2600))
         if d.arret.is_set(): break
         if not r: faute = "Ta réponse ne contenait pas de bloc ```."; continue
         try: t = greffer(f, depart, a, z, r, texte)
@@ -86,11 +97,11 @@ def repondre(d, ch, texte):
         e = CH._ecrire(ch, p, t)
         if e: CH._ecrire(ch, p, bon or depart); faute = e.strip()[:600]; continue
         bon = t; sale = r
-        if not essai: break
+        if not essai_ok: break
         lance = _agir(d, "projet_essayer", essai=essai)
-        if not lance.startswith("ÉCHEC"): break
-        faute = lance[-900:]
+        if not reste(lance): break
+        faute = _dire(lance, reste(lance))
     if d.arret.is_set(): return ""
     if bon is None: return "Je n'ai pas réussi à changer %s sans l'abîmer, alors je n'y ai rien laissé. Dis-moi plus précisément quoi changer, ou choisis un modèle plus capable en bas du chat." % f
-    fin = " L'essai « %s » passe." % essai if lance and lance.startswith("RÉUSSI") else " Mais l'essai « %s » échoue encore : relis le changement, ou annule-le sous ma réponse." % essai if lance and lance.startswith("ÉCHEC") else " Je n'ai pas d'essai pour le prouver : regarde le changement sous ma réponse." if not essai else " L'essai « %s » n'a pas été lancé." % essai
+    fin = " L'essai « %s » passe." % essai if lance and lance.startswith("RÉUSSI") else " L'essai « %s » échoue encore, mais pour ce qui échouait déjà avant%s." % (essai, " : " + F.liste(echecs(lance)[:3]) if echecs(lance) != ["?"] else "") if lance and lance.startswith("ÉCHEC") and not reste(lance) else " Mais l'essai « %s » échoue encore : relis le changement, ou annule-le sous ma réponse." % essai if lance and lance.startswith("ÉCHEC") else " Je n'ai pas d'essai pour le prouver : regarde le changement sous ma réponse." if not essai else " L'essai « %s » n'a pas été lancé." % essai
     d.chantier_fait = "Changement dans %s : %s" % (f, texte[:300]); return "C'est changé dans %s.%s" % (ou, fin)

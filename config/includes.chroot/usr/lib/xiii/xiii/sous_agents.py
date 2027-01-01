@@ -35,7 +35,7 @@ def moteurs(d, o):
 def _un(d, ch, t, o, pris, verrou):
     """Un agent, du début à la fin. Rend son compte rendu."""
     from . import alpha, cerveau as C, chantier as CH
-    F.travail(ch.dossier); nom = t["nom"]; e = _Ecran(d.ecran, nom); s = C.Dialogue(e); s.arret, s.dossier, s.resume, s.lot, s.niveau, s.niveau_de, s.prive, s.origine = d.arret, d.dossier, CH.resume, d.lot, d.niveau, "choisi", d.prive, d.origine; s.vus = set(); s.reflechi = 0.0; s.redites = 0; s.toujours = d.toujours; s.plan_dabord = d.plan_dabord; s.plan_ok = d.plan_ok
+    F.travail(ch.dossier); nom = t["nom"]; e = _Ecran(d.ecran, nom); s = C.Dialogue(e); s.arret, s.dossier, s.resume, s.lot, s.niveau, s.niveau_de, s.prive, s.origine = d.arret, d.dossier, CH.resume, d.lot, d.niveau, "choisi", d.prive, d.origine; s.vus = set(); s.reflechi = 0.0; s.redites = 0; s.toujours = d.toujours; s.plan_dabord = d.plan_dabord; s.plan_ok = d.plan_ok; s.essais_ok = d.essais_ok
     def garder(f):
         def g(**a):
             p = ch.court(ch.fichier(a["fichier"]))
