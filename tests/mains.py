@@ -3,7 +3,7 @@
 #   python3 tests/mains.py [dossiers du cerveau]
 # Application développée par Matthieu Lamotte.
 import os, subprocess, sys, tempfile, time
-H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME")]
+VRAI = dict(os.environ); H = os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.realpath(tempfile.mkdtemp()); [os.environ.pop(k, None) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME")]
 ICI = [a for a in sys.argv[1:] if not a.startswith("--")] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config/includes.chroot/usr/lib/xiii")]; sys.path[:0] = ICI
 if sys.platform == "win32": import gustave_windows; gustave_windows.brancher(maison=H)
 for s_ in (sys.stdout, sys.stderr): s_.reconfigure(encoding="utf-8")
@@ -57,7 +57,7 @@ $k=New-Object Windows.Forms.ComboBox; $k.AccessibleName='Format'; $k.DropDownSty
 $f.Controls.AddRange(@($e,$t,$p,$b,$s,$c,$k)); [Windows.Forms.Application]::Run($f)
 """
     U = ctypes.windll.user32; note = os.path.join(H, "note.txt"); open(note, "w", encoding="utf-8").write("Déjà là.")
-    f = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Sta", "-EncodedCommand", base64.b64encode(FEN.encode("utf-16-le")).decode()], creationflags=0x08000000); b = subprocess.Popen(["notepad.exe", note])
+    f = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Sta", "-EncodedCommand", base64.b64encode(FEN.encode("utf-16-le")).decode()], creationflags=0x08000000); b = subprocess.Popen(["notepad.exe", note], env=VRAI)
     try:
         M.LOCAUX = {"powershell"}; conversation(); fin = time.time() + 60; T = []
         while time.time() < fin and not (any("Atelier" in t for t in T) and any("note" in t.lower() for t in T)):
@@ -67,7 +67,7 @@ $f.Controls.AddRange(@($e,$t,$p,$b,$s,$c,$k)); [Windows.Forms.Application]::Run(
         print("INFO      fenêtres :", T, flush=True); regarder(programme="note.txt"); time.sleep(1)
         class Pt(ctypes.Structure): _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
         def ou(): q = Pt(); U.GetCursorPos(ctypes.byref(q)); return q.x, q.y, U.GetForegroundWindow()
-        avant = ou(); t0 = time.time(); r = regarder(programme="Atelier de prise en main"); dire("« Compter »" in r and "Compteur : 0" in r and "dragon42" not in r, "une vraie fenêtre se lit (%.1f s), sans le mot de passe" % (time.time() - t0), r)
+        avant = ou(); t0 = time.time(); r = regarder(programme="Atelier de prise en main"); dire("« Compter »" in r and "Compteur : 0" in r and "dragon42" not in r, "une vraie fenêtre se lit (%.1f s), sans le mot de passe" % (time.time() - t0), (r, M._vue.get("vus"), M._vue.get("rate")))
         num = lambda m: next((x["n"] for x in M._vue["L"] if x["m"] == m), 0)
         r = agir(geste="cliquer", element=num("Compter")); dire("Compteur : 1" in r, "un vrai bouton répond", r); r = agir(geste="ecrire", element=num("Titre du projet"), texte="Été à Lille"); dire("= « Été à Lille »" in r, "un vrai champ se remplit, accents compris", r)
         r = agir(geste="cliquer", element=num("Plein écran")); dire("« Plein écran », coché" in r, "une vraie case se coche", r); r = agir(geste="choisir", element=num("Format"), texte="ProRes"); dire("ProRes" in r and "Erreur" not in r, "une vraie liste change", r)
