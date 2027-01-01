@@ -11,7 +11,7 @@ def noms():
         try: return "Gtk" not in open(os.path.join(ICI, n + ".py"), encoding="utf-8").read(4000)
         except OSError: return False
     return [n for n in dict.fromkeys(L) if leger(n)]
-def faire(pause=.02):
+def faire(pause=.1):
     for n in noms():
         if __package__ + "." + n in sys.modules: continue
         try: importlib.import_module("." + n, __package__)
@@ -20,7 +20,7 @@ def faire(pause=.02):
     from . import competences
     try: competences.choisir("comment régler la lumière d'un entretien")
     except Exception as e: print("préchauffe :", e, file=sys.stderr)
-def lancer(apres=1.5):
+def lancer(apres=4):
     """Une seule fois par programme."""
     if _fait: return
     _fait.append(1); t = threading.Timer(apres, faire); t.daemon = True; t.start()
