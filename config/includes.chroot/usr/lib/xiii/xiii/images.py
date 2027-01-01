@@ -174,3 +174,13 @@ def creer(description, format="carre", dire=lambda t: None, dossier=None, modele
     f = os.path.join(d, "%s %s.png" % (datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S"), nom))
     with open(f, "wb") as s: s.write(base64.b64decode(L[0].split(",")[-1]))
     noter(f, description); G.ecrire_etat(image_s=round(time.time() - t0, 1)); return f
+
+def avant_de(p):
+    """L'image d'avant, pour le curseur « avant, après » (NV5) : la photo d'origine d'une retouche, ou la capture précédente du même appareil dans un projet. « » sinon."""
+    d, n = os.path.split(p); m = re.match(r"(.+) \((?:retouchée|x\d|modifiée)\)(?: \d+)?(\.\w+)$", n)
+    try:
+        if m: return next((q for e in (m.group(2), ".jpg", ".jpeg", ".png", ".webp") for q in (os.path.join(d, m.group(1) + e),) if os.path.exists(q)), "")
+        m = re.fullmatch(r"\d{8}-\d{6}-([\w-]+)\.png", n)
+        if not m or os.path.basename(d) != "captures": return ""
+        L = sorted(x for x in os.listdir(d) if re.fullmatch(r"\d{8}-\d{6}-%s\.png" % re.escape(m.group(1)), x) and x < n); return os.path.join(d, L[-1]) if L else ""
+    except OSError: return ""

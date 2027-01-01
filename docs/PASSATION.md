@@ -560,7 +560,7 @@ tablette, appels HFP, BRAW/R3D, étiquettes dans DOSSIER (côté Suite), essais 
 Un module appelé seulement par la page (`/api/plus/…`) doit figurer dans `RACINES` de l'assembleur, sinon l'application ne l'a pas.
 Reste à faire : la table de `telephone/boite.sql` n'est pas créée (accord de Matthieu attendu) ; le site Netlify `gustave-xiii` est vide.
 
-## GUSTAVE : les retours du 1er janvier (0.65 à 0.93)
+## GUSTAVE : les retours du 1er janvier (0.65 à 0.94)
 Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux autres projets, et pourquoi : `docs/comparatif-projets.html`.
 
 | Sujet | Modules | À savoir |
@@ -575,7 +575,8 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Première question | `prechauffe.py` | 4 s après la fenêtre, 20 s après la fenêtre rapide (plus tôt, elle ne s'affichait plus sur un PC lent). Charge en arrière-plan ce que le cerveau importe en route. Mesuré sur le Windows des essais : 9 s avant le premier mot au premier message, 0,1 à 0,4 s ensuite. `tests/oral.py` affiche cette durée. |
 | Connecteurs MCP | `connecteurs.py` | Client MCP sans dépendance (HTTP et programme local), connexion OAuth avec PKCE et enregistrement automatique. « lit » n'est cru que pour le catalogue. `tests/connecteurs.py --reel` interroge les vrais services ; le workflow « Connecteurs » le joue à chaque changement. |
 | Cartes dans la réponse | `cartes.py`, `cartes.js` | Le modèle écrit un bloc ```quiz, ```fiches ou ```graphique ; mal écrit, il reste du texte. La forme n'est donnée au modèle que si la demande en veut une. |
-| Barre de progression | `progres.py`, `progres.js` | Les deux formes marchent. `progres.FORME` vide la cache : y mettre « posee » ou « collee » quand Matthieu a choisi. |
+| Dossiers, fusion | `fils.classer`, `fils.fusionner` | `rangement.json` : {conversation: dossier}. Une fusion n'efface rien, elle archive. Essai : `tests/rangement.py`, avec le côte à côte et le curseur (`images.avant_de`). |
+| Barre de progression | `progres.py`, `progres.js` | Les deux formes marchent. `progres.FORME` vaut « collee », choix de Matthieu ; « posee » reste en réserve, « » la cache. |
 | Agenda hors d'OS XIII | `agenda_donnees.py` | Les données de l'agenda sans GTK. Un nouveau calcul va là, la fenêtre reste dans `agenda.py`. Les rappels sortent par `avis.py`, chaque minute. |
 | Vidéos du web | `video_web.py` | yt-dlp, ffmpeg et Deno, pris au premier usage, empreinte vérifiée. Ni compte, ni cookie, ni contournement de protection : ne pas en ajouter. Essai réel : `tests/video_web.py --reel`, sur un petit site local, car YouTube refuse les machines de GitHub. |
 | Boutique d'outils | `magasin.py`, `competences/outils.json` | La liste est vérifiée par `gustave/outils/outils_choisis.py` (Suite XIII, workflow « Liste des outils »), qui la rend dans son journal. Pour ajouter un outil : là-bas, puis recopier le JSON. Lue aussi par `store_github.py`. |

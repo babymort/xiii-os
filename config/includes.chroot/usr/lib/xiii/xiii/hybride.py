@@ -1,6 +1,7 @@
 # OS XIII — la réponse hybride (HY) : plusieurs IA pour une seule réponse.
 #   addition    toutes reçoivent la question entière, en même temps. Une IA réunit leurs réponses en une seule, et signale les désaccords
 #   relecture   la première répond, une autre relit, la première corrige
+#   comparer    toutes répondent, et rien n'est réuni : les réponses se lisent côte à côte
 #   séquençage  la question est découpée en parts ; chaque IA traite celle qui lui va le mieux, en même temps ; puis tout est assemblé
 # Une IA qui lâche n'arrête pas les autres. Ce que chacune a répondu reste consultable sous la réponse.
 # Application développée par Matthieu Lamotte.
@@ -104,6 +105,8 @@ def repondre(d, texte):
     R = _ensemble(d, T or [(k, texte) for k in P])
     if d.arret.is_set(): return ""
     if not R: return None
+    if mode == "comparer" and len(R) > 1:
+        d.renfort = "hybride"; d.voix = [{"par": k, "texte": t[:20000], "cote": True} for k, t in R]; return "\n\n".join("### %s\n%s" % (EQ.NOMS[k], t) for k, t in R)
     r, _par = reunir(d, texte, R, bool(T)); d.renfort = "hybride"
     if EQ.hybride()["montrer"]: d.voix = [{"par": k, "texte": t[:20000]} for k, t in R]
     return r

@@ -113,7 +113,9 @@ function listeEquipe(q, garder) {
   numeros(); return H("div", {}, ol, annonce);
 }
 const refaireAvec = e => invite || !mode.equipe || !mode.equipe.liste.some(x => x.id !== (e.par || "gustave")) ? [] : [petit("Avec…", ev => barreIA(e, ev.currentTarget), { ariaLabel: "Refaire avec une autre IA", ariaHasPopup: "menu", ariaExpanded: "false" })];
-function chacun(V) { return H("details", { className: "chacun" }, H("summary", { textContent: `Ce que chacun a répondu (${V.length})` }), ...V.map(v => H("div", {}, H("p", { className: "par" }, sigle(v.par), (NOMS_IA[v.par] || "GUSTAVE") + (v.titre ? ", " + v.titre : "")), mise(v.texte)))); }
+/* Les réponses de plusieurs IA, l'une à côté de l'autre. */
+function coteACote(V) { return H("div", { className: "cote", role: "group", ariaLabel: "Les réponses, côte à côte" }, ...V.map(v => { const c = petit("Copier", async () => { await copier(v.texte); c.textContent = "Copié"; setTimeout(() => { c.textContent = "Copier"; }, 1500); }); return H("section", {}, H("p", { className: "par" }, sigle(v.par), NOMS_IA[v.par] || "GUSTAVE"), mise(v.texte), H("div", { className: "sous" }, c)); })); }
+function chacun(V) { return H("details", { className: "chacun", ontoggle: e => { const d = e.target; if (d.open && !d.querySelector(".cote-b") && !RAPIDE) d.querySelector("summary").after(H("button", { type: "button", className: "cote-b", ariaPressed: "false", textContent: "Côte à côte", onclick: x => { const on = d.classList.toggle("en-cote"); x.target.ariaPressed = String(on); } })); } }, H("summary", { textContent: `Ce que chacun a répondu (${V.length})` }), ...V.map(v => H("div", {}, H("p", { className: "par" }, sigle(v.par), (NOMS_IA[v.par] || "GUSTAVE") + (v.titre ? ", " + v.titre : "")), mise(v.texte)))); }
 
 /* --- les pages créées, à côté de la conversation --- */
 let vueActuelle = "";

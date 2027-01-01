@@ -5,7 +5,7 @@
 import json, os, statistics
 from . import config, gustave as G
 
-FORME = ""                                                            # « posee » au-dessus du champ, « collee » à son bord ; vide : pas encore montrée, Matthieu choisit
+FORME = "collee"                                                      # au bord du champ, le choix de Matthieu le 01/01/2027 ; « posee », au-dessus, reste prête
 def reglage():
     r = G.reglage().get("progres"); r = r if isinstance(r, dict) else {}; return {"projet": r.get("projet") is not False, "reponse": r.get("reponse") is True, "forme": FORME}
 def panneau(): return reglage()

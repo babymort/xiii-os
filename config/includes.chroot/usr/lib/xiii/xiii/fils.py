@@ -97,17 +97,45 @@ def archiver(i, on):
     """Hors de la liste, sans rien effacer. Lui reparler la fait revenir."""
     L = [x for x in archivees() if x != i]; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_rangees(), L + [i] if on else L)
     if on and i in epinglees(): epingler(i, False)
+def _dossiers(): return os.path.join(G.DOSSIER, "rangement.json")
+def dossiers():
+    """{conversation: nom du dossier}"""
+    try: D = json.load(open(_dossiers(), encoding="utf-8")); return {k: v for k, v in D.items() if isinstance(v, str) and v and re.fullmatch(r"[\w-]{1,40}", k)} if isinstance(D, dict) else {}
+    except (OSError, ValueError): return {}
+def classer(i, nom):
+    """Un dossier existe tant qu'il contient quelque chose. Un nom vide : elle en sort."""
+    nom = re.sub(r"\s+", " ", str(nom or "")).strip()[:40]; D = dossiers(); nom = next((v for v in D.values() if plat(v) == plat(nom)), nom); D.pop(i, None)
+    if nom: D[i] = nom
+    os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(_dossiers(), D, ensure_ascii=False); return nom
+def renommer_dossier(nom, neuf):
+    neuf = re.sub(r"\s+", " ", str(neuf or "")).strip()[:40]; D = {k: neuf if v == nom else v for k, v in dossiers().items()}; config.ecrire_json(_dossiers(), {k: v for k, v in D.items() if v}, ensure_ascii=False)
+def fusionner(f, autre):
+    """Une conversation neuve avec les deux, la plus ancienne d'abord. Les deux d'origine vont dans les archives : rien n'est perdu."""
+    from . import distance as D, projet_ia as PI
+    import secrets, time
+    if autre == f.id or not D.CID.fullmatch(str(autre or "")): raise ValueError("Choisis une autre conversation")
+    g = D.fil(autre)
+    if not g: raise ValueError("Cette conversation n'est plus là")
+    if PI.est(f.id) or PI.est(g.id): raise ValueError("Un projet garde sa propre conversation")
+    if g.occupe or f.occupe: raise ValueError("Attends la fin de la réponse en cours")
+    if f.d.prive or g.d.prive: raise ValueError("Une conversation sans trace ne se fusionne pas")
+    g.relire(); A, B = sorted((f, g), key=lambda x: x.id); n = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); h = D.fil(n, True)
+    h.d.messages = [h.d.messages[0]] + json.loads(json.dumps(A.d.messages[1:] + B.d.messages[1:])); h.d.dossier = A.d.dossier if A.d.dossier == B.d.dossier else ""; h.titre = ("%s + %s" % (A.titre or "Conversation", B.titre or "Conversation"))[:80]; h.garder()
+    c = dossiers(); c.get(f.id) and classer(n, c[f.id])
+    for x in (A, B): archiver(x.id, True)
+    return n
 def ranger(L):
     """La liste des conversations, les épinglées devant. Une épinglée trop ancienne pour les cent dernières est relue."""
     from .cerveau import HISTO
-    E = epinglees(); la = {x["id"]: x for x in L}
-    for i in E:
+    E = epinglees(); la = {x["id"]: x for x in L}; C = dossiers()
+    for i in [*E, *C]:
         if i in la or not re.fullmatch(r"[\w-]{1,40}", i): continue
         p = os.path.join(HISTO, i + ".json")
         try: la[i] = {"id": i, "titre": json.load(open(p, encoding="utf-8")).get("titre", "Conversation"), "date": int(os.path.getmtime(p)), "occupe": False}
         except (OSError, ValueError, AttributeError): pass
+    L = L + [la[i] for i in C if i in la and i not in {x["id"] for x in L}]
     from . import projet_ia as PI
-    Z = set(archivees()); return [dict(x, **({"projet": True} if PI.est(x["id"]) else {}), **({"archivee": True} if x["id"] in Z else {})) for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
+    Z = set(archivees()); return [dict(x, **({"projet": True} if PI.est(x["id"]) else {}), **({"archivee": True} if x["id"] in Z else {}), **({"dossier": C[x["id"]]} if x["id"] in C else {})) for x in [dict(la[i], epingle=True) for i in E if i in la] + [x for x in L if x["id"] not in E]]
 
 def dans_copie(i):
     from . import copies
@@ -125,5 +153,6 @@ def effacer(f):
     if os.path.exists(f.fichier): os.remove(f.fichier)
     if f.id in epinglees(): epingler(f.id, False)
     if f.id in archivees(): archiver(f.id, False)
+    if f.id in dossiers(): classer(f.id, "")
     from . import changements, projet_ia; projet_ia.oublier(f.id); changements.oublier(f.id)
     with D._verrou: D._fils.pop(f.id, None)

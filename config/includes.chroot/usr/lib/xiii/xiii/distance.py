@@ -133,6 +133,9 @@ def appareil(jeton):
 # --- conversations
 GENRES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "mp4": "video/mp4", "avi": "video/x-msvideo"}
 def genre_de(p): return "video" if p.lower().endswith((".mp4", ".avi")) else "image"
+def _avant(p):
+    from . import images
+    return {"avant": True} if images.avant_de(p) else {}
 CID = re.compile(r"[\w-]{1,40}")
 
 def _montrer(messages):
@@ -142,7 +145,7 @@ def _montrer(messages):
         c = m.get("content")
         if m["role"] == "user": R.append({"t": "moi", "texte": c, "n": i, **({"versions": len(m["autres"]) + 1, "rang": m.get("rang", len(m["autres"]))} if m.get("autres") else {})}); R += [{"t": "reponse", "texte": x, "par": "claude", "enroute": True} for x in m.get("entame") or []]
         elif m["role"] == "assistant" and c:
-            R += [{"t": genre_de(p), "n": i, "k": k} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
+            R += [{"t": genre_de(p), "n": i, "k": k, **_avant(p)} for k, p in enumerate(m.get("images") or [])] + ([{"t": "plan", "etapes": m["plan"]}] if m.get("plan") else []) + [{"t": "choisi", "question": q, "valeur": v} for q, v in m.get("choix") or []]
             R.append({"t": "reponse", "texte": c, "n": i, **{k: v for k, v in (("par", m.get("renfort")), ("enroute", m.get("enroute")), ("voix", m.get("voix"))) if v}})
             R += [{"t": "visuel", **x} for x in m.get("vues") or []]
             if m.get("fichiers"): from . import livraison; R.append({"t": "fichiers", "n": i, "L": livraison.montrer(m["fichiers"])})
@@ -150,7 +153,7 @@ def _montrer(messages):
             if isinstance(m.get("mesure"), dict): R.append({"t": "mesure", **m["mesure"]})
             if m.get("duel"): R.append({"t": "duel", "id": m["duel"]})
             if isinstance(m.get("coupe"), dict) and i == len(messages) - 1: R.append({"t": "coupe", "fait": m["coupe"].get("fait") or []})
-        elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i})
+        elif m["role"] == "tool" and (v := registre.MONTRE.match(c or "")): R.append({"t": genre_de(v.group(1)), "n": i, **_avant(v.group(1))})
     return R
 
 class Fil:
@@ -232,7 +235,7 @@ class Fil:
             self.reponses[n] = v.strip()[:4000]; self.c.notify_all(); return True
     def resultat(self, _n, r):
         v = registre.MONTRE.match(r)
-        if v: self.dire(genre_de(v.group(1)), n=-1, f=v.group(1))
+        if v: self.dire(genre_de(v.group(1)), n=-1, f=v.group(1), **_avant(v.group(1)))
     def autoriser(self, texte):
         n = A.deposer(texte, "À distance", self.id); self.dire("accord", n=n, texte=texte)
         def prevenir():                                              # page fermée ou téléphone en veille
@@ -499,8 +502,9 @@ class Porte(http.server.BaseHTTPRequestHandler):
             while (b := o.read(1 << 16)): self.wfile.write(b)
 
     def image(self, f, q):
-        """Seulement une image que GUSTAVE a annoncée dans cette conversation, jamais un chemin venu de la page."""
-        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else f.d.messages[1 + n]["images"][int(q["k"])] if "k" in q else registre.MONTRE.match(f.d.messages[1 + n]["content"]).group(1); t = os.path.getsize(p); g = GENRES[p.rsplit(".", 1)[1].lower()]; o = open(p, "rb")
+        """Seulement une image que GUSTAVE a annoncée dans cette conversation, ou celle dont elle vient ; jamais un chemin venu de la page."""
+        from . import images
+        try: n = int(q.get("n", "")); e = f.E[int(q["e"])] if n < 0 else None; p = e["f"] if e else f.d.messages[1 + n]["images"][int(q["k"])] if "k" in q else registre.MONTRE.match(f.d.messages[1 + n]["content"]).group(1); p = images.avant_de(p) if "avant" in q else p; t = os.path.getsize(p); g = GENRES[p.rsplit(".", 1)[1].lower()]; o = open(p, "rb")
         except (ValueError, KeyError, IndexError, AttributeError, TypeError, OSError): return self.rendre(404)
         with o:                                                       # un téléphone lit une vidéo par morceaux (Range)
             m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "")); a = int(m.group(1)) if m else 0; z = min(int(m.group(2)) if m and m.group(2) else t - 1, t - 1)
@@ -645,10 +649,13 @@ class Porte(http.server.BaseHTTPRequestHandler):
         from . import fils, renfort as RF
         q = c.get("faire"); n = c.get("n") if isinstance(c.get("n"), int) else -1
         if q == "archiver": fils.archiver(f.id, c.get("on") is True); return self.rendre(200)
+        if q == "classer": return self.rendre(200, {"dossier": fils.classer(f.id, c.get("nom"))})
+        if q == "dossier": fils.renommer_dossier(str(c.get("nom")), c.get("neuf")); return self.rendre(200)
         if q == "epingler": fils.epingler(f.id, c.get("on") is True); return self.rendre(200)
         if f.occupe and q != "renommer": return self.rendre(409, {"erreur": "GUSTAVE répond, réessaie juste après"})
         try:
             f.relire()
+            if q == "fusionner": return self.rendre(200, {"id": fils.fusionner(f, c.get("avec"))})
             if q == "regler": fils.regler(f, c)
             elif q == "version": fils.version(f, n, c.get("rang"))
             elif q == "renommer": fils.renommer(f, c.get("titre"))
