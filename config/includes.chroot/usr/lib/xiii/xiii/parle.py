@@ -21,7 +21,7 @@ MOTS = [(re.compile(m), v) for m, v in (
     (r"\b([Tt])u n'(as|es) pas\b", r"\1'\2 pas"), (r"\b([Nn])ous pouvons\b", lambda m: "On peut" if m[1] == "N" else "on peut"), (r"\b([Nn])ous allons\b", lambda m: "On va" if m[1] == "N" else "on va"), (r"\bil convient de\b", "il faut"), (r"\bIl convient de\b", "Il faut"), (r"\bafin de\b", "pour"), (r"\bAfin de\b", "Pour"), (r"\bégalement\b", "aussi"), (r"\bsouhaites\b", "veux"), (r"\bsouhaiterais\b", "voudrais"))]
 VIDE = re.compile(r"^(?:voici|voil[àa])\b[^.!?]{0,90}:\s*$|^(?:bien s[ûu]r|absolument|certainement|tout [àa] fait|avec plaisir|excellente question|(?:tr[èe]s )?bonne question)\s*[!.]*$", re.I)
 SUITE = "Je continue ?"; _SOURCES = re.compile(r"\n[ \t]*(?:#+[ \t]*|\*\*)?(?:sources?|références?)\b[^\n]{0,24}(?:\n|$|:)", re.I)
-_PHRASE = re.compile(r"[^.!?…\n]*(?:\.(?=\d)[^.!?…\n]*)*(?:[.!?…]+[\"»)]*|\n|$)\s*")
+_PHRASE = re.compile(r"(?:[^\n]*?[.!?…]+(?:\s?»|[\")])*(?=\s|$)|[^\n]+)\s*")          # un point au milieu d'un mot (« sony.net », « 12.5 ») ne finit rien
 
 def _a_plat(t):
     """Une liste devient des phrases ; titres, gras et parenthèses s'en vont."""
@@ -41,17 +41,17 @@ def _phrase(x):
     return "".join(P)
 def dire(t, demande="", fini=True):
     """Toujours le même début pour la même réponse, qu'elle soit en cours ou finie : ce qui a déjà été lu ne change plus."""
-    if not t or PRODUIT.search(plat(demande)) or "```" in t or re.search(r"^\s*\|", t, re.M): return t          # ni programme, ni tableau : ils restent à l'écran
+    if not t or PRODUIT.search(plat(demande)) or "```" in t or re.search(r"^\s*\||\n\s*(?:[-*•]|\d+[.)])\s+\[[^\]]+\]\(", t, re.M): return t          # ni programme, ni tableau, ni liste de liens : ils restent à l'écran
     m = _SOURCES.search(t); fin = ""
     if m: t, fin = t[:m.start()], "\n\n" + t[m.start():].strip()
     if not fini and not m:
         i = max((m.end() for m in re.finditer(r"[.!?…][\"»)]*\s+(?=\S)|\n+(?=\S)", t)), default=0); t = t[:i]
         if not t.strip(): return ""
-    libre = bool(LONG.search(plat(demande))); R = []; n = 0
+    libre = bool(m or LONG.search(plat(demande))); R = []; n = 0
     for x in _PHRASE.findall(_a_plat(OUVERTURE.sub("", t, 1))):
         x = x.strip()
         if not x or VIDE.match(x) or FERMETURE.fullmatch(x): continue
-        if not libre and len(R) >= 2 and n + len(x) > 330: return " ".join(R) + ("" if R[-1].endswith("?") else " " + SUITE) + (fin if fini else "")
+        if not libre and len(R) >= 2 and n + len(x) > 330: return " ".join(R) + ("" if not fini or R[-1].endswith("?") else " " + SUITE)
         x = _phrase(x); R.append(x); n += len(x)
     return (" ".join(R) or ("" if not fini else t)) + (fin if fini else "")
 def coupee(x):

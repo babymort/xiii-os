@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['mini', 'leger']
+        partie: ['mini', 'mini --sans-exemples', 'leger']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -27,4 +27,4 @@ jobs:
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8 GITHUB_TOKEN=${{ github.token }}
-          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/causerie_orale.py --palier $1 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"
+          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/causerie_orale.py --palier $* 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"

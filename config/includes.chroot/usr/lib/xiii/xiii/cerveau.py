@@ -318,7 +318,7 @@ class Dialogue:
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
-        if getattr(self.ecran, "oral", False): t = (t + "\n" + conduite.PARLE + ("\n(On vient de te couper la parole, juste après : « %s ». Réponds à ce qui est dit maintenant, sans reprendre ta phrase depuis le début.)" % self.ecran.coupe if getattr(self.ecran, "coupe", "") else "")).strip()
+        if getattr(self.ecran, "oral", False): t = (t + "\n" + (conduite.PARLE_PETIT if self.petit() else conduite.PARLE) + ("\n(On vient de te couper la parole, juste après : « %s ». Réponds à ce qui est dit maintenant, sans reprendre ta phrase depuis le début.)" % self.ecran.coupe if getattr(self.ecran, "coupe", "") else "")).strip()
         from . import lecons
         t = (t + "\n" + lecons.pour(texte, ("facon",))).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
         if x_: contexte = (contexte + "\n\n" + x_).strip(); self.messages[-1]["contexte"] = contexte

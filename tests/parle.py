@@ -25,8 +25,10 @@ L = "La FX3 a un capteur plein format de 12,1 mégapixels. Elle filme très bien
 x = P.dire(L); dire(len(x) < 420 and x.endswith(P.SUITE) and "12,1" in x, "trop long : l'essentiel, et il propose la suite", x); dire(P.SUITE not in P.dire(L, "raconte-moi tout sur la FX3") and P.SUITE not in P.dire(L, "oui"), "on a demandé du long, ou dit oui : rien n'est coupé")
 for q, t in (("écris un mail au loueur", E), ("et en python ?", "Voilà :\n```\nprint(1)\n```"), ("compare", "| a | b |\n|---|---|")): dire(P.dire(t, q) == t, "intact : " + q)
 S = "Il fera 12 degrés (ressenti 9).\n\nSources :\n[1] [Météo](https://meteo.fr/x), meteo.fr"; x = P.dire(S, "météo ?"); dire(x.startswith("Il fera 12 degrés.") and x.endswith("(https://meteo.fr/x), meteo.fr"), "les sources restent à l'écran, entières", x)
+x = P.dire("Il dit « c'est bon. » Ensuite on part avec sony.net et 12.5 euros !"); dire("sony.net" in x and "12.5 euros" in x and "bon. »" in x, "un point au milieu d'un mot ne coupe rien", x)
+R_ = "Ces pages en parlent :\n- [a](http://a.b)\n- [b](http://a.c)"; dire(P.dire(R_) == R_, "une liste de liens reste une liste", P.dire(R_))
 mauvais = []
-for t in (E, L, S, "D'accord, c'est noté. Et puis voilà :\n1. Un\n2. Deux\n\nVoilà ! Tu veux la suite ?"):
+for t in (E, L, S, L + "\n\nSources :\n[1] [a](http://a.b)", "D'accord, c'est noté. Et puis voilà :\n1. Un\n2. Deux\n\nVoilà ! Tu veux la suite ?"):
     prec, bout = "", P.dire(t)
     for i in range(1, len(t)):
         x = P.dire(t[:i], "", False)

@@ -1,7 +1,7 @@
 # OS XIII — GUSTAVE à voix haute, avec un vrai petit modèle : on relit ce qu'il a écrit, et ce qui en a été dit (parle.py).
 #   python3 tests/causerie_orale.py [--palier mini|leger] [mot…]      rien n'échoue : tout est affiché pour être relu
 # Application développée par Matthieu Lamotte.
-import os, re, runpy, time
+import os, re, runpy, sys, time
 g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "causerie.py"), run_name="causerie"); globals().update({k: v for k, v in g.items() if not k.startswith("__")})
 from xiii import parle as PA
 VOULUS = ("salut", "caméras", "cuisine", "triste", "colère", "philo", "films", "réponses courtes", "panne", "moqueur", "espace", "cadeau")
@@ -11,6 +11,7 @@ def dire(t, q="", fini=True):
     if fini: brut[0] = t
     return vrai(t, q, fini)
 PA.dire = dire
+if "--sans-exemples" in sys.argv: K.parles = lambda: []
 if __name__ == "__main__":
     pr = moteur(); G.chauffer(); G.regler(renfort="non"); N_ = []
     try:
