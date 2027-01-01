@@ -16,6 +16,8 @@ for _n in ("join", "normpath", "abspath", "realpath", "relpath", "dirname", "exp
 win = lambda p: p.replace("/", "\\")
 RUN = ntpath.join(os.environ.get("TEMP") or ntpath.expanduser("~"), "XIII"); os.makedirs(RUN, exist_ok=True); os.environ["XDG_RUNTIME_DIR"] = RUN
 
+os.environ["PATH"] = os.path.dirname(sys.executable) + ";" + os.environ.get("PATH", "")          # qrencode est livré à côté de Python
+
 # ---------------------------------------------------------------- le système
 os.getuid = lambda: 1000
 os.uname = lambda: types.SimpleNamespace(sysname="Windows", nodename=socket.gethostname(), release="", version="", machine=os.environ.get("PROCESSOR_ARCHITECTURE", "AMD64"))

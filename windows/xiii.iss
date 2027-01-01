@@ -81,6 +81,7 @@ Filename: "{#Py}"; Parameters: "-X utf8 ""{app}\lancer.py"" mobile"; WorkingDir:
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\xiii"
 Type: filesandordirs; Name: "{app}\moteur"
+Type: filesandordirs; Name: "{app}\__pycache__"
 
 [Code]
 { GUSTAVE a son propre installateur, tenu à jour à part : il est pris au moment où on en a besoin. Sans Internet, le reste s'installe quand même. }

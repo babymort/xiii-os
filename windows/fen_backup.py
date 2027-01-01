@@ -49,15 +49,15 @@ def main():
     app = Gtk.Application(application_id="fr.xiii.backup")
     def activer(a):
         if a.get_active_window(): a.get_active_window().present(); return
-        cfg = preparer(".carte { padding: 16px; }"); w = Gtk.ApplicationWindow(application=a, title="Backup", default_width=820, default_height=760); w.add_css_class("parametres")
+        cfg = preparer(".carte { padding: 16px; } .w-grand { font-size: 20px; font-weight: 600; }"); w = Gtk.ApplicationWindow(application=a, title="Backup", default_width=820, default_height=760); w.add_css_class("parametres")
         M = Moteur(types.SimpleNamespace(cfg=cfg), ecouter=False); sc, v = page("Backup", "Copie les cartes, relit chaque fichier copié sur le disque, et écrit le rapport (PDF et MHL)", "hard-drive-download"); w.set_child(sc)
         etat = {"vu": None, "ids": None}; M.cadre = Cadre(lambda: dessiner(True)); M.fenetre = Copie(M); M.cadre.set_visible(False); v.append(M.cadre); liste = boite(True, 8); v.append(liste)
         def dessiner(force=False):
             L = M.supports(); cle = [(s["id"], s["nom"], s["libre"]) for s in L] + [t["etat"] for t in M.transferts]
             if cle == etat["vu"] and not force: return
             etat["vu"] = cle; vider(liste); en_cours = {k for k in M.fenetre.lignes}
-            liste.append(groupe_titre("Cartes et disques branchés"))
             X = [s for s in L if s["chemin"] not in en_cours]
+            if X or not L: liste.append(groupe_titre("Cartes et disques branchés"))
             if not L: liste.append(reglage("memory-stick", "Aucune carte branchée", "Branchez une carte ou un disque : il apparaît ici."))
             for s in X:
                 dest = M.est_destination(s); liste.append(reglage("memory-stick" if s["amovible"] else "hard-drive", s["nom"], "%s occupés, %s libres%s" % (S.humain(s["utilise"]), S.humain(s["libre"]), " · reçoit les rushes" if dest else ""),

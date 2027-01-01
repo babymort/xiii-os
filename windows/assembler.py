@@ -45,5 +45,6 @@ for f in ["compat.py", "lancer.py", "LISEZMOI.md"] + [os.path.basename(x) for x 
 for f in glob.glob(j(ICI, "icones", "*.ico")): shutil.copy(f, j(D, "icones"))
 shutil.copytree(j(X, "share", "xiii", "lucide"), j(D, "partage", "lucide"))
 for f in glob.glob(j(X, "share", "fonts", "truetype", "xiii", "SpaceGrotesk*")): shutil.copy(f, j(D, "partage", "polices"))
+for f in glob.glob(j(ICI, "polices", "*")): shutil.copy(f, j(D, "partage", "polices"))
 for f in ("LICENCES.md", "VERSION"): shutil.copy(j(ICI, "..", f), D)
 t = sum(os.path.getsize(f) for f in glob.glob(j(D, "**", "*"), recursive=True) if os.path.isfile(f)); print("%.0f Mo, %d bibliothèques" % (t / 1e6, len(glob.glob(j(M, "bin", "*.dll")))))

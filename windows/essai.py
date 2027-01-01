@@ -31,6 +31,11 @@ for n in ("mobile", "calculatrice", "prompteur", "renommer", "tally", "melangeur
         except Exception as e: dit(False, "la page du téléphone répond sur le port 8790", e)
     p.terminate(); p.wait()
 
+# --- en sombre, comme Windows
+import winreg
+with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k: winreg.SetValueEx(k, "AppsUseLightTheme", 0, winreg.REG_DWORD, 0)
+p = appli("backup"); time.sleep(8); photo("backup-sombre"); r = json.load(open(os.path.join(os.environ["LOCALAPPDATA"], "xiii", "reglages.json"), encoding="utf-8")); dit(r.get("theme") == "studionuit", "les applis suivent le mode sombre de Windows", r.get("theme")); p.terminate(); p.wait()
+
 # --- le même code, appelé d'ici
 sys.path.insert(0, A); import compat  # noqa
 B = os.path.join(os.environ["TEMP"], "xiii-essai"); os.makedirs(B, exist_ok=True)

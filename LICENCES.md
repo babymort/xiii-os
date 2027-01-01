@@ -67,6 +67,8 @@ Moteurs reconnus par `moteur_ici.py` quand la personne les a installés elle-mê
 | Programme | Licence | Quand |
 |---|---|---|
 | Paperbat (TargetZero1) | MIT | Avec l'édition complète, depuis le dépôt de l'auteur, empreinte vérifiée |
+| Applis pour Windows : Python, GTK et leurs bibliothèques (MSYS2) | PSF, LGPL 2.1 et licences de chaque paquet | Dans l'installateur, non modifiés, en bibliothèques séparées |
+| Inter (Rasmus Andersson), avec ces mêmes applis | SIL Open Font License 1.1 | `windows/polices`, avec sa licence |
 | Plugged (TriptoAfsin) | AGPL-3.0 | Seulement si la personne l'installe. Programme à part, non modifié. La page Branchements reprend l'idée, pas le code |
 
 ## Logiciels tiers non libres ou à conditions

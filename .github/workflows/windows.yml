@@ -42,7 +42,7 @@ jobs:
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
           & "$a\moteur\bin\python.exe" -X utf8 windows\essai.py $a essai 2>&1 | Tee-Object -Append essai\windows.txt; $r = $LASTEXITCODE
           $u = Start-Process -Wait -PassThru "$a\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'; Start-Sleep 3
-          "Retrait : code $($u.ExitCode), il reste $((Get-ChildItem $a -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count) fichier(s)" | Tee-Object -Append essai\windows.txt
+          "Retrait : code $($u.ExitCode), il reste : $((Get-ChildItem $a -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', ')" | Tee-Object -Append essai\windows.txt
           exit $r
       - uses: actions/upload-artifact@v4
         if: always()

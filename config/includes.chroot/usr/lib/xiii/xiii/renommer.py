@@ -21,7 +21,7 @@ class Renommer(Gtk.Application):
         from .appli import preparer
         cfg = preparer(); self.cfg = cfg
         self.r = dict(R.DEFAUT, **(cfg.get(REGLAGES) or {}))
-        if not self.dossier: self.dossier = cfg.get("backup_destination") or os.path.expanduser("~")
+        if not self.dossier: self.dossier = cfg.get("backup_destination") or (GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) if os.name == "nt" else "") or os.path.expanduser("~")
         w = self.w = Gtk.ApplicationWindow(application=self, title="Renommer en lot", default_width=1080, default_height=700); w.add_css_class("parametres")
         h = boite(False, 0); w.set_child(h)
         # --- réglages

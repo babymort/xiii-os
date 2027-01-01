@@ -79,6 +79,13 @@ def suivre_rapports(racine, P):
     return fait
 
 
+def cache(p):
+    """Fichier caché ou de système, sous Windows (ailleurs, un point devant le nom suffit)."""
+    if os.name != "nt": return False
+    try: return bool(os.stat(p).st_file_attributes & 6)
+    except OSError: return False
+
+
 def lister(racine, r):
     """Fichiers visibles du dossier (et des sous-dossiers si demandé), filtrés par extensions « mov, mp4, wav »."""
     ext = {"." + e.strip().lower().lstrip(".") for e in (r.get("extensions") or "").replace(";", ",").split(",") if e.strip()}
@@ -86,7 +93,7 @@ def lister(racine, r):
     for d, ds, fs in os.walk(racine):
         ds[:] = sorted(x for x in ds if not x.startswith(".")) if r.get("sous_dossiers") else []
         for f in fs:
-            if f.startswith(".") or f.endswith(".csv") and f.startswith("renommage-"): continue
+            if f.startswith(".") or f.endswith(".csv") and f.startswith("renommage-") or cache(os.path.join(d, f)): continue
             if f.endswith(RAPPORTS) or f.endswith(".txt") and f[:-4] + ".mhl" in fs: continue          # les rapports de copie gardent leur nom
             if ext and os.path.splitext(f)[1].lower() not in ext: continue
             L.append(os.path.join(d, f))
