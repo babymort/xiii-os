@@ -38,6 +38,9 @@ dire(not mauvais, "ce qui est déjà lu ne change plus quand la suite s'écrit",
 dire(P.coupee(" « On\ncommence » ") == "On commence" and P.coupee(3) == "" and len(P.coupee("a" * 999)) == 160, "la phrase coupée est nettoyée")
 dire(all(len(r) < 130 and P.dire(r) == r for _q, r in P.EXEMPLES) and len(conduite.parles()) == 2 * len(P.EXEMPLES), "les exemples respectent leurs propres règles", [r for _q, r in P.EXEMPLES if P.dire(r) != r])
 
+from xiii import prechauffe as PC                                     # la première question n'attend pas le chargement des programmes
+N = PC.noms(); PC.faire(0); dire({"competences", "parle", "moteurs"} <= set(N) and not [n for n in N if "xiii." + n not in sys.modules], "tout ce que le cerveau charge en route est prêt d'avance", [n for n in N if "xiii." + n not in sys.modules]); t0 = time.time(); PC.faire(0); dire(time.time() - t0 < 1.5, "une deuxième fois ne coûte rien", time.time() - t0)
+
 # le vrai chemin : le fil, le brouillon, la réponse rangée
 REP = ["Bien sûr ! Cela commence **mardi** (à l'aube). N'hésite pas."]; tons = []; modele = [True]
 def tour(s):

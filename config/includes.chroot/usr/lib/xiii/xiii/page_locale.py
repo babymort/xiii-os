@@ -119,6 +119,7 @@ def ouvrir(port=PORT, noter=True):
         except OSError: s = None
     if not s: return None
     threading.Thread(target=s.serve_forever, daemon=True).start()
+    from . import prechauffe; prechauffe.lancer()
     if noter: _ici[0] = s; os.makedirs(G.DOSSIER, exist_ok=True); config.ecrire_json(os.path.join(G.DOSSIER, "page-locale.json"), {"port": s.server_port, "pid": os.getpid()}, 0o600)
     return s
 
