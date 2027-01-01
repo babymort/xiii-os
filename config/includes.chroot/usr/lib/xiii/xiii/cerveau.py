@@ -241,7 +241,7 @@ class Dialogue:
         return self.prete["ctx"] if self.prete else G.lire_etat().get("ctx", 8192) if self.moteur()[1] == "gustave" else 200000
     def palier(self):
         from . import emprunt, gustave as G
-        return self.prete.get("cle") or emprunt.cle_du_rang(self.prete.get("rang", 9)) if self.prete else G.lire_etat().get("actif") or G.palier()[0]
+        return self.prete["par"] != "moteur" and self.prete.get("cle") or emprunt.cle_du_rang(self.prete.get("rang", 9)) if self.prete else G.lire_etat().get("actif") or G.palier()[0]
     def petit(self):
         """Un petit modèle local ou emprunté : il lui faut les guides."""
         from . import gustave as G

@@ -65,8 +65,9 @@ def dire(d, o, systeme, demande, niveau="faible", fil=(), schema=None, maxi=4000
         r, raison = RF.confier(d, demande, [o["id"]], RF.reglage()["mode"] != "auto" or bool(RF.PERSO.search(plat(demande))), "ALPHA lui confie une part du travail.\n")
         if not r and raison: d.ecran.outil("%s : je fais cette part sans lui" % (raison if raison != "refus" else "Non"))
         d.renfort = ""; return r or ""                               # la réponse finale est celle de l'équipe
-    L = [{"role": "system", "content": systeme}, *fil, {"role": "user", "content": demande}]; plus = {} if temperature is None else {"temperature": temperature}
-    if schema and (o is None or o["par"] == "ici"): plus["response_format"] = {"type": "json_schema", "json_schema": {"name": "reponse", "schema": schema}}
+    from . import moteur_ici
+    o = o or moteur_ici.actif(); L = [{"role": "system", "content": systeme}, *fil, {"role": "user", "content": demande}]; plus = {} if temperature is None else {"temperature": temperature}
+    if schema and (o is None or o["par"] in ("ici", "moteur")): plus["response_format"] = {"type": "json_schema", "json_schema": {"name": "reponse", "schema": schema}}
     d.prete = o
     try: return C.nettoyer(d.appeler(L, None, False, voir, max_tokens=maxi, niveau=niveau, plus=plus).get("content"))
     except EM.Perdu: return ""

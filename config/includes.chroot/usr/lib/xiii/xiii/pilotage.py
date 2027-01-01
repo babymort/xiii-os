@@ -84,7 +84,7 @@ def servir(nom, c):
 # ---------------------------------------------------------------- celui qui pilote
 def _pc(i):
     from . import emprunt as E
-    o = next((o for o in E.sources() if o["id"] == i), None)
+    o = next((o for o in E.autres() if o["id"] == i), None)
     if not o: raise Pas("Ce PC n'est plus relié.")
     return o
 def demander(i, module, c=None, delai=20):
@@ -100,7 +100,7 @@ def relever():
     """L'état de chaque PC relié : allumé, pilotable, ce qu'il partage. Ses cartes réseau sont retenues, pour le réveiller plus tard."""
     import concurrent.futures
     from . import emprunt as E
-    S = E.sources(); V = {x["id"]: x for x in (E.relever() if S else [])}
+    S = E.autres(); V = {x["id"]: x for x in (E.relever() if S else [])}
     def un(o):
         e = V.get(o["id"]) or {}; g = _lire().get(o["id"]) or {}; x = {"id": o["id"], "nom": o["nom"], "par": o["par"], "allume": bool(e.get("allume")), "modele": e.get("modele") or g.get("modele", ""), "occupe": e.get("occupe"), "on": False, "partages": [], "reveil": bool(g.get("cartes") or (o.get("etat") or {}).get("cartes"))}
         if x["allume"]:
@@ -160,7 +160,7 @@ def o_pc(geste, pc="", chemin=""):
     except ValueError as e: return "Erreur : %s" % e
 def outils():
     from . import emprunt as E
-    if not any((_lire().get(o["id"]) or {}).get("partage") for o in E.sources()): return []
+    if not any((_lire().get(o["id"]) or {}).get("partage") for o in E.autres()): return []
     T = {"type": "string"}; return [("autre_pc", "Lit les dossiers qu'un autre PC de la maison partage : lister (sans chemin : ses dossiers partagés), ou copier un fichier ici.", {"type": "object", "properties": {"geste": {"type": "string", "enum": ["lister", "copier"]}, "pc": T, "chemin": T}, "required": ["geste"]}, False, lambda **a: o_pc(**a))]
 
 # ---------------------------------------------------------------- la page
@@ -220,4 +220,4 @@ def veiller():
     threading.Thread(target=boucle, daemon=True).start()
 def resume():
     from . import emprunt as E
-    n = len(E.sources()); return ("%d autre%s PC relié%s." % (n, "s" * (n > 1), "s" * (n > 1)) if n else "Aucun autre PC relié.") + (" Celui-ci se laisse piloter." if reglage()["on"] else "")
+    n = len(E.autres()); return ("%d autre%s PC relié%s." % (n, "s" * (n > 1), "s" * (n > 1)) if n else "Aucun autre PC relié.") + (" Celui-ci se laisse piloter." if reglage()["on"] else "")

@@ -311,7 +311,7 @@ def passer():
         d = _lire()
         if relever(d): _garder(d)
     r = reglage(); n = 0; E = {}
-    chemins = [(o["id"], o["nom"], lambda o=o: _avec(o)) for o in EM.sources() if o["id"] in r["pcs"]] + ([("dossier", "Dossier", lambda: _avec_dossier(r["dossier"]))] if r["dossier"] else []) + ([("drive", "Google Drive", _avec_drive)] if r["drive"] else []) + ([("google", "Google", _avec_google)] if CO.relie() else [])
+    chemins = [(o["id"], o["nom"], lambda o=o: _avec(o)) for o in EM.autres() if o["id"] in r["pcs"]] + ([("dossier", "Dossier", lambda: _avec_dossier(r["dossier"]))] if r["dossier"] else []) + ([("drive", "Google Drive", _avec_drive)] if r["drive"] else []) + ([("google", "Google", _avec_google)] if CO.relie() else [])
     for i, nom, f in chemins:
         try: n += f(); E[i] = {"t": time.time()}
         except Pas as e: E[i] = {"erreur": str(e)}
@@ -324,7 +324,7 @@ def passer():
 def panneau():
     from . import boitier as B, distance as D, drive as DR, emprunt as EM
     r = reglage(); e = _json(os.path.join(G.DOSSIER, "partout-etat.json"), {}); L = e.get("L", {}); d = _lire(); P = {}
-    for o in EM.sources(): P["o" + o["id"]] = {"id": "o" + o["id"], "nom": o["nom"], "coche": o["id"] in r["pcs"], "etat": L.get(o["id"], {}) if o["id"] in r["pcs"] else {}, "hote": o.get("hote")}
+    for o in EM.autres(): P["o" + o["id"]] = {"id": "o" + o["id"], "nom": o["nom"], "coche": o["id"] in r["pcs"], "etat": L.get(o["id"], {}) if o["id"] in r["pcs"] else {}, "hote": o.get("hote")}
     for a in B.voisins() + [a for a in D.appareils() if a.get("genre") == "pc"]:
         x = next((x for x in P.values() if a.get("hote") and x["hote"] == a["hote"]), None)
         if x: x["id"] += ",a" + a["id"]; x["coche"] = x["coche"] and a["id"] in r["accueille"]

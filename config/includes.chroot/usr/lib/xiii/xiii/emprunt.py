@@ -128,10 +128,14 @@ def annoncer(port, ident, fini):
 
 # --- choisir
 def sources():
-    from . import ordis
-    return [dict(x, par="maison") for x in voisins()] + [dict(o, par="tailscale") for o in ordis.lire()]
+    from . import moteur_ici, ordis
+    return moteur_ici.sources() + [dict(x, par="maison") for x in voisins()] + [dict(o, par="tailscale") for o in ordis.lire()]
+def autres():
+    """Les PC seulement, sans le moteur installé à côté sur celui-ci."""
+    return [o for o in sources() if o["par"] != "moteur"]
 def _etat(o):
-    from . import ordis
+    from . import moteur_ici, ordis
+    if o["par"] == "moteur": return moteur_ici.etat(o)
     try: s, e = _demande(o, "/etat", delai=3)[:2] if o["par"] == "maison" else ordis.appeler(o, "/api/pc", delai=4)
     except OSError: return {"id": o["id"], "nom": o["nom"], "par": o["par"], "allume": False}
     if s != 200: return {"id": o["id"], "nom": o["nom"], "par": o["par"], "allume": True, "refuse": s in (401, 403)}
@@ -159,9 +163,11 @@ def rang(cle):
     E = [q for q in G.PALIERS if q[0] != "micro"]; p = G.PAR_CLE.get(cle); return next((i for i, q in enumerate(E) if q[0] == cle), max(0, sum(p[4] >= q[4] * .9 for q in E) - 1) if p else 0)          # « micro » ne compte pas : deux PC de versions différentes doivent parler des mêmes rangs
 def prendre():
     """Le PC à emprunter en ce moment, ou None. Ne va jamais sur le réseau : il lit ce que le service a relevé."""
+    m = next((x for x in liste() if x.get("par") == "moteur" and x.get("pret") and _ecartes.get(x["id"], 0) < time.time()), None); s = m and next((o for o in sources() if o["id"] == m["id"]), None)
+    if s: return dict(s, modele=s["modele"], rang=m["rang"])          # la personne l'a choisi : il passe avant tout, même à taille égale. « cle » y est la clé du moteur, jamais un palier
     if G.reglage().get("emprunter", True) is False: return None
     e = G.lire_etat(); moi = rang(e.get("actif") or G.palier()[0]) if e.get("actif") and G.pret() else -1; n = time.time()
-    P = [x for x in liste() if x.get("prete") and x.get("pret") and not x.get("arret") and not x.get("occupe") and (x.get("rang") or 0) > moi and _ecartes.get(x["id"], 0) < n]
+    P = [x for x in liste() if x.get("par") != "moteur" and x.get("prete") and x.get("pret") and not x.get("arret") and not x.get("occupe") and (x.get("rang") or 0) > moi and _ecartes.get(x["id"], 0) < n]
     if not P: return None
     x = max(P, key=lambda x: x["rang"]); o = next((o for o in sources() if o["id"] == x["id"]), None); return o and dict(o, nom=x["nom"], modele=x.get("modele") or "", ctx=x.get("ctx") or 8192, rang=min(int(x["rang"]), len(G.PALIERS) - 2))
 
@@ -176,6 +182,9 @@ def envoyer(o, corps, arret=None):
     if o["par"] == "ici":                                            # pas un autre PC : le spécialiste de « mon GUSTAVE », sur celui-ci
         from . import moteurs
         return moteurs.envoyer(o, corps, arret)
+    if o["par"] == "moteur":
+        from . import moteur_ici
+        return moteur_ici.envoyer(o, corps, arret)
     for i in range(3):
         try: return _envoyer(o, corps, arret)
         except Occupe:                                               # il finit peut-être d'abandonner notre demande précédente
@@ -204,7 +213,8 @@ def _envoyer(o, corps, arret):
 def ouvert():
     """Ce PC peut-il prêter son modèle ? Seulement le sien : jamais une clé payante, ni le modèle qu'il emprunterait lui-même."""
     from . import cerveau as C
-    return G.reglage().get("preter", True) is not False and C.choix() == "local" and rang(G.lire_etat().get("actif")) >= 2
+    from . import moteur_ici
+    v = moteur_ici.actif(); return G.reglage().get("preter", True) is not False and C.choix() == "local" and (v["rang"] if v else rang(G.lire_etat().get("actif"))) >= 2
 def en_cours(): return _prets._value == 0
 
 def corps_permis(c):
@@ -225,28 +235,31 @@ def preter(p, nom, c):
     """Répond à un autre PC avec notre modèle. p : la porte (http.server) par où il est venu."""
     from . import accords as A
     if A.arrete(): return p.rendre(409, {"erreur": "Tout est arrêté"})
-    if not ouvert() or not G.eveille(): return p.rendre(503, {"erreur": "Le modèle n'est pas disponible"})
+    from . import moteur_ici
+    v = moteur_ici.actif()
+    if not ouvert() or not (v or G.eveille()): return p.rendre(503, {"erreur": "Le modèle n'est pas disponible"})
     try: d = corps_permis(c)
     except (ValueError, KeyError, TypeError, AttributeError): return p.rendre(400, {"erreur": "Demande illisible"})
     if not _prets.acquire(blocking=False): return p.rendre(429, {"erreur": "Déjà prêté"})
-    h = http.client.HTTPConnection("127.0.0.1", G.PORT, timeout=900); parti = False
+    h = http.client.HTTPConnection("127.0.0.1", G.PORT, timeout=900) if not v else None; parti = False
     try:
         if time.time() - _notes.get(nom, 0) > 600: _notes[nom] = time.time(); A.noter(nom, "Modèle prêté")
-        h.request("POST", "/v1/chat/completions", json.dumps(d).encode(), G.entetes()); r = h.getresponse()
+        if v: h, r = moteur_ici.envoyer(v, {"messages": d["messages"], "max_tokens": c.get("max_tokens"), "niveau": c.get("niveau"), "tools": d.get("tools"), "tool_choice": d.get("tool_choice")})
+        else: h.request("POST", "/v1/chat/completions", json.dumps(d).encode(), G.entetes()); r = h.getresponse()
         if r.status != 200: r.read(2000); return p.rendre(503, {"erreur": "Le modèle ne répond pas"})
         p.close_connection = True; p.send_response(200); p.send_header("Content-Type", "text/event-stream; charset=utf-8"); p.send_header("Cache-Control", "no-store"); p.end_headers(); parti = True
         while b := r.read1(65536): p.wfile.write(b); p.wfile.flush()
-    except (OSError, http.client.HTTPException):                     # il est parti, ou notre moteur s'est arrêté : fermer la connexion fait cesser le calcul
+    except (OSError, http.client.HTTPException, Perdu):              # il est parti, ou notre moteur s'est arrêté : fermer la connexion fait cesser le calcul
         if not parti: p.rendre(503, {"erreur": "Le modèle ne répond pas"})
-    finally: h.close(); _prets.release()
+    finally: h and h.close(); _prets.release()
 
 # --- pour les réglages
 def panneau(frais=False):
     from . import boitier as B
-    if frais and sources(): relever()
+    if frais and autres(): relever()
     r = G.reglage(); L = {x["id"]: x for x in liste()}; o = prendre()
     return {"emprunter": r.get("emprunter", True) is not False, "preter": r.get("preter", True) is not False, "possible": rang(G.lire_etat().get("actif")) >= 2, "choisi": o["id"] if o else "",
-            "pcs": [dict({"allume": False}, **{k: v for k, v in (L.get(s["id"]) or {}).items() if k in ("allume", "refuse", "pret", "modele", "occupe", "arret", "prete")}, id=s["id"], nom=s["nom"], par=s["par"]) for s in sources()],
+            "pcs": [dict({"allume": False}, **{k: v for k, v in (L.get(s["id"]) or {}).items() if k in ("allume", "refuse", "pret", "modele", "occupe", "arret", "prete")}, id=s["id"], nom=s["nom"], par=s["par"]) for s in autres()],
             "voisins": [{"id": a["id"], "nom": a["nom"]} for a in B.voisins()]}
 def ordonner(c):
     """Ce que demande la page de ce PC. Lève ValueError avec une phrase à montrer."""
@@ -264,7 +277,8 @@ def veiller():
     def boucle():
         while True:
             try:
-                if G.reglage().get("emprunter", True) is not False and (sources() or os.path.exists(_fe()) and liste()): relever()
+                from . import moteur_ici
+                if moteur_ici.choisi() or G.reglage().get("emprunter", True) is not False and (sources() or os.path.exists(_fe()) and liste()): relever()
             except Exception as e: print("emprunt :", e, file=sys.stderr)
             time.sleep(40)
     threading.Thread(target=boucle, daemon=True).start()
