@@ -97,6 +97,8 @@ def minute(v, lancer):
     if not session():
         from . import programmes
         for i in programmes.a_lancer(): lancer(["xiii-gustave", "tache", i])
+        from . import agenda_donnees
+        agenda_donnees.rappeler()
 
 def servir(tours=None):
     """xiii-gustave poste. Le moteur peut appartenir au bureau : « serveur » rend alors la main, on retente, et il reprend quand la session se ferme."""

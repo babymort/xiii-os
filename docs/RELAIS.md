@@ -4,8 +4,8 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 
 ## 01/01/2027, après-midi, Claude (conversation GUSTAVE)
 
-Fait (0.88 et 0.89) : Ajax au catalogue, vidéos par leur lien, boutique de 64 outils, la souris prêtée, et treize idées de la feuille de route (équipes prêtes, relecture, point du matin, agents à heure fixe, « / », rendez-vous répétés, prêt sans Internet, alertes du PC, archives…).
-Pour la conversation OS : `agenda.py` répète maintenant un rendez-vous sans dateutil, absent de GUSTAVE sous Windows (comparé à dateutil sur 4 000 tirages) ; `store_github.py` montre les outils recommandés par GUSTAVE, lus dans `competences/outils.json`.
+Fait (0.88 à 0.90) : Ajax au catalogue, vidéos par leur lien, boutique de 64 outils, la souris prêtée, et treize idées de la feuille de route (équipes prêtes, relecture, point du matin, agents à heure fixe, « / », rendez-vous répétés, prêt sans Internet, alertes du PC, archives…).
+Pour la conversation OS : la partie données de `agenda.py` vit maintenant dans `agenda_donnees.py`, sans GTK, et `agenda.py` la reprend ; les deux noms marchent. GUSTAVE a ainsi un agenda sur Windows, Mac et les autres Linux, où il répondait « je ne sais le faire que sous OS XIII ». Un rendez-vous s'y répète sans dateutil (comparé sur 4 000 tirages) ; `store_github.py` montre les outils recommandés par GUSTAVE, lus dans `competences/outils.json`.
 Vérifié : vrai Windows pour la souris, vrais yt-dlp et ffmpeg sur les trois systèmes, vrai Homebrew, Ajax avec le vrai moteur.
 Pas essayé : YouTube et Instagram en vrai (ils refusent les machines d'essai), une vraie relecture par Claude ou ChatGPT, ZZ.
 Ensuite : la barre de progression quand Matthieu aura choisi, le reste des idées, puis R36, UX1, UX2, ZZ.

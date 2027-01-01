@@ -232,7 +232,7 @@ def o_modifier_tache(titre, statut="", echeance=""):
     d.ecrire("taches"); return "Tâche « %s » : %s" % (x["titre"], {"fait": "terminée", "supprimer": "supprimée"}.get(statut, "modifiée"))
 
 def o_modifier_evenement(titre, debut="", annuler=False):
-    from . import agenda as AG
+    from . import agenda_donnees as AG
     import datetime as dt
     L = AG.locaux(); x = _ressemble(L, titre)
     if not x: return "Erreur : aucun rendez-vous ne ressemble à « %s »" % titre
@@ -303,18 +303,18 @@ def o_imprimer(fichier):
     r = subprocess.run(["lp", "--", p], capture_output=True, text=True, timeout=30); return "Envoyé à l'imprimante %s : %s" % (d.split(":", 1)[1].strip(), os.path.basename(p)) if r.returncode == 0 else "Échec : " + r.stderr.strip()
 
 def o_agenda(jours=7):
-    from . import agenda as AG
+    from . import agenda_donnees as AG
     import datetime as dt
     d0 = dt.datetime.now(AG.ICI).replace(hour=0, minute=0, second=0, microsecond=0)
     L = AG.evenements(d0, d0 + dt.timedelta(days=int(jours)))
     return "\n".join("%s %s%s" % (e["debut"][:16].replace("T", " "), e["titre"], " · " + e["lieu"] if e.get("lieu") else "") for e in L) or "Rien à l'agenda"
 
 def o_ajouter_evenement(titre, debut, fin="", lieu="", notes="", repete="", jusqu=""):
-    from . import agenda as AG, studio
+    from . import agenda_donnees as AG, studio_donnees as studio
     import datetime as dt
     d0 = dt.datetime.fromisoformat(_date(debut, True)); d1 = dt.datetime.fromisoformat(_date(fin, True)) if fin else d0 + dt.timedelta(hours=1)
     if d0.tzinfo is None: d0, d1 = d0.replace(tzinfo=AG.ICI), d1.replace(tzinfo=AG.ICI)
-    i = studio.nid(); J.trace("fiche", "agenda", "", i, None); L = AG.locaux(); L.append({"id": i, "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False, **({"repete": repete, "sauf": []} if repete in AG.REPETE else {}), **({"jusqu": _date(jusqu)[:10]} if repete in AG.REPETE and jusqu else {})})
+    i = studio.nid(); J.trace("fiche", "agenda", "", i, None); L = AG.locaux(); L.append({"id": i, "titre": titre, "debut": d0.isoformat(), "fin": d1.isoformat(), "lieu": lieu, "notes": notes, "journee": False, "rappel": 15, **({"repete": repete, "sauf": []} if repete in AG.REPETE else {}), **({"jusqu": _date(jusqu)[:10]} if repete in AG.REPETE and jusqu else {})})
     AG.sauver(L); return "Rendez-vous ajouté à l'agenda : %s le %s%s" % (titre, d0.strftime("%d/%m à %H:%M"), ", " + AG.REPETE[repete][0].lower() if repete in AG.REPETE else "")
 
 def o_boite():

@@ -591,7 +591,7 @@ class Majordome:
         if (d or s("journee|semaine")) and s("journee|semaine|programme") and re.match(r"(?:resume|raconte|dis|donne|montre|fais|c'est quoi|rappelle)\w*", p): return self.g_agenda(o if d else "aujourd'hui" if s("journee") else o)
         m = re.match(r"(?:annule[rz]?|supprime[rz]?|enleve[rz]?)\s+(?:tout )?(?:ce que j'ai|ce qu'il y a|tout|tous mes (?:rdv|rendez-vous)|mes (?:rdv|rendez-vous)|ma journee)\b", p)
         if m and d and not s("fichiers?|dossiers?"):
-            from . import agenda as AG
+            from . import agenda_donnees as AG
             L = [e for e in AG.locaux() if e["debut"][:10] == d.isoformat()]
             if not L: return self.dire("Tu n'as aucun rendez-vous %s." % dire_date(d))
             R = [self.faire("modifier_evenement", titre=e["titre"], annuler=True) for e in L]; k = [e["titre"] for e, x in zip(L, R) if x and not x.startswith("Erreur")]; return self.dire("Retiré de l'agenda : %s." % liste(["**%s**" % x for x in k]) if k else "D'accord, je n'ai rien fait.")
@@ -1546,13 +1546,13 @@ class Majordome:
 
     def rdv(self, t):
         """Le rendez-vous à venir dont parle le texte."""
-        from . import agenda as AG
+        from . import agenda_donnees as AG
         d, _h, _f, reste = quand(t); hier = (datetime.date.today() - datetime.timedelta(1)).isoformat(); L = [e for e in AG.locaux() if e["debut"][:10] >= hier]; M = [m for m in mots(reste) if not re.fullmatch(r"rdv|rendez|vous|evenement|ca|cela|celui|truc", m)]
         R = sorted(((-sum(any(F._proche(m, n) for n in mots(e["titre"] + " " + e.get("lieu", ""))) for m in M), 0 if d and e["debut"][:10] == d.isoformat() else 1, e["debut"], e["id"], e) for e in L), key=lambda x: x[:4])
         if R and (R[0][0] < 0 or (d and R[0][1] == 0 and not M)): return R[0][4]
         return next((e for e in L if e["id"] == self.dernier.get("rdv")), None) if not M else None
     def g_agenda(self, t=""):
-        from . import agenda as AG
+        from . import agenda_donnees as AG
         from .studio_donnees import Donnees
         p = plat(t); a = datetime.date.today(); d = quand(t)[0]; n = 1
         if re.search(r"semaine prochaine", p): d, n = a + datetime.timedelta(7 - a.weekday()), 7
@@ -1575,7 +1575,7 @@ class Majordome:
         if m and not h: h, f = {"journee": ("09:00", "18:00"), "matinee": ("09:00", "12:00"), "apres-midi": ("14:00", "18:00"), "soiree": ("19:00", "23:00")}[m.group(1)]; titre = nu(re.sub(r"(?i)^(?:toute )?(?:la |l['’])?(?:journée|journee|matinée|matinee|après-midi|apres-midi|soirée|soiree)\s*(?:de |du |pour |d['’])?\s*(?:pour )?", "", titre)) or "Occupé"; titre = titre[:1].upper() + titre[1:]
         if not h: return self.demande("À quelle heure, %s ?" % dire_date(d), "ajouter_rdv_heure", "heure", titre=titre, lieu=lieu, jour=d.isoformat())
         r = self.faire("ajouter_evenement", titre=titre, debut="%sT%s" % (d.isoformat(), h), **dict({"fin": "%sT%s" % (d.isoformat(), f)} if f else {}, **({"lieu": lieu} if lieu else {}), **({"repete": self.repete} if self.repete else {})))
-        from . import agenda as AG
+        from . import agenda_donnees as AG
         L = AG.locaux(); self.note("ajouter_rdv", rdv=L[-1]["id"] if L else None); return self.dire(self.suite(r, "C'est noté : **%s**, %s à %s%s%s." % (titre, dire_date(d), dire_heure(h), ", " + lieu if lieu else "", ", puis " + AG.REPETE[self.repete][0].lower() if self.repete else "")))
     def g_ajouter_rdv_heure(self, heure, titre, lieu, jour):
         h = quand(heure)[1] or (re.fullmatch(r"\D*(\d{1,2})\D*", heure) and quand(re.search(r"\d+", heure).group() + "h")[1]) or "09:00"; return self.g_ajouter_rdv(titre, "%s %sh%s" % (jour, h[:2], h[3:]), lieu)

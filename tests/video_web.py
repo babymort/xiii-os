@@ -47,13 +47,14 @@ Z = [q for q in ("Que penses-tu de https://www.youtube.com/watch?v=abc et de son
 
 # ---------------------------------------------------------------- pour de vrai
 def reel():
+    import shutil as _s; _w = _s.which; _s.which = lambda n, *a, **k: None if n in ("ffmpeg", "ffprobe") else _w(n, *a, **k)          # le ffmpeg livré, même si ce PC a le sien
     V.preparer, V.analyser, V.prendre = vrai; t = time.time(); o = V.preparer(print); print("INFO      outils prêts en %.0f s" % (time.time() - t), o); dire(all(os.path.exists(x) for x in (o[0], *o[1], o[2])), "yt-dlp, ffmpeg et Deno, empreintes vérifiées", o)
     s = os.path.join(H, "site"); os.makedirs(s); M = ["#EXTM3U"]
     for h, k in ((360, 400), (720, 1500)):
         subprocess.run([o[1][0], "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=%dx%d:d=6" % (h * 16 // 9, h), "-f", "lavfi", "-i", "sine=d=6", "-c:v", "libx264", "-b:v", "%dk" % k, "-pix_fmt", "yuv420p", "-c:a", "aac", "-hls_time", "2", "-hls_playlist_type", "vod", os.path.join(s, "v%d.m3u8" % h)], check=True); M += ['#EXT-X-STREAM-INF:BANDWIDTH=%d,RESOLUTION=%dx%d,CODECS="avc1.64001f,mp4a.40.2"' % (k * 1100, h * 16 // 9, h), "v%d.m3u8" % h]
     open(os.path.join(s, "film.m3u8"), "w").write("\n".join(M)); q = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(type("S", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=s)); threading.Thread(target=q.serve_forever, daemon=True).start(); u = "http://127.0.0.1:%d/film.m3u8" % q.server_port
     v = V.analyser(u, o); dire(list(v["H"]) == [720, 360], "le vrai programme lit les définitions", v); E = []; p = V.prendre(u, v, v["H"][720][0], o, E.append)
-    def sonde(p): return json.loads(subprocess.run([o[1][1], "-v", "error", "-show_entries", "stream=codec_name,height,bit_rate:format=duration", "-of", "json", p], capture_output=True, text=True).stdout)
+    def sonde(p): return json.loads(subprocess.run([o[1][1], "-v", "error", "-show_entries", "stream=codec_name,height,bit_rate:format=duration", "-of", "json", p], capture_output=True, text=True, env=V.env()).stdout)
     x = sonde(p); dire(p.endswith(".mp4") and {y["codec_name"] for y in x["streams"]} == {"h264", "aac"} and max(y.get("height", 0) for y in x["streams"]) == 720 and abs(float(x["format"]["duration"]) - 6) < .5, "la vidéo arrive entière, avec son son", (p, x, E))
     p = V.prendre(u, v, v["H"][720][0], o, E.append, None, 900); x = sonde(p); k = next(int(y["bit_rate"]) for y in x["streams"] if y["codec_name"] == "h264"); dire(600e3 < k < 1200e3 and p.endswith("(2).mp4") and any("convertis" in e for e in E), "convertie au débit demandé, sans écraser l'autre", (p, k, E)); p = V.prendre(u, v, None, o, E.append); dire(p.endswith(".mp3") and sonde(p)["streams"][0]["codec_name"] == "mp3", "le son seul, en MP3", p)
     try: V.analyser("http://127.0.0.1:%d/rien.html" % q.server_port, o); dire(False, "une page sans vidéo")

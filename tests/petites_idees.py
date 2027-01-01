@@ -9,7 +9,7 @@ for s in (sys.stdout, sys.stderr): s.reconfigure(encoding="utf-8")
 from xiii import config
 P_ = os.path.join(ICI[0], "../../share/xiii")
 if os.path.isdir(P_): config.partage = lambda n: os.path.join(P_, n)
-from xiii import agenda as AG, agents as AT, appels as AP, avis as AV, cerveau as C, competences as K, distance as D, ecoute as E, equipe as EQ, gustave as G, hors_ligne as HL, hybride as HY, majordome as MJ, moniteur as MO, oreille as O, outils_gustave as OG, page_locale as L, parole as PA, personnalite as PE, renfort as RF, verifier as VF
+from xiii import agenda_donnees as AG, agents as AT, appels as AP, avis as AV, cerveau as C, competences as K, distance as D, ecoute as E, equipe as EQ, gustave as G, hors_ligne as HL, hybride as HY, majordome as MJ, moniteur as MO, oreille as O, outils_gustave as OG, page_locale as L, parole as PA, personnalite as PE, renfort as RF, verifier as VF
 rates = []
 def dire(ok, quoi, plus=""): print("%-10sGUSTAVE, idées : %s%s" % ("OK" if ok else "ÉCHEC", quoi, "" if ok else "  → %r" % (plus,)), flush=True); ok or rates.append(quoi)
 G.ecrire_etat(actif="mini", ctx=8192, nom="Rapide", etape="pret", places=1); G.pret = G.repond = lambda: True; G.materiel = lambda: {"ram": 15.8, "avx2": True, "vram": 0, "gpu": "", "coeurs": 4}; O.veiller = lambda: None; G.regler(puissance_vue=1)
@@ -68,6 +68,14 @@ dire(MO.juger(R, R) == [] and MO.juger(chaud, R) == [] and [x[0] for x in MO.jug
 # --- une voix par personnalité
 PA.la = lambda v: True; PE.regler({"choix": "calme"}); v = list(PA.PAR_ID)[1]; PA.regler({"voix": list(PA.PAR_ID)[0]}); PA.ordonner({"faire": "regler", "par": "calme", "valeur": v}); dire(PA.de_personnalite() == v and PE.panneau()["par"] == {"calme": v}, "chaque personnalité peut avoir sa voix", PA.reglage()); PE.regler({"choix": "equilibre"}); dire(PA.de_personnalite() == "", "les autres gardent la voix habituelle"); PE.regler({"choix": "calme"})
 
+# --- l'heure de ce PC sans le nom du fuseau (Windows), et un rappel dit une seule fois
+import time
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Europe/Paris"; time.tzset()
+    from zoneinfo import ZoneInfo
+    M_ = AG._Montre(); Z_ = ZoneInfo("Europe/Paris"); J_ = [dt.datetime(2027, 1, 1, 9) + dt.timedelta(hours=k * 7) for k in range(1250)]
+    dire(all(x.replace(tzinfo=M_).isoformat() == x.replace(tzinfo=Z_).isoformat() and x.replace(tzinfo=dt.timezone.utc).astimezone(M_).isoformat() == x.replace(tzinfo=dt.timezone.utc).astimezone(Z_).isoformat() for x in J_), "l'heure d'été suit, même sans le nom du fuseau")
+a_ = dt.datetime.now(AG.ICI) + dt.timedelta(minutes=15, seconds=-20); AG.sauver([{"id": "r", "titre": "Repérage", "debut": a_.isoformat(), "fin": (a_ + dt.timedelta(hours=1)).isoformat(), "lieu": "", "journee": False, "rappel": 15}]); AG.rappeler(); AG.rappeler(); X = [x for x in AV.liste()["L"] if x["titre"].startswith("Repérage à")]; dire(len(X) == 1 and X[0]["texte"] == "Dans 15 min", "un rendez-vous se rappelle, une fois", X); AG.sauver([])
 # --- le point du matin, les agents à heure fixe, archiver
 from xiii import fils as FI, mesures as ME, monde as MD, point_matin as PM, programmes as PR
 MD.repondre = lambda d, t: "À Lille, 7 °C, averses.\n\nSource : x"; n = dt.datetime.now(AG.ICI).replace(hour=11, minute=0, second=0, microsecond=0); AG.sauver([{"id": "a", "titre": "Repérage", "debut": n.isoformat(), "fin": (n + dt.timedelta(hours=1)).isoformat(), "lieu": "Lille", "notes": "", "journee": False}]); r = PM.repondre(None, "Fais-moi le point du matin")

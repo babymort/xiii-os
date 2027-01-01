@@ -156,7 +156,7 @@ def _defaire(genre, *v):
     if genre == "fiche":
         quoi, projet, i, avant = v; nom = {"taches": "tâche", "memos": "mémo", "agenda": "rendez-vous"}[quoi]
         if quoi == "agenda":
-            from . import agenda as AG
+            from . import agenda_donnees as AG
             L = AG.locaux()
         else:
             from .studio_donnees import Donnees

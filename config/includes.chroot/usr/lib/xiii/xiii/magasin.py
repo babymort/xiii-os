@@ -46,19 +46,19 @@ def regarder(force=False):
     threading.Thread(target=f, daemon=True).start()
 
 # ---------------------------------------------------------------- installer, l'un après l'autre
-def _raison(t):
+def _raison(t, code=0):
     p = plat(t)
     for m, dit in ((r"cancel|annul|0x800704c7|1223|not authorized|dismissed", "L'autorisation a été refusée."), (r"no applicable|aucun programme d.installation applicable|not supported|unsupported", "Il n'existe pas pour ce PC."), (r"hash|empreinte", "Le fichier reçu n'est pas celui attendu : rien n'a été installé. Réessaie demain."),
                    (r"no space|espace disque|disk full", "Il manque de la place sur le disque."), (r"network|internet|resolve|timed out|0x80072|connexion", "Pas de connexion à Internet, ou le site ne répond pas.")):
         if re.search(m, p): return dit
-    return "L'installation s'est arrêtée : %s" % re.sub(r"\s+", " ", t.strip()[-160:])
+    return "L'installation s'est arrêtée : %s" % (re.sub(r"\s+", " ", t.strip()[-160:]) or "code %s, sans explication." % (hex(code & 0xFFFFFFFF) if code else 0))
 def _poser(x):
     from . import avis
     par, c = moyen(x); _T["rates"].pop(x["id"], None)
     if par == "Flathub": _lancer(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"], 60)
     code, t = _lancer(c, 3600); la = code == 0 or bool(re.search(r"already installed|deja installe|no available upgrade|aucune mise a (?:jour|niveau)", plat(t)))
     if la: _la["L"] = (_la["L"] or set()) | {x["id"]}; avis.dire("%s est installé" % x["nom"], "Demande-moi par exemple : « %s »" % x["demande"] if x["demande"] else "Il est dans ton menu.", "info", "outils", "outil-" + x["id"])
-    else: _T["rates"][x["id"]] = _raison(t); avis.dire("%s n'a pas pu s'installer" % x["nom"], _T["rates"][x["id"]], "erreur", "outils", "outil-" + x["id"])
+    else: _T["rates"][x["id"]] = _raison(t, code); avis.dire("%s n'a pas pu s'installer" % x["nom"], _T["rates"][x["id"]], "erreur", "outils", "outil-" + x["id"])
 def _tourner():
     while True:
         with _un:

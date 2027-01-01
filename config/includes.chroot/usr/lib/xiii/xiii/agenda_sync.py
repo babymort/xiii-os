@@ -184,7 +184,7 @@ def _iso_g(e):
 
 
 def ICI():
-    from .agenda import ICI as z
+    from .agenda_donnees import ICI as z
     return z
 
 
@@ -212,7 +212,7 @@ def recuperer(c, debut, fin):
                             "lieu": (e.get("location") or {}).get("displayName", ""), "notes": (e.get("bodyPreview") or "")[:400], "ext": e["id"], "cal": a["id"], "compte": c["id"],
                             "modifiable": a["ecriture"] and e.get("type") in ("singleInstance", None)})
         else:
-            from .agenda import lire_ics
+            from .agenda_donnees import lire_ics
             corps = ('<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">'
                      '<c:comp-filter name="VEVENT"><c:time-range start="%s" end="%s"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>') % (
                 debut.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ"), fin.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))

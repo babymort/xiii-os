@@ -453,10 +453,11 @@ def chauffer(consignes=None, outils=None):
 
 def _chaque_minute():
     """Les tâches programmées, là où le bureau d'OS XIII n'est pas là pour les lancer."""
-    from . import programmes, reglages
+    from . import agenda_donnees, programmes, reglages
     while True:
         try:
             for i in programmes.a_lancer(): reglages.jouer(i)
+            agenda_donnees.rappeler()
         except Exception as e: print("[GUSTAVE] tâches programmées : %s" % e, file=sys.stderr, flush=True)
         time.sleep(30)
 

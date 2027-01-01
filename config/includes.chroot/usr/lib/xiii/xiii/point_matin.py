@@ -9,11 +9,11 @@ def _part(nom, f):
     try: return f()
     except Exception as e: print("point du matin : %s : %r" % (nom, e), file=sys.stderr); return ""
 def _agenda(j):
-    from . import agenda as AG
+    from . import agenda_donnees as AG
     a = dt.datetime.combine(j, dt.time(), AG.ICI); L = AG.evenements(a, a + dt.timedelta(1)); h = lambda x: x[11:16].replace(":", " h ").replace(" h 00", " h")
     return "**Aujourd'hui**\n" + "\n".join("- %s%s%s" % ("" if e.get("journee") else h(e["debut"]) + " : ", e["titre"], ", " + e["lieu"] if e.get("lieu") else "") for e in L) if L else "**Aujourd'hui**, rien à ton agenda."
 def _demain(j):
-    from . import agenda as AG
+    from . import agenda_donnees as AG
     a = dt.datetime.combine(j + dt.timedelta(1), dt.time(), AG.ICI); L = [e for e in AG.evenements(a, a + dt.timedelta(1)) if not e.get("journee") and e["debut"][11:13] < "10"]
     return "Demain commence tôt : %s à %s." % (L[0]["titre"], L[0]["debut"][11:16].replace(":", " h ").replace(" h 00", " h")) if L else ""
 def _taches(j):

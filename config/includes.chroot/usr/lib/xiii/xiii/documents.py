@@ -371,7 +371,7 @@ def jour_long(iso): d = datetime.date.fromisoformat(iso); return "%s %d%s %s %d"
 def _lignes(T): return "\n".join("| " + " | ".join(str(x).replace("|", "/") for x in l) + " |" for l in T)
 def feuille_de_service(jour=None, notes=""):
     """À partir du projet actif, de l'agenda du jour et, si elle existe, d'une note."""
-    from . import agenda as AG
+    from . import agenda_donnees as AG
     nom, f = fiche_projet(); auj = datetime.date.today().isoformat(); E = sorted((e for e in AG.locaux() if e.get("debut", "")[:10] >= auj), key=lambda e: e["debut"])
     t = next((e for e in E if re.search(r"tournage|captation|concert|plateau|prise", plat(e["titre"]))), None); debut = f.get("debut") if f.get("debut", "") >= auj else ""
     j = jour.isoformat() if jour else t["debut"][:10] if t else debut or (E[0]["debut"][:10] if E else auj); E = [e for e in E if e["debut"][:10] == j]

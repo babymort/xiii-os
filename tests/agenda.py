@@ -6,8 +6,8 @@ sys.path.insert(0, "/usr/lib/xiii")
 T = tempfile.mkdtemp(); os.environ.update(HOME=T, XDG_CONFIG_HOME=T + "/.config", XDG_RUNTIME_DIR=T); os.makedirs(T + "/.config"); KO = 0
 def dit(ok, t, info=""):
     global KO; KO += not ok; print(("OK        " if ok else "ÉCHEC     ") + t + (" : %s" % (info,) if info and not ok else ""), flush=True)
-from xiii import agenda as A
-A.ICI = P = ZoneInfo("Europe/Paris"); d = lambda *x: dt.datetime(*x, tzinfo=P)
+from xiii import agenda as A, agenda_donnees as AD
+A.ICI = AD.ICI = P = ZoneInfo("Europe/Paris"); d = lambda *x: dt.datetime(*x, tzinfo=P)
 ev = lambda a, z, **k: dict({"id": "r", "titre": "Point prod", "debut": a.isoformat(), "fin": z.isoformat(), "journee": False, "lieu": "", "rappel": 15}, **k)
 R = ev(d(2027, 3, 15, 10), d(2027, 3, 15, 11), repete="semaine", sauf=["2027-03-22"])
 L = A.dates(R, d(2027, 3, 1), d(2027, 4, 13)); dit([(x.day, x.hour) for x, _z in L] == [(15, 10), (29, 10), (5, 10), (12, 10)], "Chaque lundi à 10 h, une date retirée, même heure après le passage à l'heure d'été", L)

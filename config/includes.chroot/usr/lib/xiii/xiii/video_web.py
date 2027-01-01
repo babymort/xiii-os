@@ -62,7 +62,11 @@ def preparer(dit=lambda t: None):
 def _base(outils):
     y, f, j = outils; py = os.path.join(os.path.dirname(sys.executable), "python.exe") if WIN else sys.executable
     return [py if os.path.exists(py) else sys.executable, "-I", "-X", "utf8", y, "--ignore-config", "--no-plugin-dirs", "--no-playlist", "--no-cache-dir", "--no-colors", "--socket-timeout", "25", "--ffmpeg-location", f[0]] + (["--no-js-runtimes", "--js-runtimes", "deno:" + j] if j else [])
-def _lancer(c): return subprocess.Popen(c, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **({"creationflags": 0x08000000} if WIN else {"start_new_session": True}))
+def env():
+    """Le ffmpeg livré pour Linux plante en cherchant les tables de caractères du système, qui ne vont pas avec lui : on lui montre un dossier vide."""
+    if sys.platform != "linux": return None
+    os.makedirs(_d("vide"), exist_ok=True); return dict(os.environ, GCONV_PATH=_d("vide"))
+def _lancer(c): return subprocess.Popen(c, env=env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **({"creationflags": 0x08000000} if WIN else {"start_new_session": True}))
 def _tuer(p):
     if WIN: subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True, creationflags=0x08000000)
     else:
