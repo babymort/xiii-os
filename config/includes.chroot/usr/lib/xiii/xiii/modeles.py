@@ -21,12 +21,13 @@ def valide(x):
     texte = lambda k, n: re.sub(r"[\x00-\x1f<>]", " ", str(x.get(k) or ""))[:n].strip()
     r = dict(morceau(x), cle=x["cle"], nom=texte("nom", 60) or x["cle"], auteur=texte("auteur", 60), depot=x["depot"], licence=texte("licence", 40), dit=texte("dit", 200), metiers=[m for m in x.get("metiers") or [] if m in METIERS] or ["discuter"])
     if x.get("vision"): r["vision"] = morceau(x["vision"])
+    if x.get("adaptateur"): r["adaptateur"] = morceau(x["adaptateur"])          # un réglage livré à part, que le moteur ajoute au modèle
     if x.get("suite"):                                               # un très grand modèle vient en plusieurs fichiers numérotés, que le moteur retrouve par leur nom
         S = [morceau(y) for y in x["suite"]]; N = [r["fichier"]] + [y["fichier"] for y in S]; m = [PARTIE.search(f) for f in N]
         if len(N) > 60 or not all(m) or [int(y.group(1)) for y in m] != list(range(1, len(N) + 1)) or {int(y.group(2)) for y in m} != {len(N)} or len({f[:y.start()] for f, y in zip(N, m)}) > 1: raise ValueError("Fiche de modèle incorrecte")
         r["suite"] = S
     return r
-def total(x): return x["octets"] + sum(y["octets"] for y in x.get("suite", ()))
+def total(x): return x["octets"] + sum(y["octets"] for y in x.get("suite", ())) + (x.get("adaptateur") or {}).get("octets", 0)
 
 def memoire_conseillee(go): return max(3, math.ceil(go * 1.15 + 2.5))
 def ligne(x): return x["cle"], x["nom"], x["depot"], x["fichier"], total(x) / 1e9, memoire_conseillee(total(x) / 1e9), REPONSE        # la même forme que gustave.PALIERS

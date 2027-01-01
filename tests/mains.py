@@ -39,6 +39,12 @@ k = len(A); agir(geste="ecrire", element=4, texte="Scène 3"); dire(FAIT[-1] == 
 dire("argent" in agir(geste="cliquer", element=7) and "mot de passe" in agir(geste="ecrire", element=5, texte="x") and "mot de passe" in agir(geste="ecrire", element=9, texte="x") and len(FAIT) == n, "argent et mots de passe : jamais")
 G.regler(lecture_seule=True); r = agir(geste="cliquer", element=1); dire("lecture seule" in r and len(FAIT) == n, "en lecture seule, il ne touche à rien", r); G.regler(lecture_seule=False)
 conversation(); regarder(programme="resolve"); dire(len(A) == 1, "une autre conversation redemande")
+from xiii import souris as S
+S._essai.update(lignes=[{"t": "Lecture", "r": [10, 10, 50, 30]}, {"t": "Exporter", "r": [60, 10, 120, 30]}, {"t": "Nom du plan", "r": [10, 40, 90, 60]}], faits=[]); garde_, E_[:] = list(E_), []; faux_ = M._demander; M._demander = lambda q, d=0: dict(faux_(q), **({"x": ""} if q["f"] == "lire" else {}))
+conversation(); r = regarder(programme="resolve"); dire("texte vu « Exporter »" in r and len(A) == 2 and "souris" in A[1] and "Resolve" in A[1], "un programme qui ne se lit pas : il demande la souris, puis voit", (r[-400:], A)); k = len(A); agir(geste="cliquer", element=1); dire(S._essai["faits"] == [("cliquer", 30, 20, "")] and len(A) == k, "il clique au bon endroit", S._essai["faits"])
+agir(geste="cliquer", element=2); dire(len(A) == k + 1 and "Exporter" in A[-1], "« Exporter » redemande, souris ou pas", A[-1]); agir(geste="ecrire", element=3, texte="Scène 4"); dire(S._essai["faits"][-1] == ("ecrire", 50, 50, "Scène 4"), "il écrit après avoir cliqué dans le champ", S._essai["faits"][-1])
+S._essai["lignes"].append({"t": "Mot de passe", "r": [0, 0, 9, 9]}); agir(geste="lire"); n = len(S._essai["faits"]); r = agir(geste="ecrire", element=3, texte="x"); dire("mot de passe" in r and len(S._essai["faits"]) == n, "un mot de passe à l'écran : il n'écrit plus rien", r); conversation(); REP[0] = False; r = regarder(programme="resolve"); REP[0] = True; dire("refuse" in r, "refusé : il ne regarde pas", r)
+S._essai.clear(); E_[:] = garde_; M._demander = faux_; conversation(); regarder(programme="resolve")
 M.WINDOWS = True; dire([o[0] for o in M.outils("Mets le titre dans Resolve")] == ["programme_regarder", "programme_agir"] and M.outils("Quel temps demain ?") == [] and len(M.outils("et maintenant ?", O.ICI.d)) == 2 and {"programme_agir"} < X.NOMS, "l'outil n'arrive que si la demande parle d'un programme"); G.regler(programmes_mains=False); dire(M.outils("dans Resolve") == [], "éteint dans les réglages : plus d'outil"); G.regler(programmes_mains=True)
 dire("souris" in str(R.panneau("droits")), "le réglage se voit dans Droits et journal"); M.WINDOWS = sys.platform == "win32"; M._demander = vrai
 
@@ -75,7 +81,19 @@ $f.Controls.AddRange(@($e,$t,$p,$b,$s,$c,$k)); [Windows.Forms.Application]::Run(
         r = agir(geste="ecrire", element=num("Secret"), texte="x"); dire("mot de passe" in r, "le vrai champ secret reste fermé", r)
         r = regarder(programme="note"); dire("Déjà là." in r, "le Bloc-notes se lit", r); x = next((x for x in M._vue.get("L", []) if "Déjà là." in x["v"]), None)
         if x: r = agir(geste="ecrire", element=x["n"], texte="Déjà là.\nScène 4, prise 2."); dire("Avant : Déjà là." in A[-1] and "Scène 4, prise 2." in r, "il y écrit, après avoir montré l'ancien texte", (A[-1], r))
-        dire(ou() == avant, "ni la souris ni la fenêtre active n'ont bougé", (avant, ou())); print(r[:600])
+        avant_ = ou()
+        PEINT = FEN[:FEN.index("$e=New")].replace("Atelier de prise en main", "Table de dessin") + r"""
+$f.Add_Paint({ param($s,$a); $g=$a.Graphics; $z=New-Object Drawing.Font 'Arial',20; $g.DrawString('Compter',$z,[Drawing.Brushes]::Black,40,40); $g.DrawString("Total $($script:n)",$z,[Drawing.Brushes]::Black,40,140) })
+$f.Add_MouseDown({ if($_.Y -lt 90){ $script:n++; $f.Invalidate() } }); [Windows.Forms.Application]::Run($f)
+"""
+        dire(avant_ == avant, "ni la souris ni la fenêtre active n'ont bougé", (avant, avant_)); print(r[:600])
+        q = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Sta", "-EncodedCommand", base64.b64encode(PEINT.encode("utf-16-le")).decode()], creationflags=0x08000000)          # une fenêtre dessinée à la main : rien à lire pour un lecteur d'écran
+        try:
+            fin = time.time() + 30
+            while time.time() < fin and not any("Table de dessin" in x["t"] for x in M.fenetres()): time.sleep(.5)
+            time.sleep(1); conversation(); U.SetCursorPos(5, 5); pos = ou()[:2]; t0 = time.time(); r = regarder(programme="Table de dessin"); print("INFO      photo lue en %.1f s :" % (time.time() - t0), r[-420:]); dire("souris" in A[-1] and "texte vu « Compter »" in r, "une fenêtre dessinée à la main se lit sur sa photo", (A, r))
+            r = agir(geste="cliquer", element=num("Compter")); dire("Total 1" in r.replace("l", "l") and ou()[:2] == pos, "il clique pour de vrai, puis rend la souris où elle était", (r, pos, ou()))
+        finally: q.kill()
     finally:
         M._arreter()
         for p in (f, b): p.kill()

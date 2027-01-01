@@ -26,7 +26,7 @@ dire(r[0] == 200 and {"modele", "effort", "grandes", "comps", "memoire", "intern
 for x in r[1]["liste"]:
     if x["vers"]: continue
     if x["page"]:                                                    # dessinée par la fenêtre, à partir de son module
-        m = {"visi": "apparence", "theme": "apparence", "voix": "parole", "micro": "oreille", "disques": "emplacements", "reseau": "voisinage", "version": "version", "hybride": "equipe", "projets": "projet_ia", "metiers": "projet_ia", "utilisation": "mesures", "parc": "pilotage", "moteurici": "moteur_ici"}.get(x["page"], x["page"]); p = dem("GET", "/api/plus/" + m); dire(p[0] == 200 and isinstance(p[1], dict) and "erreur" not in p[1], "Rubrique « %s »" % x["nom"], p); continue
+        m = {"visi": "apparence", "theme": "apparence", "voix": "parole", "micro": "oreille", "disques": "emplacements", "reseau": "voisinage", "version": "version", "hybride": "equipe", "projets": "projet_ia", "metiers": "projet_ia", "utilisation": "mesures", "parc": "pilotage", "outils": "magasin", "moteurici": "moteur_ici"}.get(x["page"], x["page"]); p = dem("GET", "/api/plus/" + m); dire(p[0] == 200 and isinstance(p[1], dict) and "erreur" not in p[1], "Rubrique « %s »" % x["nom"], p); continue
     p = dem("GET", "/api/regler?s=" + x["id"]); ok = p[0] == 200 and p[1]["L"] and all(l["t"] in ("titre", "texte", "ligne", "form", "code", "etat") for l in p[1]["L"]); dire(ok, "Rubrique « %s »" % x["nom"], p[1])
 # Rien ne s'efface d'un clic : chaque geste qui retire quelque chose demande d'abord, et dit ce qui se perd
 import inspect, re

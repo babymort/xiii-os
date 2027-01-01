@@ -303,9 +303,11 @@ def lieu(quoi, nom):
     return next((x for x in [d] + [os.path.join(x, nom) for x in a] if x not in q and os.path.exists(x)), d)
 def modele_local(p):
     s = modeles.PARTIE.search(p[3]); return lieu("modeles", os.path.basename(p[3]) if p[0] not in PAR_CLE.perso() else p[0] + (s.group(0) if s else ".gguf"))
+def fichier_adaptateur(k): return lieu("modeles", "%s.adaptateur.gguf" % k)
 def parties(p):
     """[(fichier du dépôt, fichier ici, octets, empreinte)] à télécharger. Le premier vient en dernier : tant qu'il manque, le modèle n'est pas là."""
     f = PAR_CLE.fiches.get(p[0], {}); ici = modele_local(p); S = [(y["fichier"], modeles.PARTIE.sub(modeles.PARTIE.search(y["fichier"]).group(0), ici), y["octets"], y["sha256"]) for y in f.get("suite", ())]
+    if f.get("adaptateur"): y = f["adaptateur"]; S.append((y["fichier"], fichier_adaptateur(p[0]), y["octets"], y["sha256"]))
     return S + [(p[3], ici, f.get("octets", int(p[4] * 1e9)), f.get("sha256", ""))]
 def place_pour(p):
     """Lève OSError s'il manque de la place pour tous les fichiers de ce modèle."""

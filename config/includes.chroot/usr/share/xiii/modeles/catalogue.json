@@ -130,6 +130,33 @@
   }
  },
  {
+  "cle": "ajax-9b",
+  "nom": "Ajax 9B",
+  "auteur": "PewDiePie",
+  "depot": "pewdsiepie/Ajax-9B-GGUF",
+  "fichier": "ajax-base-Q4_K_M.gguf",
+  "octets": 5780098720,
+  "sha256": "0484bdb9ce47c5ffc3f2bdee86c1a7a6a91ae3b31a1563baf73d707160b63723",
+  "licence": "apache-2.0",
+  "metiers": [
+   "discuter",
+   "ecrire",
+   "reflechir",
+   "voir"
+  ],
+  "dit": "Le modèle de PewDiePie, bâti sur Qwen 3.5. Entraîné à chercher sur le web et à se servir d'outils. Presque non censuré.",
+  "adaptateur": {
+   "fichier": "ajax-adapter-f32.gguf",
+   "octets": 346260896,
+   "sha256": "9829109f27c7cd01a9ab11e3e9a1a4d8ed1b000d776d373aad05aec43428184f"
+  },
+  "vision": {
+   "fichier": "mmproj-ajax-f16.gguf",
+   "octets": 918165440,
+   "sha256": "c8cdf77cfff9640da21570a7cd9a520eba6385d38f4fd825a3b1a9c6dde16ec9"
+  }
+ },
+ {
   "cle": "ministral-3b",
   "nom": "Ministral 3 3B",
   "auteur": "Mistral AI (France)",

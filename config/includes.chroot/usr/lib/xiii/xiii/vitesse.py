@@ -109,6 +109,7 @@ def options(p, exe, aide, m=None, x=None):
     if d["redit"] and "ngram-map-k" in aide: T.append("ngram-map-k"); C += ["--spec-ngram-map-k-size-n", "8", "--spec-ngram-map-k-size-m", "16"]          # il recopie un passage déjà lu : corriger un texte ou reprendre un programme va de 1,3 à 2 fois plus vite, même sans carte graphique ; ailleurs, rien ne change (mesuré le 26/12, quatre modèles)
     if d["devine"] and "draft-mtp" in aide and anticipe(p, d.get("fichier", "")): T.append("draft-mtp"); C += ["--spec-draft-n-max", str(d["devine"])] + (["--spec-draft-p-min", "0.75"] if d.get("sur") else [])
     if T: C += ["--spec-type", ",".join(T)]
+    if (G.PAR_CLE.fiches.get(p[0]) or {}).get("adaptateur") and os.path.exists(G.fichier_adaptateur(p[0])): C += ["--lora", G.fichier_adaptateur(p[0])]
     return C
 
 # ---------------------------------------------------------------- le moteur NVIDIA, à la demande

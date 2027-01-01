@@ -21,6 +21,15 @@ SELECTIONS = [  # idées de départ
     ("Jeux et émulation", ["zortos293/Lichii", "Ryubing/Ryujinx", "PCSX2/pcsx2", "hrydgard/ppsspp", "flyinghead/flycast"]),
 ]
 
+def _de_gustave():
+    """Les outils que GUSTAVE recommande (magasin.py), rangés par genre : la même liste que dans sa Boutique d'outils."""
+    try: L = json.load(open("/usr/share/xiii/competences/outils.json", encoding="utf-8"))["L"]
+    except (OSError, ValueError, KeyError): return []
+    G_ = {}
+    for x in L:
+        if x["flathub"] or x.get("apt"): G_.setdefault(x["genre"], []).append(x["depot"])
+    return [("Recommandés par GUSTAVE : " + g.lower(), D) for g, D in G_.items()]
+
 def requete(chemin):
     req = urllib.request.Request(API + chemin, headers={"User-Agent": "OS-XIII", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=25) as r: return json.load(r)
@@ -186,7 +195,7 @@ class Store(Gtk.Application):
     def p_accueil(self):
         sc, v = page("À la une", "Une sélection pour la production, le quotidien et les jeux — tout GitHub est dans « Rechercher »", "store")
         self.remplacer("accueil", sc)
-        for titre, L in SELECTIONS:
+        for titre, L in SELECTIONS + _de_gustave():
             v.append(label(titre, "section")); zone = boite(True, 0); v.append(zone)
             def charger(L=L, zone=zone):
                 R = []

@@ -75,10 +75,10 @@ def ranger(f, base):
     from . import registre as J, travaux as T
     d = f.d; M = [m for m in d.messages[base + 1:] if m["role"] == "assistant" and m.get("content")]
     if not M: return []
-    F = []
+    F = [p for p in d.__dict__.pop("a_rendre", []) if os.path.isfile(p)]
     if d.renfort and d.renfort != "claude" or d.renfort == "claude" and not d.dossier or not d.renfort:
         L = [x for m in M for x in extraire(m["content"])]
-        if L and not getattr(d, "prive", False): F = ecrire(f, L)
+        if L and not getattr(d, "prive", False): F += ecrire(f, L)
     if d.lot:
         try: F += [p for p in T.bilan("", "", [x for x in reversed(J.lire(n=200)) if x.get("lot") == d.lot])["fichiers"] if p not in F]
         except Exception as e: print("livraison :", e, file=sys.stderr)

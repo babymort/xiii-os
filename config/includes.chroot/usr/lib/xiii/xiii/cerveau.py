@@ -306,21 +306,23 @@ class Dialogue:
             r = projet_ia.mener(self, texte)
             if r is not None: return self.finir(r) if r or not self.arret.is_set() else self.ecran.etat("Arrêté")
         if any(o[0] == "chercher_web" for o in self.outils):
-            from . import causette, monde, version, voisinage
+            from . import causette, monde, version, video_web, voisinage
             r = causette.exact(self, texte)
             if r is not None: return self.finir(r)
             r = causette.jeu(self, texte)                            # un quiz, une devinette : les questions, les réponses et le score sont tenus ici
             if r is not None: return self.finir(r)
             r = monde.repondre(self, texte)                          # la météo, « tu as Internet ? » : exact, sans modèle
             if r is None: r = version.repondre(self, texte)
+            if r is None: r = video_web.repondre(self, texte)       # un lien de vidéo : la définition, le débit, puis le fichier
             if r is None: r = connexions.repondre(self, texte)       # « allume la lumière du salon », si Home Assistant est relié
             if r is None: r = voisinage.repondre(self, texte)        # « quels appareils sont sur mon réseau ? », « ouvre le NAS »
             if r is not None: return self.finir(r)
         from . import personnalite, renfort
         t = personnalite.ton(self, texte)
         if getattr(self.ecran, "oral", False): t = (t + "\n" + (conduite.PARLE_PETIT if self.petit() else conduite.PARLE) + ("\n(On vient de te couper la parole, juste après : « %s ». Réponds à ce qui est dit maintenant, sans reprendre ta phrase depuis le début.)" % self.ecran.coupe if getattr(self.ecran, "coupe", "") else "")).strip()
-        from . import lecons
+        from . import lecons, magasin
         t = (t + "\n" + lecons.pour(texte, ("facon",))).strip(); x_ = lecons.pour(texte, ("fait", "marche"))
+        if any(o[0] == "executer_commande" for o in self.outils): x_ = "\n".join(x for x in (x_, magasin.pour(texte)) if x)
         if x_: contexte = (contexte + "\n\n" + x_).strip(); self.messages[-1]["contexte"] = contexte
         if t: self.messages[-1]["ton"] = "\n".join(x for x in (self.messages[-1].get("ton"), t) if x)
         if any(o[0] == "retenir" for o in self.outils):              # le GUSTAVE de la personne : son équipe d'IA et ses agents
