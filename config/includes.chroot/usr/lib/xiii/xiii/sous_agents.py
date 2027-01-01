@@ -59,7 +59,7 @@ def mener(d, taches):
     from . import chantier as CH
     ch = CH._ici(); T = []
     for x in (taches if isinstance(taches, list) else [])[:MAXI]:
-        if isinstance(x, dict) and str(x.get("faire") or "").strip(): r = str(x.get("role") or "").lower(); T.append({"nom": re.sub(r"\s+", " ", str(x.get("nom") or "Agent %d" % (len(T) + 1))).strip()[:40], "role": r if r in ROLES else "chercher", "faire": str(x["faire"]).strip()[:4000]})
+        if isinstance(x, dict) and str(x.get("faire") or "").strip(): r = str(x.get("role") or "").lower(); T.append({"nom": re.sub(r"\s+", " ", str(x.get("nom") or "Agent %d" % (len(T) + 1)).replace("_", " ")).strip()[:40], "role": r if r in ROLES else "chercher", "faire": str(x["faire"]).strip()[:4000]})
     if not T: return "Erreur : donne au moins une tâche, avec nom, role et faire"
     O = moteurs(d, d.prete); file = list(range(len(T))); R = {}; E = ["a_faire"] * len(T); un = threading.Lock(); pris, verrou = {}, threading.Lock(); avant = list(d.plan); montre = not avant; f = getattr(d.ecran, "plan", None)
     def dire():

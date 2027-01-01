@@ -49,7 +49,7 @@ dire("secrete" not in json.dumps(dl.vus_) and ".env" not in CH.git(d, "ls-files"
 dire(vus_agents and "x * 2" in vus_agents[-1][0] and not set(SA.ECRIT) & set(vus_agents[-1][1]), "un second agent relit les changements, sans pouvoir écrire", vus_agents[-1:])
 F.travail(d); dire("RÉUSSI" in CH.o_essayer("lancer main.py") and "bonjour" in CH.o_essayer("lancer main.py"), "il peut lancer le programme pour voir", CH.o_essayer("lancer main.py")); F.travail(None)
 class Fil_: pass
-f = Fil_(); f.id = "x"; f.d = dl; dire(X.dossier(f) == (os.path.realpath(d), False), "« Revenir avant » et les changements ligne par ligne marchent comme dans tout dossier", X.dossier(f))
+f = Fil_(); f.id = "x"; f.d = dl; x_ = X.dossier(f); dire((os.path.realpath(x_[0]), x_[1]) == (os.path.realpath(d), False), "« Revenir avant » et les changements ligne par ligne marchent comme dans tout dossier", X.dossier(f))
 e, dl = lancer(d, ["Ajoute un commentaire dans calcul.py", "envoie"], tour(("", "projet_modifier", {"fichier": "calcul.py", "avant": "def double", "apres": "# le double\ndef double"}), ("", "projet_essayer", {}), ("Commentaire ajouté.", "", {})))
 dire(not any("Travailler sur" in a for a in e.A) and "+# le double" in vus_agents[-1][0] and "x * 2" not in "".join(l for l in vus_agents[-1][0].split("\n") if l.startswith("+")), "la demande suivante ne montre que ses propres changements", (e.A, vus_agents[-1][0][-400:]))
 dire("pas un dépôt Git" in e.R[1], "« envoie » dit qu'il n'y a rien à envoyer", e.R)
@@ -84,6 +84,7 @@ from xiii import code_simple as CS
 x = "import os\n\ndef a():\n    return 1\n\ndef b():\n    return 2\n"; dire(CS.greffer("x.py", x, 1, 8, "import re\n\ndef b():\n    return 3\n\ndef c():\n    return 4", "") == "import re\n" + x.replace("return 2", "return 3") + "\ndef c():\n    return 4\n", "il ne rend que la fonction changée : le reste est gardé", CS.greffer("x.py", x, 1, 8, "import re\n\ndef b():\n    return 3\n\ndef c():\n    return 4", ""))
 
 # ---------------------------------------------------------------- les sous-agents
+dire(CH.resume("sous_agents", {"taches": [{"nom": "audit_page"}, {"nom": "Le calcul"}]}) == "Partager le travail : audit page et Le calcul", "le partage se dit en clair", CH.resume("sous_agents", {"taches": [{"nom": "audit_page"}]}))
 A_, B_ = {"par": "ligne", "id": "un", "modele": "Un", "ctx": 32768}, {"par": "ligne", "id": "deux", "modele": "Deux", "ctx": 32768}; s = dossier("site", {"a.py": "A = 1\n", "b.py": "B = 1\n"}); e = Ecran(); dl = C.Dialogue(e); dl.dossier = s; CH.ombrer(dl, "Modifie le code"); F.travail(s)
 SA_m = SA.moteurs; SA.moteurs = lambda d, o: [A_, B_]; ensemble = []; en = [0]; un = threading.Lock(); ordre = []
 def relecteur(M):

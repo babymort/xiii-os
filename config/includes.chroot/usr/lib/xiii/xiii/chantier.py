@@ -367,6 +367,7 @@ def resume(n, a):
     if n == "projet_enregistrer":
         try: return preparer(_ici(), a.get("message", ""))
         except Pas: return "Enregistrer le projet : " + str(a.get("message", ""))[:160]
+    if n == "sous_agents": T = [str(x.get("nom") or "").replace("_", " ") for x in a.get("taches") or [] if isinstance(x, dict)]; return "Partager le travail : " + F.liste([x for x in T if x][:4])
     return {"projet_chercher": "Chercher « %s » dans le projet" % str(a.get("motif", ""))[:80], "projet_lire": "Lire %s%s" % (a.get("fichier"), " (lignes %s à %s)" % (a.get("debut"), a.get("fin") or "…") if a.get("debut") else ""), "projet_modifier": "Modifier %s" % a.get("fichier"), "projet_creer": "Créer %s" % a.get("fichier"),
             "projet_changements": "Relire les changements", "projet_essayer": "Lancer l'essai « %s »\nCe programme fait partie du projet et tourne sur ton PC." % a["essai"] if a.get("essai") else "Contrôler les fichiers changés", "projet_abandonner": "Mettre de côté tous les changements en cours ?", "projet_reprendre": "Remettre les changements mis de côté",
             "projet_windows": "Envoyer la version d'essai de GUSTAVE pour Windows ?\nElle sera essayée sur un vrai Windows, puis signée. La branche publique n'est pas touchée."}.get(n) or autre(n, a)
@@ -452,7 +453,7 @@ def _alpha(d, ch, texte, o):
             L.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
             if not m.get("tool_calls"):
                 if ch.changes() and not essaye and not relance and faits: relance = True; L.append({"role": "user", "content": "Avant de conclure : lance l'essai qui prouve ton changement avec projet_essayer, ou dis précisément pourquoi aucun ne convient. Relis aussi tes changements."}); continue
-                if rate and renvois < 2: renvois += 1; L.append({"role": "user", "content": "L'essai « %s » échoue encore. Cherche la cause, corrige, puis relance-le. Si ça vient d'ailleurs que de ton changement, prouve-le." % rate}); continue
+                if rate and renvois < 2: renvois += 1; L.append({"role": "user", "content": "L'essai « %s » échoue encore. Si la cause est ton changement ou la demande, corrige, puis relance-le. Si cet échec existait avant et n'a rien à voir avec la demande, n'y touche pas : signale-le en une phrase." % rate}); continue
                 if n in ("fort", "maximum") and not relu and faits and ch.changes():
                     relu = True; avis = sous_agents.relire(d, ch, texte, o)
                     if d.arret.is_set(): return ""
