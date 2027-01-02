@@ -1,0 +1,2 @@
+/usr/lib/xiii/xiii/apps.py:4: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gio, GLib, Gdk

@@ -1,0 +1,38 @@
+
+(-c:48091): Gtk-WARNING **: 12:36:40.512: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:40.512: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:40.515: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.159: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.159: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.538: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.538: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.793: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:50.794: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.350: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.350: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.627: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.627: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.883: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:55.883: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:59.536: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:36:59.536: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:37:05.570: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:48091): Gtk-WARNING **: 12:37:05.571: Theme parser error: <data>:328:107-123: Expected a valid color.

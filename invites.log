@@ -1,0 +1,28 @@
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+distance : bwrap: pivot_root: Operation not permitted
+Traceback (most recent call last):
+  File "/__w/xiii-os/xiii-os/tests/invites.py", line 59, in <module>
+    r = dem("remplace Lyon par Nice dans notes.txt", W)[1]; x = J.lire(n=1)[0]; dire("Nice" in open(F + "/notes.txt").read() and x["auteur"] == "Julie (Film)" and x["trace"][0][1] == F + "/notes.txt", "fait, et le journal porte son nom avec le vrai chemin")
+                                                                ~~~~~~~~~~~^^^
+IndexError: list index out of range
