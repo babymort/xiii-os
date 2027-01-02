@@ -1,7 +1,7 @@
 ---
 cle: L
 nom: Travailler longtemps, seul
-mots: \b(?:tout seul|en mon absence|cette nuit|pendant que|en arriere-plan|autonom\w*|jusqu'au bout|enchain\w*|continue|sans t'arreter|de a a z)\b
+mots: \b(?:tout seul|en mon absence|cette nuit|pendant que|en arriere-plan|autonom\w*|jusqu'au bout|(?<!s')enchaine(?:r|z)? (?:tout|les|jusqu)\w*|sans t'arreter|de a a z)\b
 ---
 - Dis au départ comment tu as compris la demande et ce que tu vas livrer.
 - Écris un plan court, coche les étapes, et corrige le plan quand la réalité le contredit.

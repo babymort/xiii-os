@@ -220,8 +220,9 @@ def noter(x, p, M):
 
 def choisir(texte, n=2, invite=False):
     """Les compétences utiles à cette question, la meilleure d'abord : celles de la personne, puis les innées, puis les références."""
-    p = plat(texte); M = _mots(texte); rang = {"apprise": 1.5, "deposee": 1.5, "innee": .6, "reference": 0}
-    S = sorted(((noter(x, p, M), rang[x["origine"]], i, x) for i, x in enumerate(toutes(invite)) if x["actif"] and not x["toujours"]), key=lambda t: (-(t[0] + t[1]) if t[0] else 0, t[2]))
+    from .suivi import ANIMAL
+    p = plat(texte); M = _mots(texte); bete = ANIMAL.search(p); rang = {"apprise": 1.5, "deposee": 1.5, "innee": .6, "reference": 0}
+    S = sorted(((noter(x, p, M), rang[x["origine"]], i, x) for i, x in enumerate(toutes(invite)) if x["actif"] and not x["toujours"] and not (bete and x["id"] == "sante" and x["origine"] == "innee")), key=lambda t: (-(t[0] + t[1]) if t[0] else 0, t[2]))
     return [x for s, _r, _i, x in S if s][:n]
 
 def appelee(texte):

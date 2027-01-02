@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['mini 1/1 --janvier', 'leger 1/1 --janvier', 'standard 1/4 --carte --janvier', 'standard 2/4 --carte --janvier', 'standard 3/4 --carte --janvier', 'standard 4/4 --carte --janvier', 'standard 1/4 --carte --janvier --deux', 'standard 2/4 --carte --janvier --deux', 'standard 3/4 --carte --janvier --deux', 'standard 4/4 --carte --janvier --deux']
+        partie: ['mini 1/1 --janvier', 'leger 1/1 --janvier', 'standard 1/4 --carte --janvier', 'standard 2/4 --carte --janvier', 'standard 3/4 --carte --janvier', 'standard 4/4 --carte --janvier', 'mini 1/1 --temoin', 'leger 1/1 --temoin', 'standard 1/2 --carte --temoin', 'standard 2/2 --carte --temoin']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4

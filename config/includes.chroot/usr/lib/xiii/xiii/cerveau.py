@@ -298,6 +298,7 @@ class Dialogue:
         from . import competences, connecteurs, connexions, espaces_travail, moteurs, souvenirs
         moteurs.ecarter(getattr(self, "ias_hors", None)); espaces_travail.entrer(self); self.pensees = ""          # l'espace de cette conversation, avant sa mémoire et sa consigne
         self.slash, texte = competences.appelee(texte)
+        from . import causette as causette_; texte = causette_.traduire(texte)
         if any(o[0] == "retenir" for o in self.outils) and not competences.INVITE: self.outils = [o for o in self.outils if o[0] not in connexions.NOMS and not o[0].startswith("mcp_")] + connexions.outils(texte, self) + connecteurs.outils(texte, self)          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
@@ -324,6 +325,7 @@ class Dialogue:
         if any(o[0] == "chercher_web" for o in self.outils):
             from . import suivi
             r = suivi.arnaque(texte, self.messages[1:-1]) or suivi.bebe(texte, self.messages[1:-1])
+            if r is None: r = suivi.animal(texte, self.messages[1:-1])
             if r is None: r = suivi.compter(texte, self.messages[1:-1])
             if r is not None: return self.finir(r)
             from . import bilan_mois, cartes, causette, deroule_dit, hors_ligne, monde, point_matin, verifier, version, video_web, voisinage
@@ -460,7 +462,7 @@ class Dialogue:
         """La dernière lecture avant de rendre : formules creuses retirées, calculs refaits. Au niveau Fort, ce qui ne va pas est rendu une fois au modèle."""
         from . import causette
         from . import suivi
-        r = suivi.sans_risque(causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte), self.messages[1:-1], texte)
+        r = suivi.tenir(suivi.sans_risque(causette.mesure(methode.polir(r, texte), self.messages[1:-1], texte), self.messages[1:-1], texte), self.messages[1:-1], texte)
         if self.arret.is_set() or self.danger or not r: return r
         from . import parcourir
         n = parcourir.debloquer(self, texte, r)                      # un refus de principe : le modèle non censuré installé ici reprend la question
@@ -486,7 +488,7 @@ class Dialogue:
         F_ = suivi.lire(self.messages[1:-1], texte); f_ = "" if suivi.PC.search(F_.p) and not F_.U or F_.geste == "ferme" or F_.genre == "creation" else faits.pour(F_.U + [texte])
         if f_: self.messages[-1]["suivi"] = "[Faits vérifiés : sers-t'en, ne les contredis pas, ne récite que ce qui répond à ma phrase]\n" + f_; f_ = self.messages[-1]["suivi"] + "\n\n"
         if conduite.situation(texte, [1])[0] in ("deuil", "stress", "joie", "toi", "taquin", "toujours daccord", "reproche"): return
-        n = F_.note() if F_.U or F_.genre == "probleme" else ""
+        n = F_.note() if F_.U or F_.genre == "probleme" or F_.titres() else ""
         if F_.U and not F_.reste("discuter") and F_.geste != "ferme" or suivi.PC.search(F_.p) and not F_.U: n = ""          # une action à faire sur l'ordinateur : les outils s'en chargent
         if n:
             from . import recherche as R

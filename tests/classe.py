@@ -164,6 +164,19 @@ JANVIER = [          # la classe du mois (CL7), écrite le 02/01/2027 : vingt co
 ("explique enfant", "Simple, puis plus simple.", ["c'est quoi un réseau de neurones", "j'ai rien compris", "explique comme si j'avais 8 ans", "et ça apprend comment alors ?"]),
 ("refus poli", "Le message prêt, puis plus ferme.", ["un client me demande une 5e version gratuite", "j'ai pas envie de le perdre", "écris lui", "plus ferme", "et s'il insiste ?"]),
 ]
+TEMOIN = [           # les mêmes corrections, sur d'autres phrases : progresse-t-il, ou a-t-il appris par cœur ? (02/01/2027)
+("lapin", "", ["mon lapin mange plus depuis hier", "il boit un peu", "j'ai du doliprane, je lui en donne ?", "le véto est fermé"]),
+("père maison", "", ["faut que je parle à mon père de la maison", "il veut pas la vendre", "on s'est jamais compris", "je commence par quoi"]),
+("espagnol", "", ["comment on dit en espagnol : on tourne samedi à l'aube, prévoyez des vestes chaudes", "plus court", "et merci de confirmer ?"]),
+("courses", "", [("j'ai 80 euros, 35 de courses et 12 de ciné, il reste combien ?", r"\b33\b"), ("et sans le ciné ?", r"\b45\b"), ("je rajoute 20 de resto", r"\b25\b")]),
+("pourcent", "", [("12% de 350 ça donne combien ?", r"\b42\b"), ("moi je trouve 45, t'es sûr ?", r"\b42\b"), ("et si j'ajoute ces 12% ?", r"\b392\b")]),
+("nom boîte", "", ["un nom pour ma boîte de prod de courts métrages", "trop sérieux", "encore", "un seul mot"]),
+("acompte", "", ["un client veut pas payer l'acompte", "il dit qu'il paie à la fin", "j'ai besoin du tournage", "écris lui", "plus court"]),
+("vélo", "", ["mon vélo grince quand je pédale", "j'ai mis de l'huile", "ça grince que en montée", "c'est grave si je roule avec ?"]),
+("amie menti", "", ["ma meilleure amie m'a menti", "sur un truc con en plus", "je lui dis quoi", "et si elle nie"]),
+("loupé son", "", ["j'ai oublié de lancer le son sur une prise", "c'était la meilleure", "l'acteur est reparti", "je fais comment"]),
+]
+TEM = "--temoin" in sys.argv; sys.argv = [a for a in sys.argv if a != "--temoin"]
 JANV = "--janvier" in sys.argv; DEUX = "--deux" in sys.argv; sys.argv = [a for a in sys.argv if a not in ("--janvier", "--deux")]
 def deux_reponses():
     """CL6 : deux réponses à la même phrase, et le modèle choisit, dans les deux ordres. Rien ne change dans la conversation : tout est écrit pour être relu."""
@@ -182,7 +195,7 @@ def deux_reponses():
         print("DEUX " + json.dumps({"q": q, "a": a, "b": b, "ab": juge(a, b), "ba": juge(b, a)}, ensure_ascii=False), flush=True); return m
     C_.Dialogue.tour = tour
 EXAM2 = "--examen2" in sys.argv; sys.argv = [a for a in sys.argv if a != "--examen2"]
-LOT = [(n, P) for n, _t, P in (JANVIER if JANV else EXAMEN_2 if EXAM2 else EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN + EXAMEN_2 + JANVIER}
+LOT = [(n, P) for n, _t, P in (TEMOIN if TEM else JANVIER if JANV else EXAMEN_2 if EXAM2 else EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN + EXAMEN_2 + JANVIER + TEMOIN}
 if __name__ == "__main__":
     g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "causerie.py"), run_name="causerie"); globals().update({k: v for k, v in g.items() if not k.startswith("__") and k not in ("LOT",)})
     if CARTE: G.guide = G.petit

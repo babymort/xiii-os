@@ -18,6 +18,11 @@ def lisible(t):
     if not vus: return t
     t = re.sub(r"(?i)\b(tu|je) peu\b", r"\1 peux", t); return re.sub(r"(?<![\w'’.-])[^\W\d_]+(?![\w'’.-])", lambda m: SMS.get(m.group().lower(), m.group()) if len(m.group()) > 1 or len(vus) > 1 else m.group(), t)
 
+def traduire(t):
+    """« comment on dit en anglais : je vous envoie la version 2 » → « Traduis en anglais : … » : un petit modèle expliquait la méthode, ou redisait la phrase en français."""
+    m = re.match(r"(?is)\W*comment (?:est-ce qu(?:e l)?['’]?on |(?:on|tu|je|ça se|ca se) )?(?:dit|dis|dirais|écrit|ecrit)(?:[- ]on)? en (anglais|espagnol|italien|allemand|portugais|néerlandais|neerlandais)\s*[:,]?\s*(.+)$", t or "")
+    return t if not m or len(m.group(2).split()) < 4 else "Traduis en %s : %s" % (m.group(1).lower(), m.group(2).strip(" «»\"").rstrip("?").strip())
+
 # ---------------------------------------------------------------- parler n'est pas commander
 _AVANT = r"\W*(?:(?:mais|et|bon|ben|bah|oui|ouais|non|nan|ah|oh|moi|en fait|franchement|du coup|allez|sinon|ok|pff+|mdr|lol|haha+|voila|enfin|tiens|figure[- ]toi que|tu sais(?: que)?)[ ,!.]+)*"
 _CONJ = r"(?:est|sont|a|ont|va|vont|fait|font|etait|marche|marchent|change|parle|dort|veut|peut|doit|vient|aime|adore|deteste|dit|m'a|m'ont|m'enerve|me|m'|s'|se|joue|travaille|habite|sort|sera|arrive|commence|finit|manque|n'est|n'a|ne|refait|repete|ment|pese|coute|tourne|filme|donne|prend|reste|tient|passe|avance|bouge|grandit|dure|tombe)"
