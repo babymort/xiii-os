@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.apercu import main; main()
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ImportError: cannot import name 'main' from 'xiii.apercu' (/usr/lib/xiii/xiii/apercu.py)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, "/usr/lib/xiii"); from xiii.apercu import main; main()
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ImportError: cannot import name 'main' from 'xiii.apercu' (/usr/lib/xiii/xiii/apercu.py)
+
+(-c:11189): Gtk-WARNING **: 13:21:58.155: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+/usr/lib/xiii/xiii/theme.py:5: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '4.0') before import to ensure that the right version gets loaded.
+  from gi.repository import GLib, Gdk, GdkPixbuf
+cyber Rajdhani
+gb Pixelify Sans
+sepia Courier Prime

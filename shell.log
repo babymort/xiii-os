@@ -1,0 +1,201 @@
+
+(-c:8449): Gtk-WARNING **: 13:15:51.563: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:8886): Gtk-WARNING **: 13:16:50.862: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(-c:8886): Gtk-WARNING **: 13:20:54.410: Theme parser error: <data>:322:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:20:54.410: Theme parser error: <data>:324:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:15.437: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:15.437: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:18.159: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:18.160: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:30.406: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:30.406: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:42.953: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:42.953: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:44.891: GtkGizmo 0x48313290 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:45.103: GtkGizmo 0x4b652020 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:45.893: GtkGizmo 0x4cbb5130 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:46.371: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:46.371: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:21:46.415: GtkGizmo 0x4b7cd0b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:47.638: GtkGizmo 0x4b652020 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:49.839: GtkGizmo 0x4cc263f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:50.636: GtkGizmo 0x480bd2b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:51.065: GtkGizmo 0x43aff420 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:53.511: GtkGizmo 0x43b3ca80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:54.281: GtkGizmo 0x44acdb80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:57.173: GtkGizmo 0x43afcc40 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:57.927: GtkGizmo 0x30c762f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:58.279: GtkGizmo 0x480b6140 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:21:58.975: GtkGizmo 0x480baf90 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:00.835: GtkGizmo 0x4b8460c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:00.979: GtkGizmo 0x482d1c30 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:04.528: GtkGizmo 0x48123530 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:05.663: GtkGizmo 0x30a35ae0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:06.409: GtkGizmo 0x4b6c7730 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:06.874: GtkGizmo 0x4812c090 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:07.577: GtkGizmo 0x4b514120 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:10.291: GtkGizmo 0x481c5d00 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:10.391: GtkGizmo 0x4b514870 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:10.999: GtkGizmo 0x4b5111f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:11.093: GtkGizmo 0x4b516220 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:11.456: GtkGizmo 0x4f005350 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:12.159: GtkGizmo 0x4ef63730 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:14.891: GtkGizmo 0x4eee0ba0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:14.991: GtkGizmo 0x4efba880 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:15.595: GtkGizmo 0x4f0120f0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:15.694: GtkGizmo 0x4b575620 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:16.075: GtkGizmo 0x4f090330 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:16.778: GtkGizmo 0x4b500b00 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:19.488: GtkGizmo 0x4f0ece80 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:19.601: GtkGizmo 0x4f11f4b0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:20.525: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:20.525: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:23.138: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:23.138: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:23.190: GtkGizmo 0x4c721980 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:23.190: GtkGizmo 0x4f48aa90 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:23.190: GtkGizmo 0x4f1b60c0 (progress) reported min width -2, but sizes must be >= 0
+
+(-c:8886): Gtk-WARNING **: 13:22:25.746: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:25.746: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:28.354: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:28.354: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:53.744: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:53.744: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:57.946: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:57.946: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:58.247: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:22:58.247: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:02.148: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:02.148: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:02.452: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:02.452: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.351: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.351: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.642: Theme parser error: <data>:321:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.642: Theme parser error: <data>:323:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.902: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:06.902: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:10.550: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:10.551: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:10.827: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:10.827: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:11.091: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:11.091: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:29.568: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:29.568: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:29.830: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:29.830: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:30.091: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:30.091: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:31.868: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:31.868: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:36.652: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:36.652: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:41.446: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:23:41.446: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:00.484: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:00.484: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:48.702: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:48.702: Theme parser error: <data>:328:107-123: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:51.921: Theme parser error: <data>:326:104-120: Expected a valid color.
+
+(-c:8886): Gtk-WARNING **: 13:24:51.921: Theme parser error: <data>:328:107-123: Expected a valid color.
+Gdk-Message: 13:25:10.553: Lost connection to Wayland compositor.
