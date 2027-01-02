@@ -420,7 +420,7 @@ class Dialogue:
                 if not m.get("tool_calls"): self.traces()
                 self.ecran.reponse(m["content"])
             if not m.get("tool_calls"):
-                if not m.get("content"): self.ecran.reponse("Je n'ai pas trouvé de réponse. Reformulez, ou choisissez un modèle plus capable en bas du chat.")
+                if not m.get("content"): self.ecran.reponse("Je n'ai rien réussi à écrire, même en recommençant. Redis-le autrement, ou choisis un autre modèle dans Réglages, Modèle et vitesse.")
                 return
             for a in m["tool_calls"]:
                 res = "Arrêté par l'utilisateur." if self.arret.is_set() else self.agir(a["function"], faits)
@@ -551,13 +551,17 @@ class Dialogue:
         self.messages.append({"role": "assistant", "content": "C'est ouvert."}); self.ecran.reponse("C'est ouvert."); return True
 
     def tour(self):
+        rate_ = bool(self.fil_ and self.fil_.geste in ("echec", "refus") and self.niveau_de not in ("dit", "choisi") and self.local() and not self.prete and effort.budget("repris", None, self.ctx()) >= 256)          # CL5 : la première réponse n'a pas suffi, et ce PC réfléchit vite
         def un(L, **o):
-            n = self.niveau if self.niveau in ("fort", "maximum") or self.niveau == "moyen" and self.sans else "faible"        # pour agir, on ne réfléchit longuement que si on le demande
+            n = "repris" if rate_ and self.niveau in ("faible", "moyen") else self.niveau if self.niveau in ("fort", "maximum") or self.niveau == "moyen" and self.sans else "faible"        # pour agir, on ne réfléchit longuement que si on le demande
             try: return self.appeler(L, self.outils, False, **dict({"sans": self.sans or self.redites > 1, "niveau": n}, **o))
             except Exception:
                 if self.arret.is_set(): return {}
                 raise
         L = pour_moteur(self.messages, self.ctx(), len(self.messages[0]["content"]) + (len(json.dumps(schemas(self.outils), ensure_ascii=False)) if self.outils else 0)); m = un(L)
+        for i in range(2):                                           # un grand modèle rend parfois une réponse vide, toute sa place prise par la réflexion : il recommence sans réfléchir, puis sans outils
+            if (m.get("content") or "").strip() or m.get("tool_calls") or self.arret.is_set(): break
+            self.ecran.etat("Recommence"); m = un(L[:-1] + [dict(L[-1], content=str(L[-1].get("content") or "") + "\n[Réponds maintenant, directement, en français.]")] if L[-1]["role"] == "user" else L, niveau="faible", **({"sans": True, "plus": {"temperature": .7}} if i else {}))
         q = next((x["content"] for x in reversed(self.messages) if x["role"] == "user"), "")
         if m.get("content") and not m.get("tool_calls") and m["content"].rstrip().endswith("?") and tourne_en_rond(m["content"], self.messages):
             L[-1]["content"] += ("\n(Tu m'as déjà demandé ça et je viens de répondre. Ne repose pas la question : agis maintenant avec ce que j'ai dit, en choisissant toi-même ce qui manque.)")

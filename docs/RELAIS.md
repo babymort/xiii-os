@@ -7,7 +7,10 @@ Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. 
 Fait (0.104) : la ville retenue sert à la météo, aux recherches et aux conversations déjà ouvertes ; l'écran vocal prend toute la page et montre la conversation en cours sur le côté ; une case par IA et par modèle dans chaque conversation ; une ébauche dès la première réponse d'un projet (`ebauche.py`).
 Vérifié : essais locaux `monde`, `oral`, `choix_ia`, `projets_ia`, pages regardées en clair, en sombre et en largeur de téléphone.
 Pas essayé : une ébauche décrite par un vrai modèle, les cases sur la machine de Matthieu, ZZ.
-Ensuite : réponses vides du 9 milliards, CL5, CL4, puis le reste de la feuille de route.
+Puis (0.105) : « Tout télécharger » (`parcourir.ordonner` avec `studios`, `libres`, `lourds` ; la file accepte `dessiner:xl` et `filmer:wan-5b`), « Pas bon » et la page « La classe » (`pouce.py`, `pouce.js`), une réponse vide est redemandée, une réponse qui suit un échec est réfléchie sur un PC rapide, « c'est faux » compte comme un échec.
+Vérifié : essais locaux `parcourir`, `moteurs`, `suivi`, `pouce`, pages regardées.
+Pas essayé : un vrai téléchargement complet, la réflexion après un échec sur une vraie carte, ZZ.
+Ensuite : R36, CL7, AG9, puis l'ordre donné à Matthieu le 2 janvier.
 
 ## 01/01/2027, fin d'après-midi, Claude (conversation GUSTAVE)
 

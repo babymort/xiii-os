@@ -14,9 +14,9 @@ NIVEAUX = {"auto": ("Auto", "GUSTAVE choisit selon la question."),
            "fort": ("Fort", "Réfléchit moins d'une minute, puis relit sa réponse."),
            "maximum": ("Maximum", "Prend tout son temps : plusieurs pistes, puis une relecture par un autre modèle.")}
 ORDRE = ("faible", "moyen", "fort", "maximum")
-SECONDES = {"faible": 0, "moyen": 6, "fort": 45, "maximum": 600}      # de réflexion avant de répondre, au plus. Jusqu'au 26/12 : 20 et 90, et chaque question un peu longue attendait vingt secondes sans un mot
+SECONDES = {"faible": 0, "repris": 12, "moyen": 6, "fort": 45, "maximum": 600}      # de réflexion avant de répondre, au plus. Jusqu'au 26/12 : 20 et 90, et chaque question un peu longue attendait vingt secondes sans un mot
 SANS = ("micro", "mini")        # mesuré le 25/12, trois fois de suite : en réfléchissant, ce modèle trouve moins de bonnes réponses (0 contre 1, 2 contre 3, 4 contre 6), et met deux fois plus de temps
-PLAFOND = {"faible": 0, "moyen": 1500, "fort": 6000, "maximum": 24000}        # en mots-machine, même sur un PC très rapide
+PLAFOND = {"faible": 0, "repris": 1500, "moyen": 1500, "fort": 6000, "maximum": 24000}        # en mots-machine, même sur un PC très rapide
 TOURS = {"faible": 8, "moyen": 16, "fort": 30, "maximum": 60}         # allers-retours avec les outils
 EN_LIGNE = {"faible": "low", "moyen": "medium", "fort": "high", "maximum": "max"}        # Claude Code : --effort
 CODEX = {"faible": "low", "moyen": "medium", "fort": "high", "maximum": "high"}          # Codex : le plus haut que tous ses modèles acceptent
@@ -85,7 +85,7 @@ def moteur(n, p=None, ctx=8192, m=None):
     """Ce qu'on ajoute à la demande faite au moteur local."""
     b = budget(n, p, ctx, m)
     if not b: return {"chat_template_kwargs": {"enable_thinking": False}}
-    return {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": {"moyen": "low", "fort": "medium", "maximum": "high"}[n]}, "reasoning_budget_tokens": b, "reflexion": b}
+    return {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": {"repris": "low", "moyen": "low", "fort": "medium", "maximum": "high"}[n]}, "reasoning_budget_tokens": b, "reflexion": b}
 
 def panneau():
     from . import alpha, gustave as G, methode as ME

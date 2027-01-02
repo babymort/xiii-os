@@ -269,8 +269,10 @@ def veiller():
             try:
                 for metier, k in [(m, choisi(m)) for m in ("code", "reflechir", "ecrire", "traduire", "voir", "chef")] + [("", k) for k in etat().get("a_prendre", [])]:        # les choix, puis ce qu'on veut comparer (banc.py)
                     p = G.PAR_CLE.get(k) if k else None
-                    if p and not present(k, metier) and k not in etat().get("erreurs", {}): _telecharger(k, p, metier == "voir"); break
-                    if not metier and (present(k) or not p or k in etat().get("erreurs", {})): _etat(a_prendre=[x for x in etat().get("a_prendre", []) if x != k])
+                    if not metier and ":" in k and manque(k) and k not in etat().get("erreurs", {}): _telecharger_studio(k); break
+                    if p and not metier and present(k) and manque(k) and k not in etat().get("erreurs", {}): _telecharger(k, p, True); break
+                    if p and not present(k, metier) and k not in etat().get("erreurs", {}): _telecharger(k, p, metier in ("voir", "")); break
+                    if not metier and (not manque(k) or not p and ":" not in k or k in etat().get("erreurs", {})): _etat(a_prendre=[x for x in etat().get("a_prendre", []) if x != k])
                 else: time.sleep(3)
             except Exception as e: print("moteurs :", e, file=sys.stderr); time.sleep(20)
     for f in (second, garnir): threading.Thread(target=f, daemon=True).start()
@@ -290,6 +292,24 @@ def _telecharger(k, p, vision):
         _etat(telecharge=None); G.notifier("GUSTAVE", "%s est prêt." % p[1])
     except OSError as e:                                             # coupure : on reprendra ; place manquante ou fichier absent : on le dit
         dur = getattr(e, "code", 0) in (401, 403, 404) or "Place" in str(e); _etat(telecharge=None, **({"erreurs": dict(etat().get("erreurs", {}), **{k: str(e)[:200]})} if dur else {}))
+        if not dur: time.sleep(15)
+
+def manque(k):
+    """Les Go qu'il reste à télécharger pour ce modèle, sa partie vision comprise. « dessiner:xl » et « filmer:wan-5b » : les moteurs d'images et de vidéos."""
+    m, d, i = k.partition(":")
+    if d: s = studio(m); return s.go(i) if s and i in s.MODELES and not s.present(i) else 0
+    p = G.PAR_CLE.get(k); v = fiche(k).get("vision") if p else None
+    return (0 if not p or present(k) else p[4]) + (v["octets"] / 1e9 if v and not os.path.exists(fichier_vision(k)) else 0)
+def _telecharger_studio(k):
+    """Un modèle d'images ou de vidéos, pris d'avance au lieu d'attendre le premier dessin."""
+    m, _d, i = k.partition(":"); s = studio(m); go = s.go(i); n = s.nom(i)
+    def dire(t): x = re.search(r"(\d+) %", t); _etat(telecharge={"cle": k, "nom": n, "fait": int(x.group(1)) if x else 0, "total": 100})
+    try:
+        d = os.path.dirname(G.lieu("images", "x")); os.makedirs(d, exist_ok=True)
+        if shutil.disk_usage(d).free < go * 1.02e9 + 1e9: raise OSError("Place insuffisante : il faut %d Go" % round(go + 1))
+        s.preparer(i, dire); _etat(telecharge=None); G.notifier("GUSTAVE", "%s est prêt." % n)
+    except (OSError, ValueError) as e:
+        dur = getattr(e, "code", 0) in (401, 403, 404) or re.search("Place|place|n'existe pas", str(e)); _etat(telecharge=None, **({"erreurs": dict(etat().get("erreurs", {}), **{k: str(e)[:200]})} if dur else {}))
         if not dur: time.sleep(15)
 
 def prendre(metier):

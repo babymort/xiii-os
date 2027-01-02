@@ -70,13 +70,13 @@ def _vitesse(p):
 def _ligne(k, p):
     f = M.fiche(k); e = M.etat(); t = e.get("telecharge") or {}; sert = sorted({n for n, v in [(M.METIERS[m][0], M.choisi(m)) for m in M.METIERS if m not in M.REGLAGES] if v == k} | ({"Répond en ce moment"} if k == G.lire_etat().get("actif") else set()))
     return {"id": k, "nom": p[1], "auteur": f.get("auteur") or "Alibaba", "go": round(p[4] + (f["vision"]["octets"] / 1e9 if f.get("vision") else 0), 1), "memoire": MO.memoire_conseillee(p[4]), "licence": f.get("licence", "apache-2.0"), "fait": [CAPACITES[m] for m in f.get("metiers") or ["discuter", "ecrire"] if m in CAPACITES], "dit": f.get("dit") or DITS.get(k, "Livré avec GUSTAVE."),
-            "la": M.present(k), "avis": M.avis(p, True), "vitesse": _vitesse(p), "libre": est_libre(k), "perso": k in G.PAR_CLE.perso(), "sert": sert, "attend": k in e.get("a_prendre", []), "part": t["fait"] / t["total"] if t.get("cle") == k and t.get("total") else None, "erreur": e.get("erreurs", {}).get(k, ""), "nouveau": k in (etat().get("neufs") or {}), "depot": p[2]}
+            "la": M.present(k), "manque": round(M.manque(k), 2), "avis": M.avis(p, True), "vitesse": _vitesse(p), "libre": est_libre(k), "perso": k in G.PAR_CLE.perso(), "sert": sert, "attend": k in e.get("a_prendre", []), "part": t["fait"] / t["total"] if t.get("cle") == k and t.get("total") else None, "erreur": e.get("erreurs", {}).get(k, ""), "nouveau": k in (etat().get("neufs") or {}), "depot": p[2]}
 DITS = {"micro": "Minuscule. Répond sur un très vieux PC, pour des choses simples.", "mini": "Le petit modèle de GUSTAVE. Vif partout, même sans carte graphique.", "leger": "Le bon équilibre pour 6 à 8 Go de mémoire.", "standard": "Plus fin, plus sûr. À l'aise avec le code et les consignes longues.", "puissant": "Le plus capable des modèles livrés : code, outils, longs travaux."}
 def _studios():
-    R = []
+    R = []; E = M.etat(); t = E.get("telecharge") or {}
     for m in M.REGLAGES:
         s = M.studio(m)
-        for x in M.liste(m): R.append({"id": m + ":" + x["id"], "nom": x["nom"], "auteur": "", "go": x["go"], "memoire": None, "licence": x.get("licence", ""), "fait": [CAPACITES[m]], "dit": x["dit"], "la": x["la"], "avis": x["avis"], "vitesse": None, "libre": False, "perso": False, "sert": ["Choisi"] if M.choisi(m) == x["id"] else [], "attend": False, "part": None, "erreur": "", "nouveau": False, "depot": ""})
+        for x in M.liste(m): R.append({"id": m + ":" + x["id"], "nom": x["nom"], "auteur": "", "go": x["go"], "memoire": None, "licence": x.get("licence", ""), "fait": [CAPACITES[m]], "dit": x["dit"], "la": x["la"], "avis": x["avis"], "vitesse": None, "libre": False, "perso": False, "sert": ["Choisi"] if M.choisi(m) == x["id"] else [], "attend": m + ":" + x["id"] in E.get("a_prendre", []), "part": t["fait"] / t["total"] if t.get("cle") == m + ":" + x["id"] and t.get("total") else None, "erreur": E.get("erreurs", {}).get(m + ":" + x["id"], ""), "manque": round(M.manque(m + ":" + x["id"]), 2), "nouveau": False, "depot": ""})
     return R
 def panneau():
     m = G.materiel(); L = [_ligne(k, p) for k, p in sorted(G.PAR_CLE.tous().items(), key=lambda x: x[1][4]) if k != "essai"]
@@ -92,13 +92,13 @@ def _prendre(K):
 def ordonner(c):
     f, k = c.get("faire"), str(c.get("id") or "")
     if f == "installer":
-        if ":" in k: raise ValueError("Choisis-le dans « Un modèle par métier » : il se télécharge à ce moment-là.")
+        if ":" in k and M.manque(k): _prendre([k]); return panneau()
         if k not in G.PAR_CLE: raise ValueError("Modèle inconnu")
         G.place_pour(G.PAR_CLE[k]); _prendre([k])
     elif f == "tout":                                                 # tout ce qui tient ici, du plus léger au plus lourd, tant qu'il reste de la place
-        L = [x for x in panneau()["L"] if not x["la"] and ":" not in x["id"] and (c.get("lourds") or not x["avis"]) and (c.get("libres") or not x["libre"])]; reste = (panneau()["place"] or 0) - 20; K = []
-        for x in sorted(L, key=lambda x: x["go"]):
-            if x["go"] < reste: K.append(x["id"]); reste -= x["go"]
+        r = panneau(); L = [x for x in r["L"] if x["manque"] and (c.get("studios") or ":" not in x["id"]) and (c.get("lourds") or not x["avis"].startswith("Trop")) and (c.get("libres") or not x["libre"])]; reste = (r["place"] or 0) - 20; K = []
+        for x in sorted(L, key=lambda x: x["manque"]):
+            if x["manque"] < reste: K.append(x["id"]); reste -= x["manque"]
         if not K: raise ValueError("Tout ce qui tient ici est déjà installé, ou il n'y a plus assez de place.")
         _prendre(K)
     elif f == "stop": M._etat(a_prendre=[])
