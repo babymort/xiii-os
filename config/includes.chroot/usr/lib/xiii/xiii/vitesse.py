@@ -30,7 +30,7 @@ def cuda():
     try: t = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=15).stdout
     except (OSError, subprocess.SubprocessError): return 0
     m = re.search(r"CUDA[^\d|]*(\d+\.\d+)", t); return float(m.group(1)) if m else 0
-def nvidia(): return sys.platform == "win32" and bool(GPU_NVIDIA.search(G.materiel()["gpu"])) and cuda() >= 12
+def nvidia(): return sys.platform in ("win32", "linux") and not (sys.platform == "linux" and G.ARM) and bool(GPU_NVIDIA.search(G.materiel()["gpu"])) and cuda() >= 12
 
 PUCES = re.compile(r"\b(?:Iris.*Xe|Arc|UHD Graphics 7\d\d|Radeon.*\b(?:[678]\d0M|Graphics)|Adreno)\b", re.I)
 @functools.lru_cache(1)
@@ -79,9 +79,12 @@ def moteurs():
         e = G.serveur_llama() if d is None else next(iter(glob.glob(d + "/**/llama-server" + (".exe" if G.WINDOWS else ""), recursive=True)), None)
         if e: R[n] = e
     return R
+def _gagnant():
+    """Le moteur qui a gagné avec le modèle de tous les jours vaut aussi pour les autres, tant qu'ils n'ont pas été essayés."""
+    V = [x.get("moteur") for x in (G.lire_etat().get("profils") or {}).values() if x.get("pc") == signature()]; return V[-1] if V and V[-1] != "puce" else "base"
 def moteur_de(k):
     """Le programme à lancer pour ce modèle : le plus rapide à l'essai, s'il est toujours là."""
-    M = moteurs(); return M.get(profil(k).get("moteur") or ("cuda" if G.reglage().get("moteur") == "cuda" else "base")) or M.get("base")
+    M = moteurs(); return M.get(profil(k).get("moteur") or ("cuda" if G.reglage().get("moteur") == "cuda" or "cuda" in M and not G.moteur_vulkan(M.get("base")) else _gagnant())) or M.get("base")
 
 def sur_puce(p, x=None):
     """Faux si l'essai a montré que la puce graphique intégrée ralentit ce modèle : tout reste sur le processeur."""
@@ -114,13 +117,13 @@ def options(p, exe, aide, m=None, x=None):
 
 # ---------------------------------------------------------------- le moteur NVIDIA, à la demande
 def installer_cuda(suivre=None):
-    """Le moteur CUDA de llama.cpp et ses bibliothèques, depuis la page officielle des versions. Sous Windows seulement."""
-    import shutil, zipfile
+    """Le moteur CUDA de llama.cpp et ses bibliothèques, depuis la page officielle des versions. Windows, et Linux depuis décembre 2026 : les deux archives vont ensemble, dans le même dossier."""
+    import shutil, tarfile, zipfile
     q = urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", headers={"User-Agent": "OS-XIII-GUSTAVE"}); v = cuda(); choix = None
     for r in json.load(urllib.request.urlopen(q, timeout=30)):
         A = {}
         for a in r.get("assets", []):
-            m = re.search(r"(cudart-)?llama-(?:.*-)?bin-win-cuda-(\d+\.\d+)-x64\.zip$", a["name"])
+            m = re.search(r"(cudart-)?llama-(?:.*-)?bin-%s-cuda-(\d+\.\d+)-x64\.(?:zip|tar\.gz)$" % G.systeme()[0], a["name"])
             if m and float(m.group(2)) <= v: A.setdefault(float(m.group(2)), {})["bibli" if m.group(1) else "moteur"] = a
         P = [k for k, x in A.items() if len(x) == 2]
         if P: choix = A[max(P)]; break
@@ -128,8 +131,13 @@ def installer_cuda(suivre=None):
     d = os.path.join(G.DOSSIER, "moteur-cuda"); neuf = d + ".neuf"; shutil.rmtree(neuf, ignore_errors=True); os.makedirs(neuf); L = [choix["moteur"], choix["bibli"]]; tout = sum(a["size"] for a in L); fait = 0
     for a in L:
         z = os.path.join(G.DOSSIER, a["name"]); G.telecharger(a["browser_download_url"], z, "", a["size"] / 1073741824, lambda f, _t, b=fait: suivre and suivre(b + f, tout)); G.verifier(z, a.get("digest")); fait += a["size"]
-        with zipfile.ZipFile(z) as x: x.extractall(neuf)
+        with (zipfile.ZipFile(z) if z.endswith(".zip") else tarfile.open(z)) as x: x.extractall(neuf, **({} if z.endswith(".zip") else {"filter": "data"}))
         os.remove(z)
+    exe = next(iter(glob.glob(neuf + "/**/llama-server", recursive=True)), "")
+    if exe:                                                          # sous Linux, les bibliothèques de NVIDIA arrivent dans leur propre dossier : le moteur les cherche à côté de lui
+        for f in glob.glob(neuf + "/**/*.so*", recursive=True):
+            if os.path.dirname(f) != os.path.dirname(exe): os.replace(f, os.path.join(os.path.dirname(exe), os.path.basename(f)))
+        os.chmod(exe, 0o755)
     shutil.rmtree(d, ignore_errors=True); os.replace(neuf, d)
 
 # ---------------------------------------------------------------- l'essai
@@ -165,6 +173,10 @@ def etapes(p, m, M, avance=""):
     if not carte or not tout_en_carte(p, m): E.append(("le processeur", [{"fils": n} for n in dict.fromkeys((max(1, vifs() - 1), m["coeurs"], max(1, (os.cpu_count() or 2) - 1))) if n != d["fils"]]))
     if carte and tout_en_carte(p, m) and (avance or anticipe(p)): E.append(("l'écriture à l'avance", [dict({"devine": n, "sur": s}, **({"fichier": avance} if avance else {})) for n, s in ((2, 0), (3, 0), (4, 0), (4, 1))]))          # sur un processeur, deviner coûte plus que ça ne rapporte : 14 mots par seconde au lieu de 18 (mesuré le 26/12 sur quatre modèles)
     return E
+def longues(p, m):
+    """Les conversations plus longues à essayer : seulement si la carte tient déjà tout le modèle, avec de la marge."""
+    if G.guide(p[0]) or not tout_en_carte(p, m): return []
+    return [c for c, g in ((32768, 3.5), (65536, 7)) if m["vram"] >= p[4] + g]
 def _avancer(p, m, M):
     """Le même modèle avec sa tête en plus, à côté de l'autre, le temps de l'essai. Vide s'il n'y en a pas, ou si ce PC n'y gagnerait rien."""
     from . import greffe
@@ -192,7 +204,7 @@ def regler(essayer=None):
         if assez.is_set(): raise ValueError("Essai arrêté.")
         libre.clear(); pause.set()                                     # la carte doit être libre : le modèle de tous les jours se retire
         if not libre.wait(200): raise ValueError("GUSTAVE est occupé. Réessaie quand il a fini.")
-        M = moteurs(); avance = _avancer(p, m, M); E = etapes(p, m, M, avance); n = 1 + sum(len(v) for _d, v in E); fait = 0
+        M = moteurs(); avance = _avancer(p, m, M); E = etapes(p, m, M, avance); LONG = longues(p, m); n = 1 + sum(len(v) for _d, v in E) + len(LONG); fait = 0
         def un(x, quoi):
             nonlocal fait
             if assez.is_set(): raise ValueError("Essai arrêté : tu avais une question.")
@@ -204,6 +216,11 @@ def regler(essayer=None):
                 if time.time() - t0 > 900: break                       # un vieux PC : un quart d'heure suffit
                 x = dict(mieux, **v); y = un(x, quoi)
                 if y and (not r or attente(*y) < .97 * attente(*r)): mieux, r = x, y          # moins de 3 % : c'est du bruit, on garde le plus simple
+        for c in LONG if r else ():                                   # une conversation plus longue, tant qu'elle ne coûte rien en vitesse
+            if time.time() - t0 > 900: break
+            x = dict(mieux, ctx=c); y = un(x, "la longueur des conversations")
+            if not y or attente(*y) > 1.06 * attente(*r): break
+            mieux = x
         if not r: raise ValueError("Aucun réglage n'a marché : %s." % (G.pourquoi("essai.log") or "le moteur ne démarre pas"))
         if mieux.pop("fichier", "") and mieux["devine"]: os.replace(avance, G.modele_local(p))          # la tête a gagné : elle reste
         x = dict(mieux, pc=signature(), l=round(r[0], 1), v=round(r[1], 1), avant=[round(a, 1) for a in r0] if r0 else None, t=time.time(), essais=fait)

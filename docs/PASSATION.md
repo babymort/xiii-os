@@ -613,6 +613,8 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | IA d'une conversation | `moteurs.ecarter`, `moteurs.locaux`, `dessinerIas` (plus.js) | Seuls les modèles décochés sont gardés (`Dialogue.ias_hors`, clé `sans` du fichier) : un modèle installé plus tard est coché. `ecarter` vaut pour le fil d'exécution en cours. `Dialogue.sans` est autre chose. |
 | Ébauche d'un projet | `ebauche.py` | L'IA décrit en JSON, le dessin est fait ici : couleurs relues, textes échappés. Sans réponse d'une IA, le nom et le but du projet suffisent. |
 | Réponse ratée | `pouce.py`, `pouce.js` | `classe.json`, sur ce PC. `cacher` retire prénom, ville, mails, numéros et nom de session avant la copie. Les phrases de `PAS_BON` doivent rester comprises par `suivi.ECHEC`. |
+| Calibration | `calibrage.py`, page `calibrage` de `tuto.js` | Enchaîne `puissance.mesurer`, `vitesse.regler` et le choix des modèles. Photo des réglages au départ, remise si c'est pire, faux ou arrêté. Un modèle choisi à la main n'est pas remplacé, sauf s'il est coché. |
+| Tutoriel | `tuto.py`, `tuto.js` | Le service met `tuto=a_voir` une seule fois. Une étape n'est cochée que si GUSTAVE constate qu'elle est faite. Les essais de page n'ouvrent pas le tuto : ils ne lancent pas le service. |
 
 Piège trouvé le 1er janvier : `versions_sans_api` lit le flux public des versions quand GitHub limite les demandes. Les notes d'une version peuvent contenir des liens ; seul le numéro compte.
 Décidé avec Matthieu : avant ZZ, toute l'interface passe par Unslop puis UI/UX Pro Max (UX1, UX2).

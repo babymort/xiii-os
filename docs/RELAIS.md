@@ -10,7 +10,11 @@ Pas essayé : une ébauche décrite par un vrai modèle, les cases sur la machin
 Puis (0.105) : « Tout télécharger » (`parcourir.ordonner` avec `studios`, `libres`, `lourds` ; la file accepte `dessiner:xl` et `filmer:wan-5b`), « Pas bon » et la page « La classe » (`pouce.py`, `pouce.js`), une réponse vide est redemandée, une réponse qui suit un échec est réfléchie sur un PC rapide, « c'est faux » compte comme un échec.
 Vérifié : essais locaux `parcourir`, `moteurs`, `suivi`, `pouce`, pages regardées.
 Pas essayé : un vrai téléchargement complet, la réflexion après un échec sur une vraie carte, ZZ.
-Ensuite : R36, CL7, AG9, puis l'ordre donné à Matthieu le 2 janvier.
+Puis (0.106) : la calibration (`calibrage.py`), le tutoriel de la première ouverture (`tuto.py`, `tuto.js`), le moteur CUDA officiel sous Linux (`vitesse.installer_cuda`).
+Vérifié : `tests/premiers_pas.py`, avec 44 cartes NVIDIA simulées et de fausses archives. Aucune vraie carte.
+Pas essayé : une vraie calibration sur une vraie carte, le moteur CUDA sous un vrai Linux, ZZ.
+Décidé avec Matthieu : pas de réglage propre à sa RTX 4070, c'est une machine d'essai. La machine finale n'est pas choisie.
+Ensuite : le lot « qualité des réponses » (CL7, CL6, AG9, GA13, ID10), puis l'ordre donné le 2 janvier.
 
 ## 01/01/2027, fin d'après-midi, Claude (conversation GUSTAVE)
 

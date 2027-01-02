@@ -47,9 +47,9 @@ async function ouvrirNouvelles() { try { dessinerNouvelles(await plusApi("avis")
 /* La personne commence à écrire : si le modèle se reposait, il revient pendant qu'elle tape. */
 let eveil = 0; function reveiller() { if (!$("texte").value.trim() || typeof local === "undefined" || !local || Date.now() - eveil < 60000) return; eveil = Date.now(); plusApi("avis", { faire: "eveil" }).catch(() => {}); }
 function conseilVitesse() {
-  const b = H("div", { className: "accord" }, H("div", {}, H("b", { textContent: "GUSTAVE peut se régler pour ce PC" }), H("p", { className: "second", textContent: "Il essaie son moteur de plusieurs façons et garde la plus rapide. Trois à quinze minutes, sans rien changer d'autre. Une question l'interrompt." })),
-    H("div", { className: "b" }, H("button", { textContent: "Plus tard", onclick: () => faire("plus-tard") }), H("button", { className: "fort", textContent: "Régler", onclick: () => faire("regler") })));
-  const faire = async f => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("/api/regler", { s: "vitesse", f }); if (f === "regler") ouvrirHub("vitesse"); } catch (x) { etat(x.message); } montres = ""; pc(); }; return b;
+  const b = H("div", { className: "accord" }, H("div", {}, H("b", { textContent: "GUSTAVE peut se calibrer pour ce PC" }), H("p", { className: "second", textContent: "Il se mesure, choisit ses réglages, vérifie, et revient en arrière si ce n'est pas mieux." })),
+    H("div", { className: "b" }, H("button", { textContent: "Plus tard", onclick: () => faire("plus-tard") }), H("button", { className: "fort", textContent: "Voir", onclick: () => faire("voir") })));
+  const faire = async f => { b.querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("/api/regler", { s: "vitesse", f: "plus-tard" }); if (f === "voir") ouvrirHub("calibrage"); } catch (x) { etat(x.message); } montres = ""; pc(); }; return b;
 }
 
 /* « Effacer « Météo » ? Ses tâches partent avec lui. » : la question, ce que ça change, et un bouton qui dit ce qu'il fait. Rend vrai ou faux. */

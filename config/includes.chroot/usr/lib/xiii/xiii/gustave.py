@@ -314,11 +314,19 @@ def place_pour(p):
     d = os.path.dirname(modele_local(p)); os.makedirs(d, exist_ok=True); reste = sum(o for _u, f, o, _s in parties(p) if not os.path.exists(f)) - sum(os.path.getsize(f + s) for _u, f, _o, _s in parties(p) for s in (".part", ".verif", ".verif.part") if os.path.exists(f + s)); libre = shutil.disk_usage(d).free
     if libre < reste * 1.02 + 1e9: raise OSError("Place insuffisante : %s libres, %s nécessaires" % (go(libre / 1e9), go(reste * 1.02 / 1e9 + 1)))
 
+def vitesse_nvidia():
+    from . import vitesse
+    return vitesse.nvidia() and "cuda" not in vitesse.moteurs()
 def installer(cle=None):
     p = PAR_CLE.get(cle) or palier(); ecrire_etat(palier=p[0], nom=p[1], erreur="")
     exe = serveur_llama()
     if not exe or (not moteur_vulkan(exe) and vulkan() and not lire_etat().get("vulkan_essaye")):      # carte graphique : moteur Vulkan, bien plus rapide
         ecrire_etat(vulkan_essaye=True); installer_moteur()
+    if not WINDOWS and not lire_etat().get("cuda_essaye") and vitesse_nvidia() and not vulkan():      # un serveur sans écran : la carte NVIDIA est là, mais pas Vulkan
+        from . import vitesse
+        ecrire_etat(cuda_essaye=True)
+        try: vitesse.installer_cuda(lambda f, t: ecrire_etat(etape="moteur", fait=f, total=t))
+        except (OSError, ValueError) as e: print("GUSTAVE : moteur NVIDIA :", e, file=sys.stderr)
     if not os.path.exists(modele_local(p)):
         place_pour(p); P = parties(p); tout = sum(o for _u, _f, o, _s in P); fait = 0
         for u, f, o, sha in P:
@@ -355,6 +363,7 @@ def commande(p, exe, prudent=False, port=None, x=None):
     except Exception: pass
     places = 2 if guide(p[0]) and "--parallel" in aide else 1        # avec les guides : une place pour discuter, une pour classer les demandes, chacune garde ses consignes en tête
     ctx = 6144 if places == 2 else 16384 if m["ram"] >= 12 or m["vram"] >= 6 else 12288        # les consignes et les outils d'un grand modèle en prennent près de 6000
+    if places == 1: ctx = (vitesse.profil(p[0]) if x is None else x).get("ctx") or ctx          # mesuré par l'essai : plus long quand la carte a de la place
     cmd = [exe, "-m", (x or {}).get("fichier") or modele_local(p), "--host", "127.0.0.1", "--port", str(port or PORT), "--alias", "gustave", "--jinja", "-c", str(ctx * places)] + vitesse.options(p, exe, aide, m, x)
     # de quoi garder en mémoire les consignes déjà lues (la première réponse en dépend)
     for o, v in (("--parallel", str(places)), ("--cache-ram", "1024" if m["ram"] >= 12 else "384"), ("--ctx-checkpoints", "16"), ("--checkpoint-min-step", "256"), ("--reasoning", "off"), ("--slot-save-path", LUS)):
@@ -508,6 +517,8 @@ def servir():
         try: m.veiller()
         except Exception as x: print("GUSTAVE : %s ne démarre pas : %r" % (m.__name__, x), file=sys.stderr, flush=True)       # un guetteur en panne n'empêche jamais le modèle de se lancer
     from . import page_locale, puissance, vitesse
+    from . import tuto
+    tuto.au_besoin()                                                 # la toute première ouverture : de quoi prendre GUSTAVE en main
     puissance.au_besoin()                                            # mesure ce PC une fois, au repos, pour proposer le modèle qui lui va
     if not page_locale.servie(): page_locale.ouvrir()                # la fenêtre de GUSTAVE et tous ses réglages (sous Windows, l'application l'a déjà ouverte)
     if sys.platform != "linux": threading.Thread(target=_chaque_minute, daemon=True).start()             # sous OS XIII, la barre (ou xiii-poste) lance les tâches programmées

@@ -310,6 +310,10 @@ class Dialogue:
         from . import parcourir
         if parcourir.garde(texte): return self.finir(parcourir.NON)
         if any(o[0] == "retenir" for o in self.outils):
+            from . import calibrage
+            if calibrage.demandee(texte):
+                try: calibrage.lancer(); return self.finir("C'est parti : je me mesure et je me règle pour ce PC, avec les modèles déjà là. Cinq à vingt minutes. Une question m'interrompt, je reprends après. Le détail est dans Réglages, Modèle et vitesse, Calibration.")
+                except ValueError as e: return self.finir(str(e))
             n = effort.demande_reglage(texte)
             if n: effort.regler(n); self.effort = ""; return self.finir("C'est réglé : réflexion %s. %s" % (effort.nom(n).lower(), effort.NIVEAUX[n][1]))
         self.niveau, self.niveau_de = effort.pour(self, texte); self.reflechi = 0.0

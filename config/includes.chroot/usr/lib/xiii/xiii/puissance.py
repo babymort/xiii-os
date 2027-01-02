@@ -18,7 +18,7 @@ def signature(m=None): m = m or G.materiel(); return "%s|%.0f|%s|%.0f|%s" % (m["
 def lue():
     """La dernière mesure, si le PC est toujours le même (une carte ou une barrette ajoutée : à refaire)."""
     x = G.lire_etat().get("puissance") or {}; return x if x.get("pc") == signature() else {}
-def _sur_carte(p, m): return G.moteur_vulkan(G.serveur_llama()) and m["vram"] >= p[4] + 1.5
+def _sur_carte(p, m): return G.moteur_vulkan(G.serveur_llama(p[0])) and m["vram"] >= p[4] + 1.5
 
 def prevoir(p, m=None, x=None):
     x = lue() if x is None else x; m = m or G.materiel()
