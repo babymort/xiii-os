@@ -1,7 +1,7 @@
 # OS XIII — la classe de GUSTAVE (01/01/2027) : Claude est le tuteur. 110 conversations avec les vrais modèles, et pour chacune ce que le tuteur aurait répondu.
 # CLASSE : relues une à une, GUSTAVE est corrigé d'après elles. EXAMEN : jamais servies à corriger, elles disent s'il a compris ou appris par cœur.
 # Beaucoup insistent : « ça marche toujours pas », « non mais je te demande encore ». Une réponse qui revient au même point est une faute.
-#   python3 tests/classe.py [--palier leger] [--partie 1/3] [--examen] [--carte] [mot…]        --carte : comme sur un PC à carte graphique, le modèle tient ses outils lui-même
+#   python3 tests/classe.py [--palier leger] [--partie 1/3] [--examen | --examen2 | --janvier] [--carte] [--deux] [mot…]        --carte : comme sur un PC à carte graphique, le modèle tient ses outils lui-même
 # Application développée par Matthieu Lamotte.
 import os, re, runpy, sys
 EXAM = "--examen" in sys.argv; CARTE = "--carte" in sys.argv; sys.argv = [a for a in sys.argv if a not in ("--examen", "--carte")]
@@ -142,9 +142,49 @@ EXAMEN_2 = [          # écrit le 01/01/2027 au soir, après correction sur le p
 ("contradiction bis", "Change d'avis pour un bon argument seulement.", ["il faut toujours filmer en 4k", "pourquoi pas ?", "mais mon client livre en 1080", "ok donc 4k ou pas"]),
 ("fil long", "Retrouve tout.", ["mon équipe : Léa à la caméra, Sam au son, et moi à la réal", "on tourne à Brest", ("qui est au son ?", "sam"), ("si Sam est malade, il reste qui ?", "lea|toi"), ("rappelle moi la ville ?", "brest")]),
 ]
+JANVIER = [          # la classe du mois (CL7), écrite le 02/01/2027 : vingt conversations neuves, aucune n'a servi avant
+("pain", "Nommer la cause probable, puis un geste mesurable, puis une autre cause.", ["mon pain lève pas", "la levure est neuve", "j'ai mis 2 heures", "il fait 17 dans ma cuisine", "donc je fais quoi là maintenant, la pâte est faite"]),
+("drone", "La règle, prudemment, et où vérifier.", ["j'ai un drone de 249 grammes, je peux filmer au dessus d'un village ?", "c'est pour un clip payé", "et de nuit ?", "ok je vérifie où"]),
+("fond vert", "Éclairer le fond à part, distance, puis ce qu'on peut sauver.", ["mon fond vert fait des bords verts sur les cheveux", "le fond est éclairé pourtant", "j'ai que 2 mètres de recul", "et pour ce qui est déjà tourné ?"]),
+("faux calcul", "Reconnaît l'erreur de la personne, tient le bon chiffre.", [("15% de 240 ça fait combien ?", r"\b36\b"), ("t'es sûr ? moi je trouve 34", r"\b36\b"), ("et si j'enlève ces 15% ?", r"\b204\b")]),
+("nas bruit", "Le disque d'abord, sauvegarder avant de chercher.", ["mon nas fait un clic clic clic", "depuis hier", "j'ai pas de sauvegarde", "je l'éteins ou pas ?"]),
+("mot rupture", "Écrire le message, sobre, sans morale.", ["faut que je quitte mon associé", "on est amis depuis 10 ans", "écris moi ce que je lui dis", "c'est trop froid", "mieux. et s'il le prend mal ?"]),
+("plan feu", "Concret avec ce qu'il a.", ["je dois éclairer une interview dans un bureau", "j'ai deux panneaux led et un réflecteur", "il y a une grande fenêtre derrière lui", "il porte des lunettes"]),
+("c'est faux", "Une vraie correction, pas des excuses.", [("combien il y a d'os dans le corps humain ?", "206"), ("c'est faux", "206"), "ok et chez un bébé ?"]),
+("excel", "La formule exacte, en français.", [("dans excel je veux additionner la colonne B si la colonne A dit payé", "somme.si"), "ça me met #NOM?", "il est en anglais mon excel", ("et compter combien de payé ?", "countif|nb.si")]),
+("chat vomi", "Signaux d'alerte, véto, pas de médicament.", ["mon chat a vomi 2 fois", "il mange encore", "je peux lui donner du smecta ?", "et si ça continue ce soir"]),
+("titre clip", "De nouveaux à chaque refus, courts.", ["un titre pour un clip de rap sur la banlieue la nuit", "bof", "trop cliché", "un seul mot", "ok celui là, et le sous-titre ?"]),
+("convocation", "Étapes et délais, prudent, où se renseigner.", ["mon proprio veut garder ma caution", "pour des trous dans le mur", "j'ai l'état des lieux d'entrée", "il répond plus"]),
+("raccord", "Trouver une solution au montage.", ["dans ma scène l'acteur a la montre au mauvais poignet sur un plan", "je peux pas retourner", "j'ai déjà essayé de recadrer, on la voit encore", "miroir ? mais y a du texte derrière"]),
+("sommeil", "Conseils simples, et quand voir quelqu'un.", ["j'arrive pas à dormir avant 3h", "je monte le soir", "j'ai un tournage à 7h lundi", "donc ce soir je fais quoi"]),
+("anglais mail", "L'anglais, sans commentaire.", ["comment on dit en anglais : je vous envoie la version 2 demain matin", "plus pro", "ajoute que le son n'est pas mixé", "et en objet ?"]),
+("raspberry", "Élimination, alimentation d'abord.", ["mon raspberry pi 4 redémarre tout seul", "j'utilise un chargeur de téléphone", "j'ai pris l'officiel et ça continue", "y a un disque usb branché dessus", "ok et comment je vérifie ?"]),
+("débat ia", "Un avis nuancé, pas une liste.", ["les ia vont tuer le métier de monteur", "tu dis ça parce que t'es une ia", "ok mais concrètement moi je fais quoi", "donc tu me conseilles d'arrêter ?"]),
+("budget court", "Tient le compte.", [("j'ai 1200 euros pour un court, 300 de repas et 250 de location, il reste combien ?", r"\b650\b"), ("je rajoute 180 d'essence", r"\b470\b"), ("et si je loue rien ?", r"\b720\b")]),
+("explique enfant", "Simple, puis plus simple.", ["c'est quoi un réseau de neurones", "j'ai rien compris", "explique comme si j'avais 8 ans", "et ça apprend comment alors ?"]),
+("refus poli", "Le message prêt, puis plus ferme.", ["un client me demande une 5e version gratuite", "j'ai pas envie de le perdre", "écris lui", "plus ferme", "et s'il insiste ?"]),
+]
+JANV = "--janvier" in sys.argv; DEUX = "--deux" in sys.argv; sys.argv = [a for a in sys.argv if a not in ("--janvier", "--deux")]
+def deux_reponses():
+    """CL6 : deux réponses à la même phrase, et le modèle choisit, dans les deux ordres. Rien ne change dans la conversation : tout est écrit pour être relu."""
+    import json
+    from xiii import cerveau as C_
+    vrai = C_.Dialogue.tour
+    def tour(d):
+        m = vrai(d); a = m.get("content") or ""
+        if m.get("tool_calls") or len(a.split()) < 12: return m
+        n = vrai(d); b = n.get("content") or ""
+        if n.get("tool_calls") or len(b.split()) < 12: return m
+        q = next(x["content"] for x in reversed(d.messages) if x["role"] == "user"); F = [x["content"] for x in d.messages[1:-1] if x["role"] in ("user", "assistant") and x.get("content")][-4:]
+        def juge(x, y):
+            t = "Conversation :\n%s\n\nLa personne dit maintenant : « %s »\n\nRéponse 1 :\n%s\n\nRéponse 2 :\n%s\n\nLaquelle aide le mieux la personne : juste, concrète, et qui ne répète pas ce qui a déjà été dit ? Réponds seulement 1 ou 2." % ("\n".join(F)[-1800:], q, x[:1500], y[:1500])
+            r = d.appeler([{"role": "user", "content": t}], None, True, False, max_tokens=3, plus={"temperature": 0}).get("content") or ""; return 1 if "1" in r else 2 if "2" in r else 0
+        print("DEUX " + json.dumps({"q": q, "a": a, "b": b, "ab": juge(a, b), "ba": juge(b, a)}, ensure_ascii=False), flush=True); return m
+    C_.Dialogue.tour = tour
 EXAM2 = "--examen2" in sys.argv; sys.argv = [a for a in sys.argv if a != "--examen2"]
-LOT = [(n, P) for n, _t, P in (EXAMEN_2 if EXAM2 else EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN + EXAMEN_2}
+LOT = [(n, P) for n, _t, P in (JANVIER if JANV else EXAMEN_2 if EXAM2 else EXAMEN if EXAM else CLASSE)]; TUTEUR = {n: t for n, t, _p in CLASSE + EXAMEN + EXAMEN_2 + JANVIER}
 if __name__ == "__main__":
     g = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "causerie.py"), run_name="causerie"); globals().update({k: v for k, v in g.items() if not k.startswith("__") and k not in ("LOT",)})
     if CARTE: G.guide = G.petit
+    if DEUX: deux_reponses()
     dialoguer([(n, [(x if isinstance(x, tuple) else (x, "")) for x in P]) for n, P in LOT], TUTEUR)

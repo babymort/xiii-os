@@ -1,5 +1,5 @@
 name: La classe de GUSTAVE
-# Claude est le tuteur : 110 conversations avec les vrais modèles et le vrai Internet. Rien n'échoue : tout est écrit dans le journal pour être relu.
+# Claude est le tuteur : des conversations avec les vrais modèles et le vrai Internet. Rien n'échoue : tout est écrit dans le journal pour être relu.
 on:
   push:
     branches: [beta]
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: ['leger 1/1 --examen2', 'mini 1/1 --examen2', 'standard 1/3 --carte --examen2', 'standard 2/3 --carte --examen2', 'standard 3/3 --carte --examen2', 'standard 1/4 --carte --examen', 'standard 2/4 --carte --examen', 'standard 3/4 --carte --examen', 'standard 4/4 --carte --examen']
+        partie: ['mini 1/1 --janvier', 'leger 1/1 --janvier', 'standard 1/4 --carte --janvier', 'standard 2/4 --carte --janvier', 'standard 3/4 --carte --janvier', 'standard 4/4 --carte --janvier', 'standard 1/4 --carte --janvier --deux', 'standard 2/4 --carte --janvier --deux', 'standard 3/4 --carte --janvier --deux', 'standard 4/4 --carte --janvier --deux']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
@@ -29,4 +29,4 @@ jobs:
           sudo mkdir -p /usr/share/applications; sudo cp config/includes.chroot/usr/share/applications/*.desktop /usr/share/applications/
       - run: |
           export LANG=C.UTF-8 GITHUB_TOKEN=${{ github.token }}
-          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/classe.py --palier $1 --partie $2 $(echo $3 $4 | sed 's/--avant//') 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"
+          set -- ${{ matrix.partie }}; xvfb-run -a /usr/bin/python3 tests/classe.py --palier $1 --partie $2 $(echo $3 $4 $5 | sed 's/--avant//') 2>&1 | grep --line-buffered -v "EGL\|Gtk-WARN"
