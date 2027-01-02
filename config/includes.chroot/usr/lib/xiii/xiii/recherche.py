@@ -282,9 +282,15 @@ def passages(q, S, maxi):
         if L: R.append(dict(s, passages=L))
     return R
 
+ICI_MEME = re.compile(r"(?i)\b(?:(?:tout |le plus |au plus )?(?:pr[eè]s|proche|[àa] c[oô]t[ée]|autour) (?:de (?:chez )?moi|d['’]ici)|dans (?:le coin|ma (?:ville|commune)))(?![\w'’])")
+def situer(q):
+    """« un boulanger près de chez moi » → « un boulanger à Beynes (78) », si la personne a dit où elle habite."""
+    from . import competences, souvenirs
+    v = souvenirs.moi("Ville") if ICI_MEME.search(q) and not competences.INVITE else ""
+    return ICI_MEME.sub(lambda m: "à " + v, q) if v else q
 def requete(q):
     """La question, comme on la taperait : sans « est-ce que tu peux me dire »."""
-    q = re.sub(r"(?i)[ ,]*\b(?:en ce moment|actuellement|stp|s'il te pla[iî]t|d'apr[eè]s toi)\b", "", q)          # « en ce moment » amène la météo à un moteur
+    q = situer(q); q = re.sub(r"(?i)[ ,]*\b(?:en ce moment|actuellement|stp|s'il te pla[iî]t|d'apr[eè]s toi)\b", "", q)          # « en ce moment » amène la météo à un moteur
     t = re.sub(r"(?i)^(?:dis[- ]moi|donne[- ]moi|est[- ]ce que|tu (?:sais|peux me dire)|c['’]est|je (?:veux|voudrais) savoir|sais[- ]tu)\s+", "", q.strip(" ?!.")); return re.sub(r"\s+", " ", t)[:200]
 def periode(q):
     p = plat(q); return "day" if re.search(r"\b(?:aujourd'hui|du jour|ce matin|ce soir)\b", p) else "week" if re.search(r"\b(?:cette semaine|hier|ces derniers jours|ce week-?end)\b", p) else "month" if re.search(r"\b(?:ce mois|dernieres? (?:nouvelles|actus?|infos)|recemment|recentes?)\b", p) else ""

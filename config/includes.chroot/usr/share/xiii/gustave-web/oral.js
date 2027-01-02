@@ -23,10 +23,12 @@ function oralFil(t, moi) { const f = $("ofil"), d = f.lastElementChild; t = t.re
 async function oralLibre() { if (!occupe) return; await api("/api/arreter", { id: ici }).catch(() => {}); for (let i = 0; i < 50 && occupe; i++) await new Promise(r => setTimeout(r, 100)); }
 
 /* --- ouvrir et fermer --- */
+/* La colonne de côté reprend la conversation en cours : les derniers échanges, en petit. */
+function oralDebut() { $("ofil").replaceChildren(); for (const x of [...$("fil").children].filter(x => x.matches(".moi,.rep")).slice(-10)) { const moi = x.matches(".moi"), t = (moi ? x.firstElementChild?.textContent : x.e?.texte || x.textContent || "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); oralFil(t.length > 320 ? t.slice(0, 320).replace(/\s\S*$/, "") + "…" : t, moi); } }
 async function ouvrirOral(par = {}) {
-  if (oral) return; if (lecture) lecture.fin(); if (prise) prise.stop(); $("ofil").replaceChildren(); document.body.classList.toggle("ile", RAPIDE && !!par.appel);
+  if (oral) return; if (lecture) lecture.fin(); if (prise) prise.stop(); document.body.classList.toggle("ile", RAPIDE && !!par.appel);
   const o = oral = { vif: true, etat: "", coupe: false, avant: [], son: null, debut: 0, calme: 0, voix: 0, bruit: .004, hz: 16000, file: [], dit: "", fini: true, attend: false, options: null, appel: !!par.appel, suite: true, reste: "", coupee: "", lue: "", tours: 0, patient: -9 };
-  $("oral").hidden = false; document.body.classList.add("a-voix-haute"); $("ocouper").ariaPressed = "false"; oralDit(""); $("ovoix").hidden = true; oralEtat(par.appel ? "appel" : "ouvre"); oralVisi();
+  $("oral").hidden = false; document.body.classList.add("a-voix-haute"); oralDebut(); $("ocouper").ariaPressed = "false"; oralDit(""); $("ovoix").hidden = true; oralEtat(par.appel ? "appel" : "ouvre"); oralVisi();
   if (surPc()) { const tenir = () => plusApi("oreille", { faire: "pause", duree: 9, geste: !!navigator.userActivation?.hasBeenActive }).catch(() => {}); if (!par.appel) tenir(); o.tenir = setInterval(() => { if (!(o.appel && ["appel", "ecoute", "ouvre"].includes(o.etat))) tenir(); if (o.flux && !o.coupe && o.etat === "ecoute" && Date.now() - (o.vu || Date.now()) > 3000) { o.vu = Date.now(); o.flux.getTracks().forEach(t => { t.onended = null; t.stop(); }); o.ctx?.close().catch(() => {}); o.flux = null; oralMicro(o); } }, 4000);          /* un micro qui ne donne plus rien se rouvre */ plusApi("oreille", { faire: "chauffer" }).then(r => { oralVoix = r.voix; if (oral === o) $("ovoix").hidden = r.voix || !local; }, () => {}); lireVoix(); }
   if (!par.appel) await oralMicro(o);
   if (oral === o && par.appel !== true) { if (o.vif && o.etat === "ouvre") reecouter(o); $("ofinir").focus({ preventScroll: true }); }

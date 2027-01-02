@@ -72,6 +72,21 @@ R.enquete = lambda q, *a, **k: [{"n": 1, "url": "https://ex.fr/a", "titre": "Le 
 d, e, L = dialogue(["Je n'ai pas accès à Internet, donc je ne peux pas te dire la date.", "Le concert a lieu le 14 janvier à 20 h [1]."]); d.demander("C'est quand le concert de Vald à Lyon ?"); dire("14 janvier" in e.dits[-1] and "ex.fr" in e.dits[-1] and "pas accès" not in e.dits[-1], "« je n'ai pas accès » : il cherche à la place, et donne sa source", e.dits)
 d, e, L = dialogue(["Je ne peux pas accéder à des sites web."]); d.demander("Je veux que tu puisses voir le monde"); dire(e.dits[-1].startswith("Si, j'ai Internet"), "ce n'était pas une question : il rectifie, sans chercher n'importe quoi", e.dits); G.regler(web="non"); d, e, L = dialogue(["x"]); d.demander("météo ?"); dire("coupé" in e.dits[-1], "Internet coupé dans les réglages : il le dit", e.dits); dire("accès à Internet" not in C.systeme(), "et ses consignes n'en parlent plus"); G.regler(web="auto"); dire("Tu as accès à Internet" in C.systeme() and "chercher_web" in C.systeme(), "ses consignes le disent quand c'est ouvert")
 
+# --- ce qui est retenu sert partout (capture du 02/01 : « J'habite à Beynes dans le 78, je te l'ai déjà dit !! », puis encore la météo de Cergy)
+from xiii import souvenirs as SV
+G.regler(web="oui", ville=None); [SV.oublier(x) for x in ("ville",)] if hasattr(SV, "oublier") else None
+def lire2(u, *a):
+    if "geocoding" in u: return {"results": [{"name": n, "latitude": a_, "longitude": o, "country_code": "FR", "population": p, "postcodes": [c]} for n, a_, o, p, c in (("Beynes", 44.0, 6.2, 9000, "04270"), ("Beynes", 48.86, 1.87, 7000, "78650"), ("Lyon", 45.75, 4.85, 500000, "69001")) if n.lower() in u.lower()]}
+    return {"city": "Cergy", "latitude": "49.03", "longitude": "2.06"} if "geojs" in u else lire(u, *a)
+M._lire = lire2
+dire([M.separer(x) for x in ("Beynes dans le 78, je te l'ai déjà dit", "Beynes (78)", "La Roche-sur-Yon", "Aix-en-Provence", "Lyon depuis deux ans")] == [("Beynes", "78"), ("Beynes", "78"), ("La Roche-sur-Yon", ""), ("Aix-en-Provence", ""), ("Lyon", "")], "la ville, et son département")
+d, e, L = dialogue(["D'accord."]); d.demander("Quel temps fait il demain chez moi ?"); a = e.dits[-1]; d.demander("J'habite à Beynes dans le 78, je te l'ai déjà dit !!"); d.demander("Quel temps fait il demain chez moi ?")
+dire("À Cergy" in a and "À Beynes" in e.dits[-1] and "connexion" not in e.dits[-1] and G.reglage()["ville"]["lon"] == 1.87 and SV.moi("Ville") == "Beynes (78)", "la capture : Cergy, puis Beynes dans les Yvelines, et pas celui des Alpes", (a, e.dits[-1], SV.moi("Ville")))
+d, e, L = dialogue(["D'accord."]); d.demander("quel temps fait-il chez moi ?"); dire("À Beynes" in e.dits[-1], "dans une autre conversation aussi", e.dits[-1])
+d, e, L = dialogue(["D'accord.", "Voilà."]); d.demander("Aide-moi à ranger mon bureau"); SV.retenir([(SV.TOI, "Ville", "Lyon"), (SV.MATOS, "Micro", "Rode NT1")]); d.demander("Tu me conseilles quoi comme musique ?"); t = str(L[-1]); dire("Rode NT1" in t and "Ville : Lyon" in t, "retenu ailleurs pendant la conversation : il le sait dès la phrase suivante", t[-900:]); dire("À Lyon" in M.meteo("météo"), "il a déménagé : la météo suit")
+dire(R.requete("un bon boulanger près de chez moi") == "un bon boulanger à Lyon" and R.requete("le wifi coupe chez moi") == "le wifi coupe chez moi", "« près de chez moi » : il cherche dans sa ville", R.requete("un bon boulanger près de chez moi")); dire("Lyon" in SV.pour("une idée de sortie ce week-end ?") and "Lyon" not in SV.pour("raconte une blague"), "le petit modèle aussi le sait, quand ça sert")
+M._lire = lire
+
 # --- jamais deux fois la même chose
 A = "Je comprends ta demande, mais je ne peux pas voir ça. Je tourne sur ton ordinateur et mes données sont limitées."
 fil = [{"role": "system", "content": ""}, {"role": "user", "content": "a"}, {"role": "assistant", "content": A}, {"role": "user", "content": "b"}]

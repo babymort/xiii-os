@@ -43,7 +43,8 @@ def avis(k):
     return ""
 def choisir(image=False):
     """Le modèle à employer ici, ou « ». image : il faut partir d'un dessin."""
-    k = G.reglage().get("videos", "auto"); bon = lambda k: not avis(k) and (MODELES[k]["image"] or not image)
+    from . import moteurs as MT
+    k = G.reglage().get("videos", "auto"); S = MT.sans(); bon = lambda k: k not in S and not avis(k) and (MODELES[k]["image"] or not image)
     return k if k in MODELES and bon(k) else next((k for k in ORDRE if bon(k)), "")
 def effacer(k):
     garde = {p for j in MODELES if j != k and present(j) for _f, p in chemins(j)}

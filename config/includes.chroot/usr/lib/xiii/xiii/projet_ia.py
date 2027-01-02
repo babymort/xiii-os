@@ -6,10 +6,10 @@
 # Ce qui est tenu ici, et pas par un modèle : l'avancement, la prochaine étape, l'effort conseillé, le verdict de l'audit. Un modèle qui se trompe ne coche rien.
 # Aucun programme n'est lancé et rien n'est écrit hors du dossier du projet. Ce qui est remplacé y est gardé, dans .gustave/avant. Application développée par Matthieu Lamotte.
 import json, os, re, secrets, shutil, threading, time
-from . import config, effort as EF, emulateur as EM, equipe as EQ, equipe_projet as EP, gustave as G, renfort as RF
+from . import config, ebauche as EB, effort as EF, emulateur as EM, equipe as EQ, equipe_projet as EP, gustave as G, renfort as RF
 from .francais import plat
 
-REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile", "ordre": True, "ajouts": "demander", "depots": True, "captures": "verifier",
+REGLAGES = {"feuille": True, "bilan": True, "questions": "flou", "effort": True, "partage": True, "competences": "auto", "nombre": 5, "audit": True, "etapes": 6, "accord": "auto", "controle": "utile", "ordre": True, "ajouts": "demander", "depots": True, "ebauche": True, "captures": "verifier",
             "domaines": ["technique", "performance", "ergonomie", "fluidite", "acces", "securite", "textes"]}
 CHOIX = {"captures": {"verifier": "Vérifier et corriger", "montrer": "Seulement les montrer", "non": "Non"}, "ajouts": {"demander": "Me demander", "maintenant": "Le faire tout de suite", "ranger": "Le ranger dans la feuille de route"}, "questions": {"toujours": "À chaque demande", "flou": "Quand c'est flou", "jamais": "Jamais"}, "competences": {"auto": "Les installer seul", "demander": "Me demander avant", "non": "Ne pas chercher"},
          "accord": {"auto": "Partir tout de suite", "demander": "Me montrer le partage avant"}, "controle": {"toujours": "Toujours", "utile": "Quand plusieurs IA ont travaillé"}}
@@ -171,6 +171,7 @@ def _resume(p, long=False):
     s = courante(p); L = ["Projet : %s" % p["nom"], "But : %s" % (p["but"][:1500] or "à préciser")] + ["%s : %s" % (q, r) for q, r in p["precisions"][-12:]]
     if s: L += ["Saison en cours : %s. %s" % (s["nom"], s["but"])] + ["- [%s] %s%s" % ("x" if e["etat"] == "fait" else " ", e["texte"], " : " + e["bilan"][:300] if e["bilan"] and long else "") for e in s["etapes"]]
     F = EM.fichiers(p["dossier"], 60) if os.path.isdir(p["dossier"]) else []
+    if (p.get("ebauche") or {}).get("x"): L.append("Ébauche montrée à la personne : " + EB.en_mots(p["ebauche"]["x"]))
     if F: L.append("Fichiers du dossier : " + ", ".join(f for f, _o in F[:40]) + (" et d'autres" if len(F) > 40 else ""))
     return "\n".join(L)
 LISIBLES = (".html", ".htm", ".css", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".py", ".md", ".txt", ".json", ".csv", ".yml", ".yaml", ".toml", ".svg", ".sh", ".php", ".java", ".c", ".h", ".cpp", ".ino", ".rs", ".go", ".rb", ".lua", ".gd", ".sql", ".xml", ".ini")
@@ -260,10 +261,12 @@ def en_clair(p):
 def ouvrir(d, p, texte, R):
     p["but"] = p["but"] or texte.strip()[:3000]; garder(p); _questions(d, p, texte, R)
     if d.arret.is_set(): return ""
+    vue = R["ebauche"] and EB.dessiner(d, p)                       # quelque chose à regarder tout de suite, avant même la feuille de route
+    if d.arret.is_set(): return ""
     N = chercher_competences(d, p, _resume(p), R)
     if d.arret.is_set(): return ""
     p["saisons"] = _saisons(d, p, R); p["saison"] = 0; garder(p); T = depots(d, p, R)
-    return "**%s** : %s\n\n%s%s%s" % (p["nom"], p["but"], en_clair(p), ("\n\n**Compétences installées** : %s." % ", ".join(N) if N else "") + _dire_depots(T), pied(p, "la feuille de route%s" % (", et %d compétence%s" % (len(N), "s" * (len(N) > 1)) if N else ""), R))
+    return "**%s** : %s\n\n%s%s%s%s" % (p["nom"], p["but"], "L'**ébauche** est en tête de la feuille de route, pour te projeter. Dis-moi ce qui ne va pas : « dans l'ébauche, mets un fond plus sombre ».\n\n" if vue else "", en_clair(p), ("\n\n**Compétences installées** : %s." % ", ".join(N) if N else "") + _dire_depots(T), pied(p, "la feuille de route%s" % (", et %d compétence%s" % (len(N), "s" * (len(N) > 1)) if N else ""), R))
 
 # ---------------------------------------------------------------- les fichiers qu'une IA rend
 FICHIER = re.compile(r"(?m)^[ \t]*(?:#{1,4} |\*\*)?FICHIER ?: ?`?([^\n`*]{1,160}?)`?(?:\*\*)?[ \t]*\n+[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)\n?[ \t]*\2[ \t]*(?:\n|$)", re.S)
@@ -436,6 +439,7 @@ def etape(d, p, e, texte, R):
     debut = time.time()
     if R["effort"] and getattr(d, "niveau_de", "") not in ("dit", "choisi"): d.niveau, d.niveau_de = e["effort"], "choisi"          # en Auto, l'effort conseillé s'applique
     if R["questions"] == "toujours": _questions(d, p, e["texte"] + "\n" + texte, R, 2)
+    if R["ebauche"] and not p.get("ebauche") and not EM.accueil(p["dossier"]): EB.dessiner(d, p)          # un projet d'avant la 0.104, qui n'a encore rien à montrer
     e["etat"] = "en_cours"; garder(p); d.ecran.outil("Étape : %s" % e["texte"]); P = partager(d, p, e, texte, R)
     if len(P) == 1: P[0]["seule"] = "oui"                            # elle répond directement à la personne : la forme complète. Sinon, c'est la synthèse qui la prend
     if d.arret.is_set(): return _reposer(p, e)
@@ -513,6 +517,7 @@ def saison_suivante(d, p, R):
 SUITE = re.compile(r"\W*(?:(?:ok|oui|super|parfait|nickel|bien|allez|vas y|vas-y|go|d'accord|c'est bon|top)\W+)*(?:on (?:enchaine|continue|y va|avance|attaque|lance)|enchaine|continue|la suite|suite|suivant\w*|etape suivante|prochaine etape|passe a la suite|fais (?:la suite|l'etape|la prochaine etape)|lance(?: l'etape| la suite| l'audit)?|go|vas-?y|c'est parti|oui)(?:\W+(?:la suite|l'etape|suivante|stp|s'il te plait|avec la suite|dans l'ordre|gustave|maintenant))*\W*$")
 NUMERO = re.compile(r"\b(?:fais|lance|passe a|attaque|commence|reprends)\b.{0,14}\betape (?:n ?° ?)?(\d{1,2})\b"); OU = re.compile(r"\b(?:ou en (?:est|sont)|on en est ou|feuille de route|qu'est-ce qu'il reste|que reste|avancement|prochaine etape|et maintenant)\b"); AUDIT = re.compile(r"\b(?:lance|fais|refais|passe)\b.{0,20}\baudit\b|^\W*audit\W*$"); SAISON = re.compile(r"\b(?:saison suivante|nouvelle saison|prochaine saison|change de saison|passe a la saison)\b")
 ACTION = re.compile(r"\b(?:fais|fait|cree|ecris|ajoute|change|corrige|ameliore|modifie|refais|dessine|genere|cherche|trouve|code|programme|calcule|traduis|prepare|construis|mets|enleve|supprime|optimise|analyse|teste|essaie|propose|imagine|il (?:me |nous )?(?:faut|faudrait)|j'aimerais|je veux|je voudrais|peux-tu|tu peux)\b")
+EBAUCHE = re.compile(r"\bebauches?\b|\b(?:refais|change|modifie|montre|ouvre)\w*[- ](?:moi )?(?:le |un )?(?:croquis|premier visuel)\b")
 def mener(d, texte):
     p = de(d)
     if not p or d.origine or getattr(d.ecran, "voix", False): return None
@@ -521,6 +526,10 @@ def mener(d, texte):
         if not p["saisons"]: return ouvrir(d, p, texte, R)
         if AUDIT.search(q): return auditer(d, p, R)
         if SAISON.search(q): return saison_suivante(d, p, R)
+        if EBAUCHE.search(q):
+            b = p.get("ebauche") or {}; change = not re.match(r"(?:re)?(?:montre|ouvre|affiche|voir|ou est)\b", q)
+            if not change and b.get("x"): d.montrer_visuel(b["id"], b["x"]["titre"] + ", ébauche"); return "La voilà, à côté."
+            return "C'est fait, l'ébauche est à jour à côté. L'ancienne reste dans ses versions." if EB.dessiner(d, p, texte if b else "") and b else "L'ébauche est ouverte à côté." if p.get("ebauche") and not b else "Je n'ai pas réussi à refaire l'ébauche : aucune IA n'a répondu. Réessaie dans un instant."
         m = NUMERO.search(q); s = courante(p)
         if m and 0 < int(m.group(1)) <= len(s["etapes"]): return etape(d, p, s["etapes"][int(m.group(1)) - 1], "", R)
         if SUITE.match(q):
@@ -535,7 +544,7 @@ def mener(d, texte):
 
 # ---------------------------------------------------------------- la page
 def fiche(p):
-    t, e, q = ensuite(p); a, b = compte(p); return {"id": p["id"], "nom": p["nom"], "but": p["but"], "dossier": p["dossier"].replace(os.path.expanduser("~"), "~", 1), "saison": p["saison"], "fait": a, "total": b, "competences": [c["titre"] for c in p["competences"]], "depots": p.get("depots") or [], "ensuite": {"texte": t, "effort": EF.nom(e).lower(), "qui": q}, "audit": audit_du(p),
+    t, e, q = ensuite(p); a, b = compte(p); return {"id": p["id"], "nom": p["nom"], "but": p["but"], "ebauche": EB.vignette(p), "dossier": p["dossier"].replace(os.path.expanduser("~"), "~", 1), "saison": p["saison"], "fait": a, "total": b, "competences": [c["titre"] for c in p["competences"]], "depots": p.get("depots") or [], "ensuite": {"texte": t, "effort": EF.nom(e).lower(), "qui": q}, "audit": audit_du(p),
         "saisons": [{"nom": s["nom"], "but": s["but"], "audit": {"titre": verdict(s["audit"]["domaines"])[1], "dit": s["audit"].get("verdict", "")} if (s.get("audit") or {}).get("etat") == "fait" else None, "etapes": [dict({k: x[k] for k in ("id", "texte", "metier", "effort", "etat")}, par=EQ.NOMS[EP.qui(x["metier"])[0]]) for x in s["etapes"]]} for s in p["saisons"]]}
 def panneau():
     return dict(EP.panneau(), reglage=reglage(), choix=CHOIX, audits={k: [v[0], v[2]] for k, v in AUDITS.items()}, efforts={k: EF.nom(k) for k in EF.ORDRE}, reliees=len(RF.actives()), navigateur=bool(EM.navigateurs()))

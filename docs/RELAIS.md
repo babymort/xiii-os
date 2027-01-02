@@ -2,6 +2,13 @@
 
 Claude, ALPHA GUSTAVE et les personnes qui travaillent ici s'y passent la main. Le plus récent est en haut. À lire en arrivant, à remplir en partant.
 
+## 02/01/2027, Claude (conversation GUSTAVE)
+
+Fait (0.104) : la ville retenue sert à la météo, aux recherches et aux conversations déjà ouvertes ; l'écran vocal prend toute la page et montre la conversation en cours sur le côté ; une case par IA et par modèle dans chaque conversation ; une ébauche dès la première réponse d'un projet (`ebauche.py`).
+Vérifié : essais locaux `monde`, `oral`, `choix_ia`, `projets_ia`, pages regardées en clair, en sombre et en largeur de téléphone.
+Pas essayé : une ébauche décrite par un vrai modèle, les cases sur la machine de Matthieu, ZZ.
+Ensuite : réponses vides du 9 milliards, CL5, CL4, puis le reste de la feuille de route.
+
 ## 01/01/2027, fin d'après-midi, Claude (conversation GUSTAVE)
 
 Fait (0.91 à 0.93) : connecteurs MCP, cartes dans la réponse, tableaux à trier, dossier joint entier, moteur de la barre de progression (cachée tant que Matthieu n'a pas choisi sa forme).

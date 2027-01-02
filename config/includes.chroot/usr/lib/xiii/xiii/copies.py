@@ -46,7 +46,7 @@ def creer(f, nom="essai", messages=True):
     ou, git = X.dossier(f)
     if not ou: raise Pas("Choisis d'abord un dossier de travail : c'est lui qui sera copié")
     v, base = _dossier(ou, git, nom); i = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2); n = D.fil(i, True)
-    n.d.messages = json.loads(json.dumps(f.d.messages)) if messages else n.d.messages; n.d.equipe = f.d.equipe; n.d.dossier = v; n.titre = ("%s, %s" % (f.titre or os.path.basename(ou), nom))[:80]
+    n.d.messages = json.loads(json.dumps(f.d.messages)) if messages else n.d.messages; n.d.equipe = f.d.equipe; n.d.ias_hors = getattr(f.d, "ias_hors", None); n.d.dossier = v; n.titre = ("%s, %s" % (f.titre or os.path.basename(ou), nom))[:80]
     for m in n.d.messages: m.pop("changements", None)                # ils parlent des fichiers du projet, pas de la copie
     with _verrou: d = lire(); d["copies"][i] = {"de": f.id, "ou": v, "vers": ou, "git": git, "base": base, "n0": len(n.d.messages), "t": time.time()}; _ecrire(d)
     n.garder(); from . import espaces_travail; espaces_travail.suivre(f.id, i); return n

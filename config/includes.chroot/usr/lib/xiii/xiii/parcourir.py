@@ -20,7 +20,7 @@ def reglage():
 def meilleur(metier):
     """Le modèle installé le plus capable pour ce métier, s'il fait mieux que celui qui répond déjà. « » sinon."""
     if not reglage()["auto"] or metier not in ("code", "reflechir", "ecrire", "traduire", "voir"): return ""
-    O = M.ORDRE.get(metier, "").split(); ici = G.lire_etat().get("actif"); la = [k for k in G.PAR_CLE.tous() if M.present(k, metier) and metier in (M.fiche(k).get("metiers") or ()) and not est_libre(k)]
+    O = M.ORDRE.get(metier, "").split(); ici = G.lire_etat().get("actif"); la = [k for k in G.PAR_CLE.tous() if k not in M.sans() and M.present(k, metier) and metier in (M.fiche(k).get("metiers") or ()) and not est_libre(k)]
     rang = lambda k: O.index(k) if k in O else len(O) + (0 if G.PAR_CLE[k][4] > 6 else 50)
     la = sorted((k for k in la if M.cohabite(G.PAR_CLE[k]) and k not in M.etat().get("erreurs", {})), key=lambda k: (rang(k), -G.PAR_CLE[k][4])); k = next(iter(la), "")
     if not k or k == ici: return ""
@@ -30,7 +30,7 @@ def meilleur(metier):
     return k
 def libre():
     """Le modèle non censuré installé ici, le plus capable qui tient."""
-    L = [k for k in G.PAR_CLE.tous() if M.present(k) and est_libre(k) and M.cohabite(G.PAR_CLE[k]) and k not in M.etat().get("erreurs", {})]; return max(L, key=lambda k: G.PAR_CLE[k][4], default="")
+    L = [k for k in G.PAR_CLE.tous() if k not in M.sans() and M.present(k) and est_libre(k) and M.cohabite(G.PAR_CLE[k]) and k not in M.etat().get("erreurs", {})]; return max(L, key=lambda k: G.PAR_CLE[k][4], default="")
 
 # ---------------------------------------------------------------- un refus de principe
 REFUS = re.compile(r"\bje (?:ne |n')(?:peux|suis|vais|saurais|souhaite|serais)[^.!?\n]{0,18}\bpas\b[^.!?\n]{0,60}\b(?:t'aider|vous aider|aider|repondre|ecrire|fournir|generer|produire|creer|discuter|parler|participer|satisfaire|donner suite|en mesure|a l'aise|autorise|assister|continuer|acceder)\b|\b(?:contenu|demande|sujet|langage|propos) (?:est )?(?:inapproprie\w*|offensant\w*|explicite\w*|sensible\w*|non autorise\w*)|\b(?:contraire|va a l'encontre) (?:a |de )?(?:mes|aux|a mes)[^.!?\n]{0,30}\b(?:principes|regles|valeurs|directives|consignes)|\ben tant qu'(?:ia|intelligence artificielle|assistant)[^.!?\n]{0,40}\bne (?:peux|dois|suis)|\bi (?:can't|cannot|can not|won't|am unable to)\b[^.!?\n]{0,40}\b(?:help|assist|provide|create|write|comply|fulfill)")

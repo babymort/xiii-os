@@ -183,12 +183,12 @@ class Fil:
         """La même conversation a pu continuer dans la fenêtre du PC."""
         try: t = os.stat(self.fichier).st_mtime_ns
         except OSError: return
-        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.titre = x.get("titre", ""); self.d.equipe = x.get("equipe") or None; not x.get("equipe") and x.get("avec") and setattr(self.d, "avec", x["avec"]); self.d.humeur, self.d.humeur_dossier = x.get("humeur", ""), x.get("dossier", ""); self.d.claude = x.get("claude"); self.d.plan_dabord = bool(x.get("plan")); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
+        if t != self.lu and not self.occupe: self.lu = t; x = _lire(self.fichier, {}); self.d.dossier = x.get("dossier", ""); self.titre = x.get("titre", ""); self.d.equipe = x.get("equipe") or None; not x.get("equipe") and x.get("avec") and setattr(self.d, "avec", x["avec"]); self.d.humeur, self.d.humeur_dossier = x.get("humeur", ""), x.get("dossier", ""); self.d.ias_hors = x.get("sans") or []; self.d.claude = x.get("claude"); self.d.plan_dabord = bool(x.get("plan")); self.d.messages = self.d.messages[:1] + [m for m in x.get("messages", []) if m["role"] != "system"]
 
     def garder(self):
         u = next((m["content"] for m in self.d.messages if m["role"] == "user"), None)
         if not u or self.d.prive: return                             # « sans trace » : elle n'existe que tant que GUSTAVE tourne
-        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or getattr(self, "nom_auto", "") or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("equipe", d.equipe), ("humeur", d.humeur), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
+        d = self.d; os.makedirs(os.path.dirname(self.fichier), exist_ok=True); config.ecrire_json(self.fichier, dict({"titre": self.titre or getattr(self, "nom_auto", "") or u[:60].split("\n")[0], "messages": d.messages}, **{k: v for k, v in (("dossier", d.dossier), ("equipe", d.equipe), ("sans", getattr(d, "ias_hors", None)), ("humeur", d.humeur), ("claude", d.claude), ("plan", d.plan_dabord)) if v}), 0o600, ensure_ascii=False); self.lu = os.stat(self.fichier).st_mtime_ns
 
     def dire(self, t, **k):
         with self.c: self.brouillon = None; self.E.append(dict(k, t=t)); self.c.notify_all()
@@ -771,7 +771,7 @@ class Porte(http.server.BaseHTTPRequestHandler):
             if not invite and not cid:
                 from . import fils
                 try:
-                    fils.regler(f, {k: c[k] for k in ("avec", "equipe", "plan", "prive") if k in c})
+                    fils.regler(f, {k: c[k] for k in ("avec", "equipe", "sans", "plan", "prive") if k in c})
                     if isinstance(c.get("projet"), dict): from . import projet_ia; x = projet_ia.creer(f.id, c["projet"].get("nom"), c["projet"].get("dossier")); f.titre = x["nom"]; f.d.dossier = x["dossier"]
                 except ValueError as e: return self.rendre(400, {"erreur": str(e)})
             from . import parle

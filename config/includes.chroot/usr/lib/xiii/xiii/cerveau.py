@@ -295,13 +295,14 @@ class Dialogue:
 
     slash = ""                                                        # « /relire … » : la compétence appelée par son nom
     def demander(self, texte, contexte=""):
-        from . import competences, connecteurs, connexions, espaces_travail, souvenirs
-        espaces_travail.entrer(self); self.pensees = ""          # l'espace de cette conversation, avant sa mémoire et sa consigne
+        from . import competences, connecteurs, connexions, espaces_travail, moteurs, souvenirs
+        moteurs.ecarter(getattr(self, "ias_hors", None)); espaces_travail.entrer(self); self.pensees = ""          # l'espace de cette conversation, avant sa mémoire et sa consigne
         self.slash, texte = competences.appelee(texte)
         if any(o[0] == "retenir" for o in self.outils) and not competences.INVITE: self.outils = [o for o in self.outils if o[0] not in connexions.NOMS and not o[0].startswith("mcp_")] + connexions.outils(texte, self) + connecteurs.outils(texte, self)          # les sites et la maison que la personne a branchés
         self.messages[0]["content"] = self.consignes(); F.travail(self.dossier or None); souvenirs.sans_trace(self.prive); jour = date_du_jour(); vus = [m.get("jour", "")[:19] for m in self.messages]
         if len(self.messages) == 1 and any(o[0] == "retenir" for o in self.outils):
             jour += ("\n" + souvenirs.tout()).rstrip()                 # avec la première question : les consignes, elles, ne changent jamais
+        elif any(o[0] == "retenir" for o in self.outils): su = souvenirs.depuis({x for m in self.messages for x in str(m.get("jour", "")).split("\n")}); jour = (jour + "\n" + su if jour[:19] not in vus else su) if su else jour
         self.messages.append(dict({"role": "user", "content": texte}, **({} if jour[:19] in vus else {"jour": jour}), **({"contexte": contexte} if contexte else {})))
         self.lot = self.origine + uuid.uuid4().hex[:8]; self.arret = Arret(); DIRE[0], ARRET[0] = self.ecran.etat, self.arret; faits = {}; self.essais_ok = frozenset(); self.precedente = None; self.vus = set(); self.renfort = ""; self.prete = None; self.plan = []; self.plan_ok = False; self.choix = []; self.relais = ""; self.voix = []; self.vues = []; self.images = []
         x = conduite.urgence(texte, self.danger)                      # vie en danger : la réponse est écrite d'avance, et passe avant tout

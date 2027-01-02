@@ -90,6 +90,24 @@ async function changerEquipe(L) {
   else { const q = mode.equipe; mode.liste = L; const N = L.map(x => ({ ...q.liste.find(y => y.id === x.id), ...x })), on = N.filter(x => x.on); if (!on.length) $("moerreur").textContent = "Garde au moins une IA cochée."; else mode.equipe = { ...q, liste: N, propre: true, resume: on.length === 1 ? on[0].nom + " seul" : on[0].nom + ", puis " + on[1].nom + (on.length > 2 ? ` et ${mot(on.length - 2, "autre", "autres")}` : "") }; }
   dessinerMode(); pc();
 }
+/* Les IA de cette conversation : une case par IA reliée et par modèle installé, toutes cochées au départ. */
+const iasToutes = () => { const q = mode.equipe?.liste || [], g = q.find(x => x.id === "gustave"); return [...g ? [{ ...g, nom: g.modele || "GUSTAVE", dit: "Le modèle de base : il agit sur ton PC et fait travailler les autres modèles installés.", groupe: "Sur ce PC", e: true }] : [], ...(mode.locaux || []).filter(x => x.genre === "local").map(x => ({ ...x, groupe: "Sur ce PC" })), ...q.filter(x => x.id !== "gustave").map(x => ({ ...x, groupe: "Par Internet", e: true })), ...(mode.locaux || []).filter(x => x.genre !== "local").map(x => ({ ...x, groupe: "Par Internet" }))]; };
+function dessinerIas() {
+  const L = iasToutes(), g = L.find(x => x.id === "gustave"), vaut = x => x.on && (x.e || !g || g.on), n = L.filter(vaut).length; $("ouvririas").hidden = RAPIDE || !!invite || !L.length; $("iasdit").replaceChildren(String(n), H("span", { className: "long", textContent: " IA" }), n === L.length ? "" : ` sur ${L.length}`); $("ouvririas").title = "Choisir les IA de cette conversation"; if (!$("ias").open) return;
+  const f = document.activeElement?.dataset?.ia, B = []; for (const t of ["Sur ce PC", "Par Internet"]) { const M = L.filter(x => x.groupe === t); if (M.length) B.push(H("fieldset", { className: "ias" }, H("legend", { textContent: t }), ...M.map(x => { const c = H("input", { type: "checkbox", checked: vaut(x), disabled: !x.e && !!g && !g.on, onchange: () => cocherIa(x, c.checked) }); c.dataset.ia = x.id; return H("label", {}, c, H("span", {}, H("b", { textContent: x.nom }), H("small", { textContent: x.dit }))); }))); }
+  $("ialiste").replaceChildren(...B); $("iatout").hidden = n === L.length; $("iaordre").hidden = (mode.equipe?.liste.length || 0) < 2; f && [...$("ialiste").querySelectorAll("input")].find(x => x.dataset.ia === f)?.focus();
+}
+async function reglerIas(d) {
+  $("iaerreur").textContent = "";
+  if (ici && occupe) $("iaerreur").textContent = "Attends la fin de sa réponse."; else if (ici) { try { mode = { ...mode, ...(await conversation({ faire: "regler", ...d })).mode }; } catch (x) { $("iaerreur").textContent = x.message; } }
+  else if (d.sans) { mode.sans = d.sans; mode.locaux = (mode.locaux || []).map(x => ({ ...x, on: !d.sans.includes(x.id) })); }
+  dessinerMode();
+}
+async function cocherIa(x, on) {
+  if (!x.e) return reglerIas({ sans: (mode.locaux || []).filter(y => y.id === x.id ? !on : !y.on).map(y => y.id) });
+  const N = mode.equipe.liste.map(y => ({ id: y.id, on: y.id === x.id ? on : y.on, passe: y.passe })); if (!N.some(y => y.on)) { dessinerIas(); $("iaerreur").textContent = "Garde au moins une IA cochée."; return; }
+  $("iaerreur").textContent = ""; await changerEquipe(N); $("iaerreur").textContent = $("moerreur").textContent; dessinerIas();
+}
 /* Des ordres tout faits, en un clic : Économe, Qualité, Hors ligne, et ceux qu'on a nommés. */
 function equipesPretes(q, garder, nommer) {
   if (!q.pretes?.length) return ""; const r = H("div", { className: "pretes", role: "group", ariaLabel: "Équipes toutes prêtes" });

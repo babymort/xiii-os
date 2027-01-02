@@ -609,6 +609,9 @@ Liste complète dans la feuille de route, R1 à R36. Ce que GUSTAVE a pris aux a
 | Bilan du mois | `bilan_mois.py` | Les minutes par geste sont une estimation, et la réponse le dit. |
 | Suivre le fil | `suivi.py` | Appelé par `cerveau.suivre` (modèle avec outils) et `majordome.discuter` (petit modèle). `faute` refuse une réponse creuse ou déjà proposée, une seule fois. Les exemples de `majordome.EXEMPLES` ne partent qu'à la première phrase : ensuite, ils débordaient. |
 | Carnet de faits | `faits.py` | Un sujet par ligne, moins de 900 caractères, relu à la main, sans prix ni version. Ne pas y copier les sujets d'un examen avant de l'avoir passé. |
+| Ville retenue | `monde._ici`, `recherche.situer` | La mémoire passe avant la ville gardée pour la météo dès qu'elle change. `souvenirs.depuis` donne au modèle ce qui a été retenu depuis le début de la conversation. |
+| IA d'une conversation | `moteurs.ecarter`, `moteurs.locaux`, `dessinerIas` (plus.js) | Seuls les modèles décochés sont gardés (`Dialogue.ias_hors`, clé `sans` du fichier) : un modèle installé plus tard est coché. `ecarter` vaut pour le fil d'exécution en cours. `Dialogue.sans` est autre chose. |
+| Ébauche d'un projet | `ebauche.py` | L'IA décrit en JSON, le dessin est fait ici : couleurs relues, textes échappés. Sans réponse d'une IA, le nom et le but du projet suffisent. |
 
 Piège trouvé le 1er janvier : `versions_sans_api` lit le flux public des versions quand GitHub limite les demandes. Les notes d'une version peuvent contenir des liens ; seul le numéro compte.
 Décidé avec Matthieu : avant ZZ, toute l'interface passe par Unslop puis UI/UX Pro Max (UX1, UX2).

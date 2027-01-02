@@ -33,6 +33,14 @@ def refus(t):
     return "Je ne crée pas d'images de nu ni sexuelles" if REFUS.search(t) or _NU.search(re.sub(r"\b(?:pieds?|mains?|oeil|arbres?|murs?) nue?s?\b", " ", plat(t))) else ""
 
 def choisir():
+    """Le modèle de dessin à employer. Décoché dans cette conversation : un autre de ceux qui sont là, ou un refus clair."""
+    from . import moteurs as MT
+    k = _choisir(); S = MT.sans()
+    if k not in S: return k
+    x = next((j for j in MODELES if j not in S and present(j)), "")
+    if not x: raise ValueError("le modèle qui dessine est décoché dans cette conversation : recoche-le avec le bouton des IA, au-dessus de la zone de saisie")
+    return x
+def _choisir():
     k = G.reglage().get("images", "auto"); m = G.materiel()
     if k in MODELES and avis(k).startswith("Trop"): k = "auto"
     return k if k in MODELES else "soigne" if (m["avx2"] and m["ram"] >= 11) or m["vram"] >= 4 else "rapide"

@@ -86,8 +86,11 @@ def _un(o):
     if k and (p.startswith("je m'app") or v(k)[:1].isupper()) and len(v(k).split()) < 4: return [(TOI, "Prénom", " ".join(w[:1].upper() + w[1:] for w in v(k).split()))]
     k = m(r"(?:je suis|je bosse comme|je travaille comme)\s+(?:une? |aussi |actuellement )*((?:%s)\b.*)$" % METIERS)
     if k and n < 14 and not quand(v(k))[0]: return [(TOI, "Métier", v(k))]
-    k = m(r"j'habite (?:actuellement )?(?:a |au |aux |en |sur |pres de |dans )(.+)$")
-    if k and n < 8 and not re.match(r"cote|deux|l'etranger|\d|quelques|proximite", plat(v(k))): return [(TOI, "Ville", v(k)[:1].upper() + v(k)[1:])]
+    k = m(r"(?:(?:non|mais|en fait|gustave)\W+)*j'habite (?:actuellement |maintenant )?(?:a |au |aux |en |sur |pres de |dans )(.+)$")
+    if k and n < 14 and not re.match(r"cote|deux|l'etranger|\d|quelques|proximite", plat(v(k))):
+        from . import monde
+        x, ou = monde.separer(v(k))
+        if x: return [(TOI, "Ville", x[:1].upper() + x[1:] + (" (%s)" % ou if ou else ""))]
     k = m(r"je (?:travaille|bosse) (?:chez|pour) (?!l'instant|le moment|toi|moi|rien)(.+)$")
     if k and n < 9 and not quand(v(k))[0]: return [(TOI, "Travail", v(k))]
     k = m(r"mon %s (?:c'est|est|:)\s*(?:le )?(.+)$" % _CHOSE)
@@ -117,7 +120,7 @@ def _un(o):
     return []
 
 # --- s'en servir
-def moi(cle): return next((v for r, c, v in lire() if r == TOI and c == cle), "") or (next((v for r, c, v in lire(_general()) if r == TOI and c == cle), "") if cle == "Prénom" else "")          # le prénom vaut partout, même dans un espace
+def moi(cle): return next((v for r, c, v in lire() if r == TOI and c == cle), "") or (next((v for r, c, v in lire(_general()) if r == TOI and c == cle), "") if cle in ("Prénom", "Ville") else "")          # le prénom et la ville valent partout, même dans un espace
 def prenom(): return moi("Prénom").split(" ")[0] if active() else ""
 
 VAGUE = {"quoi", "moi", "deja", "sais", "souviens", "connais", "connait", "rappelle", "habite", "retenu", "tete", "mon", "ma", "mes", "tu", "te", "qui", "est", "dit", "avait", "actuel", "principal", "principale"}
@@ -150,8 +153,13 @@ def pour(texte):
     if not active(): return ""
     M = mots(texte); R = lire(); p = plat(texte); L = [x for x in R if x[0] != TOI and any(len(m) > 2 and any(_proche(m, k) for k in mots(x[1] or x[2])) for m in M)]
     if re.search(r"\b(?:mail|message|sms|lettre|ecri[srt]|redige|reponds?)\b", p): L += [x for x in R if (x[0] == PREF and re.search(r"mail|message|sms|ecri|ton\b|tutoi|vouvoi|sign", plat(x[2]))) or x[1] in ("Prénom", "Métier")]
+    if re.search(r"\bchez moi\b|\bd'ici\b|\bdans le coin\b|\bautour de moi\b|\bma (?:ville|region|commune)\b|\bsort(?:ir|ie)\b|\bbalade\b|\btrajet\b", p): L += [x for x in R if x[1] == "Ville"]
     if re.search(r"\b(?:filmer|tourner|cadrer|reglages?|camera|iso|obturateur|objectif|optique|monter|montage|export)\w*\b", p): L += [x for x in R if x[0] == MATOS]
     return "; ".join("%s : %s" % x[1:] if x[1] else x[2] for x in dict.fromkeys(L[:8]))
+
+def depuis(vus):
+    """Ce qui a été retenu depuis le début de cette conversation, ici ou dans une autre : il le sait tout de suite, pas à la prochaine."""
+    N = [x for x in tout().split("\n")[1:] if x not in vus]; return "Ce que tu sais aussi de l'utilisateur, plus récent que le reste :\n" + "\n".join(N) if N else ""
 
 def tout():
     """Pour un modèle capable : toute la mémoire, en tête de conversation."""

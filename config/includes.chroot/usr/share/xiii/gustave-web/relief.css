@@ -9,7 +9,7 @@
 [data-style=relief]{
   & body{transition:none}
   /* ce qui se touche */
-  & button:not(.lien,.discret,.rond,.inter,.poignee,.nd,.petit,.br-ia,.teinte,#choisirlieu,#ouvrirmode,#ouvrireffort,#qui,#visi,#lisere,#liste button,.segment button,.avant,.barre-ia button,.pal button,.lignes button,.comp>button,.pc>button,.conv button,.carte-page,#hunav button,#husous button){background:var(--fond);box-shadow:var(--petit)}
+  & button:not(.lien,.discret,.rond,.inter,.poignee,.nd,.petit,.br-ia,.teinte,#choisirlieu,#ouvrirmode,#ouvrireffort,#ouvririas,#qui,#visi,#lisere,#liste button,.segment button,.avant,.barre-ia button,.pal button,.lignes button,.comp>button,.pc>button,.conv button,.carte-page,#hunav button,#husous button){background:var(--fond);box-shadow:var(--petit)}
   & button.fort:not(.rond){background:var(--accent)!important;color:var(--sur);box-shadow:var(--petit)}
   & button:active:not(.lien,.discret,.inter,.poignee,#visi,#lisere,.nd){opacity:1;box-shadow:var(--creux)}
   & button.fort:active{filter:brightness(.92)}

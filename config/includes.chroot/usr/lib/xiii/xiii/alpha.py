@@ -32,7 +32,7 @@ def chef(d=None):
     """Le modèle qui mène : celui choisi, sinon le plus fort présent ici ou sur un PC relié. None : le modèle de base."""
     x = _compte("chef", d) or MT.prendre("chef")
     if x or MT.choisi("chef"): return x
-    ici = force(_base()[0]); L = [k for k in G.PAR_CLE.tous() if k in RANG and force(k) > ici and MT.present(k) and MT.cohabite(G.PAR_CLE[k]) and k not in MT.etat().get("erreurs", {})]
+    ici = force(_base()[0]); L = [k for k in G.PAR_CLE.tous() if k not in MT.sans() and k in RANG and force(k) > ici and MT.present(k) and MT.cohabite(G.PAR_CLE[k]) and k not in MT.etat().get("erreurs", {})]
     from . import emprunt
     if L: return MT.fiche_moteur(max(L, key=force), "chef")
     return emprunt.prendre()

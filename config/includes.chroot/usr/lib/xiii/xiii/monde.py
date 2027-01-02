@@ -39,15 +39,29 @@ def ville_dite(texte):
     if v and plat(v) not in PASVILLE: return v
     m = re.search(r"\b(?:a|sur|vers) ((?!quelle?\b|partir|cause|peu|midi|minuit|plus|moins|la maison|cette|ce\b|ton|mon)[a-z][a-z'-]{2,}(?:[ -](?:sur|sous|en|les|de|la|le)[ -][a-z-]+)?)\s*(?:aujourd'hui|demain|ce (?:soir|matin|week-?end)|cet apres-?midi|cette (?:nuit|semaine)|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)?\W*$", plat(texte))          # « il fait quoi à lyon demain »
     return m.group(1) if m and m.group(1) not in PASVILLE else ""
+def separer(t):
+    """« Beynes dans le 78, je te l'ai déjà dit » → (« Beynes », « 78 ») : la ville, et ce qui la distingue des autres du même nom."""
+    t = re.split(r"[,;.!?\n]|\s+(?:et|mais|depuis|maintenant|en ce moment|je|j'|avec|chez)\b", t.strip(), maxsplit=1)[0]; m = re.search(r"\s*\(?\b(?:dans (?:le|la|les|l')|en|departement|département)?\s*\(?(\d{5}|\d{2,3}|2[abAB])\)?\s*$", t)
+    if m and m.start(): return t[:m.start()].strip(" -("), m.group(1)[:3 if m.group(1)[:2] == "97" else 2].upper()
+    m = re.search(r"\s+(?:dans (?:le |la |les |l')|en |\()([\w'’À-ÿ -]{3,30}?)\)?\s*$", t); return (t[:m.start()].strip(), m.group(1)) if m and m.start() else (t.strip(), "")
 def _lieu(nom):
-    d = _lire("https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({"name": nom, "count": 5, "language": "fr", "format": "json"})).get("results") or []
+    nom, ou = separer(str(nom))
+    if not nom: return None
+    d = _lire("https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({"name": nom, "count": 30 if ou else 5, "language": "fr", "format": "json"})).get("results") or []
     if not d: return None
+    o = plat(ou); G_ = [x for x in d if o and (any(str(c)[:len(ou)] == ou for c in x.get("postcodes") or []) or o in [plat(str(x.get(k) or "")) for k in ("admin1", "admin2", "country")])]; d = G_ or d
     x = max(d, key=lambda y: ((y.get("country_code") == "FR") * 1.5 + 1) * (y.get("population") or 1)); return {"nom": x["name"], "lat": x["latitude"], "lon": x["longitude"], "pays": x.get("country", "")}
 def _ici():
     """(lieu, comment on le sait). Sans rien savoir, la ville que donne la connexion : l'adresse Internet de la box, rien d'autre, est envoyée."""
     from . import config, gustave as G
     l = G.reglage().get("ville")
-    if isinstance(l, dict) and l.get("lat"): return l, "dite"
+    from . import souvenirs as SV
+    v = SV.moi("Ville"); su = isinstance(l, dict) and l.get("lat")
+    if su and l.get("memoire", v) == v: return l, "dite"          # la mémoire a changé depuis : il a déménagé, ou il l'a fait oublier
+    if v:                                                            # dite un jour, retenue dans la mémoire : elle vaut aussi ici
+        l = retenir_ville(v)
+        if l: return l, "dite"
+        if su: return G.reglage()["ville"], "dite"
     c = config.charger()
     if c.get("meteo_ville") and (c["meteo_ville"], round(c.get("meteo_lat", 0), 2)) != ("Paris", 48.86): return {"nom": c["meteo_ville"], "lat": c["meteo_lat"], "lon": c["meteo_lon"]}, "dite"
     for u, v, a, o in (("https://get.geojs.io/v1/ip/geo.json", "city", "latitude", "longitude"), ("https://ipapi.co/json/", "city", "latitude", "longitude")):
@@ -57,9 +71,9 @@ def _ici():
         except (OSError, ValueError): pass
     return None, ""
 def retenir_ville(nom):
-    from . import gustave as G
+    from . import gustave as G, souvenirs as SV
     l = _lieu(nom)
-    if l: G.regler(ville=l)
+    if l: l["memoire"] = SV.moi("Ville"); G.regler(ville=l)
     return l
 def _quand(texte):
     """Combien de jours d'ici ; -1 : la semaine, ou le week-end."""
@@ -90,7 +104,7 @@ def meteo(texte):
 
 # ---------------------------------------------------------------- « tu as Internet ? »
 ACCES = re.compile(r"\b(?:tu (?:n'?\s?)?(?:as|es|peux|sais|vas)|as[- ]tu|t'as|t'es|peux[- ]tu|es[- ]tu|sais[- ]tu)\b.{0,30}\b(?:acces a |connecte\w* a |relie\w* a |aller sur |vas sur |chercher sur |recherches? sur |naviguer sur |consulter |sur )?(?:l')?(?:internet|le web|le net|ligne)\b")
-HABITE = re.compile(r"^\W*(?:gustave\W+)?(?:non\W+|en fait\W+)?(?:j'habite|je vis|je suis|on est|je me trouve) (?:maintenant |plutot |plutôt )?(?:a|à|sur|vers|pres de|près de) ([A-Za-zÀ-ÿ][\w'’À-ÿ -]{2,40}?)\W*$", re.I)
+HABITE = re.compile(r"^\W*(?:gustave\W+)?(?:non\W+|en fait\W+)?(?:j'habite|je vis|je suis|on est|je me trouve) (?:maintenant |plutot |plutôt )?(?:a|à|sur|vers|pres de|près de) ([A-Za-zÀ-ÿ][\w'’À-ÿ ()-]{2,60}?)\s*(?:$|[,;.!?].*$)", re.I | re.S)
 def _suite(d, texte):
     """« Et samedi ? », « et à Marseille ? », « je prends un parapluie ? » après la météo : la question entière, ou ''."""
     v = getattr(d, "meteo", None); n = sum(m["role"] == "user" for m in d.messages)
@@ -99,12 +113,15 @@ def _suite(d, texte):
     if not (re.match(r"\W*(?:ok |mais |alors |bon )*et\b", p) and (j or w) or re.search(r"\bparapluie|\bk-?way|\bveste|\bmanteau|\bpleu", p)): return ""
     return "météo %s%s%s" % (j.group() if j else v[2], " parapluie" if "parapluie" in p else "", " à " + (w or v[1]) if w or v[1] else "")
 def repondre(d, texte):
-    from . import recherche as R
+    from . import gustave as G, recherche as R
     p = plat(texte); web = R.mode() != "non"
     m = HABITE.match(texte); avant = next((x["content"] for x in reversed(d.messages[:-1]) if x["role"] == "assistant" and x.get("content")), "")
     if m and ("ville" in avant or re.match(r"^\W*(?:non\W+|en fait\W+)?(?:j'habite|je vis)\b", p)):
+        from . import competences, souvenirs as SV
         try: l = retenir_ville(m.group(1)) if web else None
         except (OSError, ValueError): l = None
+        if l and re.search(r"\bj'habite\b", p) and SV.active() and not competences.INVITE:          # la météo et la mémoire disent la même ville
+            x, ou = separer(m.group(1)); SV.retenir([(SV.TOI, "Ville", x[:1].upper() + x[1:] + (" (%s)" % ou if ou else ""))]); l["memoire"] = SV.moi("Ville"); G.regler(ville=l)
         if l and "ville" in avant and re.search(r"meteo|connexion", plat(avant)): return "C'est noté. " + _dire(d, "météo")
         if l: return None                                              # la mémoire et le modèle répondent ; la météo, elle, sait où
     if re.match(r"\W*(?:\w+ ){0,2}(?:il (?:fait|a fait) (?:\w+ )?(?:beau|bon|froid|chaud|moche|gris|humide|un temps)|il (?:pleut|neige|pleuvait))\b", p) and "?" not in texte or re.search(r"euro|€|\bprix\b|\bcout", p): return None          # il raconte, ou il compte

@@ -31,9 +31,9 @@ def defaut():
 
 def etat(f=None):
     """Ce que la page montre de la conversation : qui y répond, et comment."""
-    from . import aiguillage as AG, avec_claude as AC, equipe, renfort as RF
+    from . import aiguillage as AG, avec_claude as AC, equipe, moteurs as MT, renfort as RF
     r = RF.repos("claude") if AC.possible() else 0; d = f.d if f else None
-    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": defaut(), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "avec": d.avec if d else defaut(), "equipe": equipe.montrer(d), "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
+    return {"claude": AC.possible(), "claude_modele": AC.MODELES[AC.modele()][0], "revient": RF.heure(r) if r else "", "defaut": defaut(), "jauge": AG.jauge() if AC.possible() else [], "reserve": AG.reserve(), "avec": d.avec if d else defaut(), "equipe": equipe.montrer(d), "locaux": MT.locaux(d), "plan": bool(d and d.plan_dabord), "prive": bool(d and d.prive)}
 
 def regler(f, c):
     from . import avec_claude as AC, equipe
@@ -42,6 +42,7 @@ def regler(f, c):
     elif "avec" in c:
         if c["avec"] in ("claude", "auto") and not AC.possible(): raise ValueError("Claude n'est pas encore relié : GUSTAVE › Réglages › Comptes d'IA")
         d.avec = c["avec"] if c["avec"] in QUI else ""
+    if "sans" in c: d.ias_hors = [str(x)[:80] for x in c["sans"] if isinstance(x, str)][:60] if isinstance(c["sans"], list) else []          # les modèles décochés ; un modèle installé plus tard est donc coché
     if "plan" in c: d.plan_dabord = c["plan"] is True
     if c.get("prive") is True and len(d.messages) == 1: d.prive = True          # se choisit au début : ce qui est déjà gardé ne s'efface pas en route
     f.garder()

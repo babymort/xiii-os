@@ -39,7 +39,11 @@ def _ecrire(f, d): os.makedirs(os.path.dirname(f), exist_ok=True); config.ecrire
 # --- le mélange
 def melange():
     m = G.reglage().get("melange"); return m if isinstance(m, dict) else {}
-def choisi(metier):
+_ici = threading.local()
+def ecarter(L=()): _ici.sans = frozenset(L or ())                   # les modèles décochés dans la conversation que ce fil traite
+def sans(): return getattr(_ici, "sans", frozenset())
+def choisi(metier): v = _choisi(metier); return v if v not in sans() or metier == "discuter" else "auto" if metier in REGLAGES else ""
+def _choisi(metier):
     if metier == "discuter": return G.reglage().get("palier", "auto")
     if metier in REGLAGES: return G.reglage().get(REGLAGES[metier], "auto")
     return str(melange().get(metier) or "")
@@ -62,6 +66,18 @@ def nommer(v):
     if g == "adresse": return adresses().get(i, {}).get("nom", "Serveur retiré")
     p = G.PAR_CLE.get(v); return p[1] if p else next((s.nom(v) for s in map(studio, REGLAGES) if v in s.MODELES), v)
 
+def locaux(d=None):
+    """Pour « Les IA de cette conversation » : ce qui est installé ici en plus du modèle de base, et les serveurs ou clés employés par « mon GUSTAVE »."""
+    from . import parcourir
+    hors = set(getattr(d, "ias_hors", None) or ()); ici = G.lire_etat().get("actif"); R = []; dits = lambda M: ", ".join(METIERS[m][0].lower() for m in M if m in METIERS)
+    for k in G.PAR_CLE.tous():
+        if k in ("essai", ici) or not present(k): continue
+        M = [m for m in METIERS if m in (fiche(k).get("metiers") or ()) and m != "discuter"]; R.append({"id": k, "nom": G.PAR_CLE[k][1], "dit": (dits(M)[:1].upper() + dits(M)[1:] if M else "Parler de tout" if parcourir.est_libre(k) else "Ajouté par toi"), "genre": "local"})
+    for m in REGLAGES:
+        s = studio(m); R += [{"id": k, "nom": s.nom(k), "dit": METIERS[m][0], "genre": "local"} for k in s.MODELES if s.present(k)]
+    for v in dict.fromkeys(melange().values()):
+        if str(v).partition(":")[0] in ("cle", "adresse") and nommer(v) != "Serveur retiré": R.append({"id": v, "nom": nommer(v), "dit": dits([m for m, x in melange().items() if x == v]).capitalize(), "genre": "dehors"})
+    return [dict(x, on=x["id"] not in hors) for x in R]
 def choisir(metier, v):
     from . import cerveau as C
     v = str(v or "")
